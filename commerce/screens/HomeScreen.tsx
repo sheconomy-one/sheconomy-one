@@ -119,7 +119,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   usePageSeo(homeSeo)
   // Start category/shop rails even before bootstrap stats arrive.
   const feedsEnabled = !error || !!data
-  const categoriesFeed = useCategoriesFeed(feedsEnabled)
+  const categoriesFeed = useCategoriesFeed(feedsEnabled, data?.categories)
   const shopsFeed = useShopsFeed(feedsEnabled)
 
   // Only hard-fail after the loader finished with nothing usable.

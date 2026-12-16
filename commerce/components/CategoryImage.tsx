@@ -12,6 +12,7 @@ type CategoryImageProps = {
   width: number
   height: number
   alt: string
+  priority?: boolean
 }
 
 /** Category tile artwork with graceful fallback when CDN URLs fail on native. */
@@ -22,6 +23,7 @@ export function CategoryImage({
   width,
   height,
   alt,
+  priority = false,
 }: CategoryImageProps) {
   const ui = useAppUi()
   const candidates = [src, ...(fallbackSrcs ?? [])]
@@ -64,6 +66,8 @@ export function CategoryImage({
       width={width}
       height={height}
       objectFit="cover"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       onError={() => {
         setActiveIndex((current) => {
           if (current + 1 < uniqueCandidates.length) return current + 1

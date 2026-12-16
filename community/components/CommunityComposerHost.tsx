@@ -1,10 +1,17 @@
+import { lazy, Suspense } from 'react'
+
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
-import { CreatePostForm } from '~/community/components/CreatePostForm'
 import {
   closeComposer,
   composerSheetTitle,
   useComposerState,
 } from '~/community/lib/composer-store'
+
+const CreatePostForm = lazy(() =>
+  import('~/community/components/CreatePostForm').then((module) => ({
+    default: module.CreatePostForm,
+  })),
+)
 
 /**
  * Single global mount for the post composer — always a bottom sheet on web,
@@ -28,20 +35,22 @@ export function CommunityComposerHost() {
       }
     >
       {open ? (
-        <CreatePostForm
-          embedded
-          onSuccess={closeComposer}
-          initialMode={options.mode}
-          initialGifUrl={options.gifUrl}
-          autoPickMedia={options.media}
-          autoPickVideo={options.video}
-          initialGroupId={options.groupId}
-          initialCompanyId={options.companyId}
-          initialOccasion={options.occasion}
-          initialCelebrationTitle={options.celebrationTitle}
-          initialContent={options.content}
-          initialListingId={options.listingId}
-        />
+        <Suspense fallback={null}>
+          <CreatePostForm
+            embedded
+            onSuccess={closeComposer}
+            initialMode={options.mode}
+            initialGifUrl={options.gifUrl}
+            autoPickMedia={options.media}
+            autoPickVideo={options.video}
+            initialGroupId={options.groupId}
+            initialCompanyId={options.companyId}
+            initialOccasion={options.occasion}
+            initialCelebrationTitle={options.celebrationTitle}
+            initialContent={options.content}
+            initialListingId={options.listingId}
+          />
+        </Suspense>
       ) : null}
     </CommunityAdaptiveSheet>
   )

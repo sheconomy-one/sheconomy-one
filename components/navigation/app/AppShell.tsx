@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
@@ -36,10 +36,23 @@ import { BindRecentMeetingCodes } from '~/components/session/BindRecentMeetingCo
 import { useInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import { useGlobalSession, shouldUseChromelessShell } from '~/lib/session/global-session'
 
-import { AppDesktopHeader } from '~/components/navigation/app/AppDesktopHeader'
-import { AppMobileBottomTabs } from '~/components/navigation/app/AppMobileBottomTabs'
-import { AppMobileHeader } from '~/components/navigation/app/AppMobileHeader'
 import { WarmTopTabRoutes } from '~/components/navigation/app/WarmTopTabRoutes'
+
+const AppDesktopHeader = lazy(() =>
+  import('~/components/navigation/app/AppDesktopHeader').then((module) => ({
+    default: module.AppDesktopHeader,
+  })),
+)
+const AppMobileBottomTabs = lazy(() =>
+  import('~/components/navigation/app/AppMobileBottomTabs').then((module) => ({
+    default: module.AppMobileBottomTabs,
+  })),
+)
+const AppMobileHeader = lazy(() =>
+  import('~/components/navigation/app/AppMobileHeader').then((module) => ({
+    default: module.AppMobileHeader,
+  })),
+)
 
 type AppShellProps = {
   children: ReactNode
@@ -220,7 +233,11 @@ export function AppShell({ children }: AppShellProps) {
                   backgroundColor: ui.background,
                 }}
               >
-                {isDesktop ? <AppDesktopHeader /> : null}
+                {isDesktop ? (
+                  <Suspense fallback={null}>
+                    <AppDesktopHeader />
+                  </Suspense>
+                ) : null}
                 <ProfileOnboardingNudge />
                 <div
                   data-app-shell-main="true"
@@ -258,9 +275,15 @@ export function AppShell({ children }: AppShellProps) {
                   lockViewport ? lockedAppShellStyle() : appShellStyle(isDesktopWeb)
                 }
               >
-                {isDesktop ? <AppDesktopHeader /> : null}
+                {isDesktop ? (
+                  <Suspense fallback={null}>
+                    <AppDesktopHeader />
+                  </Suspense>
+                ) : null}
                 {!isDesktop && !hideMobileHeader ? (
-                  <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
+                  <Suspense fallback={null}>
+                    <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
+                  </Suspense>
                 ) : null}
                 <ProfileOnboardingNudge />
                 <YStack
@@ -277,7 +300,9 @@ export function AppShell({ children }: AppShellProps) {
                 </YStack>
                 <WarmTopTabRoutes />
                 {!isDesktop && !chatConversationMobile && !isSellerLanding ? (
-                  <AppMobileBottomTabs />
+                  <Suspense fallback={null}>
+                    <AppMobileBottomTabs />
+                  </Suspense>
                 ) : null}
                 <CommunityComposerHost />
                 <ChatActionsHost />

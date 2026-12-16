@@ -1,4 +1,6 @@
-import { City, Country, State, type ICity, type ICountry, type IState } from 'country-state-city'
+import Country from 'country-state-city/lib/country'
+import State from 'country-state-city/lib/state'
+import type { ICountry, IState } from 'country-state-city'
 
 import type { GeoOption } from '~/lib/geo/types'
 
@@ -57,14 +59,6 @@ export function getStateByName(countryCode: string, stateName: string): IState |
   const normalized = toIsoString(stateName).toLowerCase()
   if (!normalized) return undefined
   return getStatesOfCountry(countryCode).find((state) => state.name.toLowerCase() === normalized)
-}
-
-export function getCitiesOfState(countryCode: string, stateName: string): ICity[] {
-  const state = getStateByName(countryCode, stateName)
-  if (!state) return []
-  return City.getCitiesOfState(resolveCountryCode(countryCode), state.isoCode).sort((a, b) =>
-    a.name.localeCompare(b.name),
-  )
 }
 
 export function countryToOption(country: ICountry): GeoOption {

@@ -1,45 +1,98 @@
-import { LoadProgressBar, Slot } from 'one'
-import { Provider as ReduxProvider } from 'react-redux'
+import { LoadProgressBar, Slot, usePathname } from 'one'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Platform } from 'react-native'
 import { TamaguiProvider, Theme, YStack } from 'tamagui'
 import { MetaTheme, SchemeProvider, useUserScheme } from '@vxrn/color-scheme'
 import { ToastProvider, ToastViewport } from '@tamagui/toast'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
+import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
 import config from '~/config/tamagui.config'
 import { screenFillStyle } from '~/lib/platform/viewport'
-import { AppToasts } from '~/components/ui/Toast'
-import { AppUsageTracker } from '~/components/analytics/AppUsageTracker'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
-import { ExternalAnalyticsTracker } from '~/components/analytics/ExternalAnalyticsTracker'
-import { AppShell } from '~/components/navigation/app/AppShell'
-import { RouteWarmup } from '~/components/navigation/RouteWarmup'
-import { AppBootstrapPrefetch } from '~/components/navigation/AppBootstrapPrefetch'
-import { CartProvider } from '~/commerce/hooks/useCart'
-import { FavoritesProvider } from '~/commerce/hooks/useFavorites'
-import { MarketplacePersonalizationProvider } from '~/commerce/context/MarketplacePersonalizationContext'
 import { useAppFonts } from '~/hooks/useAppFonts'
-import { RegionPreferencesProvider } from '~/lib/locale/RegionPreferencesContext'
-import { CurrencyRatesProvider } from '~/lib/currency/CurrencyRatesProvider'
-import { UserLocationProvider } from '~/lib/location'
-import { store } from '~/lib/store'
-import { PushNotificationsProvider } from '~/providers/PushNotificationsProvider'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
-import { InAppNotificationHost } from '~/components/notifications/InAppNotificationHost'
-import { PushForegroundNotificationHost } from '~/components/notifications/PushForegroundNotificationHost'
-import { PushSubscribePromptHost } from '~/components/notifications/PushSubscribePromptHost'
-import { AutomaticUpdateManager } from '~/components/system/AutomaticUpdateManager'
-import { OpenInAppHost } from '~/components/system/OpenInAppHost'
-import { AiAssistProvider } from '~/providers/AiAssistProvider'
-import { DictationProvider } from '~/providers/DictationProvider'
-import { ScreenZoomProvider } from '~/lib/zoom/ScreenZoomContext'
-import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
-import { ConnectivityProvider } from '~/providers/ConnectivityProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
-import { PwaBootstrap } from '~/components/pwa/PwaBootstrap'
+
+const ReduxProvider = lazy(() =>
+  import('~/components/providers/AppReduxProvider').then((module) => ({
+    default: module.AppReduxProvider,
+  })),
+)
+const RegionPreferencesProvider = lazy(() =>
+  import('~/lib/locale/RegionPreferencesContext').then((module) => ({
+    default: module.RegionPreferencesProvider,
+  })),
+)
+const CurrencyRatesProvider = lazy(() =>
+  import('~/lib/currency/CurrencyRatesProvider').then((module) => ({
+    default: module.CurrencyRatesProvider,
+  })),
+)
+const UserLocationProvider = lazy(() =>
+  import('~/lib/location/UserLocationContext').then((module) => ({
+    default: module.UserLocationProvider,
+  })),
+)
+const CartProvider = lazy(() =>
+  import('~/commerce/hooks/useCart').then((module) => ({ default: module.CartProvider })),
+)
+const FavoritesProvider = lazy(() =>
+  import('~/commerce/hooks/useFavorites').then((module) => ({
+    default: module.FavoritesProvider,
+  })),
+)
+const MarketplacePersonalizationProvider = lazy(() =>
+  import('~/commerce/context/MarketplacePersonalizationContext').then((module) => ({
+    default: module.MarketplacePersonalizationProvider,
+  })),
+)
+const AppToasts = lazy(() =>
+  import('~/components/ui/Toast').then((module) => ({ default: module.AppToasts })),
+)
+
+const AppShell = lazy(() =>
+  import('~/components/navigation/app/AppShell').then((module) => ({
+    default: module.AppShell,
+  })),
+)
+
+const PushNotificationsProvider = lazy(() =>
+  import('~/providers/PushNotificationsProvider').then((module) => ({
+    default: module.PushNotificationsProvider,
+  })),
+)
+const AiAssistProvider = lazy(() =>
+  import('~/providers/AiAssistProvider').then((module) => ({
+    default: module.AiAssistProvider,
+  })),
+)
+const DictationProvider = lazy(() =>
+  import('~/providers/DictationProvider').then((module) => ({
+    default: module.DictationProvider,
+  })),
+)
+const ScreenZoomProvider = lazy(() =>
+  import('~/lib/zoom/ScreenZoomContext').then((module) => ({
+    default: module.ScreenZoomProvider,
+  })),
+)
+const ScreenZoomRoot = lazy(() =>
+  import('~/components/media/ScreenZoomRoot').then((module) => ({
+    default: module.ScreenZoomRoot,
+  })),
+)
+const BiometricUnlockGate = lazy(() =>
+  import('~/components/auth/BiometricUnlockGate').then((module) => ({
+    default: module.BiometricUnlockGate,
+  })),
+)
+const ConnectivityProvider = lazy(() =>
+  import('~/providers/ConnectivityProvider').then((module) => ({
+    default: module.ConnectivityProvider,
+  })),
+)
 
 function NativeRootShell({ children }: { children: ReactNode }) {
   if (Platform.OS === 'web') {
@@ -265,59 +318,98 @@ img {
 function AppProviders({ children }: { children: React.ReactNode }) {
   useAppFonts()
   const insets = useSafeAreaInsets()
+  const pathname = usePathname()
+  const isAuthRoute =
+    pathname === '/login' ||
+    pathname === '/log-in' ||
+    pathname === '/sign-in' ||
+    pathname === '/signin' ||
+    pathname === '/sign-up' ||
+    pathname === '/signup' ||
+    pathname === '/logout' ||
+    pathname === '/log-out' ||
+    pathname.startsWith('/auth/')
+  const isSearchRoute = pathname === '/search' || pathname.startsWith('/search/')
+  const deferGlobalHosts =
+    isAuthRoute || isSearchRoute
+
+  if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
+    return (
+      <Suspense fallback={null}>
+        <ReduxProvider>
+          <SupabaseProvider>
+            <SchemeProvider>
+              <ThemedApp>
+                {isAuthRoute ? (
+                  <AppErrorBoundary scope="AuthRoute">
+                    <RouteSeoProvider>{children}</RouteSeoProvider>
+                  </AppErrorBoundary>
+                ) : (
+                  <CartProvider>
+                    <FavoritesProvider>
+                      <MarketplacePersonalizationProvider>
+                        <AppErrorBoundary scope="SearchRoute">
+                          <RouteSeoProvider>{children}</RouteSeoProvider>
+                        </AppErrorBoundary>
+                      </MarketplacePersonalizationProvider>
+                    </FavoritesProvider>
+                  </CartProvider>
+                )}
+              </ThemedApp>
+            </SchemeProvider>
+          </SupabaseProvider>
+        </ReduxProvider>
+      </Suspense>
+    )
+  }
 
   return (
-    <ReduxProvider store={store}>
-      <SupabaseProvider>
-        <RegionPreferencesProvider>
-          <UserLocationProvider>
-            <CurrencyRatesProvider>
-              <PushNotificationsProvider>
-                <SchemeProvider>
-                  <ThemedApp>
-                    <CartProvider>
-                      <FavoritesProvider>
-                        <MarketplacePersonalizationProvider>
+    <Suspense fallback={null}>
+      <ReduxProvider>
+        <SupabaseProvider>
+          <RegionPreferencesProvider>
+            <UserLocationProvider>
+              <CurrencyRatesProvider>
+                <PushNotificationsProvider>
+                  <SchemeProvider>
+                    <ThemedApp>
+                      <CartProvider>
+                        <FavoritesProvider>
+                          <MarketplacePersonalizationProvider>
                           {/* Dictation must wrap AiAssistProvider — the SHERPA sheet
                               renders as a sibling of provider children. */}
-                          <DictationProvider>
-                            <AiAssistProvider>
-                              <ScreenZoomProvider>
-                                <ScreenZoomRoot>
-                                  <AutomaticUpdateManager />
-                                  <OpenInAppHost />
-                                  <PwaBootstrap />
-                                  <InAppNotificationHost />
-                                  <PushForegroundNotificationHost />
-                                  <PushSubscribePromptHost />
-                                  <AppUsageTracker />
-                                  <ExternalAnalyticsTracker />
-                                  <BiometricUnlockGate>
-                                    <ConnectivityProvider>
-                                      <AppErrorBoundary scope="AppShell">
-                                        <RouteSeoProvider>
-                                          <RouteWarmup />
-                                          <AppBootstrapPrefetch />
-                                          <AppShell>{children}</AppShell>
-                                        </RouteSeoProvider>
-                                      </AppErrorBoundary>
-                                    </ConnectivityProvider>
-                                  </BiometricUnlockGate>
-                                </ScreenZoomRoot>
-                              </ScreenZoomProvider>
-                            </AiAssistProvider>
-                          </DictationProvider>
-                        </MarketplacePersonalizationProvider>
-                      </FavoritesProvider>
-                    </CartProvider>
-                  </ThemedApp>
-                </SchemeProvider>
-              </PushNotificationsProvider>
-            </CurrencyRatesProvider>
-          </UserLocationProvider>
-        </RegionPreferencesProvider>
-      </SupabaseProvider>
-    </ReduxProvider>
+                            <DictationProvider>
+                              <AiAssistProvider>
+                                <ScreenZoomProvider>
+                                  <ScreenZoomRoot>
+                                    <BiometricUnlockGate>
+                                      <ConnectivityProvider>
+                                        <AppErrorBoundary scope="AppShell">
+                                          <RouteSeoProvider>
+                                            {!deferGlobalHosts ? <AppGlobalHosts /> : null}
+                                            <Suspense fallback={null}>
+                                              <AppShell>{children}</AppShell>
+                                            </Suspense>
+                                          </RouteSeoProvider>
+                                        </AppErrorBoundary>
+                                      </ConnectivityProvider>
+                                    </BiometricUnlockGate>
+                                  </ScreenZoomRoot>
+                                </ScreenZoomProvider>
+                              </AiAssistProvider>
+                            </DictationProvider>
+                          </MarketplacePersonalizationProvider>
+                        </FavoritesProvider>
+                      </CartProvider>
+                    </ThemedApp>
+                  </SchemeProvider>
+                </PushNotificationsProvider>
+              </CurrencyRatesProvider>
+            </UserLocationProvider>
+          </RegionPreferencesProvider>
+        </SupabaseProvider>
+      </ReduxProvider>
+    </Suspense>
   )
 }
 
@@ -357,7 +449,9 @@ function ThemedApp({ children }: { children: React.ReactNode }) {
               left={0}
               right={0}
             />
-            <AppToasts />
+            <Suspense fallback={null}>
+              <AppToasts />
+            </Suspense>
           </ToastProvider>
         </YStack>
       </Theme>

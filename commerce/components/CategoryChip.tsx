@@ -23,6 +23,8 @@ type CategoryChipProps = {
   variant?: 'featured' | 'discover'
   /** Fixed width; when omitted, featured fills parent and discover uses layout size. */
   width?: number
+  /** Fetch the image eagerly when it is a primary above-the-fold tile. */
+  priority?: boolean
 }
 
 function useDiscoverTileWidth(override?: number) {
@@ -38,6 +40,7 @@ export function CategoryChip({
   category,
   variant = 'discover',
   width: widthProp,
+  priority = false,
 }: CategoryChipProps) {
   const ui = useAppUi()
   const discoverWidth = useDiscoverTileWidth(widthProp)
@@ -92,6 +95,7 @@ export function CategoryChip({
               width={width}
               height={height}
               alt={category.category}
+              priority={priority}
             />
           ) : null}
         </YStack>

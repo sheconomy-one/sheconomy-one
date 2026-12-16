@@ -104,21 +104,18 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
     )
   }
 
-  // ── Web: use <img> so we get native onError fallback chaining ──
+  // ── Web: use the shared image component for near-viewport loading. ──
   if (Platform.OS === 'web') {
     return (
-      <img
+      <Image
         src={currentSrc}
         alt={alt}
+        width={width}
+        height={height}
+        objectFit={objectFit}
         loading="lazy"
         decoding="async"
         onError={handleImageError}
-        style={{
-          width: typeof width === 'number' ? `${width}px` : width,
-          height: typeof height === 'number' ? `${height}px` : height,
-          objectFit,
-          display: 'block',
-        }}
       />
     )
   }

@@ -1,9 +1,8 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Platform, useWindowDimensions } from 'react-native'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { YStack } from '~/components/ui'
-import { InstantMeetingBody } from '~/co-work/components/InstantMeetingBody'
 import { useCoWorkUi } from '~/co-work/lib/theme'
 import {
   closeInstantMeetingSession,
@@ -14,6 +13,11 @@ import { useGlobalSession } from '~/lib/session/global-session'
 
 /** Above AppShell header/tabs (95k); below meeting portals / crop / sheets (100k+). */
 const INSTANT_MEETING_FULLSCREEN_Z = 96_000
+const InstantMeetingBody = lazy(() =>
+  import('~/co-work/components/InstantMeetingBody').then((module) => ({
+    default: module.InstantMeetingBody,
+  })),
+)
 
 /**
  * Cross-platform instant meeting overlay (web + iOS + Android) — Co-Work.
@@ -98,11 +102,13 @@ export function InstantMeetingHost() {
         onDismiss={closeInstantMeetingSession}
       >
         <YStack flex={1} width="100%" height="100%" minHeight={0} collapsable={false}>
-          <InstantMeetingBody
-            key={session.code}
-            session={session}
-            onExit={closeInstantMeetingSession}
-          />
+          <Suspense fallback={null}>
+            <InstantMeetingBody
+              key={session.code}
+              session={session}
+              onExit={closeInstantMeetingSession}
+            />
+          </Suspense>
         </YStack>
       </AppErrorBoundary>
     </YStack>

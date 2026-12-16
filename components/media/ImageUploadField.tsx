@@ -17,6 +17,7 @@ import {
   readPickedImageBytes,
   type PickedImage,
 } from '~/lib/media/pick-image'
+import { optimizeUploadImage } from '~/lib/media/optimize-upload-image'
 import {
   captureImageWithCrop,
   cropManyIfNeeded,
@@ -463,11 +464,17 @@ export async function preparePickedImagesForUpload(
   const files: PreparedUploadFile[] = []
 
   for (const image of images) {
-    const bytes = await readPickedImageBytes(image)
+    const originalBytes = await readPickedImageBytes(image)
+    const optimizedImage = await optimizeUploadImage(image, originalBytes.byteLength)
+    const optimizedBytes =
+      optimizedImage === image ? originalBytes : await readPickedImageBytes(optimizedImage)
+    const useOptimized = optimizedBytes.byteLength < originalBytes.byteLength
+    const bytes = useOptimized ? optimizedBytes : originalBytes
+    const uploadImage = useOptimized ? optimizedImage : image
     files.push({
       data: new Uint8Array(bytes.buffer),
-      mimeType: bytes.mimeType || image.mimeType || 'image/jpeg',
-      fileName: bytes.fileName ?? image.fileName,
+      mimeType: bytes.mimeType || uploadImage.mimeType || 'image/jpeg',
+      fileName: bytes.fileName ?? uploadImage.fileName,
     })
   }
 

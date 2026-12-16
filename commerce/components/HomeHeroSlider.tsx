@@ -385,7 +385,7 @@ function HeroSlidePanel({ slide, width, height, density, isActive, ui }: HeroSli
 
   return (
     <YStack width={width} height={height} position="relative" overflow="hidden">
-      <HeroBackdrop slide={slide} isDesktop={isDesktop} />
+      <HeroBackdrop slide={slide} isDesktop={isDesktop} isActive={isActive} />
 
       <HeroScrim isDesktop={isDesktop} />
 
@@ -514,7 +514,7 @@ function HeroSlidePanel({ slide, width, height, density, isActive, ui }: HeroSli
           )}
         </YStack>
 
-        {isDesktop ? <HeroThumbStrip images={slide.images} /> : null}
+        {isDesktop && isActive ? <HeroThumbStrip images={slide.images} /> : null}
       </XStack>
     </YStack>
   )
@@ -557,10 +557,19 @@ function HeroScrim({ isDesktop }: { isDesktop: boolean }) {
   )
 }
 
-function HeroBackdrop({ slide, isDesktop }: { slide: HomeHeroSlide; isDesktop: boolean }) {
+function HeroBackdrop({
+  slide,
+  isDesktop,
+  isActive,
+}: {
+  slide: HomeHeroSlide
+  isDesktop: boolean
+  isActive: boolean
+}) {
   const primary = slide.images[0]
+  const omitMobileWebImage = Platform.OS === 'web' && !isDesktop
 
-  if (!primary) {
+  if (!primary || !isActive || omitMobileWebImage) {
     return <BrandGradient variant={slide.gradient} width="100%" height="100%" position="absolute" />
   }
 
@@ -572,6 +581,8 @@ function HeroBackdrop({ slide, isDesktop }: { slide: HomeHeroSlide; isDesktop: b
         width="100%"
         height="100%"
         objectFit="cover"
+        loading="eager"
+        fetchPriority="high"
         position="absolute"
         // Mobile gets a higher opacity so the hero photo is vivid and clearly
         // readable behind the gradient scrim. Desktop keeps a subtle wash so

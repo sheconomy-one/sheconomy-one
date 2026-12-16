@@ -242,6 +242,9 @@ module.exports = require('./browser.js');
         web: {
           // SPA soft client navigation — avoid SSG full document loads on route changes.
           defaultRenderMode: 'spa',
+          // Avoid downloading every route's chunks on the initial SPA shell. This
+          // app has many screens; non-critical modules should load on navigation.
+          experimental_scriptLoading: 'after-lcp-aggressive',
           skewProtection: false,
           deploy: 'vercel',
           redirects: [

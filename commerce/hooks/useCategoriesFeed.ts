@@ -9,7 +9,10 @@ import {
 
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
 
-export function useCategoriesFeed(enabled = true) {
+export function useCategoriesFeed(
+  enabled = true,
+  initialData?: Awaited<ReturnType<typeof fetchCategoriesPage>>,
+) {
   const fetchPage = useCallback(
     (page: number) => fetchCategoriesPage(page, CATEGORY_RAIL_PAGE_SIZE),
     [],
@@ -19,5 +22,6 @@ export function useCategoriesFeed(enabled = true) {
     fetchPage,
     enabled,
     cacheKey: CACHE_KEYS.categories,
+    initialData,
   })
 }

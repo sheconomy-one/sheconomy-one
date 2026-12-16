@@ -1,4 +1,4 @@
-import { forwardRef } from 'react'
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Image as ExpoImage, type ImageContentFit } from 'expo-image'
 import { Platform, type StyleProp, type ImageStyle, type ImageSourcePropType } from 'react-native'
 import type { GetProps } from 'tamagui'
@@ -14,6 +14,9 @@ export type AppImageProps = Omit<TamaguiImageProps, 'src' | 'source'> & {
   width?: number | string
   height?: number | string
   objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down'
+  loading?: 'eager' | 'lazy'
+  fetchPriority?: 'high' | 'low' | 'auto'
+  decoding?: 'async' | 'sync' | 'auto'
   /** Stable recycling key for FlashList / expo-image native cache. */
   recyclingKey?: string
 }
@@ -53,6 +56,40 @@ function uriFromSource(source: ImageSourcePropType | undefined): string | number
   return null
 }
 
+let deferredImageObserver: IntersectionObserver | null = null
+const deferredImageCallbacks = new WeakMap<HTMLImageElement, () => void>()
+
+function observeDeferredImage(image: HTMLImageElement, onReveal: () => void) {
+  if (typeof IntersectionObserver === 'undefined') {
+    onReveal()
+    return () => {}
+  }
+
+  if (!deferredImageObserver) {
+    deferredImageObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          const target = entry.target as HTMLImageElement
+          const reveal = deferredImageCallbacks.get(target)
+          if (!reveal) continue
+          deferredImageObserver?.unobserve(target)
+          deferredImageCallbacks.delete(target)
+          reveal()
+        }
+      },
+      { rootMargin: '200px' },
+    )
+  }
+
+  deferredImageCallbacks.set(image, onReveal)
+  deferredImageObserver.observe(image)
+  return () => {
+    deferredImageCallbacks.delete(image)
+    deferredImageObserver?.unobserve(image)
+  }
+}
+
 /**
  * Cross-platform image.
  *
@@ -73,6 +110,9 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     alt,
     accessibilityLabel,
     objectFit,
+    loading = 'lazy',
+    fetchPriority = 'auto',
+    decoding = 'async',
     style,
     onError,
     onLoad,
@@ -86,6 +126,34 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const uri =
     (typeof src === 'string' && src.trim() ? src.trim() : undefined) ||
     (typeof fromSource === 'string' && fromSource.trim() ? fromSource.trim() : undefined)
+  const imageElementRef = useRef<HTMLImageElement | null>(null)
+  const [revealedUri, setRevealedUri] = useState<string | null>(null)
+  const shouldLoad = loading === 'eager' || revealedUri === uri
+  const setWebImageRef = useCallback(
+    (node: HTMLImageElement | null) => {
+      imageElementRef.current = node
+      if (typeof ref === 'function') ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref],
+  )
+
+  useEffect(() => {
+    if (
+      Platform.OS !== 'web' ||
+      loading === 'eager' ||
+      !uri ||
+      revealedUri === uri
+    ) {
+      return
+    }
+
+    const image = imageElementRef.current
+    if (!image) return
+
+    return observeDeferredImage(image, () => setRevealedUri(uri))
+  }, [loading, revealedUri, uri])
+
   const label = accessibilityLabel ?? alt
   const percentWidth = typeof width === 'string' && width.includes('%')
   const percentHeight = typeof height === 'string' && height.includes('%')
@@ -180,12 +248,15 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
 
   return (
     <TamaguiImage
-      ref={ref}
+      ref={setWebImageRef}
       {...(_rest as object)}
-      src={uri}
+      src={shouldLoad ? uri : undefined}
       width={width}
       height={height}
       objectFit={objectFit}
+      loading={loading}
+      fetchPriority={fetchPriority}
+      decoding={decoding}
       borderRadius={borderRadius}
       alt={label}
       style={

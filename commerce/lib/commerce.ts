@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { getListingCardTitle } from '~/lib/format'
 import {
   getListingImageUrls,
@@ -522,6 +523,7 @@ export type HomeHeroImageSet = {
 export type HomeBootstrapData = {
   stats: CommerceStats
   heroImages: HomeHeroImageSet
+  categories?: PaginatedResult<CategorySummary>
 }
 
 export type HomeBootstrapFeedSeeds = {
@@ -529,6 +531,7 @@ export type HomeBootstrapFeedSeeds = {
   physical: PaginatedResult<ListingSummary>
   digital: PaginatedResult<ListingSummary>
   trending: PaginatedResult<ListingSummary>
+  categories: PaginatedResult<CategorySummary>
 }
 
 const DEFAULT_STATS: CommerceStats = {
@@ -1553,8 +1556,7 @@ export async function fetchHomeBootstrap(): Promise<{
     }
   }
 
-  // Wave 1: stats + shops (what the hard-fail card previously blamed).
-  const [statsResult, shops] = await Promise.all([
+  const fetchStats = () =>
     supabase
       .from('marketplace_statistics')
       .select('*')
@@ -1565,18 +1567,37 @@ export async function fetchHomeBootstrap(): Promise<{
           data: null,
           error: { message: toUserFacingError(error, 'We couldn’t load marketplace stats.') },
         }),
-      ),
-    settledFeed(() => fetchShopsPage(0, COMMERCE_HORIZONTAL_PAGE_SIZE)),
-  ])
+      )
 
-  // Wave 2: listing/category rails used for hero imagery.
-  const [physical, digital, trending, categories, featured] = await Promise.all([
-    settledFeed(() => fetchListingFeedPage('physical', 0)),
-    settledFeed(() => fetchListingFeedPage('digital', 0)),
-    settledFeed(() => fetchListingFeedPage('trending', 0)),
-    settledFeed(() => fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)),
-    settledFeed(() => fetchListingFeedPage('featured', 0)),
-  ])
+  const fetchShops = () => settledFeed(() => fetchShopsPage(0, COMMERCE_HORIZONTAL_PAGE_SIZE))
+  const fetchFeeds = () =>
+    Promise.all([
+      settledFeed(() => fetchListingFeedPage('physical', 0)),
+      settledFeed(() => fetchListingFeedPage('digital', 0)),
+      settledFeed(() => fetchListingFeedPage('trending', 0)),
+      settledFeed(() => fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)),
+      settledFeed(() => fetchListingFeedPage('featured', 0)),
+    ])
+
+  const bootstrapResults = await (async () => {
+    if (Platform.OS === 'web') {
+      const [statsResult, shops, feeds] = await Promise.all([
+        fetchStats(),
+        fetchShops(),
+        fetchFeeds(),
+      ])
+      return [statsResult, shops, ...feeds] as const
+    }
+
+    // Keep native requests in two waves; concurrent Supabase reads can race
+    // with FileReader on physical iOS devices.
+    const [statsResult, shops] = await Promise.all([fetchStats(), fetchShops()])
+    const feeds = await fetchFeeds()
+    return [statsResult, shops, ...feeds] as const
+  })()
+
+  const [statsResult, shops, physical, digital, trending, categories, featured] =
+    bootstrapResults
 
   const statsRow = statsResult.data
   const statsError = statsResult.error
@@ -1621,9 +1642,13 @@ export async function fetchHomeBootstrap(): Promise<{
   })
 
   return {
-    data: { stats, heroImages },
+    data: {
+      stats,
+      heroImages,
+      ...(categories.error ? {} : { categories }),
+    },
     error: null,
-    feedSeeds: { shops, physical, digital, trending },
+    feedSeeds: { shops, physical, digital, trending, categories },
   }
 }
 

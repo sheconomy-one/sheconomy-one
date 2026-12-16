@@ -46,11 +46,13 @@ declare module 'one' {
         | `/admin/cms/tags`
         | `/admin/company-pages`
         | `/admin/components/AdminAnalyticsManager`
+        | `/admin/components/AdminBlueTickQueue`
         | `/admin/components/AdminCmsManager`
         | `/admin/components/AdminCompanyPagesManager`
         | `/admin/components/AdminGroupsManager`
         | `/admin/components/AdminPayuHubSetup`
         | `/admin/components/AdminPayuKycQueue`
+        | `/admin/components/AdminRewardsManager`
         | `/admin/components/AdminSaleEventsManager`
         | `/admin/components/AdminSettingsManager`
         | `/admin/components/AdminShopPayuKycPanel`
@@ -79,6 +81,7 @@ declare module 'one' {
         | `/admin/payu-kyc`
         | `/admin/products`
         | `/admin/reconciliation`
+        | `/admin/rewards`
         | `/admin/sale-events`
         | `/admin/sellers-ops`
         | `/admin/settings`
@@ -174,6 +177,7 @@ declare module 'one' {
         | `/payment/success`
         | `/payu-embed-return`
         | `/profile`
+        | `/rewards`
         | `/search`
         | `/seller/dashboard`
         | `/seller/dashboard/crm-helpers`
@@ -207,6 +211,7 @@ declare module 'one' {
         | `/vendor/ads/create`
         | `/vendor/analytics`
         | `/vendor/bundles`
+        | `/vendor/catalog-sync`
         | `/vendor/create-listing`
         | `/vendor/customers`
         | `/vendor/delivery`

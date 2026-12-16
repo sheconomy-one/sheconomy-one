@@ -434,8 +434,51 @@ function patchStaticPrivacyPolicy() {
   )
 }
 
+function patchAggressiveSsrPreloads() {
+  const buildInfoPath = resolve(process.cwd(), 'dist/buildInfo.json')
+  if (!existsSync(buildInfoPath)) return
+
+  const buildInfo = JSON.parse(readFileSync(buildInfoPath, 'utf8'))
+  if (buildInfo.oneOptions?.web?.experimental_scriptLoading !== 'after-lcp-aggressive') {
+    return
+  }
+
+  let patchedRoutes = 0
+  for (const route of Object.values(buildInfo.routeToBuildInfo ?? {})) {
+    if (!route || typeof route !== 'object' || route.type !== 'ssr') continue
+    if (!Array.isArray(route.criticalPreloads)) continue
+    route.preloads = route.criticalPreloads
+    route.deferredPreloads = []
+    patchedRoutes += 1
+  }
+
+  if (!patchedRoutes) return
+  writeFileSync(buildInfoPath, `${JSON.stringify(buildInfo)}\n`)
+
+  const vercelBuildInfoPath = resolve(
+    process.cwd(),
+    '.vercel/output/functions/index.func/buildInfo.js',
+  )
+  if (existsSync(vercelBuildInfoPath)) {
+    const source = readFileSync(vercelBuildInfoPath, 'utf8')
+    const prefix = 'export default '
+    if (!source.startsWith(prefix)) {
+      throw new Error('[patch-vercel-output] unexpected generated buildInfo.js format')
+    }
+    writeFileSync(
+      vercelBuildInfoPath,
+      `${prefix}${JSON.stringify(buildInfo)}\n`,
+    )
+  }
+
+  console.log(
+    `[patch-vercel-output] reduced SSR route preload hints to critical assets (${patchedRoutes} routes)`,
+  )
+}
+
 patchVercelOutputConfig()
 consolidateSsrFunctions()
+patchAggressiveSsrPreloads()
 patchWellKnownHeaders()
 patchInstantNavInRouterBundles()
 patchFunctionRuntimes()

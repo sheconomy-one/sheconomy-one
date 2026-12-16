@@ -1,9 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { useRouter } from 'one'
 
-import { NewChatSheet } from '~/chat/components/NewChatSheet'
 import { closeNewChat, useNewChatOpen } from '~/chat/lib/chat-actions-store'
 import { chatRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
+
+const NewChatSheet = lazy(() =>
+  import('~/chat/components/NewChatSheet').then((module) => ({
+    default: module.NewChatSheet,
+  })),
+)
 
 /**
  * Renders the shared "new chat" picker for the whole chat section so the bottom
@@ -14,19 +20,21 @@ export function ChatActionsHost() {
   const { user } = useSupabase()
   const open = useNewChatOpen()
 
-  if (!user?.id) return null
+  if (!user?.id || !open) return null
 
   return (
-    <NewChatSheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) closeNewChat()
-      }}
-      currentUserId={user.id}
-      onConversationReady={(id) => {
-        closeNewChat()
-        router.push(chatRoutes.conversation(id))
-      }}
-    />
+    <Suspense fallback={null}>
+      <NewChatSheet
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) closeNewChat()
+        }}
+        currentUserId={user.id}
+        onConversationReady={(id) => {
+          closeNewChat()
+          router.push(chatRoutes.conversation(id))
+        }}
+      />
+    </Suspense>
   )
 }

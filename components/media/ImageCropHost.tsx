@@ -1,11 +1,17 @@
+import { lazy, Suspense } from 'react'
 import { useEffect } from 'react'
 
-import { ImageCropSheet } from '~/components/media/ImageCropSheet'
 import {
   clearImageCropQueue,
   resolveImageCrop,
   useImageCropSession,
 } from '~/lib/media/crop-session'
+
+const ImageCropSheet = lazy(() =>
+  import('~/components/media/ImageCropSheet').then((module) => ({
+    default: module.ImageCropSheet,
+  })),
+)
 
 /** Global host — mount once in AppShell so any pick flow can request a crop. */
 export function ImageCropHost() {
@@ -19,15 +25,19 @@ export function ImageCropHost() {
     if (current && !hasUri) clearImageCropQueue()
   }, [current, hasUri])
 
+  if (!current || !hasUri) return null
+
   return (
-    <ImageCropSheet
-      open={!!current && hasUri}
-      image={hasUri ? image : null}
-      aspect={current?.aspect ?? null}
-      shape={current?.shape ?? 'rect'}
-      title={current?.title}
-      onCancel={() => resolveImageCrop(null)}
-      onConfirm={(next) => resolveImageCrop(next)}
-    />
+    <Suspense fallback={null}>
+      <ImageCropSheet
+        open
+        image={image}
+        aspect={current.aspect ?? null}
+        shape={current.shape ?? 'rect'}
+        title={current.title}
+        onCancel={() => resolveImageCrop(null)}
+        onConfirm={(next) => resolveImageCrop(next)}
+      />
+    </Suspense>
   )
 }

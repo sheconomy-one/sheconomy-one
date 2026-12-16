@@ -46,8 +46,13 @@ function FeaturedCategoryRow({ categories }: { categories: CategorySummary[] }) 
   if (fillRow) {
     return (
       <XStack gap={16} width="100%" alignItems="flex-start">
-        {featured.map((category) => (
-          <CategoryChip key={category.category_id} category={category} variant="featured" />
+        {featured.map((category, index) => (
+          <CategoryChip
+            key={category.category_id}
+            category={category}
+            variant="featured"
+            priority={index === 0}
+          />
         ))}
       </XStack>
     )
@@ -60,12 +65,13 @@ function FeaturedCategoryRow({ categories }: { categories: CategorySummary[] }) 
       onLoadMore={() => {}}
       gap={14}
     >
-      {featured.map((category) => (
+      {featured.map((category, index) => (
         <CategoryChip
           key={category.category_id}
           category={category}
           variant="discover"
           width={168}
+          priority={index === 0}
         />
       ))}
     </InfiniteHorizontalSection>

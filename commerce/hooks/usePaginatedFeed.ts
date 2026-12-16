@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh, markFeedFresh } from '~/lib/cache/feed-freshness'
@@ -36,6 +36,7 @@ type UsePaginatedFeedOptions<T> = {
   fetchPage: (page: number) => Promise<PaginatedResult<T>>
   enabled?: boolean
   cacheKey?: string
+  initialData?: PaginatedResult<T>
   /** Extra invalidation topics that should silently refresh this feed. */
   watchKeys?: string[]
   /** Idle-prefetch the next page after a successful load. Default true. */
@@ -46,10 +47,24 @@ export function usePaginatedFeed<T extends { id: string }>({
   fetchPage,
   enabled = true,
   cacheKey,
+  initialData,
   watchKeys,
   prefetchNext = true,
 }: UsePaginatedFeedOptions<T>) {
-  const initialSnapshot = cacheKey ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null
+  const initialDataSnapshot = useMemo(
+    () =>
+      initialData && !initialData.error
+        ? {
+            items: initialData.items,
+            page: initialData.page,
+            hasMore: initialData.hasMore,
+          }
+        : null,
+    [initialData],
+  )
+  const initialSnapshot =
+    initialDataSnapshot ??
+    (cacheKey ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null)
   const [items, setItems] = useState<T[]>(initialSnapshot?.items ?? [])
   const [page, setPage] = useState(initialSnapshot?.page ?? 0)
   const [hasMore, setHasMore] = useState(initialSnapshot?.hasMore ?? true)
@@ -291,6 +306,7 @@ export function usePaginatedFeed<T extends { id: string }>({
       let hasCached = false
       if (cacheKey) {
         const cached =
+          initialDataSnapshot ??
           peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) ??
           (await readAppCache<PaginatedCacheSnapshot<T>>(cacheKey))
         if (cancelled) return
@@ -338,8 +354,8 @@ export function usePaginatedFeed<T extends { id: string }>({
       cancelIdlePrefetchRef.current?.()
       cancelIdlePrefetchRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when key/enabled/fetcher changes
-  }, [cacheKey, enabled, fetchPage])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when key/enabled/fetcher/initial data changes
+  }, [cacheKey, enabled, fetchPage, initialDataSnapshot])
 
   // Silently revalidate when related data is mutated elsewhere in the app.
   // Pending invalidations flush when the screen is focused again (see useAutoRefresh).

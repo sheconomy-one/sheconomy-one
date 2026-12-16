@@ -1,6 +1,11 @@
 import { writeAppCache } from '~/lib/cache/app-cache'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
-import type { ListingSummary, PaginatedResult, ShopSummary } from '~/commerce/lib/commerce'
+import type {
+  CategorySummary,
+  ListingSummary,
+  PaginatedResult,
+  ShopSummary,
+} from '~/commerce/lib/commerce'
 
 type FeedSnapshot<T> = {
   items: T[]
@@ -22,6 +27,7 @@ export function seedHomeFeedCaches(input: {
   physical: PaginatedResult<ListingSummary>
   digital: PaginatedResult<ListingSummary>
   trending: PaginatedResult<ListingSummary>
+  categories: PaginatedResult<CategorySummary>
 }): void {
   if (!input.shops.error) {
     void writeAppCache(CACHE_KEYS.shops, toSnapshot(input.shops))
@@ -34,5 +40,8 @@ export function seedHomeFeedCaches(input: {
   }
   if (!input.trending.error) {
     void writeAppCache(CACHE_KEYS.listingFeed('trending'), toSnapshot(input.trending))
+  }
+  if (!input.categories.error) {
+    void writeAppCache(CACHE_KEYS.categories, toSnapshot(input.categories))
   }
 }
