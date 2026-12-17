@@ -1,5 +1,6 @@
 import { Text, YStack } from '~/components/ui'
 import type { ListingSpecification } from '~/lib/listing-detail'
+import { formatListingDescription } from '~/commerce/lib/listing-html'
 
 import { HtmlContent } from '~/commerce/components/HtmlContent'
 import { ListingSpecifications } from '~/commerce/components/ListingSpecifications'
@@ -11,7 +12,8 @@ type ListingDetailsPanelProps = {
 }
 
 export function ListingDetailsPanel({ description, specifications }: ListingDetailsPanelProps) {
-  const hasDescription = !!description?.trim()
+  const formattedDescription = formatListingDescription(description)
+  const hasDescription = !!formattedDescription
   const hasSpecifications = specifications.length > 0
 
   if (!hasDescription && !hasSpecifications) return null
@@ -21,7 +23,7 @@ export function ListingDetailsPanel({ description, specifications }: ListingDeta
       {hasDescription ? (
         <YStack gap="$3" width="100%">
           <SectionTitle title="Item description" />
-          <HtmlContent html={description ?? ''} />
+          <HtmlContent html={formattedDescription} />
         </YStack>
       ) : null}
 

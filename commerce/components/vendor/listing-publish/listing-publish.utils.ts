@@ -11,6 +11,7 @@ import type {
 } from '~/lib/listing/listing.type'
 import { LISTING_TYPES } from '~/lib/listing/listing.type'
 import { generateListingSlug } from '~/lib/listing/listing.utils'
+import { cleanListingDescriptionText } from '~/commerce/lib/listing-html'
 import {
   validateCategoryData,
   validateListingCore,
@@ -133,7 +134,7 @@ export function buildFormFromListingDetails(
   return {
     shop_id: listing.shop_id ?? undefined,
     title: listing.title ?? '',
-    description: listing.description ?? '',
+    description: cleanListingDescriptionText(listing.description),
     listing_type: listing.listing_type ?? LISTING_TYPES.PHYSICAL,
     price: listing.price ?? '',
     quantity: listing.quantity ?? 1,
@@ -184,7 +185,7 @@ export function formDataToPublishPayload(
     ...formData,
     shop_id: shopId,
     slug,
-    description: formData.description ?? '',
+    description: cleanListingDescriptionText(formData.description),
     listing_metadata: mergeListingMetadata(formData.listing_metadata as Record<string, unknown>),
   }
 }

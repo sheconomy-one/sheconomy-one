@@ -28,6 +28,7 @@ import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 import { formatTaxByCountrySummary } from '~/commerce/lib/listing-variant-skus'
+import { listingDescriptionToPlainText } from '~/commerce/lib/listing-html'
 import { VendorListingWarehouseStock } from '~/commerce/components/vendor/VendorListingWarehouseStock'
 import {
   listingSkuFallback,
@@ -329,6 +330,7 @@ function ListingHero({
     listing.price == null || Number(listing.price) === 0
       ? 'Free'
       : formatAmount(listing.price, { showCode: true })
+  const readableDescription = listingDescriptionToPlainText(listing.description)
 
   return (
     <YStack
@@ -454,14 +456,14 @@ function ListingHero({
             <Switch checked={Boolean(listing.is_active)} disabled />
           </XStack>
 
-          {listing.description ? (
+          {readableDescription ? (
             <YStack gap="$1.5">
               <Text fontSize={12} fontWeight="800" color={ui.textMuted} letterSpacing={0.4}>
                 SHORT SUMMARY
               </Text>
               <Text fontSize={13.5} color={ui.textSecondary} lineHeight={21}>
-                {stripHtml(listing.description).slice(0, 280)}
-                {stripHtml(listing.description).length > 280 ? '…' : ''}
+                {readableDescription.slice(0, 280)}
+                {readableDescription.length > 280 ? '…' : ''}
               </Text>
             </YStack>
           ) : null}
@@ -504,7 +506,7 @@ function TabContent({
             Product Narrative
           </Text>
           <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
-            {stripHtml(listing.description ?? '') || 'No description added yet.'}
+            {listingDescriptionToPlainText(listing.description) || 'No description added yet.'}
           </Text>
         </YStack>
 
@@ -1279,10 +1281,6 @@ function formatDimensions(value: unknown): string {
     })
     .filter(Boolean)
   return parts.length ? parts.join(' · ') : '—'
-}
-
-function stripHtml(value: string): string {
-  return value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 function formatUpdatedAt(value: string | null | undefined): string {

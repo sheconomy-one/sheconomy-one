@@ -10,6 +10,7 @@ import {
   SelectViewport,
   Switch,
   Text,
+  TextArea,
   XStack,
   YStack,
 } from '~/components/ui'
@@ -35,6 +36,10 @@ export function DetailsStep({ ui, formData, errors, onUpdate, onUpdateMetadata }
   const materials = formData.materials ?? []
   const variations = formData.variations ?? []
   const attributes = formData.attributes ?? []
+  const hasSizeVariation = variations.some((variation) =>
+    /size/i.test(variation.variation_name ?? ''),
+  )
+  const sellerSizeChart = readMetadataString(meta, LISTING_METADATA_KEYS.SIZE_CHART)
 
   function addMaterial() {
     onUpdate('materials', [
@@ -222,6 +227,22 @@ export function DetailsStep({ ui, formData, errors, onUpdate, onUpdateMetadata }
           })}
         </YStack>
       </ListingPublishCard>
+
+      {hasSizeVariation || sellerSizeChart.trim() ? (
+        <ListingPublishCard ui={ui} title="Seller Size Chart (Optional)">
+          <Text fontSize={12} color={ui.textSecondary} lineHeight={18}>
+            Add your brand's measurements for clothing or footwear. Use one row per size, for example:
+            {'\n'}Size | Chest (cm) | Waist (cm)
+            {'\n'}S | 84 | 66
+          </Text>
+          <TextArea
+            value={sellerSizeChart}
+            onChangeText={(value) => onUpdateMetadata(LISTING_METADATA_KEYS.SIZE_CHART, value)}
+            placeholder={'Size | Chest (cm) | Waist (cm)\nS | 84 | 66\nM | 90 | 72'}
+            minHeight={110}
+          />
+        </ListingPublishCard>
+      ) : null}
 
       <ListingPublishCard
         ui={ui}

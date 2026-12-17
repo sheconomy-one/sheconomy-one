@@ -190,13 +190,18 @@ export function getVariantPriceIncludesTax(
 
 export function filterImagesForVariant<T extends { variation_id?: string | null }>(
   images: T[],
-  variantId: string | null,
+  variantId: string | string[] | null,
 ): T[] {
-  if (!variantId) {
+  const variantIds = new Set(
+    (Array.isArray(variantId) ? variantId : variantId ? [variantId] : []).filter(Boolean),
+  )
+  if (!variantIds.size) {
     return images.filter((image) => !image.variation_id)
   }
-  const childImages = images.filter((image) => image.variation_id === variantId)
-  if (childImages.length) return childImages
+  const variantImages = images.filter(
+    (image) => image.variation_id != null && variantIds.has(image.variation_id),
+  )
+  if (variantImages.length) return variantImages
   return images.filter((image) => !image.variation_id)
 }
 

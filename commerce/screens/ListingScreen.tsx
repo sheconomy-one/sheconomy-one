@@ -33,6 +33,7 @@ import {
   ListingRecommendationsSections,
   ListingReturnPolicyCard,
   ListingSellerCard,
+  ListingSizeGuide,
   ListingShopPolicies,
   ListingVariantPicker,
   LowStockHint,
@@ -101,6 +102,8 @@ import {
   buildManufacturingSpecifications,
   parseListingProductInfo,
 } from '~/commerce/lib/listing-product-info'
+import { listingDescriptionToPlainText } from '~/commerce/lib/listing-html'
+import { getListingSizeChartKind } from '~/commerce/lib/listing-size-chart'
 import {
   buildListingFulfillmentInfo,
   isDigitalListing,
@@ -251,10 +254,8 @@ export function ListingScreen({
       if (!listing) return null
       const primaryImage =
         images.find((image) => image.is_primary)?.image_url ?? images[0]?.image_url ?? null
-      const plainDescription = (listing.description ?? '')
-        .replace(/<[^>]+>/g, ' ')
+      const plainDescription = listingDescriptionToPlainText(listing.description)
         .replace(/\s+/g, ' ')
-        .trim()
         .slice(0, 200)
       const canonicalPath = String(commerceRoutes.listing(slug ?? listing.slug ?? listing.id))
       const url = buildAbsoluteUrl(canonicalPath)
@@ -353,20 +354,26 @@ export function ListingScreen({
     }
   }, [listing?.id, listing?.shop_id])
 
-  const selectedVariationsPreview = getSelectedVariations(variations, variantSelection)
-  const selectedVariantIdPreview = selectedVariationsPreview[0]?.id ?? null
+  const selectedVariationsPreview = useMemo(
+    () => getSelectedVariations(variations, variantSelection),
+    [variations, variantSelection],
+  )
+  const selectedVariantIdsPreview = useMemo(
+    () => selectedVariationsPreview.map((variation) => variation.id),
+    [selectedVariationsPreview],
+  )
 
   // ─── Memoized image sorting and gallery URLs ──────────────────────────────
   const sortedImages = useMemo(() => {
-    const scoped = filterImagesForVariant(images, selectedVariantIdPreview)
+    const scoped = filterImagesForVariant(images, selectedVariantIdsPreview)
     return [...scoped].sort(
       (a, b) => (a.is_primary ? -1 : 0) - (b.is_primary ? -1 : 0) || a.display_order - b.display_order,
     )
-  }, [images, selectedVariantIdPreview])
+  }, [images, selectedVariantIdsPreview])
 
   useEffect(() => {
     setActiveImageIndex(0)
-  }, [selectedVariantIdPreview, listing?.id])
+  }, [selectedVariantIdsPreview, listing?.id])
 
   const galleryUrls = useMemo(() => sortedImages.map((image) => image.image_url), [sortedImages])
 
@@ -526,7 +533,7 @@ export function ListingScreen({
     listing.price_includes_tax,
     selectedVariations,
   )
-  const selectedVariantId = selectedVariantIdPreview
+  const selectedVariantId = selectedVariantIdsPreview[0] ?? null
   const listingMeta =
     listing.listing_metadata && typeof listing.listing_metadata === 'object'
       ? (listing.listing_metadata as Record<string, unknown>)
@@ -668,6 +675,9 @@ export function ListingScreen({
   }
 
   const baseProductInfo = parseListingProductInfo(listing.product_info, listing.listing_metadata)
+  const sizeChartKind = getListingSizeChartKind(listing.category, listing.title)
+  const hasSizeVariation = variationGroups.some((group) => /size/i.test(group.name))
+  const showSizeGuide = Boolean(baseProductInfo.sizeChart || (sizeChartKind && hasSizeVariation))
   const childHsn = selectedVariations[0]?.hsn_code?.trim()
   const specifications = buildListingSpecifications({
     sku: selectedVariations[0]?.sku ?? listing.sku,
@@ -1181,6 +1191,10 @@ export function ListingScreen({
                   }
                 />
 
+                {showSizeGuide ? (
+                  <ListingSizeGuide kind={sizeChartKind} sellerChart={baseProductInfo.sizeChart} />
+                ) : null}
+
                 {stockAndExtras}
 
                 {returnPolicy ? <ListingReturnPolicyCard policy={returnPolicy} /> : null}
@@ -1367,6 +1381,10 @@ export function ListingScreen({
             setVariantSelection((current) => ({ ...current, [groupName]: variationId }))
           }
         />
+
+        {showSizeGuide ? (
+          <ListingSizeGuide kind={sizeChartKind} sellerChart={baseProductInfo.sizeChart} />
+        ) : null}
 
         {stockAndExtras}
 
