@@ -11,6 +11,11 @@
 .turbo
 
 tmp
+/.tmp/
+/.tmp_*
+/.tmp-home.html
+/tmp-ipad-*.png
+/tmp-smoke-*.png
 dist
 dist-desktop
 .vercel
