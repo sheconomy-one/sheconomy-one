@@ -42,7 +42,6 @@ import {
   Card,
   Icons,
   Paragraph,
-  Spinner,
   Text,
   Theme,
   XStack,
@@ -117,8 +116,8 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     [],
   )
   usePageSeo(homeSeo)
-  // Start category/shop rails even before bootstrap stats arrive.
-  const feedsEnabled = !error || !!data
+  // Bootstrap seeds the first pages; wait for it before starting feed hooks.
+  const feedsEnabled = !loading && !!data
   const categoriesFeed = useCategoriesFeed(feedsEnabled, data?.categories)
   const shopsFeed = useShopsFeed(feedsEnabled)
 
@@ -162,6 +161,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   const heroSlides = buildHomeHeroSlides(stats, {
     includeSellerSlide: canManageShops,
     includeAppSlide: Platform.OS === 'web',
+    includeMarketplaceStats: !loading,
     images: heroImages,
   })
 
@@ -185,7 +185,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           <HomeHeroSlider slides={heroSlides} />
         </PageSection>
 
-        {categoriesFeed.items.length > 0 || categoriesFeed.isLoading ? (
+        {categoriesFeed.items.length > 0 ? (
           <PageSection paddingTop="$2">
             <ShopByCategorySection
               categories={categoriesFeed.items}
@@ -244,7 +244,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           subtitle={`${formatCount(stats.physical_listings)} active listings`}
           actionLabel="See more"
           actionHref={commerceRoutes.browse('physical')}
+          enabled={feedsEnabled}
           inset
+          showLoadingIndicator={false}
         />
 
         <InfiniteListingSection
@@ -253,7 +255,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           subtitle={`${formatCount(stats.digital_listings)} active listings`}
           actionLabel="See more"
           actionHref={commerceRoutes.browse('digital')}
+          enabled={feedsEnabled}
           inset
+          showLoadingIndicator={false}
         />
 
         <IdleMount>
@@ -263,7 +267,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             subtitle="Ranked by your activity, location, and demand"
             actionLabel="See more"
             actionHref={commerceRoutes.browse('featured')}
+            enabled={feedsEnabled}
             inset
+            showLoadingIndicator={false}
           />
 
           <InfiniteListingSection
@@ -271,7 +277,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             title="Popular right now"
             actionLabel="See more"
             actionHref={commerceRoutes.browse('trending')}
+            enabled={feedsEnabled}
             inset
+            showLoadingIndicator={false}
           />
 
           {shopsFeed.items.length > 0 ? (
@@ -288,10 +296,6 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
                 </InfiniteHorizontalSection>
               </CommerceSection>
             </PageSection>
-          ) : shopsFeed.isLoading && shopsFeed.items.length === 0 ? (
-            <PageSection>
-              <Spinner size="small" />
-            </PageSection>
           ) : null}
 
           <InfiniteListingSection
@@ -299,10 +303,12 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             title="New arrivals"
             actionLabel="See more"
             actionHref={commerceRoutes.browse('latest')}
+            enabled={feedsEnabled}
             inset
+            showLoadingIndicator={false}
           />
         </IdleMount>
-        {canManageShops ? (
+        {canManageShops && !loading ? (
           <PageSection>
             <YStack
               width="100%"
