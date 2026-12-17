@@ -31,7 +31,8 @@ a staging- or production-shaped smoke.
    change to `sheconomy-staging`. Verify Vercel staging Preview + EAS preview.
 4. **Promote to production.** Only after staging is green (or the user
    explicitly waives verification): PR `staging` → `main` (Sanjeev merge),
-   production Supabase, Production Vercel, production OTA.
+   production Supabase, then **manual** Vercel Promote + **manual** production
+   OTA (`workflow_dispatch`). Merging `main` alone must not go live.
 5. **Never** start with production when a develop/staging path exists.
 6. **Never** open a PR into `main` except from `staging`. Do not `vercel --prod`
    from a laptop to skip the gate.
