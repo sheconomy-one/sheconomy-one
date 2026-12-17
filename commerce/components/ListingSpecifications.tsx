@@ -7,16 +7,20 @@ import { SectionTitle } from '~/commerce/components/SectionTitle'
 
 type ListingSpecificationsProps = {
   specifications: ListingSpecification[]
+  showTitle?: boolean
 }
 
-export function ListingSpecifications({ specifications }: ListingSpecificationsProps) {
+export function ListingSpecifications({
+  specifications,
+  showTitle = true,
+}: ListingSpecificationsProps) {
   const ui = useAppUi()
 
   if (!specifications.length) return null
 
   return (
     <YStack gap="$3" width="100%">
-      <SectionTitle title="Product details" />
+      {showTitle ? <SectionTitle title="Specification" /> : null}
       <YStack
         width="100%"
         borderWidth={1}
