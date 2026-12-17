@@ -114,7 +114,6 @@ export { ListingVisualPreviewButtons } from '~/commerce/components/visual-previe
 export { VisualPreviewSheet } from '~/commerce/components/visual-preview/VisualPreviewSheet'
 export { ListingPriceBlock } from '~/commerce/components/ListingPriceBlock'
 export { ListingSpecifications } from '~/commerce/components/ListingSpecifications'
-export { ListingSizeGuide } from '~/commerce/components/ListingSizeGuide'
 export {
   ListingTrustSnapshot,
   VerifiedBuyerHighlight,

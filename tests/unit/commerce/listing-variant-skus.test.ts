@@ -195,21 +195,4 @@ describe('listing-detail child vs legacy', () => {
     expect(filterImagesForVariant(images, 'v-missing').map((i) => i.id)).toEqual(['p1'])
     expect(filterImagesForVariant(images, null).map((i) => i.id)).toEqual(['p1'])
   })
-
-  it('shows images for every selected legacy variant option', () => {
-    const images = [
-      { id: 'parent', variation_id: null },
-      { id: 'color-red', variation_id: 'red' },
-      { id: 'size-m', variation_id: 'medium' },
-      { id: 'other', variation_id: 'blue' },
-    ]
-
-    expect(filterImagesForVariant(images, ['red', 'medium']).map((image) => image.id)).toEqual([
-      'color-red',
-      'size-m',
-    ])
-    expect(filterImagesForVariant(images, ['red', 'missing']).map((image) => image.id)).toEqual([
-      'color-red',
-    ])
-  })
 })

@@ -50,11 +50,6 @@ export default defineConfig(({ mode }) => {
   const supabaseFallback = resolvePublicSupabase(resolvedAppEnv)
   const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url
   const supabaseAnonKey = env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey
-  if (process.env.VERCEL_ENV === 'production' && resolvedAppEnv !== 'production') {
-    throw new Error(
-      `Refusing to build production web app with EXPO_PUBLIC_APP_ENV=${resolvedAppEnv}.`,
-    )
-  }
   if (
     resolvedAppEnv === 'production' &&
     /gltdpaejvweihkpvfozd/i.test(supabaseUrl)

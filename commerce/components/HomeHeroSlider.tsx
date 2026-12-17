@@ -79,13 +79,10 @@ export function buildHomeHeroSlides(
     includeSellerSlide?: boolean
     /** Web-only: promote App Store / Play Store in the hero. */
     includeAppSlide?: boolean
-    /** Hide dynamic counts while home bootstrap data is still loading. */
-    includeMarketplaceStats?: boolean
     images?: HomeHeroImageSet | Partial<HomeHeroImageSet> | null
   },
 ): HomeHeroSlide[] {
   const images = normalizeHeroImages(options?.images ?? EMPTY_HERO_IMAGES)
-  const includeMarketplaceStats = options?.includeMarketplaceStats !== false
   const slides: HomeHeroSlide[] = []
 
   // Lead with category + product promo art so the home hero feels like a campaign.
@@ -94,9 +91,7 @@ export function buildHomeHeroSlides(
       id: 'categories',
       eyebrow: 'Shop by category',
       title: 'Browse what you love',
-      subtitle: includeMarketplaceStats
-        ? `Handpicked aisles with ${formatCount(stats.total_active_listings)} products from women-led shops`
-        : 'Handpicked aisles from women-led shops',
+      subtitle: `Handpicked aisles with ${formatCount(stats.total_active_listings)} products from women-led shops`,
       cta: 'Explore categories',
       href: (images.categoryHref ?? commerceRoutes.browse('featured')) as Href,
       gradient: 'brand',
@@ -110,7 +105,7 @@ export function buildHomeHeroSlides(
       eyebrow: 'Featured products',
       title: 'Fresh picks for you',
       subtitle:
-        includeMarketplaceStats && stats.total_featured_listings > 0
+        stats.total_featured_listings > 0
           ? `${formatCount(stats.total_featured_listings)} featured finds ready to add to cart`
           : `Standout products from ${BRAND_NAME} sellers`,
       cta: 'Shop products',
@@ -124,9 +119,7 @@ export function buildHomeHeroSlides(
     id: 'shops',
     eyebrow: 'Curated marketplace',
     title: 'Discover women-led shops',
-    subtitle: includeMarketplaceStats
-      ? `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`
-      : `Discover unique storefronts on ${BRAND_NAME}`,
+    subtitle: `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`,
     cta: 'Shop now',
     href: commerceRoutes.shops,
     gradient: 'brand',
@@ -159,9 +152,7 @@ export function buildHomeHeroSlides(
       id: 'physical',
       eyebrow: 'Ships nationwide',
       title: 'Physical products, delivered',
-      subtitle: includeMarketplaceStats
-        ? `${formatCount(stats.physical_listings)} listings ready to ship across India`
-        : 'Shop physical products ready to ship across India',
+      subtitle: `${formatCount(stats.physical_listings)} listings ready to ship across India`,
       cta: 'Browse physical',
       href: commerceRoutes.browse('physical'),
       gradient: 'brandSubtle',
@@ -171,9 +162,7 @@ export function buildHomeHeroSlides(
       id: 'digital',
       eyebrow: 'Instant access',
       title: 'Digital goods in seconds',
-      subtitle: includeMarketplaceStats
-        ? `${formatCount(stats.digital_listings)} digital listings available now`
-        : 'Explore digital goods for instant access',
+      subtitle: `${formatCount(stats.digital_listings)} digital listings available now`,
       cta: 'Explore digital',
       href: commerceRoutes.browse('digital'),
       gradient: 'brand',

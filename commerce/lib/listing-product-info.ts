@@ -23,8 +23,6 @@ export type ListingProductInfo = {
   manufacturingDate: string | null
   /** ISO date `YYYY-MM-DD` best before / expiry. */
   expiryDate: string | null
-  /** Optional seller-provided size chart stored as text or a pipe-delimited table. */
-  sizeChart: string | null
 }
 
 const EMPTY_PRODUCT_INFO: ListingProductInfo = {
@@ -46,7 +44,6 @@ const EMPTY_PRODUCT_INFO: ListingProductInfo = {
   keyFeatures: null,
   manufacturingDate: null,
   expiryDate: null,
-  sizeChart: null,
 }
 
 /** Split key-features text / array into trimmed non-empty bullets. */
@@ -113,8 +110,7 @@ export function parseListingProductInfo(
   listingMetadata?: unknown,
 ): ListingProductInfo {
   const fromColumn = asRecord(productInfo)
-  const metadata = asRecord(listingMetadata)
-  const fromMeta = asRecord(metadata?.product_info)
+  const fromMeta = asRecord(asRecord(listingMetadata)?.product_info)
   const source = { ...EMPTY_PRODUCT_INFO, ...(fromMeta ?? {}), ...(fromColumn ?? {}) } as Record<
     string,
     unknown
@@ -145,7 +141,6 @@ export function parseListingProductInfo(
       source.manufacturing_date ?? source.manufacturingDate,
     ),
     expiryDate: normalizeProductInfoDate(source.expiry_date ?? source.expiryDate),
-    sizeChart: str(source.size_chart ?? source.sizeChart ?? metadata?.size_chart),
   }
 }
 
@@ -173,7 +168,6 @@ export function serializeListingProductInfo(
     ['keyFeatures', 'key_features'],
     ['manufacturingDate', 'manufacturing_date'],
     ['expiryDate', 'expiry_date'],
-    ['sizeChart', 'size_chart'],
   ]
 
   for (const [key, snake] of pairs) {
@@ -231,7 +225,7 @@ export function buildManufacturingSpecifications(
 }
 
 export function hasListingProductInfo(info: ListingProductInfo): boolean {
-  return Object.entries(info).some(([key, value]) => key !== 'sizeChart' && !!value)
+  return Object.values(info).some((value) => !!value)
 }
 
 export { EMPTY_PRODUCT_INFO }

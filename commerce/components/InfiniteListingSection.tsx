@@ -30,8 +30,6 @@ type InfiniteListingSectionProps = {
   sponsored?: boolean
   /** When true, render the grid without the section title chrome (page header owns it). */
   hideHeader?: boolean
-  /** Show the initial loading indicator. Defaults on. */
-  showLoadingIndicator?: boolean
 }
 
 export function InfiniteListingSection({
@@ -45,7 +43,6 @@ export function InfiniteListingSection({
   inset = false,
   sponsored = !inset && !shopId,
   hideHeader = false,
-  showLoadingIndicator = true,
 }: InfiniteListingSectionProps) {
   const ui = useAppUi()
   const { listingGridColumns: fallbackColumns } = useAppLayout()
@@ -75,7 +72,6 @@ export function InfiniteListingSection({
   }
 
   if (isLoading) {
-    if (!showLoadingIndicator) return null
     return wrap(
       <YStack width="100%" alignItems="center" paddingVertical="$4">
         <Spinner size="small" />

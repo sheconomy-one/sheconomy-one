@@ -77,7 +77,7 @@ export function ListingMobileGallery({
               <YStack
                 key={image.id}
                 width={viewportWidth || '100%'}
-                height={viewportWidth || '100%'}
+                height="100%"
                 cursor="pointer"
                 onPress={() => {
                   onIndexChange(index)

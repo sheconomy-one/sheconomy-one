@@ -97,7 +97,6 @@ export const LISTING_METADATA_KEYS = {
   PACKAGE_LENGTH_CM: 'package_length_cm',
   PACKAGE_WIDTH_CM: 'package_width_cm',
   PACKAGE_HEIGHT_CM: 'package_height_cm',
-  SIZE_CHART: 'size_chart',
 } as const
 
 export const LISTING_PUBLISH_DEFAULT_METADATA = {
@@ -114,7 +113,6 @@ export const LISTING_PUBLISH_DEFAULT_METADATA = {
   [LISTING_METADATA_KEYS.PACKAGE_LENGTH_CM]: '',
   [LISTING_METADATA_KEYS.PACKAGE_WIDTH_CM]: '',
   [LISTING_METADATA_KEYS.PACKAGE_HEIGHT_CM]: '',
-  [LISTING_METADATA_KEYS.SIZE_CHART]: '',
 } as const
 
 export const LISTING_PUBLISH_COPY = {

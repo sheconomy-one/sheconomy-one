@@ -985,7 +985,6 @@ async function fetchListingCoversForCategories(
 
   const CONCURRENCY = 8
   let cursor = 0
-  const listingIdsByCategory = new Map<string, string[]>()
 
   async function resolveOne(categoryId: string) {
     const { data: assignments } = await supabase
@@ -995,7 +994,29 @@ async function fetchListingCoversForCategories(
       .limit(16)
 
     const listingIds = [...new Set((assignments ?? []).map((row) => row.listing_id).filter(Boolean))]
-    if (listingIds.length) listingIdsByCategory.set(categoryId, listingIds)
+    if (!listingIds.length) return
+
+    const { data: images } = await supabase
+      .from('listing_images')
+      .select('listing_id, image_url, is_primary, display_order')
+      .in('listing_id', listingIds)
+
+    const imagesByListing = new Map<string, ListingCoverImage[]>()
+    for (const image of images ?? []) {
+      if (!image.listing_id) continue
+      const list = imagesByListing.get(image.listing_id) ?? []
+      list.push(image)
+      imagesByListing.set(image.listing_id, list)
+    }
+
+    // Prefer the best URL across all candidate listings, not just the first.
+    const candidates: string[] = []
+    for (const listingId of listingIds) {
+      const url = pickListingCoverUrl(imagesByListing.get(listingId))
+      if (url) candidates.push(url)
+    }
+    candidates.sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
+    if (candidates[0]) covers.set(categoryId, candidates[0])
   }
 
   async function worker() {
@@ -1011,40 +1032,67 @@ async function fetchListingCoversForCategories(
     Array.from({ length: Math.min(CONCURRENCY, categoryIds.length) }, () => worker()),
   )
 
-  const listingIds = [...new Set([...listingIdsByCategory.values()].flat())]
-  const imagesByListing = new Map<string, ListingCoverImage[]>()
-  const IMAGE_QUERY_BATCH_SIZE = 100
-  await Promise.all(
-    Array.from(
-      { length: Math.ceil(listingIds.length / IMAGE_QUERY_BATCH_SIZE) },
-      async (_, index) => {
-        const batch = listingIds.slice(
-          index * IMAGE_QUERY_BATCH_SIZE,
-          (index + 1) * IMAGE_QUERY_BATCH_SIZE,
-        )
-        const { data: images } = await supabase
-          .from('listing_images')
-          .select('listing_id, image_url, is_primary, display_order')
-          .in('listing_id', batch)
+  return covers
+}
 
-        for (const image of images ?? []) {
-          if (!image.listing_id) continue
-          const current = imagesByListing.get(image.listing_id) ?? []
-          current.push(image)
-          imagesByListing.set(image.listing_id, current)
-        }
-      },
-    ),
-  )
+/**
+ * Cover for a parent aisle: listings are assigned to leaves, so walk the tree
+ * and pick the best storefront photo under this category.
+ */
+async function fetchTreeListingCover(categoryId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('listings')
+    .select(
+      `
+      id,
+      listing_images(image_url, is_primary, display_order),
+      shops!inner(id),
+      category_assignments!inner(categories!inner(id_path))
+    `,
+    )
+    .or(categoryTreeFilter(categoryId), { referencedTable: 'category_assignments.categories' })
+    .eq('is_active', ACTIVE_LISTING_FILTER.is_active)
+    .eq('listing_status', ACTIVE_LISTING_FILTER.listing_status)
+    .eq('shops.is_active', true)
+    .eq('shops.verified', true)
+    .limit(12)
 
-  for (const [categoryId, categoryListingIds] of listingIdsByCategory) {
-    const candidates = categoryListingIds
-      .map((listingId) => pickListingCoverUrl(imagesByListing.get(listingId)))
-      .filter((url): url is string => Boolean(url))
-    candidates.sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
-    if (candidates[0]) covers.set(categoryId, candidates[0])
+  if (error || !data?.length) return null
+
+  const candidates: string[] = []
+  for (const listing of data) {
+    const url = pickListingCoverUrl(
+      (listing.listing_images as ListingCoverImage[] | null | undefined) ?? null,
+    )
+    if (url) candidates.push(url)
+  }
+  candidates.sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
+  return candidates[0] ?? null
+}
+
+async function fetchTreeListingCoversForCategories(
+  categoryIds: string[],
+): Promise<Map<string, string>> {
+  const covers = new Map<string, string>()
+  if (!categoryIds.length) return covers
+
+  const CONCURRENCY = 6
+  let cursor = 0
+
+  async function worker() {
+    while (cursor < categoryIds.length) {
+      const index = cursor
+      cursor += 1
+      const categoryId = categoryIds[index]
+      if (!categoryId) continue
+      const url = await fetchTreeListingCover(categoryId)
+      if (url) covers.set(categoryId, url)
+    }
   }
 
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, categoryIds.length) }, () => worker()),
+  )
   return covers
 }
 
@@ -1101,25 +1149,13 @@ async function countCategoryTreeListings(categoryId: string): Promise<number> {
 }
 
 const STOREFRONT_CATEGORY_TTL_MS = 5 * 60 * 1000
-/** v11: load category rows first, then enrich the first rail page's covers in the background. */
-const STOREFRONT_CATEGORY_CACHE_VERSION = 11
-const CATEGORY_COVER_DESCENDANT_LIMIT = 1
-type StorefrontCategoryCache = {
+/** v5: parent aisle covers resolve from descendant / tree listing photos. */
+const STOREFRONT_CATEGORY_CACHE_VERSION = 5
+let storefrontCategoryCache: {
   version: number
   items: CategorySummary[]
   expiresAt: number
-}
-type StorefrontCategoryResult = { items: CategorySummary[]; error: string | null }
-let storefrontCategoryCache: StorefrontCategoryCache | null = null
-let storefrontCategoryLoad: Promise<StorefrontCategoryResult> | null = null
-const storefrontCategoryCoverListeners = new Set<() => void>()
-
-export function subscribeToStorefrontCategoryCoverUpdates(listener: () => void) {
-  storefrontCategoryCoverListeners.add(listener)
-  return () => {
-    storefrontCategoryCoverListeners.delete(listener)
-  }
-}
+} | null = null
 
 type CategoryRailRow = {
   category_id: string
@@ -1245,74 +1281,19 @@ function bestCoverFromDescendants(
   return candidates[0] ?? null
 }
 
-async function enrichStorefrontCategoryCovers(
-  rows: CategoryRailRow[],
-  byId: Map<string, CategoryRailRow>,
-  countById: Map<string, number>,
-  baseCache: StorefrontCategoryCache,
-): Promise<void> {
-  const coverSeedIds = new Set<string>()
-  for (const row of rows.slice(0, CATEGORY_RAIL_PAGE_SIZE)) {
-    if (categoryArtworkUrl(row.category_image_url)) continue
-    for (const descendantId of descendantIdsWithDirectProducts(
-      row.category_id,
-      byId,
-      countById,
-      CATEGORY_COVER_DESCENDANT_LIMIT,
-    )) {
-      coverSeedIds.add(descendantId)
-    }
-  }
-
-  const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
-  if (storefrontCategoryCache !== baseCache) return
-
-  let updated = false
-  const items = baseCache.items.map((item, index) => {
-    const row = rows[index]
-    if (!row || categoryArtworkUrl(row.category_image_url)) return item
-
-    const coverUrl = [
-      listingCovers.get(row.category_id) ?? null,
-      bestCoverFromDescendants(row.category_id, byId, listingCovers),
-    ]
-      .filter((value): value is string => Boolean(value))
-      .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))[0]
-    if (!coverUrl) return item
-
-    updated = true
-    return { ...item, category_image_url: coverUrl }
-  })
-
-  if (!updated) return
-
-  storefrontCategoryCache = { ...baseCache, items }
-  for (const listener of storefrontCategoryCoverListeners) listener()
-}
-
 /**
- * Home “Shop by category” rail: return category metadata immediately and fill
- * missing listing-photo covers after the rail can render.
+ * Home “Shop by category” rail: top-level (or depth-1) categories with products
+ * in their tree, richest cover (curated → child → listing photo), inventory sort.
  */
-function loadStorefrontCategories(): Promise<StorefrontCategoryResult> {
+async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; error: string | null }> {
   if (
     storefrontCategoryCache &&
     storefrontCategoryCache.version === STOREFRONT_CATEGORY_CACHE_VERSION &&
     storefrontCategoryCache.expiresAt > Date.now()
   ) {
-    return Promise.resolve({ items: storefrontCategoryCache.items, error: null })
+    return { items: storefrontCategoryCache.items, error: null }
   }
 
-  if (!storefrontCategoryLoad) {
-    const pending = loadStorefrontCategoriesUncached().finally(() => {
-      if (storefrontCategoryLoad === pending) storefrontCategoryLoad = null
-    })
-    storefrontCategoryLoad = pending
-  }
-  return storefrontCategoryLoad
-}
-
-async function loadStorefrontCategoriesUncached(): Promise<StorefrontCategoryResult> {
   const [{ data: categoryRows, error: categoryError }, { data: countRows, error: countError }] =
     await Promise.all([
       supabase
@@ -1372,23 +1353,53 @@ async function loadStorefrontCategoriesUncached(): Promise<StorefrontCategoryRes
   }
   const deduped = [...dedupedByName.values()].sort(sortCategoryRailRows)
 
+  // Parent aisles rarely have direct assignments — seed covers from the richest
+  // descendant leaves that actually have listing photos.
+  const coverSeedIds = new Set<string>()
+  for (const row of deduped) {
+    coverSeedIds.add(row.category_id)
+    if (categoryArtworkUrl(row.category_image_url)) continue
+    for (const descendantId of descendantIdsWithDirectProducts(
+      row.category_id,
+      byId,
+      countById,
+      16,
+    )) {
+      coverSeedIds.add(descendantId)
+    }
+  }
+  const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
+
+  const needsTreeCover = deduped
+    .filter((row) => {
+      if (categoryArtworkUrl(row.category_image_url)) return false
+      if (listingCovers.get(row.category_id)) return false
+      if (bestCoverFromDescendants(row.category_id, byId, listingCovers)) return false
+      return true
+    })
+    .map((row) => row.category_id)
+
+  const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
+
   const items = deduped.map((row) => {
     const parentId = row.parent_id?.trim() || null
     const parentName = parentId ? byId.get(parentId)?.category ?? null : null
-    return toCategorySummary(row, parentName)
+    const coverCandidates = [
+      categoryArtworkUrl(row.category_image_url),
+      listingCovers.get(row.category_id) ?? null,
+      bestCoverFromDescendants(row.category_id, byId, listingCovers),
+      treeCovers.get(row.category_id) ?? null,
+    ]
+      .filter((value): value is string => Boolean(value))
+      .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
+    return toCategorySummary(row, parentName, coverCandidates[0] ?? null)
   })
 
-  const baseCache: StorefrontCategoryCache = {
+  storefrontCategoryCache = {
     version: STOREFRONT_CATEGORY_CACHE_VERSION,
     items,
     expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
   }
-  storefrontCategoryCache = baseCache
-  void enrichStorefrontCategoryCovers(deduped, byId, countById, baseCache).catch(
-    (error: unknown) => {
-      console.error('Unable to load storefront category images', error)
-    },
-  )
   return { items, error: null }
 }
 

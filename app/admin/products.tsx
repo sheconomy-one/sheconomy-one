@@ -31,7 +31,6 @@ import {
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { commerceRoutes } from '~/lib/routes'
-import { listingDescriptionToPlainText } from '~/commerce/lib/listing-html'
 import { supabase, type Json, type Tables, type TablesInsert, type TablesUpdate } from '~/lib/supabase'
 
 type ListingRow = Tables<'listings'>
@@ -1100,10 +1099,7 @@ function ProductDetailsPanel({
       </DetailSection>
 
       <DetailSection title="Product details">
-        <DetailRow
-          label="Description"
-          value={listingDescriptionToPlainText(listing.description) || 'No description'}
-        />
+        <DetailRow label="Description" value={listing.description ?? 'No description'} />
         <DetailRow label="Price" value={formatMoney(listing.price)} />
         <DetailRow label="Quantity" value={listing.quantity ?? 0} />
         <DetailRow label="Stock" value={listing.stock ?? 0} />
@@ -1656,7 +1652,7 @@ function listingToForm(listing: ListingRow): ProductFormState {
   return {
     shop_id: listing.shop_id,
     title: listing.title,
-    description: listingDescriptionToPlainText(listing.description),
+    description: listing.description ?? '',
     listing_type: listing.listing_type,
     price: String(listing.price),
     quantity: listing.quantity == null ? '' : String(listing.quantity),
