@@ -7,7 +7,7 @@ production: changes move **develop → staging → main**.
 |---|---|---|---|---|
 | **Development** | `develop` + feature PRs into it | Preview (default + `develop`) | `dev` branch `gltdpaejvweihkpvfozd` | `development` / PR preview |
 | **Staging** | `staging` | Preview scoped to `staging` | `sheconomy-staging` `zhzuvcwmwwmrxfgascah` | `preview` channel |
-| **Production** | `main` | Production (`www.sheconomy.in`) — **manual promote** | `sheconomy_db` `zsaqrrzwygzwrlzgymxk` | `production` channel — **manual OTA** |
+| **Production** | `main` only | Production (`www.sheconomy.in`) — **manual promote** after green checks | `sheconomy_db` `zsaqrrzwygzwrlzgymxk` | `production` channel — **manual OTA** |
 
 ```mermaid
 flowchart LR
@@ -37,10 +37,25 @@ Project: `sheconomy-one`.
 | **Preview** (feature / `develop`) | `gltdpaejvweihkpvfozd` (dev) | Default Preview + Development |
 | **Preview** (`staging` branch) | `zhzuvcwmwwmrxfgascah` | Branch-scoped env overrides |
 
+### Vercel targets (important)
+
+| Git branch | Vercel target | Live `www.sheconomy.in`? |
+|---|---|---|
+| `develop`, feature branches, PRs | **Preview** only | No |
+| `staging` | **Preview** only | No |
+| `main` | **Production** build (staged) | Only after manual **Promote** |
+
+`develop` / `staging` never create Production deployments. If you merge
+`staging` → `main`, the Production row you see is because the commit is now on
+`main` — not because staging itself deployed to prod.
+
 ### Manual production (web + app)
 
-Merging `staging` → `main` is only the release candidate cut. Live traffic stays
-on the previous deployment until you promote:
+Merging `staging` → `main` is only allowed when GitHub checks are green
+(**Release gate**, **Production checks / unit**, **Production checks / security**).
+Even Sanjeev has **no ruleset bypass** — tests must pass every time.
+
+Live traffic stays on the previous deployment until you promote:
 
 1. **Vercel web** — Project → Deployments → open the new `main` production
    build → **⋯ → Promote**. (Auto-assign Custom Production Domains is off.)
