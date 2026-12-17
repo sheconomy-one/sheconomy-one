@@ -7,8 +7,10 @@ import { ToastProvider, ToastViewport } from '@tamagui/toast'
 import { lazy, Suspense, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
+import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
 import config from '~/config/tamagui.config'
+import '~/lib/brand/register-suspense-fallback'
 import { screenFillStyle } from '~/lib/platform/viewport'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
 import { useAppFonts } from '~/hooks/useAppFonts'
@@ -335,7 +337,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
 
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<SoftLoadFallback />}>
         <ReduxProvider>
           <SupabaseProvider>
             <SchemeProvider>
@@ -364,7 +366,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SoftLoadFallback />}>
       <ReduxProvider>
         <SupabaseProvider>
           <RegionPreferencesProvider>
@@ -387,7 +389,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                         <AppErrorBoundary scope="AppShell">
                                           <RouteSeoProvider>
                                             {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                            <Suspense fallback={null}>
+                                            <Suspense fallback={<SoftLoadFallback />}>
                                               <AppShell>{children}</AppShell>
                                             </Suspense>
                                           </RouteSeoProvider>
