@@ -1,6 +1,6 @@
 import { LoadProgressBar, Slot, usePathname } from 'one'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Platform } from 'react-native'
+import { ActivityIndicator, Platform, Text as NativeText, View } from 'react-native'
 import { TamaguiProvider, Theme, YStack } from 'tamagui'
 import { MetaTheme, SchemeProvider, useUserScheme } from '@vxrn/color-scheme'
 import { ToastProvider, ToastViewport } from '@tamagui/toast'
@@ -101,6 +101,54 @@ function NativeRootShell({ children }: { children: ReactNode }) {
 
   const { GestureHandlerRootView } = require('react-native-gesture-handler') as typeof import('react-native-gesture-handler')
   return <GestureHandlerRootView style={{ flex: 1 }}>{children}</GestureHandlerRootView>
+}
+
+function AppStartupFallback() {
+  if (Platform.OS === 'web') {
+    return (
+      <div
+        role="status"
+        aria-label="Loading SHEconomy"
+        style={{
+          minHeight: '100vh',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 12,
+          backgroundColor: '#fef5f9',
+          color: '#7b294c',
+          fontSize: 14,
+          fontWeight: 600,
+        }}
+      >
+        <ActivityIndicator size="large" color="#D81B60" />
+        Loading SHEconomy
+      </div>
+    )
+  }
+
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading SHEconomy"
+      style={{
+        flex: 1,
+        minHeight: 320,
+        width: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+        backgroundColor: '#fef5f9',
+      }}
+    >
+      <ActivityIndicator size="large" color="#D81B60" />
+      <NativeText style={{ color: '#7b294c', fontSize: 14, fontWeight: '600' }}>
+        Loading SHEconomy
+      </NativeText>
+    </View>
+  )
 }
 
 export default function Layout() {
@@ -335,7 +383,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
 
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppStartupFallback />}>
         <ReduxProvider>
           <SupabaseProvider>
             <SchemeProvider>
@@ -364,7 +412,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AppStartupFallback />}>
       <ReduxProvider>
         <SupabaseProvider>
           <RegionPreferencesProvider>
@@ -387,7 +435,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                         <AppErrorBoundary scope="AppShell">
                                           <RouteSeoProvider>
                                             {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                            <Suspense fallback={null}>
+                                            <Suspense fallback={<AppStartupFallback />}>
                                               <AppShell>{children}</AppShell>
                                             </Suspense>
                                           </RouteSeoProvider>
