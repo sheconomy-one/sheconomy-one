@@ -1,48 +1,59 @@
 ---
-description: Always ship changes on developer (dev) first, then promote to production
+description: Always ship develop → staging → production; never hot-fix production first
 alwaysApply: true
 ---
 
-# Dev first, then production
+# Develop → staging → production
 
 Every change that can touch a backend, edge function, migration, secret, Auth
-config, OTA, or Vercel env **must** land on the developer profile first and only
-move to production after verification.
+config, OTA, or Vercel env **must** follow the three-stage gate. Nobody deploys
+straight to production.
 
 ## Targets
 
-| Profile | Supabase | Vercel | EAS |
-|---|---|---|---|
-| **Developer (first)** | `dev` branch `gltdpaejvweihkpvfozd` | Preview / Development | `preview` / `development` |
-| **Production (second)** | `zsaqrrzwygzwrlzgymxk` | Production | `production` |
+| Stage | Git | Supabase | Vercel | EAS |
+|---|---|---|---|---|
+| **Development (first)** | `develop` + feature PRs | `dev` branch `gltdpaejvweihkpvfozd` | Preview / Development | `development` / PR preview |
+| **Staging (second)** | `staging` | `sheconomy-staging` `zhzuvcwmwwmrxfgascah` | Preview (`staging` branch) | `preview` |
+| **Production (third)** | `main` | `zsaqrrzwygzwrlzgymxk` | Production | `production` |
 
 Local `.env` stays on developer (`EXPO_PUBLIC_APP_ENV=development` +
 `https://gltdpaejvweihkpvfozd.supabase.co`) unless the user explicitly asks for
-a production-shaped smoke.
+a staging- or production-shaped smoke.
 
 ## Required order
 
-1. **Implement and apply on `dev`** — migrations, edge functions, secrets, Auth
-   URLs, SQL seeds, storage ops, Preview/Development Vercel envs, preview OTAs.
-2. **Verify on `dev`** — auth, shops, cart, and the changed flow against
+1. **Implement on `develop` / `dev`.** Migrations, edge functions, secrets, Auth
+   URLs, SQL seeds, storage ops, Preview/Development Vercel envs, development OTAs.
+2. **Verify on develop.** Auth, shops, cart, and the changed flow against
    developer data only.
-3. **Promote to production** — only after step 2 succeeds (or the user
-   explicitly waives verification). Apply the same change to production
-   Supabase / Production Vercel / production OTA.
-4. **Never** start with production when a `dev` path exists.
+3. **Promote to staging.** PR `develop` → `staging`. Apply the same backend
+   change to `sheconomy-staging`. Verify Vercel staging Preview + EAS preview.
+4. **Promote to production.** Only after staging is green (or the user
+   explicitly waives verification): PR `staging` → `main` (Sanjeev merge),
+   production Supabase, Production Vercel, production OTA.
+5. **Never** start with production when a develop/staging path exists.
+6. **Never** open a PR into `main` except from `staging`. Do not `vercel --prod`
+   from a laptop to skip the gate.
 
 ## Hard bans
 
 - Do not run destructive SQL, `reset`, seed wipes, or experimental migrations
   against production.
 - Do not point Preview/Development at production Supabase.
-- Do not “hot-fix” production first and backfill `dev` later unless the user
-  explicitly orders an emergency production-only fix — then still sync `dev`
-  immediately after.
+- Do not “hot-fix” production first and backfill `dev` / staging later unless
+  the user explicitly orders an emergency production-only fix — then still sync
+  `dev` and staging immediately after.
+
+## Production UX bar
+
+Storefront production must not show blank screens, raw/technical errors, or
+stuck full-page loaders. Prefer soft-fail shells, friendly recovery actions, and
+section-level loading.
 
 ## When both are needed in one task
 
-Do the **full** `dev` apply + smoke first, report that it is green, then apply
+Do the **full** develop apply + smoke, then staging, report green, then
 production. If the user says “complete setup” or “do the needful”, assume this
 order without asking.
 

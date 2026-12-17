@@ -68,13 +68,17 @@ function FatalErrorFallback({
 }) {
   return (
     <View style={styles.root}>
-      {/* Customers never see error copy — only recovery actions. */}
+      {/* Production: friendly recovery only — never blank, never raw stack traces. */}
+      <RNText style={styles.title}>
+        {showDetail ? 'Something went wrong (dev)' : 'Let’s get you back'}
+      </RNText>
+      <RNText style={styles.body}>
+        {showDetail
+          ? 'Developer detail below. Production users only see a short recovery message.'
+          : 'Please try again, or head home to keep browsing.'}
+      </RNText>
       {showDetail ? (
         <>
-          <RNText style={styles.title}>Something went wrong (dev)</RNText>
-          <RNText style={styles.body}>
-            Developer detail below. Production users only see Try again / Go home.
-          </RNText>
           <RNText style={styles.detail}>{message}</RNText>
           {detailExtra ? <RNText style={styles.detail}>{detailExtra}</RNText> : null}
           <View style={styles.refBox}>

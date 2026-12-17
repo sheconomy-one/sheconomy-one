@@ -39,7 +39,6 @@ import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import { SponsoredListingsRail } from '~/commerce/components/SponsoredListingsRail'
 import {
   Button,
-  Card,
   Icons,
   Paragraph,
   Spinner,
@@ -117,41 +116,10 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     [],
   )
   usePageSeo(homeSeo)
-  // Start category/shop rails even before bootstrap stats arrive.
-  const feedsEnabled = !error || !!data
+  // Always enable rails — soft-fail home never blocks the shell on a hard error card.
+  const feedsEnabled = true
   const categoriesFeed = useCategoriesFeed(feedsEnabled, data?.categories)
   const shopsFeed = useShopsFeed(feedsEnabled)
-
-  // Only hard-fail after the loader finished with nothing usable.
-  if (!loading && (error || !data)) {
-    const friendly = toUserFacingError(
-      error,
-      'We couldn’t load shops right now. Please try again shortly.',
-    )
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10">
-          <Card>
-            <YStack gap="$3">
-              <XStack gap="$2" alignItems="center">
-                <Icons.AlertCircle size={20} color="$red10" />
-                <Text fontWeight="500" fontSize={18} color={ui.text}>
-                  Could not load shops
-                </Text>
-              </XStack>
-              {/* Production: friendly copy only. __DEV__: includes technical detail. */}
-              <Paragraph color={ui.textSecondary}>{friendly}</Paragraph>
-              <AppLink href={routes.home} asChild>
-                <Button tone="primary" size="$4" alignSelf="flex-start" borderRadius={999}>
-                  Browse shops
-                </Button>
-              </AppLink>
-            </YStack>
-          </Card>
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
 
   const stats = data?.stats ?? EMPTY_STATS
   // Cached native home payloads may predate categories/products hero fields.
@@ -164,6 +132,11 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     includeAppSlide: Platform.OS === 'web',
     images: heroImages,
   })
+  // Soft-fail notice only after load finished with nothing usable — never a blank root.
+  const softFailNotice =
+    !loading && (error || !data)
+      ? toUserFacingError(error, 'Some marketplace sections are taking longer than usual.')
+      : null
 
   return (
     <FullWidthLayout
@@ -184,6 +157,31 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
         <PageSection bleed paddingTop={0}>
           <HomeHeroSlider slides={heroSlides} />
         </PageSection>
+
+        {softFailNotice ? (
+          <PageSection paddingTop="$2">
+            <XStack
+              gap="$2"
+              alignItems="center"
+              paddingHorizontal="$3"
+              paddingVertical="$2.5"
+              borderRadius={radius.card}
+              backgroundColor={ui.roseSurface}
+              borderWidth={1}
+              borderColor={ui.borderSubtle}
+            >
+              <Icons.AlertCircle size={16} color={ui.brand} />
+              <Paragraph flex={1} color={ui.textSecondary} fontSize={13} lineHeight={18}>
+                {softFailNotice}
+              </Paragraph>
+              <AppLink href={routes.home} asChild>
+                <Button tone="outline" size="$3" borderRadius={999}>
+                  Refresh
+                </Button>
+              </AppLink>
+            </XStack>
+          </PageSection>
+        ) : null}
 
         {categoriesFeed.items.length > 0 || categoriesFeed.isLoading ? (
           <PageSection paddingTop="$2">
