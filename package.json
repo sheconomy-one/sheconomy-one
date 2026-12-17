@@ -15,7 +15,7 @@
     "android": "one run:android",
     "build": "VXRN_FORCE_PATCH=1 ONE_CACHE_KEY=${ONE_CACHE_KEY:-202607151} one build && node scripts/patch-vercel-output.mjs",
     "build:web": "VXRN_FORCE_PATCH=1 ONE_CACHE_KEY=${ONE_CACHE_KEY:-202607151} one build && node scripts/patch-vercel-output.mjs",
-    "deploy:vercel": "yarn build && npx vercel deploy --prebuilt --prod --yes",
+    "deploy:vercel": "node scripts/run-eas-profile-command.cjs production yarn build && npx vercel deploy --prebuilt --prod --yes",
     "clean": "one clean",
     "dev": "one dev",
     "dev:clean": "one dev --clean",
@@ -31,9 +31,9 @@
     "supabase:types": "supabase gen types typescript --project-id zsaqrrzwygzwrlzgymxk > lib/supabase/database.types.ts",
     "desktop:dev": "electron electron/main.cjs",
     "desktop:build:win": "electron-builder --projectDir electron --win --x64 --config electron-builder.yml",
-    "update:development": "eas update --channel development --non-interactive",
-    "update:preview": "eas update --channel preview --non-interactive",
-    "update:production": "eas update --channel production --non-interactive",
+    "update:development": "node scripts/run-eas-profile-command.cjs development yarn eas update --channel development --environment development --non-interactive",
+    "update:preview": "node scripts/run-eas-profile-command.cjs preview yarn eas update --channel preview --environment preview --non-interactive",
+    "update:production": "node scripts/run-eas-profile-command.cjs production yarn eas update --channel production --environment production --non-interactive",
     "update:auto": "eas update --auto --non-interactive"
   },
   "dependencies": {

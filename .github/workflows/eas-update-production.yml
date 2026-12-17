@@ -1,7 +1,7 @@
-# Publish OTA to production on every main push — this is what makes JS/UI
-# changes live on installed App Store / Play Store apps within seconds
-# (force-quit + reopen, or resume after cooldown). Native binary changes still
-# need EAS Build + Submit (see eas-build-submit-production.yml — manual only).
+# Publish OTA to production on every main push. Compatible updates download
+# silently and activate on the next normal app launch; no foreground restart.
+# Native binary changes still need EAS Build + Submit
+# (see eas-build-submit-production.yml — manual only).
 #
 # Requires repo secret EXPO_TOKEN: https://expo.dev/settings/access-tokens
 name: EAS Update (production)

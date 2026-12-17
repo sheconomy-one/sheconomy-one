@@ -17,12 +17,13 @@ App launch / resume (native)
         │
         └─► AutomaticUpdateManager.native (keeps running while blocked)
                 • maintenanceMode → MaintenanceScreen
-                • expo-updates: checkForUpdateAsync → fetchUpdateAsync → reloadAsync
+                • expo-updates: checkForUpdateAsync → fetchUpdateAsync
+                  (activate silently on the next normal app launch; no forced restart)
 ```
 
 | Layer | Role |
 | --- | --- |
-| `lib/updates/*` | Version compare, remote config, AsyncStorage metadata, check/download/apply orchestration |
+| `lib/updates/*` | Version compare, remote config, AsyncStorage metadata, check/download orchestration |
 | `components/system/ForceUpdateGate.native.tsx` | Store-version gate: blocks below the minimum, nudges below the latest |
 | `components/system/AutomaticUpdateManager.native.tsx` | OTA + maintenance on iOS/Android |
 | `components/system/AutomaticUpdateManager.web.tsx` | Maintenance gate only (no expo-updates) |
@@ -39,7 +40,7 @@ sideloaded installs fall back to the Play Store listing.
 
 **Runtime policy:** `runtimeVersion.policy = appVersion` — OTA bundles only apply to native binaries with the same app `version` in `app.json`.
 
-Failed downloads leave the previous cached bundle running. A reload guard limits crash loops for a bad update id.
+Failed downloads leave the previous cached bundle running. Downloaded updates activate on the next normal launch; the app does not force a foreground restart.
 
 ## Setup requirements
 
@@ -89,11 +90,14 @@ Without `EXPO_TOKEN`, CI will fail fast with a clear message (web deploys on Ver
 ### Local yarn scripts
 
 ```bash
-yarn update:development   # eas update --channel development
-yarn update:preview       # eas update --channel preview
-yarn update:production    # eas update --channel production
+yarn update:development   # uses eas.json development environment
+yarn update:preview       # uses eas.json preview environment
+yarn update:production    # uses eas.json production environment
 yarn update:auto          # branch + message from current git commit
 ```
+
+The profile-specific update and Vercel deploy scripts override local `.env` values
+with the matching `eas.json` profile. Prefer them to raw local publish commands.
 
 `--auto` maps the current **Git branch** to an EAS Update branch and uses the latest commit message.
 
@@ -184,7 +188,7 @@ eas submit --profile production
 eas update --channel production --message "Production update"
 ```
 
-Clients check on launch (`ON_LOAD`) and again when returning from background. Compatible updates download silently; users restart via the in-app prompt (critical updates cannot be dismissed).
+Clients check on launch (`ON_LOAD`) and again when returning from background. Compatible updates download silently and activate on the next normal app launch; the app never forces a restart while in use.
 
 ## Rollback procedure
 
@@ -196,7 +200,7 @@ eas update --channel production --message "Rollback to previous good build" --in
 
 Prefer EAS dashboard → Updates → **Republish** for the prior successful update group.
 
-2. Clients that already downloaded a bad bundle still run the last successful load if reload fails; the reload guard stops infinite restart loops. Users can clear the app and reopen to fetch the republished channel head if needed.
+2. Clients that already downloaded a bad bundle continue running their current version until the next normal app launch. Republish a known-good update to the same runtime/channel.
 
 3. Never clear the working updates cache from app code.
 
@@ -255,7 +259,7 @@ yarn update:preview
 yarn update:production
 yarn update:auto
 
-# OTA (raw)
+# OTA (raw; set matching EXPO_PUBLIC_* profile values first)
 eas update --channel development --message "Development update"
 eas update --channel preview --message "Preview update"
 eas update --channel production --message "Production update"
