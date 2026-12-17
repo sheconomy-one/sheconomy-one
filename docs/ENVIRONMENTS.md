@@ -7,7 +7,7 @@ production: changes move **develop → staging → main**.
 |---|---|---|---|---|
 | **Development** | `develop` + feature PRs into it | Preview (default + `develop`) | `dev` branch `gltdpaejvweihkpvfozd` | `development` / PR preview |
 | **Staging** | `staging` | Preview scoped to `staging` | `sheconomy-staging` `zhzuvcwmwwmrxfgascah` | `preview` channel |
-| **Production** | `main` | Production (`www.sheconomy.in`) | `sheconomy_db` `zsaqrrzwygzwrlzgymxk` | `production` channel |
+| **Production** | `main` | Production (`www.sheconomy.in`) — **manual promote** | `sheconomy_db` `zsaqrrzwygzwrlzgymxk` | `production` channel — **manual OTA** |
 
 ```mermaid
 flowchart LR
@@ -21,6 +21,7 @@ flowchart LR
 - Day-to-day work: branch from **`develop`**, open PRs into **`develop`**.
 - After develop QA: PR **`develop` → `staging`** (release-gate workflow enforces head=`develop`).
 - After staging QA: PR **`staging` → `main`** (release-gate enforces head=`staging`; CODEOWNERS + ruleset require Sanjeev).
+- Merging to `main` does **not** go live by itself. Promote web + OTA manually (below).
 - Direct pushes to `main` / `staging` are blocked (GitHub rulesets). Do **not** run `vercel --prod` from a laptop.
 
 Remotes: `origin` (`shuklasanjeev91/sheconomy-one`, Vercel Git source) and
@@ -32,9 +33,19 @@ Project: `sheconomy-one`.
 
 | Target | Supabase | Notes |
 |---|---|---|
-| **Production** | `zsaqrrzwygzwrlzgymxk` | Only from `main` |
+| **Production** | `zsaqrrzwygzwrlzgymxk` | Builds from `main` stay **Staged** until you Promote |
 | **Preview** (feature / `develop`) | `gltdpaejvweihkpvfozd` (dev) | Default Preview + Development |
 | **Preview** (`staging` branch) | `zhzuvcwmwwmrxfgascah` | Branch-scoped env overrides |
+
+### Manual production (web + app)
+
+Merging `staging` → `main` is only the release candidate cut. Live traffic stays
+on the previous deployment until you promote:
+
+1. **Vercel web** — Project → Deployments → open the new `main` production
+   build → **⋯ → Promote**. (Auto-assign Custom Production Domains is off.)
+2. **EAS OTA** — GitHub Actions → **EAS Update (production)** → **Run workflow**.
+   Do not rely on push-to-`main` for store apps.
 
 Vercel **Development** is for local `vercel` CLI / pull — same as developer Supabase.
 
@@ -68,7 +79,8 @@ Allow list includes localhost (`8081` / `3000`), `https://*.vercel.app/**`,
 
 1. **Develop** — migrations, edge functions, secrets, Auth URLs on `dev` first.
 2. **Staging** — same change on `sheconomy-staging`; verify Vercel `staging` Preview + EAS preview.
-3. **Production** — only after staging is green: apply to `zsaqrrzwygzwrlzgymxk`, merge `staging` → `main`, production OTA.
+3. **Production** — only after staging is green: apply to `zsaqrrzwygzwrlzgymxk`,
+   merge `staging` → `main`, then **manually** Promote Vercel + run production OTA.
 4. **Never** destructive SQL / `reset` / seed wipes on production.
 5. **Never** point Preview/Development at production Supabase credentials.
 6. Do not “hot-fix” production first and backfill later unless you explicitly
