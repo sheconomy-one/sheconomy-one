@@ -7,21 +7,27 @@ import { SectionTitle } from '~/commerce/components/SectionTitle'
 
 type ListingShopPoliciesProps = {
   policies: ListingShopPoliciesModel
+  showTitle?: boolean
 }
 
 /** Shop shipping / return / refund policies under listing product details. */
-export function ListingShopPolicies({ policies }: ListingShopPoliciesProps) {
+export function ListingShopPolicies({
+  policies,
+  showTitle = true,
+}: ListingShopPoliciesProps) {
   const ui = useAppUi()
   const sections = [policies.shipping, policies.returns].filter(Boolean) as ShopPolicySection[]
 
   if (!sections.length) return null
 
   return (
-    <YStack gap="$4" width="100%" paddingTop="$2">
-      <SectionTitle
-        title="Shipping & policies"
-        subtitle="How this shop delivers, and what happens if you need a return or refund."
-      />
+    <YStack gap="$4" width="100%" paddingTop={showTitle ? '$2' : 0}>
+      {showTitle ? (
+        <SectionTitle
+          title="Shipping & returns"
+          subtitle="How this shop delivers, and what happens if you need a return or refund."
+        />
+      ) : null}
 
       <YStack gap="$3" width="100%">
         {sections.map((section) => (
