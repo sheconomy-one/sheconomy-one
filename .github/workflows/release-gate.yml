@@ -1,0 +1,40 @@
+# Enforce develop → staging → main. PRs into main must come from staging;
+# PRs into staging must come from develop.
+name: Release gate
+
+on:
+  pull_request:
+    branches:
+      - main
+      - staging
+
+jobs:
+  require-staging-to-main:
+    name: require-staging-to-main
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require head branch staging
+        run: |
+          echo "PR into main from: ${{ github.head_ref }}"
+          if [ "${{ github.head_ref }}" != "staging" ]; then
+            echo "::error::PRs into main must come from the staging branch only (got '${{ github.head_ref }}')."
+            echo "Flow: feature → develop → staging → main."
+            exit 1
+          fi
+          echo "OK: staging → main"
+
+  require-develop-to-staging:
+    name: require-develop-to-staging
+    if: github.base_ref == 'staging'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require head branch develop
+        run: |
+          echo "PR into staging from: ${{ github.head_ref }}"
+          if [ "${{ github.head_ref }}" != "develop" ]; then
+            echo "::error::PRs into staging must come from the develop branch only (got '${{ github.head_ref }}')."
+            echo "Flow: feature → develop → staging → main."
+            exit 1
+          fi
+          echo "OK: develop → staging"

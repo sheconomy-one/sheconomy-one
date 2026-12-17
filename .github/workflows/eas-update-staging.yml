@@ -1,0 +1,65 @@
+# Publish OTA to the preview channel when staging is updated (post develop QA).
+# Requires repo secret EXPO_TOKEN: https://expo.dev/settings/access-tokens
+name: EAS Update (staging)
+
+on:
+  push:
+    branches:
+      - staging
+  workflow_dispatch:
+
+concurrency:
+  group: eas-update-staging
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Publish staging OTA
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      EXPO_PUBLIC_APP_ENV: preview
+      EXPO_PUBLIC_SUPABASE_URL: https://zhzuvcwmwwmrxfgascah.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpoenV2Y3dtd3dtcnhmZ2FzY2FoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODYxMTIsImV4cCI6MjExMzA2MjExMn0.p5EUfsZfWoVCBgX3NKrkyiA4dbcRIDxm1-994GGLzAY
+      EXPO_PUBLIC_WEB_APP_URL: https://sheconomy-one-git-staging-sanjeev-shuklas-projects.vercel.app
+      ONE_SERVER_URL: https://sheconomy-one-git-staging-sanjeev-shuklas-projects.vercel.app
+    steps:
+      - name: Check for EXPO_TOKEN
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "Add repository secret EXPO_TOKEN (Expo access token)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable Corepack (Yarn 4)
+        run: corepack enable
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: yarn
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_GLOBAL_CACHE: 'false'
+          YARN_NODE_LINKER: node-modules
+
+      - name: Publish staging update
+        run: |
+          NODE_OPTIONS="--max-old-space-size=8192" yarn eas update \
+            --channel preview \
+            --message "staging: ${GITHUB_SHA::7}" \
+            --non-interactive
