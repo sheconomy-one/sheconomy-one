@@ -49,6 +49,11 @@ Project: `sheconomy-one`.
 `staging` → `main`, the Production row you see is because the commit is now on
 `main` — not because staging itself deployed to prod.
 
+**Deployment Protection:** Vercel Authentication (SSO) is **disabled** on this
+project so Preview `*.vercel.app` links open the app instead of a blank white
+gate / login redirect. Do not re-enable SSO for `all_except_custom_domains`
+without an alternate share-link workflow.
+
 ### Manual production (web + app)
 
 Merging `staging` → `main` is only allowed when GitHub checks are green
@@ -139,6 +144,9 @@ Before promoting `staging` → `main`, confirm storefront home:
 - Paints hero / shell (no empty `#root`, no indefinite full-page spinner)
 - No raw / technical error strings for shoppers
 - Error boundaries show friendly recovery (Try again / Go home), not a blank screen
+- Soft SPA navigation only — no `window.location` hard reloads on in-app links
+- Preview `*.vercel.app` URLs must load without Vercel SSO blanking the page
+  (project SSO protection is off; custom domains stay public)
 
 ## Safety rules
 

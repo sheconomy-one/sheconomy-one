@@ -7,8 +7,11 @@ import { ToastProvider, ToastViewport } from '@tamagui/toast'
 import { lazy, Suspense, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
+import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
 import config from '~/config/tamagui.config'
+import '~/lib/brand/register-suspense-fallback'
 import { screenFillStyle } from '~/lib/platform/viewport'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
 import { useAppFonts } from '~/hooks/useAppFonts'
@@ -150,12 +153,27 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+html {
+  font-size: 16px;
+}
+body, button, input, textarea, select, option {
+  font-family: ${APP_FONT_FAMILY_WEB};
+  letter-spacing: -0.01em;
+}
 body {
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--background, #fef5f9);
   color: var(--color, #1a0a12);
-  font-feature-settings: 'kern' 1, 'liga' 1;
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'ss01' 1;
+}
+/* Tamagui RN-web text nodes — open tracking for Figtree across every route/tab. */
+[class*="is_Text"],
+[class*="font_body"],
+[class*="font_heading"] {
+  letter-spacing: -0.01em;
 }
 @media (max-width: 1020px) {
   html, body {
@@ -235,43 +253,73 @@ a {
 img {
   max-width: 100%;
 }
-.listing-html-content {
+/* Marketplace prose — PDP description, legal, seller HTML (Myntra-like readability). */
+.listing-html-content,
+.sheconomy-prose {
   width: 100%;
-  color: inherit;
-  font-size: 14px;
-  line-height: 1.7;
+  max-width: 42rem;
+  color: var(--color, #1a0a12);
+  font-family: ${APP_FONT_FAMILY_WEB};
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  text-align: left;
   word-break: break-word;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
 }
-.listing-html-content p {
+.listing-html-content p,
+.sheconomy-prose p {
   margin: 0 0 14px;
+}
+.listing-html-content p:last-child,
+.sheconomy-prose p:last-child {
+  margin-bottom: 0;
 }
 .listing-html-content ul,
-.listing-html-content ol {
+.listing-html-content ol,
+.sheconomy-prose ul,
+.sheconomy-prose ol {
   margin: 0 0 14px;
-  padding-left: 1.25rem;
+  padding-left: 1.2rem;
 }
-.listing-html-content li {
-  margin-bottom: 6px;
+.listing-html-content li,
+.sheconomy-prose li {
+  margin: 0 0 8px;
+  line-height: 1.6;
 }
 .listing-html-content h1,
 .listing-html-content h2,
 .listing-html-content h3,
-.listing-html-content h4 {
-  margin: 0 0 12px;
+.listing-html-content h4,
+.sheconomy-prose h1,
+.sheconomy-prose h2,
+.sheconomy-prose h3,
+.sheconomy-prose h4 {
+  margin: 0 0 10px;
   color: inherit;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.35;
+  text-align: left;
 }
-.listing-html-content a {
+.listing-html-content a,
+.sheconomy-prose a {
   color: var(--color9, #D81B60);
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .listing-html-content strong,
-.listing-html-content b {
-  font-weight: 600;
+.listing-html-content b,
+.sheconomy-prose strong,
+.sheconomy-prose b {
+  font-weight: 700;
 }
-.listing-html-content img {
-  border-radius: 8px;
-  margin: 8px 0 16px;
+.listing-html-content img,
+.sheconomy-prose img {
+  border-radius: 10px;
+  margin: 8px 0 14px;
 }
 .t_unmounted .is_View,
 .t_unmounted .is_Text,
@@ -335,7 +383,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
 
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<SoftLoadFallback />}>
         <ReduxProvider>
           <SupabaseProvider>
             <SchemeProvider>
@@ -364,7 +412,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SoftLoadFallback />}>
       <ReduxProvider>
         <SupabaseProvider>
           <RegionPreferencesProvider>
@@ -387,7 +435,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                         <AppErrorBoundary scope="AppShell">
                                           <RouteSeoProvider>
                                             {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                            <Suspense fallback={null}>
+                                            <Suspense fallback={<SoftLoadFallback />}>
                                               <AppShell>{children}</AppShell>
                                             </Suspense>
                                           </RouteSeoProvider>
