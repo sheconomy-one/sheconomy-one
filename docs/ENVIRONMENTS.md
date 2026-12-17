@@ -1,32 +1,61 @@
 # Environments (Git → Vercel → Supabase → EAS)
 
-SHEconomy One uses one GitHub repo and two Supabase backends so developers never
-mutate live customer data while testing.
+SHEconomy One uses a **three-stage release gate**. Nobody deploys straight to
+production: changes move **develop → staging → main**.
 
-| Layer | Developer / Preview | Production |
+| Stage | Git | Vercel | Supabase | EAS |
+|---|---|---|---|---|
+| **Development** | `develop` + feature PRs into it | Preview (default + `develop`) | `dev` branch `gltdpaejvweihkpvfozd` | `development` / PR preview |
+| **Staging** | `staging` | Preview scoped to `staging` | `sheconomy-staging` `zhzuvcwmwwmrxfgascah` | `preview` channel |
+| **Production** | `main` | Production (`www.sheconomy.in`) | `sheconomy_db` `zsaqrrzwygzwrlzgymxk` | `production` channel |
+
+```mermaid
+flowchart LR
+  feature[feature_branch] -->|PR| develop[develop]
+  develop -->|PR_after_dev_QA| staging[staging]
+  staging -->|PR_only_Sanjeev_merge| main[main]
+```
+
+## Git rules
+
+- Day-to-day work: branch from **`develop`**, open PRs into **`develop`**.
+- After develop QA: PR **`develop` → `staging`** (release-gate workflow enforces head=`develop`).
+- After staging QA: PR **`staging` → `main`** (release-gate enforces head=`staging`; CODEOWNERS + ruleset require Sanjeev).
+- Direct pushes to `main` / `staging` are blocked (GitHub rulesets). Do **not** run `vercel --prod` from a laptop.
+
+Remotes: `origin` (`shuklasanjeev91/sheconomy-one`, Vercel Git source) and
+`sheconomy-one` (`sheconomy-one/sheconomy-one`). Push release branches to both.
+
+## Vercel
+
+Project: `sheconomy-one`.
+
+| Target | Supabase | Notes |
 |---|---|---|
-| **Git** | Feature branch / PR | `main` |
-| **Vercel** | Preview + Development targets | Production (`www.sheconomy.in`) |
-| **Supabase** | `sheconomy_db` persistent **`dev`** branch with data (`gltdpaejvweihkpvfozd`) | `sheconomy_db` (`zsaqrrzwygzwrlzgymxk`) |
-| **EAS Update** | `preview` / `development` channels | `production` channel |
-| **`EXPO_PUBLIC_APP_ENV`** | `preview` or `development` | `production` |
+| **Production** | `zsaqrrzwygzwrlzgymxk` | Only from `main` |
+| **Preview** (feature / `develop`) | `gltdpaejvweihkpvfozd` (dev) | Default Preview + Development |
+| **Preview** (`staging` branch) | `zhzuvcwmwwmrxfgascah` | Branch-scoped env overrides |
 
-## Why a `dev` branch (not a second project yet)
+Vercel **Development** is for local `vercel` CLI / pull — same as developer Supabase.
 
-Creating a brand-new Supabase project (`sheconomy_db_dev`) was blocked by
-**overdue invoices** on the SHEconomy org. Until those are settled, the
-developer database is the persistent **`dev`** preview branch under
-`sheconomy_db`, created with `--with-data` so tables, rows, auth users, and
-storage metadata match production:
+## Supabase
+
+| Profile | Ref | Role |
+|---|---|---|
+| Developer | `gltdpaejvweihkpvfozd` (`sheconomy_db` persistent **`dev`** branch) | Local + develop / feature Preview |
+| Staging | `zhzuvcwmwwmrxfgascah` (`sheconomy-staging`) | Staging web + EAS preview |
+| Production | `zsaqrrzwygzwrlzgymxk` (`sheconomy_db`) | Live customers |
+
+### Why `dev` branch (not a second developer project yet)
+
+Creating a brand-new Supabase project was blocked by **overdue invoices** on the
+SHEconomy org historically. Developer DB remains the persistent **`dev`**
+preview branch under `sheconomy_db` (`--with-data`):
 
 - API URL: `https://gltdpaejvweihkpvfozd.supabase.co`
 - Dashboard: Supabase → sheconomy_db → Branches → `dev`
-- Physical storage **files** are synced from production separately (branch
-  clones DB metadata only)
-- The empty non-data `develop` branch was removed; use only `dev`
 
-After invoices are paid, prefer promoting that branch to a standalone project
-named `sheconomy_db_dev` (or create a new project and re-point Preview/EAS).
+Staging is a **standalone** project (`sheconomy-staging`) for pre-prod QA.
 
 ### Auth URLs on `dev`
 
@@ -35,56 +64,27 @@ Site URL: `http://localhost:8081`
 Allow list includes localhost (`8081` / `3000`), `https://*.vercel.app/**`,
 `https://sheconomy-one-eight.vercel.app/**`, and `sheconomy://**` deep links.
 
-### Edge function secrets on `dev`
+### Promote order (always)
+
+1. **Develop** — migrations, edge functions, secrets, Auth URLs on `dev` first.
+2. **Staging** — same change on `sheconomy-staging`; verify Vercel `staging` Preview + EAS preview.
+3. **Production** — only after staging is green: apply to `zsaqrrzwygzwrlzgymxk`, merge `staging` → `main`, production OTA.
+4. **Never** destructive SQL / `reset` / seed wipes on production.
+5. **Never** point Preview/Development at production Supabase credentials.
+6. Do not “hot-fix” production first and backfill later unless you explicitly
+   order an emergency production-only fix — then sync `dev` + staging immediately.
+
+### Edge secrets on `dev`
 
 Copied from local `.env` (Twilio, Resend, Gemini/Google AI, OneSignal, EasyShip,
 OpenAI, notification cron, exchange rates, web/app URLs). PayU mode flags on
-`dev` are set to **test** (`PAYU_ENV`, `PLATFORM_PAYU_ENV`,
+`dev` are **test** (`PAYU_ENV`, `PLATFORM_PAYU_ENV`,
 `PAYU_BASE_URL=https://test.payu.in`).
 
-Production-only credential secrets that are **not** available locally remain
-unset on `dev` until pasted once:
-
-`PAYMENT_ENCRYPTION_KEY`, `PAYU_*` merchant keys/salts/MID, `LIVEKIT_*`,
-`FACEPP_*`, `MEDIASOUP_*`, `S3_*`, `WHATSAPP_CLOUD_*`, `EASYSHIP_WEBHOOK_SECRET`
-
 ```bash
-# Example after you have values in a local env file (do not commit it)
 npx supabase secrets set --env-file ./dev-missing-secrets.env \
   --project-ref gltdpaejvweihkpvfozd
 ```
-
-`PAYMENT_ENCRYPTION_KEY` must match production if you need to decrypt vendor
-credentials that were cloned with `--with-data`.
-
-### Refreshing data from production
-
-```bash
-# Recreate branch (new ref — update Vercel/EAS/config afterwards)
-npx supabase branches create dev --remote=zsaqrrzwygzwrlzgymxk \
-  --persistent --with-data --yes
-```
-
-Then re-run the storage file sync (prod → branch) if media is missing, re-copy
-edge secrets, and re-apply Auth URLs above.
-
-## Promote workflow (always `dev` → production)
-
-**Rule:** every change goes to the developer profile first, then production.
-Never hot-fix production and backfill `dev` later (except an explicit
-emergency production-only fix — then sync `dev` immediately after).
-
-1. **Develop on `dev`.** Local `.env` points at the `dev` Supabase URL (see
-   [`.env.example`](../.env.example)). Apply migrations, edge functions,
-   secrets, Auth config, and Preview/Development envs here first.
-2. **Verify on `dev`.** Auth, shops, cart, and the changed flow against
-   developer data only (Vercel Preview / EAS `preview`·`development`).
-3. **Promote to production.** After `dev` is green, apply the same change to
-   production Supabase (`zsaqrrzwygzwrlzgymxk`), Production Vercel, and
-   production EAS / OTA as needed.
-4. **Merge to `main`** when the JS/app change is ready. Production stays on
-   `sheconomy_db`; Preview stays on `dev`.
-5. **Never** run destructive SQL, `reset`, or seed wipes against production.
 
 ## Local config cheat sheet
 
@@ -93,13 +93,25 @@ emergency production-only fix — then sync `dev` immediately after).
 EXPO_PUBLIC_APP_ENV=development
 EXPO_PUBLIC_SUPABASE_URL=https://gltdpaejvweihkpvfozd.supabase.co
 
+# Staging-shaped local smoke
+EXPO_PUBLIC_APP_ENV=preview
+EXPO_PUBLIC_SUPABASE_URL=https://zhzuvcwmwwmrxfgascah.supabase.co
+
 # Production-shaped local smoke (rare)
 EXPO_PUBLIC_APP_ENV=production
 EXPO_PUBLIC_SUPABASE_URL=https://zsaqrrzwygzwrlzgymxk.supabase.co
 ```
 
 `config/supabase-public.ts` falls back by `EXPO_PUBLIC_APP_ENV`: production →
-prod constants; anything else → developer constants.
+prod constants; anything else → developer constants (override URL/key via env).
+
+## Production UX bar
+
+Before promoting `staging` → `main`, confirm storefront home:
+
+- Paints hero / shell (no empty `#root`, no indefinite full-page spinner)
+- No raw / technical error strings for shoppers
+- Error boundaries show friendly recovery (Try again / Go home), not a blank screen
 
 ## Safety rules
 

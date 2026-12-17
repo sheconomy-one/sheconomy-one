@@ -1,0 +1,65 @@
+# Publish OTA to the development channel when develop is updated.
+# Requires repo secret EXPO_TOKEN: https://expo.dev/settings/access-tokens
+name: EAS Update (develop)
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: eas-update-develop
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Publish develop OTA
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      EXPO_PUBLIC_APP_ENV: development
+      EXPO_PUBLIC_SUPABASE_URL: https://gltdpaejvweihkpvfozd.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdGRwYWVqdndlaWhrcHZmb3pkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjQwMzgsImV4cCI6MjExMjA0MDAzOH0.jHKoadHSf_zCSozj7eAH0VxxlzyzoFRIEw4ZCCSrrHc
+      EXPO_PUBLIC_WEB_APP_URL: https://sheconomy-one-eight.vercel.app
+      ONE_SERVER_URL: https://sheconomy-one-eight.vercel.app
+    steps:
+      - name: Check for EXPO_TOKEN
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "Add repository secret EXPO_TOKEN (Expo access token)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable Corepack (Yarn 4)
+        run: corepack enable
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: yarn
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_GLOBAL_CACHE: 'false'
+          YARN_NODE_LINKER: node-modules
+
+      - name: Publish develop update
+        run: |
+          NODE_OPTIONS="--max-old-space-size=8192" yarn eas update \
+            --channel development \
+            --message "develop: ${GITHUB_SHA::7}" \
+            --non-interactive
