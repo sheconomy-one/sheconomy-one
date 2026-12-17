@@ -3,10 +3,14 @@ description: Always ship JS/asset changes to users via an EAS OTA update
 alwaysApply: true
 ---
 
-# Always push an OTA update after shipping changes
+# OTA updates follow the release gate (manual for production)
 
-After committing any change that affects the native app's JS bundle or assets,
-push an OTA update to the `production` channel without being asked.
+After committing JS/asset changes:
+
+1. **Development / staging** — push OTA to `development` or `preview` when the
+   user asks to verify on device, or when shipping those channels.
+2. **Production** — **never** auto-publish. Only when the user explicitly asks
+   to ship production OTA (or runs Actions → EAS Update (production)).
 
 ```bash
 NODE_OPTIONS="--max-old-space-size=8192" yarn eas update \
@@ -19,7 +23,11 @@ NODE_OPTIONS="--max-old-space-size=8192" yarn eas update \
 die with "JavaScript heap out of memory" partway through serializing this
 bundle.
 
-Report the update group ID and the EAS dashboard URL when it completes.
+`.github/workflows/eas-update-production.yml` is **workflow_dispatch only** —
+merging to `main` must not publish store OTAs.
+
+Report the update group ID and the EAS dashboard URL when a production OTA
+completes.
 
 ## What OTA cannot ship
 
@@ -37,7 +45,7 @@ store submission instead, so call it out rather than pushing an OTA:
   - Play Android last approved FGS-stripped binaries → runtime `6.0.7`
 
 Until those older binaries are gone, publish every runtime after the default
-(`.github/workflows/eas-update-production.yml` does the same on every main push):
+(the production OTA workflow does the same when run manually):
 
 ```bash
 EAS_UPDATE_RUNTIME_VERSION=6.0.8 NODE_OPTIONS="--max-old-space-size=8192" yarn eas update \
