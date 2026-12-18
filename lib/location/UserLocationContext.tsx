@@ -106,6 +106,12 @@ async function enrichWithReverseGeocode(
   }
 }
 
+/**
+ * Resolve user location.
+ * - force=false (app boot): never show a permission prompt. Use stored geo;
+ *   only refresh GPS if permission was already granted.
+ * - force=true (user gesture): may prompt on web / iOS / Android.
+ */
 async function locateOnce(force: boolean): Promise<UserLocationSnapshot> {
   if (!force && inflightLocate) return inflightLocate
 
@@ -126,10 +132,45 @@ async function locateOnce(force: boolean): Promise<UserLocationSnapshot> {
       return enriched
     }
 
+    // Soft boot: if we have any stored coords, prefer them over prompting.
+    if (!force && snapshot.latitude != null && snapshot.longitude != null) {
+      const permission = await getLocationPermissionStatus()
+      if (permission !== 'granted') {
+        const enriched = await enrichWithReverseGeocode(
+          mergeUserGeo(snapshot, {
+            permission,
+            status: 'ready',
+            source: 'stored',
+            error: null,
+          }),
+        )
+        return enriched
+      }
+    }
+
+    if (!force) {
+      const permission = await getLocationPermissionStatus()
+      if (permission !== 'granted') {
+        return mergeUserGeo(EMPTY_USER_LOCATION, {
+          permission,
+          error: null,
+          status:
+            permission === 'unavailable'
+              ? 'unavailable'
+              : permission === 'denied'
+                ? 'denied'
+                : 'idle',
+          source: 'none',
+        })
+      }
+    }
+
     const position = await getCurrentPosition({
       accuracy: 'approximate',
       persist: false,
       timeoutMs: 10_000,
+      // Soft refresh only when already granted; forced refresh may prompt.
+      allowPrompt: force,
     })
 
     if (!position.coords) {
@@ -186,16 +227,18 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
     setSnapshot((current) => mergeUserGeo(current, next))
   }, [])
 
+  // Soft hydrate on mount — never auto-prompt for GPS (web / iOS / Android).
+  // Explicit refresh() / requestPermission() still may prompt after a user tap.
   useEffect(() => {
     let cancelled = false
 
     void (async () => {
       setSnapshot((current) => {
-        // Keep showing stored coords while refreshing; only mark loading when empty.
         if (current.latitude != null && current.longitude != null) {
-          return mergeUserGeo(current, { error: null })
+          return mergeUserGeo(current, { error: null, status: 'ready' })
         }
-        return mergeUserGeo(current, { status: 'loading', error: null })
+        // Idle (not loading) so UI can show “Enable location” instead of a spinner.
+        return mergeUserGeo(current, { status: 'idle', error: null })
       })
       try {
         const next = await locateOnce(false)
