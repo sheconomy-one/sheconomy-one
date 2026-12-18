@@ -6,9 +6,11 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
 import { useCart } from '~/commerce/hooks/useCart'
+import { scheduleIdle } from '~/lib/schedule-idle'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
 import { useUserGeo } from '~/commerce/hooks/useUserGeo'
 import {
@@ -59,17 +61,20 @@ export function MarketplacePersonalizationProvider({ children }: { children: Rea
 
   useEffect(() => {
     let active = true
-
-    fetchMarketplaceDemandSignals().then((result) => {
-      if (!active) return
-      setTrendingIds(result.trendingIds)
-      setBestsellerRank(result.bestsellerRank)
-      setOrderCounts(result.orderCounts)
-      setIsReady(true)
-    })
+    // Defer demand RPCs so they don't compete with home LCP / category covers.
+    const cancel = scheduleIdle(() => {
+      void fetchMarketplaceDemandSignals().then((result) => {
+        if (!active) return
+        setTrendingIds(result.trendingIds)
+        setBestsellerRank(result.bestsellerRank)
+        setOrderCounts(result.orderCounts)
+        setIsReady(true)
+      })
+    }, Platform.OS === 'web' ? 1600 : 400)
 
     return () => {
       active = false
+      cancel()
     }
   }, [])
 

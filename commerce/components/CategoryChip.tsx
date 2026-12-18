@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
+import { useWindowDimensions } from 'react-native'
 
 import { Text, Skeleton, XStack, YStack } from '~/components/ui'
 import { AppLink } from '~/components/navigation/AppLink'
@@ -35,6 +36,16 @@ function useDiscoverTileWidth(override?: number) {
   return 148
 }
 
+/** Estimate featured tile width before onLayout so images can start loading. */
+function useFeaturedTileEstimate() {
+  const { gutter } = useAppLayout()
+  const { width: windowWidth } = useWindowDimensions()
+  const columns = 4
+  const gap = 16
+  const available = Math.max(windowWidth - gutter * 2, 280)
+  return Math.floor((available - gap * (columns - 1)) / columns)
+}
+
 /** Storefront category portrait card for home discovery rails. */
 export function CategoryChip({
   category,
@@ -44,13 +55,16 @@ export function CategoryChip({
 }: CategoryChipProps) {
   const ui = useAppUi()
   const discoverWidth = useDiscoverTileWidth(widthProp)
+  const featuredEstimate = useFeaturedTileEstimate()
   const [measuredWidth, setMeasuredWidth] = useState(0)
 
   const isFeatured = variant === 'featured'
   const width = isFeatured
     ? widthProp && widthProp > 0
       ? widthProp
-      : measuredWidth
+      : measuredWidth > 0
+        ? measuredWidth
+        : featuredEstimate
     : discoverWidth
   const height = width > 0 ? Math.round(width * PORTRAIT_RATIO) : 0
   const label =

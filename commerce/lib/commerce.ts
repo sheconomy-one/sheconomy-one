@@ -1149,13 +1149,22 @@ async function countCategoryTreeListings(categoryId: string): Promise<number> {
 }
 
 const STOREFRONT_CATEGORY_TTL_MS = 5 * 60 * 1000
-/** v5: parent aisle covers resolve from descendant / tree listing photos. */
-const STOREFRONT_CATEGORY_CACHE_VERSION = 5
+/** v6: single-flight + capped cover crawl for faster Shop-by-category first paint. */
+const STOREFRONT_CATEGORY_CACHE_VERSION = 6
 let storefrontCategoryCache: {
   version: number
   items: CategorySummary[]
   expiresAt: number
 } | null = null
+/** Dedupe concurrent homeLoader + useCategoriesFeed cold loads. */
+let storefrontCategoryInflight: Promise<{
+  items: CategorySummary[]
+  error: string | null
+}> | null = null
+/** Only enrich covers for the first N aisles — home shows 4 featured + a short rail. */
+const STOREFRONT_COVER_AISLE_LIMIT = 8
+/** Fewer descendant probes per aisle (was 16) — enough for a cover, less network. */
+const STOREFRONT_COVER_DESCENDANT_LIMIT = 4
 
 type CategoryRailRow = {
   category_id: string
@@ -1284,6 +1293,9 @@ function bestCoverFromDescendants(
 /**
  * Home “Shop by category” rail: top-level (or depth-1) categories with products
  * in their tree, richest cover (curated → child → listing photo), inventory sort.
+ *
+ * Single-flight + capped cover crawl so homeLoader and useCategoriesFeed share
+ * one network pass and first paint is not blocked on every aisle’s listing photos.
  */
 async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; error: string | null }> {
   if (
@@ -1294,113 +1306,128 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
     return { items: storefrontCategoryCache.items, error: null }
   }
 
-  const [{ data: categoryRows, error: categoryError }, { data: countRows, error: countError }] =
-    await Promise.all([
-      supabase
-        .from('categories')
-        .select('category_id, category, category_image_url, category_icon, seo_name, parent_id, position')
-        .eq('status', 'A')
-        .order('position', { ascending: true })
-        .order('category', { ascending: true }),
-      supabase.from('categories_with_counts').select('category_id, product_count'),
-    ])
+  if (storefrontCategoryInflight) return storefrontCategoryInflight
 
-  const error = categoryError ?? countError
-  if (error) {
-    return { items: [], error: error.message }
-  }
+  storefrontCategoryInflight = (async () => {
+    const [{ data: categoryRows, error: categoryError }, { data: countRows, error: countError }] =
+      await Promise.all([
+        supabase
+          .from('categories')
+          .select('category_id, category, category_image_url, category_icon, seo_name, parent_id, position')
+          .eq('status', 'A')
+          .order('position', { ascending: true })
+          .order('category', { ascending: true }),
+        supabase.from('categories_with_counts').select('category_id, product_count'),
+      ])
 
-  const countById = new Map(
-    (countRows ?? []).map((row) => [row.category_id ?? '', row.product_count ?? 0]),
-  )
-
-  const byId = new Map<string, CategoryRailRow>()
-
-  for (const row of categoryRows ?? []) {
-    if (!isStorefrontCategoryVisible({ category_id: row.category_id, category: row.category })) {
-      continue
+    const error = categoryError ?? countError
+    if (error) {
+      return { items: [], error: error.message }
     }
-    const mapped: CategoryRailRow = {
-      category_id: row.category_id,
-      category: row.category,
-      category_image_url: row.category_image_url,
-      category_icon: row.category_icon,
-      seo_name: row.seo_name,
-      parent_id: row.parent_id,
-      position: row.position,
-      product_count: countById.get(row.category_id) ?? 0,
+
+    const countById = new Map(
+      (countRows ?? []).map((row) => [row.category_id ?? '', row.product_count ?? 0]),
+    )
+
+    const byId = new Map<string, CategoryRailRow>()
+
+    for (const row of categoryRows ?? []) {
+      if (!isStorefrontCategoryVisible({ category_id: row.category_id, category: row.category })) {
+        continue
+      }
+      const mapped: CategoryRailRow = {
+        category_id: row.category_id,
+        category: row.category,
+        category_image_url: row.category_image_url,
+        category_icon: row.category_icon,
+        seo_name: row.seo_name,
+        parent_id: row.parent_id,
+        position: row.position,
+        product_count: countById.get(row.category_id) ?? 0,
+      }
+      byId.set(mapped.category_id, mapped)
     }
-    byId.set(mapped.category_id, mapped)
-  }
 
-  const rolledCounts = rollupCategoryProductCounts(byId, countById)
-  const railRows = pickShopByCategoryRows(byId, rolledCounts)
+    const rolledCounts = rollupCategoryProductCounts(byId, countById)
+    const railRows = pickShopByCategoryRows(byId, rolledCounts)
 
-  // Collapse duplicate display names (legacy + marketplace trees).
-  const dedupedByName = new Map<string, CategoryRailRow>()
-  for (const row of railRows) {
-    const key = row.category.trim().toLowerCase()
-    const existing = dedupedByName.get(key)
-    if (!existing) {
-      dedupedByName.set(key, row)
-      continue
+    // Collapse duplicate display names (legacy + marketplace trees).
+    const dedupedByName = new Map<string, CategoryRailRow>()
+    for (const row of railRows) {
+      const key = row.category.trim().toLowerCase()
+      const existing = dedupedByName.get(key)
+      if (!existing) {
+        dedupedByName.set(key, row)
+        continue
+      }
+      const existingScore =
+        (existing.product_count ?? 0) * 10 + (categoryArtworkUrl(existing.category_image_url) ? 3 : 0)
+      const nextScore =
+        (row.product_count ?? 0) * 10 + (categoryArtworkUrl(row.category_image_url) ? 3 : 0)
+      if (nextScore > existingScore) dedupedByName.set(key, row)
     }
-    const existingScore =
-      (existing.product_count ?? 0) * 10 + (categoryArtworkUrl(existing.category_image_url) ? 3 : 0)
-    const nextScore =
-      (row.product_count ?? 0) * 10 + (categoryArtworkUrl(row.category_image_url) ? 3 : 0)
-    if (nextScore > existingScore) dedupedByName.set(key, row)
-  }
-  const deduped = [...dedupedByName.values()].sort(sortCategoryRailRows)
+    const deduped = [...dedupedByName.values()].sort(sortCategoryRailRows)
 
-  // Parent aisles rarely have direct assignments — seed covers from the richest
-  // descendant leaves that actually have listing photos.
-  const coverSeedIds = new Set<string>()
-  for (const row of deduped) {
-    coverSeedIds.add(row.category_id)
-    if (categoryArtworkUrl(row.category_image_url)) continue
-    for (const descendantId of descendantIdsWithDirectProducts(
-      row.category_id,
-      byId,
-      countById,
-      16,
-    )) {
-      coverSeedIds.add(descendantId)
+    // Cover crawl only for the first N aisles missing curated art — home paints
+    // 4 featured tiles; deeper aisles can show icons until load-more / revisit.
+    const coverSeedIds = new Set<string>()
+    let coverBudget = 0
+    for (const row of deduped) {
+      if (categoryArtworkUrl(row.category_image_url)) continue
+      if (coverBudget >= STOREFRONT_COVER_AISLE_LIMIT) break
+      coverBudget += 1
+      coverSeedIds.add(row.category_id)
+      for (const descendantId of descendantIdsWithDirectProducts(
+        row.category_id,
+        byId,
+        countById,
+        STOREFRONT_COVER_DESCENDANT_LIMIT,
+      )) {
+        coverSeedIds.add(descendantId)
+      }
     }
-  }
-  const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
+    const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
 
-  const needsTreeCover = deduped
-    .filter((row) => {
-      if (categoryArtworkUrl(row.category_image_url)) return false
-      if (listingCovers.get(row.category_id)) return false
-      if (bestCoverFromDescendants(row.category_id, byId, listingCovers)) return false
-      return true
+    // Tree cover join is expensive — only for the first featured aisle still bare.
+    const needsTreeCover = deduped
+      .slice(0, 4)
+      .filter((row) => {
+        if (categoryArtworkUrl(row.category_image_url)) return false
+        if (listingCovers.get(row.category_id)) return false
+        if (bestCoverFromDescendants(row.category_id, byId, listingCovers)) return false
+        return true
+      })
+      .map((row) => row.category_id)
+
+    const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
+
+    const items = deduped.map((row) => {
+      const parentId = row.parent_id?.trim() || null
+      const parentName = parentId ? byId.get(parentId)?.category ?? null : null
+      const coverCandidates = [
+        categoryArtworkUrl(row.category_image_url),
+        listingCovers.get(row.category_id) ?? null,
+        bestCoverFromDescendants(row.category_id, byId, listingCovers),
+        treeCovers.get(row.category_id) ?? null,
+      ]
+        .filter((value): value is string => Boolean(value))
+        .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
+      return toCategorySummary(row, parentName, coverCandidates[0] ?? null)
     })
-    .map((row) => row.category_id)
 
-  const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
+    storefrontCategoryCache = {
+      version: STOREFRONT_CATEGORY_CACHE_VERSION,
+      items,
+      expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
+    }
+    return { items, error: null }
+  })()
 
-  const items = deduped.map((row) => {
-    const parentId = row.parent_id?.trim() || null
-    const parentName = parentId ? byId.get(parentId)?.category ?? null : null
-    const coverCandidates = [
-      categoryArtworkUrl(row.category_image_url),
-      listingCovers.get(row.category_id) ?? null,
-      bestCoverFromDescendants(row.category_id, byId, listingCovers),
-      treeCovers.get(row.category_id) ?? null,
-    ]
-      .filter((value): value is string => Boolean(value))
-      .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
-    return toCategorySummary(row, parentName, coverCandidates[0] ?? null)
-  })
-
-  storefrontCategoryCache = {
-    version: STOREFRONT_CATEGORY_CACHE_VERSION,
-    items,
-    expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
+  try {
+    return await storefrontCategoryInflight
+  } finally {
+    storefrontCategoryInflight = null
   }
-  return { items, error: null }
 }
 
 /** Home category rail — top-level browse chips, load-more paginated. */
@@ -1581,13 +1608,11 @@ export async function fetchHomeBootstrap(): Promise<{
 
   const bootstrapResults = await (async () => {
     if (Platform.OS === 'web') {
-      // Critical path only: stats + category rail (+ featured for hero product art).
-      // Physical/digital/shops/trending grids IdleMount and fetch themselves —
-      // awaiting them here steals bandwidth from the LCP hero image.
-      const [statsResult, categories, featured] = await Promise.all([
+      // Critical path only: stats + category rail (drives hero + Shop by category).
+      // Featured/physical/digital/shops fetch after IdleMount — don't steal LCP bandwidth.
+      const [statsResult, categories] = await Promise.all([
         fetchStats(),
         settledFeed(() => fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)),
-        settledFeed(() => fetchListingFeedPage('featured', 0)),
       ])
       const emptyListings = emptyPage<ListingSummary>()
       const emptyShops = emptyPage<ShopSummary>()
@@ -1598,7 +1623,7 @@ export async function fetchHomeBootstrap(): Promise<{
         emptyListings,
         emptyListings,
         categories,
-        featured,
+        emptyListings,
       ] as const
     }
 

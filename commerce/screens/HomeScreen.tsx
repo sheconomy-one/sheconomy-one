@@ -1,42 +1,13 @@
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Platform } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { AvailableOffersCard } from '~/commerce/components/AvailableOffersCard'
 import { CommerceSection } from '~/commerce/components/CommerceSection'
-import { FollowedShopDigestEntryCard } from '~/commerce/components/FollowedShopDigestEntryCard'
-import { FollowedShopsRail } from '~/commerce/components/FollowedShopsRail'
 import { HomeHeroSlider, buildHomeHeroSlides } from '~/commerce/components/HomeHeroSlider'
 import { InfiniteHorizontalSection } from '~/commerce/components/InfiniteHorizontalSection'
 import { ShopByCategorySection } from '~/commerce/components/ShopByCategorySection'
 import { InfiniteListingSection } from '~/commerce/components/InfiniteListingSection'
-import { BuyerInTransitHomeStrip } from '~/commerce/components/BuyerInTransitHomeStrip'
-import { BuyerPendingPaymentHomeStrip } from '~/commerce/components/BuyerPendingPaymentHomeStrip'
-import { CartHomeStrip } from '~/commerce/components/CartHomeStrip'
-import { CreateShopHomeStrip } from '~/commerce/components/CreateShopHomeStrip'
-import { ExpiringOffersHomeStrip } from '~/commerce/components/ExpiringOffersHomeStrip'
-import { SaleEventsHomeStrip } from '~/commerce/components/SaleEventsHomeStrip'
-import { BuyerListingInquiryHomeStrip } from '~/commerce/components/BuyerListingInquiryHomeStrip'
-import { BuyerOrderAttentionStrip } from '~/commerce/components/BuyerOrderAttentionStrip'
-import { PendingReviewsHomeStrip } from '~/commerce/components/PendingReviewsHomeStrip'
-import { PostPurchaseHomeStrip } from '~/commerce/components/PostPurchaseHomeStrip'
-import { SavedForLaterHomeStrip } from '~/commerce/components/SavedForLaterHomeStrip'
-import { VendorDraftListingsHomeStrip } from '~/commerce/components/VendorDraftListingsHomeStrip'
-import { VendorLowStockHomeStrip } from '~/commerce/components/VendorLowStockHomeStrip'
-import { VendorPausedListingsHomeStrip } from '~/commerce/components/VendorPausedListingsHomeStrip'
-import { VendorSaleEventsHomeStrip } from '~/commerce/components/VendorSaleEventsHomeStrip'
-import { VendorInquiriesHomeStrip } from '~/commerce/components/VendorInquiriesHomeStrip'
-import { VendorReviewsHomeStrip } from '~/commerce/components/VendorReviewsHomeStrip'
-import { VendorSetupHomeStrip } from '~/commerce/components/VendorSetupHomeStrip'
-import { VendorIssuesHomeStrip } from '~/commerce/components/VendorIssuesHomeStrip'
-import { VendorFulfillmentHomeStrip } from '~/commerce/components/VendorFulfillmentHomeStrip'
-import { VendorSlaHomeStrip } from '~/commerce/components/VendorSlaHomeStrip'
-import { WishlistPriceDropHomeStrip } from '~/commerce/components/WishlistPriceDropHomeStrip'
-import { RecentlyViewedRail } from '~/commerce/components/RecentlyViewedRail'
-import { ForYouHomeRail } from '~/commerce/components/ForYouHomeRail'
-import { SaleEventBanner } from '~/commerce/components/SaleEventBanner'
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
-import { SponsoredListingsRail } from '~/commerce/components/SponsoredListingsRail'
 import {
   Button,
   Icons,
@@ -50,11 +21,16 @@ import {
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { IdleMount } from '~/components/IdleMount'
 import { FullWidthLayout, PageSection } from '~/components/layout'
-import { NearbyShopsSection, NearYouLocationChip } from '~/components/location'
 import { BRAND_THEME, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useCategoriesFeed } from '~/commerce/hooks/useCategoriesFeed'
 import { useShopsFeed } from '~/commerce/hooks/useShopsFeed'
+
+const HomePersonalizationRails = lazy(() =>
+  import('~/commerce/components/HomePersonalizationRails').then((m) => ({
+    default: m.HomePersonalizationRails,
+  })),
+)
 import {
   type CommerceStats,
   type HomeBootstrapData,
@@ -116,10 +92,11 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     [],
   )
   usePageSeo(homeSeo)
-  // Always enable rails — soft-fail home never blocks the shell on a hard error card.
-  const feedsEnabled = true
-  const categoriesFeed = useCategoriesFeed(feedsEnabled, data?.categories)
-  const shopsFeed = useShopsFeed(feedsEnabled)
+  // Categories are the critical above-fold feed; shops wait until categories settle.
+  const categoriesFeed = useCategoriesFeed(true, data?.categories)
+  const categoriesReady =
+    categoriesFeed.items.length > 0 || (!categoriesFeed.isLoading && !loading)
+  const shopsFeed = useShopsFeed(categoriesReady)
 
   const stats = data?.stats ?? EMPTY_STATS
   // Cached native home payloads may predate categories/products hero fields.
@@ -137,6 +114,8 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     !loading && (error || !data)
       ? toUserFacingError(error, 'Some marketplace sections are taking longer than usual.')
       : null
+  const secondaryIdleMs = Platform.OS === 'web' ? 1800 : 350
+  const gridsIdleMs = Platform.OS === 'web' ? 2400 : 500
 
   return (
     <FullWidthLayout
@@ -195,48 +174,14 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           </PageSection>
         ) : null}
 
-        {/* These return null when empty — do not wrap in PageSection or empty gaps stack. */}
-        <IdleMount>
-          <SaleEventBanner inset />
-          <SaleEventsHomeStrip inset />
-          <AvailableOffersCard
-            title="Offers for you"
-            maxItems={8}
-            layout="row"
-            bordered={false}
-            inset
-          />
-          <ExpiringOffersHomeStrip inset />
-          <RecentlyViewedRail inset />
-          <ForYouHomeRail inset />
-          <SponsoredListingsRail placement="commerce_home" limit={2} inset />
-          <CartHomeStrip inset />
-          <WishlistPriceDropHomeStrip inset />
-          <SavedForLaterHomeStrip inset />
-          <PendingReviewsHomeStrip inset />
-          <CreateShopHomeStrip inset />
-          <VendorSaleEventsHomeStrip inset />
-          <VendorSlaHomeStrip inset />
-          <VendorFulfillmentHomeStrip inset />
-          <VendorIssuesHomeStrip inset />
-          <VendorReviewsHomeStrip inset />
-          <VendorInquiriesHomeStrip inset />
-          <VendorSetupHomeStrip inset />
-          <VendorLowStockHomeStrip inset />
-          <VendorDraftListingsHomeStrip inset />
-          <VendorPausedListingsHomeStrip inset />
-          <BuyerListingInquiryHomeStrip inset />
-          <PostPurchaseHomeStrip inset />
-          <BuyerOrderAttentionStrip inset />
-          <BuyerInTransitHomeStrip inset />
-          <BuyerPendingPaymentHomeStrip inset />
-          <FollowedShopDigestEntryCard inset />
-          <FollowedShopsRail inset />
-          <NearYouLocationChip />
-          <NearbyShopsSection />
+        {/* Gate secondary rails until categories settle so they don't steal bandwidth. */}
+        <IdleMount enabled={categoriesReady} timeoutMs={secondaryIdleMs}>
+          <Suspense fallback={null}>
+            <HomePersonalizationRails />
+          </Suspense>
         </IdleMount>
 
-        <IdleMount>
+        <IdleMount enabled={categoriesReady} timeoutMs={gridsIdleMs}>
           <InfiniteListingSection
             kind="physical"
             title="Physical goods"
