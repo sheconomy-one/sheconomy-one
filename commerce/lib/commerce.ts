@@ -1149,8 +1149,8 @@ async function countCategoryTreeListings(categoryId: string): Promise<number> {
 }
 
 const STOREFRONT_CATEGORY_TTL_MS = 5 * 60 * 1000
-/** v6: single-flight + capped cover crawl for faster Shop-by-category first paint. */
-const STOREFRONT_CATEGORY_CACHE_VERSION = 6
+/** v7: await capped cover crawl again (v6 async enrich left tiles without images). */
+const STOREFRONT_CATEGORY_CACHE_VERSION = 7
 let storefrontCategoryCache: {
   version: number
   items: CategorySummary[]
@@ -1368,88 +1368,58 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
     }
     const deduped = [...dedupedByName.values()].sort(sortCategoryRailRows)
 
-    // Fast path: curated artwork only — return before any listing cover crawl so
-    // homeLoader / Shop by category can paint without waiting on N×2 image queries.
-    const quickItems = deduped.map((row) => {
+    // Parent aisles rarely store curated art — covers come from listing photos.
+    // Await a capped crawl before return so Shop-by-category doesn't paint sparkles;
+    // fire-and-forget enrich never updates useCategoriesFeed React state.
+    const coverSeedIds = new Set<string>()
+    let coverBudget = 0
+    for (const row of deduped) {
+      if (categoryArtworkUrl(row.category_image_url)) continue
+      if (coverBudget >= STOREFRONT_COVER_AISLE_LIMIT) break
+      coverBudget += 1
+      coverSeedIds.add(row.category_id)
+      for (const descendantId of descendantIdsWithDirectProducts(
+        row.category_id,
+        byId,
+        countById,
+        STOREFRONT_COVER_DESCENDANT_LIMIT,
+      )) {
+        coverSeedIds.add(descendantId)
+      }
+    }
+    const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
+
+    const needsTreeCover = deduped
+      .slice(0, 4)
+      .filter((row) => {
+        if (categoryArtworkUrl(row.category_image_url)) return false
+        if (listingCovers.get(row.category_id)) return false
+        if (bestCoverFromDescendants(row.category_id, byId, listingCovers)) return false
+        return true
+      })
+      .map((row) => row.category_id)
+    const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
+
+    const items = deduped.map((row) => {
       const parentId = row.parent_id?.trim() || null
       const parentName = parentId ? byId.get(parentId)?.category ?? null : null
-      return toCategorySummary(row, parentName, categoryArtworkUrl(row.category_image_url))
+      const coverCandidates = [
+        categoryArtworkUrl(row.category_image_url),
+        listingCovers.get(row.category_id) ?? null,
+        bestCoverFromDescendants(row.category_id, byId, listingCovers),
+        treeCovers.get(row.category_id) ?? null,
+      ]
+        .filter((value): value is string => Boolean(value))
+        .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
+      return toCategorySummary(row, parentName, coverCandidates[0] ?? null)
     })
 
     storefrontCategoryCache = {
       version: STOREFRONT_CATEGORY_CACHE_VERSION,
-      items: quickItems,
+      items,
       expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
     }
-
-    // Enrich covers in background; update module + app cache when done.
-    void (async () => {
-      const coverSeedIds = new Set<string>()
-      let coverBudget = 0
-      for (const row of deduped) {
-        if (categoryArtworkUrl(row.category_image_url)) continue
-        if (coverBudget >= STOREFRONT_COVER_AISLE_LIMIT) break
-        coverBudget += 1
-        coverSeedIds.add(row.category_id)
-        for (const descendantId of descendantIdsWithDirectProducts(
-          row.category_id,
-          byId,
-          countById,
-          STOREFRONT_COVER_DESCENDANT_LIMIT,
-        )) {
-          coverSeedIds.add(descendantId)
-        }
-      }
-      if (!coverSeedIds.size) return
-
-      const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
-      const needsTreeCover = deduped
-        .slice(0, 4)
-        .filter((row) => {
-          if (categoryArtworkUrl(row.category_image_url)) return false
-          if (listingCovers.get(row.category_id)) return false
-          if (bestCoverFromDescendants(row.category_id, byId, listingCovers)) return false
-          return true
-        })
-        .map((row) => row.category_id)
-      const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
-
-      const enriched = deduped.map((row) => {
-        const parentId = row.parent_id?.trim() || null
-        const parentName = parentId ? byId.get(parentId)?.category ?? null : null
-        const coverCandidates = [
-          categoryArtworkUrl(row.category_image_url),
-          listingCovers.get(row.category_id) ?? null,
-          bestCoverFromDescendants(row.category_id, byId, listingCovers),
-          treeCovers.get(row.category_id) ?? null,
-        ]
-          .filter((value): value is string => Boolean(value))
-          .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
-        return toCategorySummary(row, parentName, coverCandidates[0] ?? null)
-      })
-
-      storefrontCategoryCache = {
-        version: STOREFRONT_CATEGORY_CACHE_VERSION,
-        items: enriched,
-        expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
-      }
-      try {
-        const { writeAppCache } = await import('~/lib/cache/app-cache')
-        const { CACHE_KEYS } = await import('~/lib/bootstrap/cache-keys')
-        const { markFeedFresh } = await import('~/lib/cache/feed-freshness')
-        const pageSize = CATEGORY_RAIL_PAGE_SIZE
-        void writeAppCache(CACHE_KEYS.categories, {
-          items: enriched.slice(0, pageSize),
-          page: 0,
-          hasMore: enriched.length > pageSize,
-        })
-        markFeedFresh(CACHE_KEYS.categories)
-      } catch {
-        // Cache enrich is best-effort.
-      }
-    })()
-
-    return { items: quickItems, error: null }
+    return { items, error: null }
   })()
 
   try {
