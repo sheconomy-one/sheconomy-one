@@ -1,7 +1,7 @@
 import type { LoaderProps } from 'one'
 
 import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
-import { isUuid, shopSlugMatches, slugifyTitle } from '~/commerce/lib/seo-urls'
+import { isUuid } from '~/commerce/lib/seo-urls'
 import {
   normalizeShopAddress,
   type ShopAddress,
@@ -104,23 +104,6 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
   }
 
   if (!shopResult.data && !isUuid(shopRef)) {
-    const { data: activeShops } = await supabase
-      .from('shops')
-      .select(SHOP_DETAIL_SELECT)
-      .eq('is_active', true)
-      .limit(250)
-
-    const matched =
-      activeShops?.find((row) => shopSlugMatches(row, shopRef)) ??
-      activeShops?.find((row) => slugifyTitle(row.shop_name) === shopRef.toLowerCase()) ??
-      null
-
-    if (matched) {
-      shopResult = { data: matched, error: null }
-    }
-  }
-
-  if (!shopResult.data && !isUuid(shopRef)) {
     shopResult = await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
   }
 
@@ -139,6 +122,7 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     }
   }
 
+  // Owner profile is non-critical for first paint — fill in without blocking SSR/TTI.
   const owner = await loadShopOwner(mappedShop.user_id)
 
   return {

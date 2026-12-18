@@ -408,14 +408,58 @@ export function listingLoaderResultFromSummary(
   return { data: listingRowFromSummary(listing), error: null }
 }
 
+/**
+ * Web SSR: publish OG meta quickly, then let `useListing` fetch the full PDP
+ * client-side so TTFB isn't blocked on the full LISTING_CORE_SELECT graph.
+ */
 export async function listingLoader({
   params,
 }: LoaderProps<{ slug?: string }>): Promise<ListingLoaderResult> {
   const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
   if (!slug) return { data: null, error: 'Listing not found' }
-  const result = await fetchListingDetail(slug)
-  publishListingSeo(result, slug)
-  return result
+
+  const resolved = await resolveListingId(slug)
+  if (resolved.error || !resolved.id) {
+    publishSsrPageSeo(null)
+    return { data: null, error: resolved.error ?? 'Listing not found' }
+  }
+
+  const { data } = await supabase
+    .from('listings')
+    .select(
+      'id, title, description, slug, listing_images(image_url, is_primary, display_order)',
+    )
+    .eq('id', resolved.id)
+    .eq('is_active', ACTIVE_LISTING_FILTER.is_active)
+    .eq('listing_status', ACTIVE_LISTING_FILTER.listing_status)
+    .maybeSingle()
+
+  if (!data) {
+    publishSsrPageSeo(null)
+    return { data: null, error: null }
+  }
+
+  const images = [...(data.listing_images ?? [])].sort(
+    (a, b) =>
+      (a.is_primary ? -1 : 0) - (b.is_primary ? -1 : 0) ||
+      (a.display_order ?? 0) - (b.display_order ?? 0),
+  )
+  const primaryImage = images[0]?.image_url
+    ? normalizeListingImageUrl(images[0].image_url)
+    : null
+
+  publishSsrPageSeo(
+    pageSeo({
+      title: data.title,
+      description: plainSnippet(data.description) || undefined,
+      image: primaryImage,
+      type: 'product',
+      canonicalPath: String(commerceRoutes.listing(data.slug ?? slug ?? data.id)),
+    }),
+  )
+
+  // Full detail loads on the client — keeps SSR under a few hundred ms.
+  return { data: null, error: null }
 }
 
 function publishListingSeo(result: ListingLoaderResult, slug: string) {

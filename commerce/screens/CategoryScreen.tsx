@@ -93,17 +93,7 @@ export function CategoryScreen({
     replaceApp((search ? `${base}?${search}` : base) as never)
   }
 
-  if (isCategoryLoading) {
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10" alignItems="center">
-          <Spinner size="large" />
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
-
-  if (categoryError || !category) {
+  if (categoryError || (!category && !isCategoryLoading)) {
     return (
       <FullWidthLayout scroll>
         <PageSection paddingVertical="$8">
@@ -112,6 +102,20 @@ export function CategoryScreen({
               Category not found
             </Text>
             <Text color={ui.textSecondary}>{categoryError ?? 'This category could not be loaded.'}</Text>
+          </YStack>
+        </PageSection>
+      </FullWidthLayout>
+    )
+  }
+
+  // Soft shell while category meta loads — never a blank full-page spinner.
+  if (!category) {
+    return (
+      <FullWidthLayout scroll>
+        <PageSection paddingTop="$4" gap="$4">
+          <CommercePageHeader title="Shop by category" subtitle="Loading…" />
+          <YStack alignItems="center" paddingVertical="$6">
+            <Spinner size="small" />
           </YStack>
         </PageSection>
       </FullWidthLayout>

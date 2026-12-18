@@ -91,7 +91,15 @@ export async function categoryLoader({
     filters = listingBrowseFiltersFromRouteParams(Object.fromEntries(new URLSearchParams(query)))
   }
 
-  const result = await fetchCategoryPageData(slug, filters)
+  // SSR: category meta + SEO only. Listings load client-side (same as home IdleMount).
+  const { data: category, error } = await fetchCategoryBySlug(slug)
+  const result: CategoryLoaderResult = {
+    category,
+    listings: [],
+    hasMore: true,
+    filters,
+    error,
+  }
   publishCategorySeo(result, slug)
   return result
 }

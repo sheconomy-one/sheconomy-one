@@ -21,7 +21,20 @@ import {
   writeStoredRegionPreferences,
   type StoredRegionPreferences,
 } from '~/lib/locale/region-storage'
-import { getCountryName } from '~/lib/geo/data'
+/** Avoid pulling country-state-city (~660KB) into the layout chunk for a display name. */
+function getCountryDisplayName(countryCode: string): string {
+  const code = countryCode.trim().toUpperCase()
+  if (!code) return 'Unknown'
+  try {
+    if (typeof Intl !== 'undefined' && 'DisplayNames' in Intl) {
+      const name = new Intl.DisplayNames(['en'], { type: 'region' }).of(code)
+      if (name) return name
+    }
+  } catch {
+    // fall through
+  }
+  return code
+}
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { CURRENCY_SYMBOLS } from '~/lib/shop/shop.type'
@@ -243,7 +256,7 @@ export function RegionPreferencesProvider({ children }: { children: ReactNode })
   }, [persist])
 
   const value = useMemo<RegionPreferencesContextValue>(() => {
-    const countryName = getCountryName(prefs.countryCode)
+    const countryName = getCountryDisplayName(prefs.countryCode)
     const languageName = languageLabel(prefs.languageCode)
     const currencySymbol =
       CURRENCY_SYMBOLS[prefs.currencyCode] ?? prefs.currencyCode
