@@ -695,7 +695,21 @@ export async function fetchNetworkSummary(userId: string): Promise<NetworkSummar
   }
 }
 
-export async function sendConnectionRequest(senderId: string, receiverId: string) {
+/** Insert a pending connection only — no follow side-effect. */
+export async function sendConnectionRequestOnly(senderId: string, receiverId: string) {
+  if (!senderId || !receiverId || senderId === receiverId) {
+    return { connectionId: null, error: 'Invalid connection' }
+  }
+
+  const existing = await fetchConnectionState(senderId, receiverId)
+  if (existing.status === 'connected' || existing.status === 'pending_sent') {
+    return { connectionId: existing.connectionId, error: null }
+  }
+  if (existing.status === 'pending_received' && existing.connectionId) {
+    const accepted = await respondToConnection(existing.connectionId, 'accepted')
+    return { connectionId: existing.connectionId, error: accepted.error }
+  }
+
   const { data, error } = await supabase
     .from('connections')
     .insert({
@@ -717,6 +731,23 @@ export async function sendConnectionRequest(senderId: string, receiverId: string
   }
   invalidateCache(INVALIDATION_TOPICS.communityNetwork)
   return { connectionId, error: null }
+}
+
+/**
+ * Send a connection request. Also follows the receiver so Connect and Follow
+ * stay aligned in community.
+ */
+export async function sendConnectionRequest(senderId: string, receiverId: string) {
+  const result = await sendConnectionRequestOnly(senderId, receiverId)
+  if (!result.error) {
+    try {
+      const { ensureFollowing } = await import('~/community/lib/follow-connect-link')
+      await ensureFollowing(senderId, receiverId)
+    } catch {
+      // Connection succeeded; follow sync is best-effort.
+    }
+  }
+  return result
 }
 
 export async function respondToConnection(connectionId: string, status: 'accepted' | 'rejected') {

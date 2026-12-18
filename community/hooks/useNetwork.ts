@@ -78,6 +78,10 @@ export function useNetwork() {
 
     setActionUserId(member.user_id)
     const result = await respondToConnection(member.connection_id, 'accepted')
+    if (!result.error && user?.id) {
+      const { ensureFollowing } = await import('~/community/lib/follow-connect-link')
+      await ensureFollowing(user.id, member.user_id)
+    }
     setActionUserId(null)
 
     if (!result.error) {

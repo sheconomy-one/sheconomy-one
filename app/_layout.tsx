@@ -64,6 +64,8 @@ export default function Layout() {
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=5"
           />
+          <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
+          <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
           <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <link rel="manifest" href="/manifest.webmanifest" />

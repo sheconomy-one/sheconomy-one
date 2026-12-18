@@ -18,6 +18,7 @@ import {
 } from '~/lib/profile/profile-cache'
 import type { SessionProfile } from '~/lib/profile/session-profile'
 import { SESSION_PROFILE_COLUMNS } from '~/lib/profile/session-profile'
+import { isPublicStorageOrCdnUrl, normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { supabase } from '~/lib/supabase/client'
 
 /** Matches the old per-component timeout so a slow network still settles the UI. */
@@ -123,7 +124,9 @@ function uploadedStorageAvatar(profile: SessionProfile | null, userId: string): 
   if (!profile || profile.id !== userId) return null
   const raw = profile.avatar_url?.trim()
   if (!raw) return null
-  return raw.includes('/storage/v1/object/public/') ? raw : null
+  // Accept CloudFront mirrors of freshly uploaded public avatars too.
+  if (!isPublicStorageOrCdnUrl(raw)) return null
+  return normalizePublicMediaUrl(raw) || raw
 }
 
 /** Overlay unconfirmed local fields on a row, without deciding anything about them. */

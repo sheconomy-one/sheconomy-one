@@ -39,6 +39,8 @@ const glassButtonStyle = (ui: ReturnType<typeof useAppUi>) =>
     },
   })
 
+const PDP_GALLERY_AUTOPLAY_MS = 4000
+
 /**
  * Full-bleed swipeable PDP gallery for phone + tablet.
  * Keeps ScrollView position in sync with dots / parent index (HomeHeroSlider pattern).
@@ -55,11 +57,19 @@ export function ListingMobileGallery({
   const scrollRef = useRef<ScrollView>(null)
   const [viewportWidth, setViewportWidth] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [autoplayPaused, setAutoplayPaused] = useState(false)
   const dragMoved = useRef(false)
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const slideWidth = viewportWidth > 0 ? viewportWidth : windowWidth
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
   const lastScrolledIndex = useRef(activeIndex)
+
+  const pauseAutoplayBriefly = useCallback(() => {
+    setAutoplayPaused(true)
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current)
+    resumeTimerRef.current = setTimeout(() => setAutoplayPaused(false), PDP_GALLERY_AUTOPLAY_MS * 2)
+  }, [])
 
   const goTo = useCallback(
     (index: number, animated = true) => {
@@ -80,6 +90,29 @@ export function ListingMobileGallery({
     lastScrolledIndex.current = clamped
     scrollRef.current?.scrollTo({ x: clamped * slideWidth, animated: true })
   }, [activeIndex, images.length, slideWidth])
+
+  // Auto-advance gallery when the listing has multiple photos.
+  useEffect(() => {
+    if (images.length < 2 || autoplayPaused || lightboxOpen || !slideWidth) return
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+    const timer = setInterval(() => {
+      const next = (activeIndex + 1) % images.length
+      goTo(next, true)
+    }, PDP_GALLERY_AUTOPLAY_MS)
+    return () => clearInterval(timer)
+  }, [activeIndex, autoplayPaused, goTo, images.length, lightboxOpen, slideWidth])
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current)
+    }
+  }, [])
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!slideWidth) return
@@ -121,6 +154,7 @@ export function ListingMobileGallery({
             onMomentumScrollEnd={Platform.OS === 'web' ? undefined : handleMomentumEnd}
             onScrollBeginDrag={() => {
               dragMoved.current = false
+              pauseAutoplayBriefly()
             }}
             onScrollEndDrag={(event) => {
               const offset = event.nativeEvent.contentOffset.x
@@ -228,6 +262,7 @@ export function ListingMobileGallery({
               hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
               onPress={() => {
                 void feedback('selection')
+                pauseAutoplayBriefly()
                 goTo(index)
               }}
               accessibilityRole="button"

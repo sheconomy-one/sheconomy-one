@@ -21,7 +21,6 @@ import {
 import {
   MEDIA_CDN_HOST,
   rewriteSupabasePublicUrlToCdn,
-  supabasePublicFallback,
   toCdnPublicUrl,
 } from '~/lib/media/cdn-url'
 import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
@@ -171,7 +170,7 @@ export function getListingImageUrl(
 
 /**
  * Get a fallback URL to try when the primary image fails to load.
- * Prefer the full object URL (no transform) so a bad render request can still show.
+ * CloudFront-only — never return a Supabase Storage URL.
  */
 export function getListingImageFallbackUrl(
   rawUrl: string | null | undefined,
@@ -190,23 +189,11 @@ export function getListingImageFallbackUrl(
         return LISTING_IMAGE_PLACEHOLDER
       }
 
-      if (parsed.pathname.includes(RENDER_PUBLIC_PREFIX)) {
-        parsed.pathname = parsed.pathname.replace(RENDER_PUBLIC_PREFIX, OBJECT_PUBLIC_PREFIX)
-        parsed.search = ''
-        return parsed.toString()
-      }
+      const cdn = rewriteSupabasePublicUrlToCdn(url)
+      if (cdn && cdn !== url) return cdn
 
-      if (parsed.pathname.includes(OBJECT_PUBLIC_PREFIX)) {
-        parsed.search = ''
-        return parsed.toString()
-      }
-
-      // CloudFront mirrors Supabase public storage; other CF paths
-      // (e.g. `/images/detailed/...`) are the canonical source — use them as-is.
       if (parsed.hostname === CLOUDFRONT_CDN_HOST) {
-        return (
-          supabasePublicFallback(url, SUPABASE_PROJECT_URL) ?? url
-        )
+        return url
       }
 
       return url
@@ -215,8 +202,5 @@ export function getListingImageFallbackUrl(
     }
   }
 
-  return (
-    supabasePublicFallback(toCdnPublicUrl('listing-images', url), SUPABASE_PROJECT_URL) ??
-    `${SUPABASE_PROJECT_URL}${OBJECT_PUBLIC_PREFIX}listing-images/${url}`
-  )
+  return toCdnPublicUrl('listing-images', url)
 }

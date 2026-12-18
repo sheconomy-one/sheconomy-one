@@ -4,11 +4,7 @@ import { Platform, type StyleProp, type ImageStyle, type ImageSourcePropType } f
 import type { GetProps } from 'tamagui'
 import { Image as TamaguiImage } from 'tamagui'
 
-import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
-import {
-  rewriteSupabasePublicUrlToCdn,
-  supabasePublicFallback,
-} from '~/lib/media/cdn-url'
+import { rewriteSupabasePublicUrlToCdn } from '~/lib/media/cdn-url'
 
 type TamaguiImageProps = GetProps<typeof TamaguiImage>
 
@@ -60,11 +56,6 @@ function uriFromSource(source: ImageSourcePropType | undefined): string | number
     }
   }
   return null
-}
-
-function supabaseOriginForFallback(): string {
-  const fromEnv = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')
-  return fromEnv || PUBLIC_SUPABASE_URL
 }
 
 let deferredImageObserver: IntersectionObserver | null = null
@@ -141,11 +132,9 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const [activeUri, setActiveUri] = useState<string | undefined>(
     typeof preferredUri === 'string' ? preferredUri : undefined,
   )
-  const [triedFallback, setTriedFallback] = useState(false)
 
   useEffect(() => {
     setActiveUri(typeof preferredUri === 'string' ? preferredUri : undefined)
-    setTriedFallback(false)
   }, [preferredUri])
 
   const uri = activeUri
@@ -179,19 +168,12 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
 
   const handleError = useCallback(
     (event?: unknown) => {
-      if (typeof activeUri === 'string' && !triedFallback) {
-        const fallback = supabasePublicFallback(activeUri, supabaseOriginForFallback())
-        if (fallback && fallback !== activeUri) {
-          setTriedFallback(true)
-          setActiveUri(fallback)
-          return
-        }
-      }
+      // CloudFront-only delivery — do not fall back to Supabase Storage.
       if (typeof onError === 'function') {
         ;(onError as (event?: unknown) => void)(event)
       }
     },
-    [activeUri, triedFallback, onError],
+    [onError],
   )
 
   const label = accessibilityLabel ?? alt

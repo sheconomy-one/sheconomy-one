@@ -140,7 +140,11 @@ function nullableText(value: string): string | null {
 }
 
 function isStorageBanner(url: string | null | undefined): boolean {
-  return !!url && url.includes('/storage/v1/object/public/sale-event-banners/')
+  return (
+    !!url &&
+    (url.includes('/storage/v1/object/public/sale-event-banners/') ||
+      url.includes('cloudfront.net/sale-event-banners/'))
+  )
 }
 
 function statusTone(status: string): 'success' | 'warning' | 'neutral' | 'danger' {

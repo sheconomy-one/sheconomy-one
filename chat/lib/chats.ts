@@ -1,6 +1,7 @@
 import { supabase } from '~/lib/supabase/client'
 import { uploadBlobWithProgress, type UploadProgressHandler } from '~/lib/supabase/storage-upload-progress'
 import { blockedContentMessage, blockedImageMessage } from '~/lib/safety/content-screen'
+import { normalizePublicMediaUrl, storagePathToCdnUrl } from '~/lib/media/cdn-url'
 
 import { parseChatListingPayload } from '~/chat/lib/listing-message'
 import type {
@@ -875,15 +876,11 @@ export async function uploadChatMedia(
 
 export async function getChatMediaUrl(path: string): Promise<string | null> {
   if (!path) return null
-  // Already an absolute URL (legacy rows).
-  if (/^https?:\/\//i.test(path)) return path
-
-  const { data, error } = await supabase.storage
-    .from(CHAT_FILES_BUCKET)
-    .createSignedUrl(path, 60 * 60)
-
-  if (error) return null
-  return data?.signedUrl ?? null
+  // Absolute URL (legacy) — force CloudFront, never Supabase Storage.
+  if (/^https?:\/\//i.test(path)) {
+    return normalizePublicMediaUrl(path) || path
+  }
+  return storagePathToCdnUrl(CHAT_FILES_BUCKET, path)
 }
 
 // ---------------------------------------------------------------------------

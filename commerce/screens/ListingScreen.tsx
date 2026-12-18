@@ -99,10 +99,7 @@ import {
   getVariantTaxPercent,
   groupListingVariations,
 } from '~/commerce/lib/listing-detail'
-import {
-  isFashionCategory,
-  isSizeVariationGroup,
-} from '~/commerce/lib/fashion-size-chart'
+import { isSizeVariationGroup } from '~/commerce/lib/fashion-size-chart'
 import {
   buildManufacturingSpecifications,
   parseListingProductInfo,
@@ -294,6 +291,7 @@ export function ListingScreen({
 
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [galleryLightboxOpen, setGalleryLightboxOpen] = useState(false)
+  const [desktopGalleryPaused, setDesktopGalleryPaused] = useState(false)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [optimisticInCart, setOptimisticInCart] = useState(false)
   const addingRef = useRef(false)
@@ -326,12 +324,11 @@ export function ListingScreen({
   useEffect(() => {
     const groups = groupListingVariations(variations)
     const next = getDefaultVariantSelection(groups)
-    // Fashion size guard: never auto-pick Size — shopper must choose explicitly.
-    if (isFashionCategory(listing?.category)) {
-      for (const group of groups) {
-        if (isSizeVariationGroup(group.name)) {
-          delete next[group.name]
-        }
+    // Size guard: never auto-pick Size — shopper must choose explicitly
+    // (works even when category is a numeric id, not a fashion keyword).
+    for (const group of groups) {
+      if (isSizeVariationGroup(group.name)) {
+        delete next[group.name]
       }
     }
     setVariantSelection(next)
@@ -386,6 +383,29 @@ export function ListingScreen({
   useEffect(() => {
     setActiveImageIndex(0)
   }, [selectedVariantIdPreview, listing?.id])
+
+  // Desktop main image auto-carousel (swipe gallery handles phone/tablet itself).
+  useEffect(() => {
+    if (useSwipeGallery || sortedImages.length < 2 || galleryLightboxOpen || desktopGalleryPaused) {
+      return
+    }
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+    const timer = setInterval(() => {
+      setActiveImageIndex((current) => (current + 1) % sortedImages.length)
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [
+    desktopGalleryPaused,
+    galleryLightboxOpen,
+    sortedImages.length,
+    useSwipeGallery,
+  ])
 
   const galleryUrls = useMemo(() => sortedImages.map((image) => image.image_url), [sortedImages])
 
@@ -580,16 +600,14 @@ export function ListingScreen({
       })
       return
     }
-    // Fashion size guard — block add/buy until Size is selected.
-    if (isFashionCategory(listing.category)) {
-      const sizeGroup = variationGroups.find((group) => isSizeVariationGroup(group.name))
-      if (sizeGroup && sizeGroup.options.length > 0 && !variantSelection[sizeGroup.name]) {
-        toast.show('Please select a size', {
-          tone: 'info',
-          message: 'Choose your size before adding this item to cart.',
-        })
-        return
-      }
+    // Size guard — block add/buy until Size is selected (any category with a size group).
+    const sizeGroup = variationGroups.find((group) => isSizeVariationGroup(group.name))
+    if (sizeGroup && sizeGroup.options.length > 0 && !variantSelection[sizeGroup.name]) {
+      toast.show('Please select a size', {
+        tone: 'info',
+        message: 'Choose your size before adding this item to cart.',
+      })
+      return
     }
     if (addingRef.current || (outOfStock && !allowPreorder)) return
     addingRef.current = true
@@ -1319,7 +1337,11 @@ export function ListingScreen({
                     image={image}
                     title={listing.title}
                     isActive={activeImageIndex === index}
-                    onPress={() => setActiveImageIndex(index)}
+                    onPress={() => {
+                      setDesktopGalleryPaused(true)
+                      setActiveImageIndex(index)
+                      setTimeout(() => setDesktopGalleryPaused(false), 8000)
+                    }}
                   />
                 ))}
               </YStack>
@@ -1338,21 +1360,25 @@ export function ListingScreen({
               borderWidth={1}
               borderColor={ui.borderSubtle}
               cursor={activeGalleryUrls.length > 0 ? 'zoom-in' : undefined}
+              onMouseEnter={() => setDesktopGalleryPaused(true)}
+              onMouseLeave={() => setDesktopGalleryPaused(false)}
               onPress={
                 activeGalleryUrls.length > 0 ? () => setGalleryLightboxOpen(true) : undefined
               }
             >
               <YStack position="absolute" top={0} left={0} right={0} bottom={0}>
-                {activeGalleryUrls.length > 0 ? (
+                {activeImage ? (
                   <ListingImage
-                    imageUrls={activeGalleryUrls}
-                    imageType={activeImage?.image_type}
-                    alt={activeImage?.alt_text ?? listing.title}
+                    key={activeImage.id}
+                    imageUrls={[activeImage.image_url]}
+                    imageType={activeImage.image_type}
+                    alt={activeImage.alt_text ?? listing.title}
                     width="100%"
                     height="100%"
                     objectFit="cover"
                     placeholderIconSize={48}
                     displaySize={{ width: 1200, height: 1200, quality: 78, resize: 'cover' }}
+                    priority
                   />
                 ) : (
                   <YStack flex={1} alignItems="center" justifyContent="center" width="100%" height="100%">

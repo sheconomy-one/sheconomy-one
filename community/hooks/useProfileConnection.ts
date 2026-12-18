@@ -95,11 +95,16 @@ export function useProfileConnection(targetUserId?: string | null) {
   }, [targetUserId, user])
 
   const accept = useCallback(async () => {
-    if (!state.connectionId || !targetUserId) return { error: 'Missing connection' }
+    if (!state.connectionId || !targetUserId || !user) return { error: 'Missing connection' }
 
     setIsActing(true)
     setError(null)
     const result = await respondToConnection(state.connectionId, 'accepted')
+    if (!result.error) {
+      // Accepting a connection also follows them (same Follow ↔ Connect link).
+      const { ensureFollowing } = await import('~/community/lib/follow-connect-link')
+      await ensureFollowing(user.id, targetUserId)
+    }
     setIsActing(false)
 
     if (result.error) {
@@ -114,7 +119,7 @@ export function useProfileConnection(targetUserId?: string | null) {
     setConnectionState(targetUserId, next)
     setState(next)
     return result
-  }, [state, targetUserId])
+  }, [state, targetUserId, user])
 
   const ignore = useCallback(async () => {
     if (!state.connectionId || !targetUserId) return { error: 'Missing connection' }

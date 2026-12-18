@@ -5,6 +5,7 @@ import type { GetProps } from 'tamagui'
 import { YStack } from 'tamagui'
 import { SizableText } from '~/components/ui/Text'
 import { BRAND_THEME } from '~/config/tokens'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 
 type SizeToken = '$1' | '$2' | '$2.5' | '$3' | '$4' | '$5' | '$6' | '$7' | '$8' | '$10'
 
@@ -44,7 +45,11 @@ export function normalizeAvatarSrc(src?: string | null): string | undefined {
   // Remote URLs, picker previews, and common native photo-library schemes.
   if (
     trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
+    trimmed.startsWith('http://')
+  ) {
+    return normalizePublicMediaUrl(trimmed) || trimmed
+  }
+  if (
     trimmed.startsWith('blob:') ||
     trimmed.startsWith('data:') ||
     trimmed.startsWith('file:') ||
