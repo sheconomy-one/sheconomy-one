@@ -47,6 +47,11 @@ type ListingCardProps = {
   compact?: boolean
   showQuickAdd?: boolean
   /**
+   * Above-the-fold / LCP — eager + high fetch priority.
+   * Default false so grids don't compete with the page LCP image.
+   */
+  priority?: boolean
+  /**
    * When set, image / title / price open via this callback instead of AppLink.
    * Use from overlays (e.g. SHERPA) that must close before navigating.
    */
@@ -66,6 +71,7 @@ export const ListingCard = memo(function ListingCard({
   listing,
   compact,
   showQuickAdd,
+  priority = false,
   onOpen,
 }: ListingCardProps) {
   const ui = useAppUi()
@@ -171,7 +177,7 @@ export const ListingCard = memo(function ListingCard({
         height="100%"
         objectFit="cover"
         displaySize={{ width: 720, height: 900, quality: 72, resize: 'cover' }}
-        priority
+        priority={priority}
       />
     </YStack>
   )

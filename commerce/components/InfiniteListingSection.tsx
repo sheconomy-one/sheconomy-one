@@ -30,6 +30,8 @@ type InfiniteListingSectionProps = {
   sponsored?: boolean
   /** When true, render the grid without the section title chrome (page header owns it). */
   hideHeader?: boolean
+  /** Organic cards (from start) with LCP-priority images. Default 0 when inset (home). */
+  priorityCount?: number
 }
 
 export function InfiniteListingSection({
@@ -43,6 +45,7 @@ export function InfiniteListingSection({
   inset = false,
   sponsored = !inset && !shopId,
   hideHeader = false,
+  priorityCount = inset ? 0 : 2,
 }: InfiniteListingSectionProps) {
   const ui = useAppUi()
   const { listingGridColumns: fallbackColumns } = useAppLayout()
@@ -90,6 +93,7 @@ export function InfiniteListingSection({
           <ListingGrid
             listings={items}
             columns={gridColumns}
+            priorityCount={priorityCount}
             sponsoredItems={sponsoredCommerce.items}
             onSponsoredEvent={(item, event) => void sponsoredCommerce.track(item, event)}
           />

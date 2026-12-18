@@ -420,7 +420,11 @@ export function ShopScreen(
                   </YStack>
                 ) : (
                   <YStack gap="$4" width="100%">
-                    <ListingGrid listings={sortedListings} columns={gridColumns} />
+                    <ListingGrid
+                      listings={sortedListings}
+                      columns={gridColumns}
+                      priorityCount={2}
+                    />
                     <LoadMoreSentinel
                       hasMore={listingsFeed.hasMore}
                       isLoadingMore={listingsFeed.isLoadingMore}

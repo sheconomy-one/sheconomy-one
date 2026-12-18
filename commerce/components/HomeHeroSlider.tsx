@@ -567,9 +567,9 @@ function HeroBackdrop({
   isActive: boolean
 }) {
   const primary = slide.images[0]
-  const omitMobileWebImage = Platform.OS === 'web' && !isDesktop
-
-  if (!primary || !isActive || omitMobileWebImage) {
+  // Only the active slide loads a photo (LCP candidate on mobile web). Inactive
+  // slides stay gradient-only so carousel neighbors don't steal bandwidth.
+  if (!primary || !isActive) {
     return <BrandGradient variant={slide.gradient} width="100%" height="100%" position="absolute" />
   }
 

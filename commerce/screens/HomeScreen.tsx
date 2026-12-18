@@ -99,7 +99,7 @@ const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
 
 /**
  * Marketplace home — one UI for web, iOS, and Android.
- * Route files only differ on how loader data is fetched (SSR vs native).
+ * Web is SPA (`index+spa`); native uses `useNativeLoader`. Listing/shop/category stay +ssr for OG.
  *
  * Never swaps the home return for `public/splash.png` / a brand splash.
  * Paint the home shell immediately; sections fill in as feeds resolve.
@@ -236,25 +236,25 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           <NearbyShopsSection />
         </IdleMount>
 
-        <InfiniteListingSection
-          kind="physical"
-          title="Physical goods"
-          subtitle={`${formatCount(stats.physical_listings)} active listings`}
-          actionLabel="See more"
-          actionHref={commerceRoutes.browse('physical')}
-          inset
-        />
-
-        <InfiniteListingSection
-          kind="digital"
-          title="Instant delivery"
-          subtitle={`${formatCount(stats.digital_listings)} active listings`}
-          actionLabel="See more"
-          actionHref={commerceRoutes.browse('digital')}
-          inset
-        />
-
         <IdleMount>
+          <InfiniteListingSection
+            kind="physical"
+            title="Physical goods"
+            subtitle={`${formatCount(stats.physical_listings)} active listings`}
+            actionLabel="See more"
+            actionHref={commerceRoutes.browse('physical')}
+            inset
+          />
+
+          <InfiniteListingSection
+            kind="digital"
+            title="Instant delivery"
+            subtitle={`${formatCount(stats.digital_listings)} active listings`}
+            actionLabel="See more"
+            actionHref={commerceRoutes.browse('digital')}
+            inset
+          />
+
           <InfiniteListingSection
             kind="featured"
             title="Recommended for you"

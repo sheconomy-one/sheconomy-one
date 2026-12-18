@@ -1581,12 +1581,25 @@ export async function fetchHomeBootstrap(): Promise<{
 
   const bootstrapResults = await (async () => {
     if (Platform.OS === 'web') {
-      const [statsResult, shops, feeds] = await Promise.all([
+      // Critical path only: stats + category rail (+ featured for hero product art).
+      // Physical/digital/shops/trending grids IdleMount and fetch themselves —
+      // awaiting them here steals bandwidth from the LCP hero image.
+      const [statsResult, categories, featured] = await Promise.all([
         fetchStats(),
-        fetchShops(),
-        fetchFeeds(),
+        settledFeed(() => fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)),
+        settledFeed(() => fetchListingFeedPage('featured', 0)),
       ])
-      return [statsResult, shops, ...feeds] as const
+      const emptyListings = emptyPage<ListingSummary>()
+      const emptyShops = emptyPage<ShopSummary>()
+      return [
+        statsResult,
+        emptyShops,
+        emptyListings,
+        emptyListings,
+        emptyListings,
+        categories,
+        featured,
+      ] as const
     }
 
     // Keep native requests in two waves; concurrent Supabase reads can race
