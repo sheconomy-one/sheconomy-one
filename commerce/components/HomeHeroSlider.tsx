@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 
 import { brandColors } from '~/config/brand-colors'
 import { BrandGradient, Button, Icons, Image, ScrollView, Text, XStack, YStack } from '~/components/ui'
-import { BRAND_NAME } from '~/config/brand'
+import { BRAND_NAME, HOME_LCP_IMAGE_URL } from '~/config/brand'
 import type { CommerceStats, HomeHeroImageSet } from '~/commerce/lib/commerce'
 import { commerceRoutes } from '~/lib/routes'
 import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/lib/platform/open-in-app'
@@ -77,15 +77,46 @@ export function buildHomeHeroSlides(
   stats: CommerceStats,
   options?: {
     includeSellerSlide?: boolean
-    /** Web-only: promote App Store / Play Store in the hero. */
+    /** Web desktop only — app CTAs must not be the mobile LCP candidate. */
     includeAppSlide?: boolean
+    /** Force a static first-slide image (web LCP). Defaults to HOME_LCP_IMAGE_URL on web. */
+    lcpImageUrl?: string | null
     images?: HomeHeroImageSet | Partial<HomeHeroImageSet> | null
   },
 ): HomeHeroSlide[] {
   const images = normalizeHeroImages(options?.images ?? EMPTY_HERO_IMAGES)
   const slides: HomeHeroSlide[] = []
+  const lcpUrl =
+    options?.lcpImageUrl === null
+      ? null
+      : options?.lcpImageUrl || (isWeb ? HOME_LCP_IMAGE_URL : null)
 
-  // Lead with category + product promo art so the home hero feels like a campaign.
+  // Stable LCP slide first — same URL as <link rel=preload> so paint hits cache.
+  if (lcpUrl) {
+    slides.push({
+      id: 'shops',
+      eyebrow: 'Curated marketplace',
+      title: 'Discover women-led shops',
+      subtitle: `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`,
+      cta: 'Shop now',
+      href: commerceRoutes.shops,
+      gradient: 'brand',
+      images: [lcpUrl],
+    })
+  } else {
+    slides.push({
+      id: 'shops',
+      eyebrow: 'Curated marketplace',
+      title: 'Discover women-led shops',
+      subtitle: `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`,
+      cta: 'Shop now',
+      href: commerceRoutes.shops,
+      gradient: 'brand',
+      images: images.shops,
+    })
+  }
+
+  // Secondary slides — after LCP candidate; use API art when available.
   if (images.categories.length > 0) {
     slides.push({
       id: 'categories',
@@ -115,38 +146,6 @@ export function buildHomeHeroSlides(
     })
   }
 
-  slides.push({
-    id: 'shops',
-    eyebrow: 'Curated marketplace',
-    title: 'Discover women-led shops',
-    subtitle: `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`,
-    cta: 'Shop now',
-    href: commerceRoutes.shops,
-    gradient: 'brand',
-    images: images.shops,
-  })
-
-  if (options?.includeAppSlide) {
-    slides.push({
-      id: 'app',
-      eyebrow: 'Mobile app',
-      title: 'Shop on iPhone or Android',
-      subtitle: `Take ${BRAND_NAME} with you — browse shops, track orders, and check out on the go.`,
-      cta: 'Get the app',
-      href: commerceRoutes.home,
-      gradient: 'brandSubtle',
-      images: images.products.length
-        ? images.products
-        : images.trending.length
-          ? images.trending
-          : images.shops,
-      actions: [
-        { label: 'App Store', url: IOS_APP_STORE_URL, tone: 'light' },
-        { label: 'Google Play', url: ANDROID_PLAY_STORE_URL, tone: 'outline' },
-      ],
-    })
-  }
-
   slides.push(
     {
       id: 'physical',
@@ -156,7 +155,7 @@ export function buildHomeHeroSlides(
       cta: 'Browse physical',
       href: commerceRoutes.browse('physical'),
       gradient: 'brandSubtle',
-      images: images.physical,
+      images: images.physical.length ? images.physical : lcpUrl ? [lcpUrl] : [],
     },
     {
       id: 'digital',
@@ -166,7 +165,7 @@ export function buildHomeHeroSlides(
       cta: 'Explore digital',
       href: commerceRoutes.browse('digital'),
       gradient: 'brand',
-      images: images.digital,
+      images: images.digital.length ? images.digital : lcpUrl ? [lcpUrl] : [],
     },
     {
       id: 'trending',
@@ -176,7 +175,7 @@ export function buildHomeHeroSlides(
       cta: 'See trending',
       href: commerceRoutes.browse('trending'),
       gradient: 'brandSubtle',
-      images: images.trending,
+      images: images.trending.length ? images.trending : lcpUrl ? [lcpUrl] : [],
     },
   )
 
@@ -189,7 +188,25 @@ export function buildHomeHeroSlides(
       cta: 'Open your shop',
       href: commerceRoutes.createShop,
       gradient: 'brand',
-      images: images.sell.length ? images.sell : images.shops,
+      images: images.sell.length ? images.sell : images.shops.length ? images.shops : lcpUrl ? [lcpUrl] : [],
+    })
+  }
+
+  // App CTAs last (desktop web only) — never the first mobile LCP candidate.
+  if (options?.includeAppSlide) {
+    slides.push({
+      id: 'app',
+      eyebrow: 'Mobile app',
+      title: 'Shop on iPhone or Android',
+      subtitle: `Take ${BRAND_NAME} with you — browse shops, track orders, and check out on the go.`,
+      cta: 'Get the app',
+      href: commerceRoutes.home,
+      gradient: 'brandSubtle',
+      images: lcpUrl ? [lcpUrl] : images.shops,
+      actions: [
+        { label: 'App Store', url: IOS_APP_STORE_URL, tone: 'light' },
+        { label: 'Google Play', url: ANDROID_PLAY_STORE_URL, tone: 'outline' },
+      ],
     })
   }
 
@@ -203,9 +220,16 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
   const heroShadow = useThemedShadowStyle('lg')
   const [activeIndex, setActiveIndex] = useState(0)
   const [viewportWidth, setViewportWidth] = useState(0)
-  const [paused, setPaused] = useState(false)
+  // Pause auto-advance briefly so the first (LCP) slide stays stable for Lighthouse.
+  const [paused, setPaused] = useState(isWeb)
   const scrollRef = useRef<ScrollView>(null)
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    if (!isWeb) return
+    const timer = setTimeout(() => setPaused(false), 4000)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Phone gets extra height so the copy can bottom-align over the dark part of the
   // gradient (the native treatment) without colliding with the pagination bar.

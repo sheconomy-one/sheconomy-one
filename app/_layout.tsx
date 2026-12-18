@@ -8,6 +8,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
+import { IdleMount } from '~/components/IdleMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
@@ -66,6 +67,13 @@ export default function Layout() {
           />
           <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
           <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
+          {/* Discover home LCP image during HTML parse — downloads in parallel with JS. */}
+          <link
+            rel="preload"
+            as="image"
+            href="/home-lcp.jpg"
+            {...({ fetchPriority: 'high' } as Record<string, string>)}
+          />
           <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <link rel="manifest" href="/manifest.webmanifest" />
@@ -332,8 +340,9 @@ function AppProviders({ children }: { children: React.ReactNode }) {
     pathname === '/log-out' ||
     pathname.startsWith('/auth/')
   const isSearchRoute = pathname === '/search' || pathname.startsWith('/search/')
-  const deferGlobalHosts =
-    isAuthRoute || isSearchRoute
+  const isHomeRoute =
+    pathname === '/' || pathname === '' || pathname === '/index' || pathname === '/(store)'
+  const deferGlobalHosts = isAuthRoute || isSearchRoute || isHomeRoute
 
   // Eager shell providers — no Suspense gate / no full-page loader on boot.
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
@@ -359,6 +368,55 @@ function AppProviders({ children }: { children: React.ReactNode }) {
               )}
             </ThemedApp>
           </SchemeProvider>
+        </SupabaseProvider>
+      </ReduxProvider>
+    )
+  }
+
+  // Web home: keep cart/favorites/locale for prices, but skip push/dictation/AI/
+  // biometric/zoom + global hosts until after LCP (IdleMount).
+  if (Platform.OS === 'web' && isHomeRoute) {
+    return (
+      <ReduxProvider>
+        <SupabaseProvider>
+          <RegionPreferencesProvider>
+            <UserLocationProvider>
+              <CurrencyRatesProvider>
+                <SchemeProvider>
+                  <ThemedApp>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
+                          <ConnectivityProvider>
+                            <AppErrorBoundary scope="HomeRoute">
+                              <RouteSeoProvider>
+                                <AppShell>{children}</AppShell>
+                                <IdleMount timeoutMs={2000}>
+                                  <DictationProvider>
+                                    <AiAssistProvider>
+                                      <ScreenZoomProvider>
+                                        <ScreenZoomRoot>
+                                          <BiometricUnlockGate>
+                                            <PushNotificationsProvider>
+                                              <AppGlobalHosts />
+                                            </PushNotificationsProvider>
+                                          </BiometricUnlockGate>
+                                        </ScreenZoomRoot>
+                                      </ScreenZoomProvider>
+                                    </AiAssistProvider>
+                                  </DictationProvider>
+                                </IdleMount>
+                              </RouteSeoProvider>
+                            </AppErrorBoundary>
+                          </ConnectivityProvider>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </ThemedApp>
+                </SchemeProvider>
+              </CurrencyRatesProvider>
+            </UserLocationProvider>
+          </RegionPreferencesProvider>
         </SupabaseProvider>
       </ReduxProvider>
     )

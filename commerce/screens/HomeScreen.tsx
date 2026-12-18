@@ -25,6 +25,7 @@ import { BRAND_THEME, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useCategoriesFeed } from '~/commerce/hooks/useCategoriesFeed'
 import { useShopsFeed } from '~/commerce/hooks/useShopsFeed'
+import { useAppLayout } from '~/hooks/useAppLayout'
 
 const HomePersonalizationRails = lazy(() =>
   import('~/commerce/components/HomePersonalizationRails').then((m) => ({
@@ -82,6 +83,7 @@ const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
  */
 export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   const ui = useAppUi()
+  const { isDesktop } = useAppLayout()
   const { canManageShops } = useAccess()
   const homeSeo = useMemo(
     () => ({
@@ -104,9 +106,10 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     ...EMPTY_HERO_IMAGES,
     ...(data?.heroImages ?? null),
   }
+  // Static LCP on web immediately (even while loading); app CTAs only on desktop.
   const heroSlides = buildHomeHeroSlides(stats, {
     includeSellerSlide: canManageShops,
-    includeAppSlide: Platform.OS === 'web',
+    includeAppSlide: Platform.OS === 'web' && isDesktop,
     images: heroImages,
   })
   // Soft-fail notice only after load finished with nothing usable — never a blank root.
