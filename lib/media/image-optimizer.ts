@@ -3,10 +3,22 @@
  * jimp is pure JS so this stays independent of the stubbed `sharp` package.
  */
 
-import { Jimp } from 'jimp'
-
 import { MEDIA_CDN_HOST } from '~/lib/media/cdn-url'
 import { snapDisplayWidth } from '~/lib/media/display-image-url'
+
+type JimpModule = typeof import('jimp')
+
+let jimpLoader: Promise<JimpModule['Jimp'] | null> | null = null
+
+/** Load jimp lazily so a missing serverless package redirects to CloudFront instead of crashing `/api/image`. */
+async function loadJimp(): Promise<JimpModule['Jimp'] | null> {
+  if (!jimpLoader) {
+    jimpLoader = import('jimp')
+      .then((mod) => mod.Jimp)
+      .catch(() => null)
+  }
+  return jimpLoader
+}
 
 const FETCH_TIMEOUT_MS = 7_000
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024
@@ -120,6 +132,9 @@ async function resizeSource(
   ) {
     return { mime: contentType || 'application/octet-stream', bytes: loaded.bytes }
   }
+
+  const Jimp = await loadJimp()
+  if (!Jimp) return null
 
   const image = await Jimp.read(loaded.bytes)
   const longEdge = Math.max(image.width, image.height)
