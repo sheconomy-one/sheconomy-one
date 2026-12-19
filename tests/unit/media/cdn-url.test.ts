@@ -5,6 +5,7 @@ import {
   isPublicStorageOrCdnUrl,
   normalizePublicMediaUrl,
   preferCdnPublicUrl,
+  rewriteGoogleDriveImageUrl,
   rewriteSupabasePublicUrlToCdn,
   storagePathToCdnUrl,
   supabasePublicFallback,
@@ -75,6 +76,17 @@ describe('cdn-url', () => {
     const pdf = `${SUPA}/storage/v1/object/public/digital-products/shop/guide.pdf`
     expect(normalizePublicMediaUrl(pdf)).toBe(
       `https://${MEDIA_CDN_HOST}/digital-products/shop/guide.pdf`,
+    )
+  })
+
+  it('rewrites Google Drive share links to a loadable thumbnail URL', () => {
+    const share =
+      'https://drive.google.com/file/d/1G5oL82gh6jG1x0EQggoXlgXgXEwBIJ0Q/view?usp=drivesdk'
+    expect(rewriteGoogleDriveImageUrl(share)).toBe(
+      'https://lh3.googleusercontent.com/d/1G5oL82gh6jG1x0EQggoXlgXgXEwBIJ0Q=w1600',
+    )
+    expect(normalizePublicMediaUrl(share)).toBe(
+      'https://lh3.googleusercontent.com/d/1G5oL82gh6jG1x0EQggoXlgXgXEwBIJ0Q=w1600',
     )
   })
 

@@ -49,11 +49,17 @@ export function useProfileConnection(targetUserId?: string | null) {
       if (!soft) setIsLoading(true)
       setError(null)
 
-      const next = await ensureConnectionState(user?.id, targetUserId, {
-        force: options?.force,
-      })
-      setState(next)
-      setIsLoading(false)
+      try {
+        const next = await ensureConnectionState(user?.id, targetUserId, {
+          force: options?.force,
+        })
+        setState(next)
+      } catch {
+        setState(EMPTY)
+        setError('Could not load connection status')
+      } finally {
+        setIsLoading(false)
+      }
     },
     [targetUserId, user?.id],
   )

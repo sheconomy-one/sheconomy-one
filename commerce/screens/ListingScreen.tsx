@@ -11,7 +11,7 @@ import {
   Button,
   Icons,
   ScrollView,
-  Spinner,
+  Skeleton,
   Text,
   XStack,
   YStack,
@@ -69,11 +69,11 @@ import { useEmailCommerceActions } from '~/commerce/hooks/useEmailCommerceAction
 import { useShopFollow } from '~/commerce/hooks/useShopFollow'
 import { recordListingView } from '~/commerce/lib/recently-viewed'
 import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
-import { effectiveUnitPrice } from '~/lib/listing/product-catalog'
+import { effectiveUnitPrice, listingSellingPrice } from '~/lib/listing/product-catalog'
 import { readMetadataBoolean } from '~/commerce/components/vendor/listing-publish/listing-publish.utils'
 import { useListingReviews } from '~/commerce/hooks/useListingReviews'
 import { useCanonicalListingSlug } from '~/commerce/hooks/useCanonicalSlug'
-import { FullWidthLayout, LAYOUT_STRETCH, PageCenter, PageSection } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
 import { STICKY_RAIL_TOP } from '~/components/layout/sticky'
 import { ShareActionRow, ShareSheet } from '~/components/share'
 import { openComposer } from '~/community/lib/composer-store'
@@ -114,10 +114,11 @@ import { buildShopShippingSummary } from '~/commerce/lib/shop-shipping'
 import { buildListingTrustSnapshot } from '~/commerce/lib/listing-trust-snapshot'
 import { mergeReviewSummary } from '~/commerce/lib/reviews'
 import { getShopSlug } from '~/lib/supabase/commerce'
+import { formatCurrency } from '~/lib/format'
 import { commerceRoutes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { getListingShareUrl } from '~/lib/share'
-import { alertUserFacingError } from '~/lib/errors/user-facing'
+import { alertUserFacingError, toUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { productJsonLd } from '~/lib/seo/json-ld'
@@ -281,7 +282,7 @@ export function ListingScreen({
           description: plainDescription,
           image: primaryImage,
           url,
-          price: listing.price,
+          price: listingSellingPrice(listing) ?? listing.price,
           currency: listing.shops?.shop_currency,
           inStock,
         }),
@@ -342,13 +343,13 @@ export function ListingScreen({
     recordListingView(listing.id)
     trackCommerceEvent('view_item', {
       currency: listing.shops?.shop_currency ?? 'INR',
-      value: listing.price ?? undefined,
+      value: listingSellingPrice(listing) ?? listing.price ?? undefined,
       items: [
         {
           id: listing.id,
           name: listing.title,
           category: listing.category ?? undefined,
-          price: listing.price ?? undefined,
+          price: listingSellingPrice(listing) ?? listing.price ?? undefined,
           quantity: 1,
         },
       ],
@@ -361,9 +362,13 @@ export function ListingScreen({
       return
     }
     let active = true
-    void fetchListingReturnPolicy(listing.id, listing.shop_id).then((policy) => {
-      if (active) setReturnPolicy(policy)
-    })
+    void fetchListingReturnPolicy(listing.id, listing.shop_id)
+      .then((policy) => {
+        if (active) setReturnPolicy(policy)
+      })
+      .catch(() => {
+        if (active) setReturnPolicy(null)
+      })
     return () => {
       active = false
     }
@@ -427,7 +432,7 @@ export function ListingScreen({
         ? listingDetailToChatListing({
             id: listing.id,
             title: listing.title,
-            price: listing.price,
+            price: listingSellingPrice(listing) ?? listing.price,
             currency: listing.currency,
             slug: listing.slug,
             imageUrl: sortedImages[0]?.image_url ?? null,
@@ -517,9 +522,17 @@ export function ListingScreen({
 
   if (isLoading && !listing) {
     return (
-      <PageCenter>
-        <Spinner size="large" />
-      </PageCenter>
+      <FullWidthLayout scroll>
+        <PageSection paddingVertical="$6" {...LAYOUT_STRETCH}>
+          <YStack gap="$4" width="100%">
+            <Skeleton width="100%" height={360} borderRadius={16} />
+            <Skeleton width="72%" height={28} borderRadius={8} />
+            <Skeleton width="36%" height={20} borderRadius={8} />
+            <Skeleton width="100%" height={88} borderRadius={12} />
+            <Skeleton width="100%" height={140} borderRadius={12} />
+          </YStack>
+        </PageSection>
+      </FullWidthLayout>
     )
   }
 
@@ -532,7 +545,7 @@ export function ListingScreen({
               hasSideRails={hasSideRails}
               icon={<Icons.Search size={44} color={ui.brand} />}
               title="Listing not found"
-              subtitle={error ?? 'This listing could not be loaded.'}
+              subtitle={error ? toUserFacingError(error, 'This listing could not be loaded.') : 'This listing could not be loaded.'}
               action={
                 <YStack width={hasSideRails ? 280 : '100%'}>
                   <MarketplacePrimaryButton onPress={() => navigateApp(commerceRoutes.home)}>
@@ -655,17 +668,14 @@ export function ListingScreen({
         }
       } catch (error) {
         setOptimisticInCart(false)
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : 'Something went wrong. Please try again.'
+        const message = toUserFacingError(error, 'Something went wrong. Please try again.')
         toast.show('Could not add to cart', {
           tone: 'danger',
           message,
           duration: 5000,
         })
         if (Platform.OS !== 'web') {
-          alertUserFacingError('Could not add to cart', message)
+          alertUserFacingError('Could not add to cart', error)
         }
       } finally {
         clearTimeout(failsafe)
@@ -915,6 +925,10 @@ export function ListingScreen({
             listing_id: listing.id,
             listing_slug: listingSlug,
             listing_title: listing.title,
+            listing_description: listing.description ?? '',
+            listing_price: displayPrice ?? listing.price,
+            listing_currency: currency,
+            listing_price_label: formatCurrency(displayPrice ?? listing.price ?? 0, currency),
             listing_category: listing.category,
             shop_id: listing.shop_id,
             shop_slug: shop ? getShopSlug(shop) : undefined,
@@ -1285,27 +1299,29 @@ export function ListingScreen({
           </YStack>
         </FullWidthLayout>
 
-        <ListingMobileStickyBuyBar
-          price={offerPrice}
-          mrp={displayMrp}
-          {...salePriceProps}
-          priceIncludesTax={displayPriceIncludesTax}
-          taxPercent={displayTaxPercent}
-          currency={currency}
-          disabled={((outOfStock && !allowPreorder) && !showInCart) || purchaseLocked}
-          isLoading={isAddingToCart}
-          inCart={showInCart}
-          quantity={cartItem?.quantity ?? 1}
-          maxQuantity={displayStock}
-          isUpdatingQuantity={isUpdatingQuantity}
-          label="Add to cart"
-          buyNowLabel={isDigital ? 'Download' : 'Buy it now'}
-          onPress={() => handleAddToCart(false)}
-          onBuyNow={() => handleAddToCart(true)}
-          onIncreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) + 1)}
-          onDecreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) - 1)}
-          onCheckout={goToCheckout}
-        />
+        {ai?.open ? null : (
+          <ListingMobileStickyBuyBar
+            price={offerPrice}
+            mrp={displayMrp}
+            {...salePriceProps}
+            priceIncludesTax={displayPriceIncludesTax}
+            taxPercent={displayTaxPercent}
+            currency={currency}
+            disabled={((outOfStock && !allowPreorder) && !showInCart) || purchaseLocked}
+            isLoading={isAddingToCart}
+            inCart={showInCart}
+            quantity={cartItem?.quantity ?? 1}
+            maxQuantity={displayStock}
+            isUpdatingQuantity={isUpdatingQuantity}
+            label="Add to cart"
+            buyNowLabel={isDigital ? 'Download' : 'Buy it now'}
+            onPress={() => handleAddToCart(false)}
+            onBuyNow={() => handleAddToCart(true)}
+            onIncreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) + 1)}
+            onDecreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) - 1)}
+            onCheckout={goToCheckout}
+          />
+        )}
         {shareListingSheet}
       </YStack>
     )

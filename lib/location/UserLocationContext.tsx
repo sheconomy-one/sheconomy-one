@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -9,6 +8,7 @@ import {
 } from 'react'
 
 import { useOptionalRegionPreferences } from '~/lib/locale/RegionPreferencesContext'
+import { createSharedContext } from '~/lib/react/shared-context'
 import { getCurrentPosition } from '~/lib/location/current-position'
 import {
   clearStoredUserGeo,
@@ -34,6 +34,7 @@ import {
   type UserLocationSnapshot,
   type UserLocationSource,
 } from '~/lib/location/user-location-utils'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ManualGeoInput = {
   latitude: number
@@ -54,7 +55,20 @@ type UserLocationContextValue = UserLocationSnapshot & {
   requestPermission: () => Promise<LocationPermissionStatus>
 }
 
-const UserLocationContext = createContext<UserLocationContextValue | null>(null)
+const UserLocationContext = createSharedContext<UserLocationContextValue | null>(
+  '__sheconomyUserLocationContext',
+  null,
+)
+
+const FALLBACK_USER_LOCATION: UserLocationContextValue = {
+  ...EMPTY_USER_LOCATION,
+  coords: null,
+  ready: true,
+  refresh: async () => undefined,
+  clear: async () => undefined,
+  setManualGeo: async () => undefined,
+  requestPermission: async () => 'undetermined',
+}
 
 /** Single in-flight soft locate across remounts / multiple consumers. */
 let inflightLocate: Promise<UserLocationSnapshot> | null = null
@@ -250,7 +264,7 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
           mergeUserGeo(EMPTY_USER_LOCATION, {
             permission: 'undetermined',
             status: 'idle',
-            error: error instanceof Error ? error.message : 'Could not read location.',
+            error: toUserFacingError(error, 'Could not read location.'),
             source: 'none',
           }),
         )
@@ -282,7 +296,7 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
       applySnapshot(
         mergeUserGeo(snapshot, {
           status: snapshot.latitude != null ? 'ready' : 'idle',
-          error: error instanceof Error ? error.message : 'Could not refresh location.',
+          error: toUserFacingError(error, 'Could not refresh location.'),
         }),
       )
     }
@@ -345,11 +359,7 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
 }
 
 export function useUserLocation() {
-  const ctx = useContext(UserLocationContext)
-  if (!ctx) {
-    throw new Error('useUserLocation must be used within UserLocationProvider')
-  }
-  return ctx
+  return useContext(UserLocationContext) ?? FALLBACK_USER_LOCATION
 }
 
 export function useOptionalUserLocation() {

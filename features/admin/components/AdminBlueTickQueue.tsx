@@ -22,13 +22,18 @@ export function AdminBlueTickQueue({ onChanged }: { onChanged?: () => void }) {
 
   const reload = useCallback(async () => {
     setLoading(true)
-    const { items: next, error } = await fetchPendingBlueVerificationRequests()
-    setLoading(false)
-    if (error) {
-      toast.show('Could not load blue-tick queue', { tone: 'danger', message: error })
-      return
+    try {
+      const { items: next, error } = await fetchPendingBlueVerificationRequests()
+      if (error) {
+        toast.show('Could not load blue-tick queue', { tone: 'danger', message: error })
+        return
+      }
+      setItems(next)
+    } catch {
+      toast.show('Could not load blue-tick queue', { tone: 'danger', message: 'Please try again.' })
+    } finally {
+      setLoading(false)
     }
-    setItems(next)
   }, [toast])
 
   useEffect(() => {

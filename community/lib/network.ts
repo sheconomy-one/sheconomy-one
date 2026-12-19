@@ -1,4 +1,6 @@
 import { isUuid } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+import { escapeIlikePattern } from '~/lib/url/like'
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import {
   isProfileHiddenFromPublic,
@@ -254,7 +256,7 @@ async function toPublicProfileOrHidden(
 export async function fetchPublicProfile(
   handle: string,
 ): Promise<{ data: PublicProfile | null; error: string | null }> {
-  const normalized = decodeURIComponent(handle).replace(/^@/, '').trim()
+  const normalized = safeDecodeURIComponent(handle, handle).replace(/^@/, '').trim()
   if (!normalized) {
     return { data: null, error: 'Profile not found' }
   }
@@ -271,7 +273,7 @@ export async function fetchPublicProfile(
   const { data, error } = await query.maybeSingle()
 
   if (error) {
-    return { data: null, error: error.message }
+    return { data: null, error: 'Profile not found' }
   }
 
   if (data) {
@@ -279,15 +281,20 @@ export async function fetchPublicProfile(
   }
 
   if (!isUuid(normalized)) {
-    // Case-insensitive exact username match (wildcard-free ilike).
+    const escapedHandle = escapeIlikePattern(normalized)
+    // Case-insensitive exact username match. Escape `%` / `_` so route
+    // wildcards cannot open the first public profile.
     const { data: byUsername } = await supabase
       .from('profiles')
       .select(PUBLIC_PROFILE_SELECT)
       .eq('is_deleted', false)
-      .ilike('username', normalized)
+      .ilike('username', escapedHandle)
       .limit(1)
       .maybeSingle()
-    if (byUsername) {
+    if (
+      byUsername &&
+      String((byUsername as PublicProfile).username ?? '').toLowerCase() === normalized.toLowerCase()
+    ) {
       return toPublicProfileOrHidden(byUsername as PublicProfile)
     }
 
@@ -295,12 +302,15 @@ export async function fetchPublicProfile(
     // username from send time. username_history maps it to the profile.
     const { data: historyRow } = await supabase
       .from('username_history')
-      .select('profile_id')
-      .ilike('username', normalized)
+      .select('profile_id, username')
+      .ilike('username', escapedHandle)
       .order('changed_at', { ascending: false })
       .limit(1)
       .maybeSingle()
-    if (historyRow?.profile_id) {
+    if (
+      historyRow?.profile_id &&
+      String(historyRow.username ?? '').toLowerCase() === normalized.toLowerCase()
+    ) {
       const { data: byHistory } = await supabase
         .from('profiles')
         .select(PUBLIC_PROFILE_SELECT)
@@ -321,12 +331,17 @@ export async function fetchPublicProfile(
         .from('profiles')
         .select(PUBLIC_PROFILE_SELECT)
         .eq('is_deleted', false)
-        .ilike('full_name', nameGuess)
+        .ilike('full_name', escapeIlikePattern(nameGuess))
         .order('connections_count', { ascending: false, nullsFirst: false })
         .limit(1)
         .maybeSingle()
 
-      if (byName) {
+      if (
+        byName &&
+        String((byName as PublicProfile).full_name ?? '')
+          .trim()
+          .toLowerCase() === nameGuess.toLowerCase()
+      ) {
         return toPublicProfileOrHidden(byName as PublicProfile)
       }
     }

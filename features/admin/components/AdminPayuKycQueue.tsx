@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'one'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import { Badge, Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { radius } from '~/config/tokens'
@@ -11,7 +12,7 @@ import {
   type PayuKycStatus,
   type ShopPayuKycRow,
 } from '~/lib/payment/payu-kyc'
-import { AdminPayuHubSetup } from '~/app/admin/components/AdminPayuHubSetup'
+import { AdminPayuHubSetup } from '~/features/admin/components/AdminPayuHubSetup'
 import { supabase } from '~/lib/supabase'
 import { readSupabaseFunctionError } from '~/lib/supabase/function-error'
 import { getKycDocumentSignedUrl } from '~/lib/supabase/storage-upload'
@@ -62,6 +63,7 @@ export function AdminPayuKycQueue() {
 
   const load = useCallback(async () => {
     setLoading(true)
+    try {
     let query = supabase
       .from('shop_payu_kyc')
       .select('*, shops(shop_name, slug)')
@@ -78,7 +80,7 @@ export function AdminPayuKycQueue() {
     const { data, error } = await query
     if (error) {
       setLoading(false)
-      toast.show('Could not load payout queue', { tone: 'danger', message: error.message })
+      toast.show('Could not load payout queue', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
       return
     }
     const next = (data as QueueRow[]) ?? []
@@ -109,7 +111,11 @@ export function AdminPayuKycQueue() {
     } else {
       setDocsByShop({})
     }
-    setLoading(false)
+    } catch {
+      toast.show('Could not load payout queue', { tone: 'danger', message: 'Please try again.' })
+    } finally {
+      setLoading(false)
+    }
   }, [filter, toast])
 
   useEffect(() => {
@@ -188,7 +194,7 @@ export function AdminPayuKycQueue() {
       .eq('shop_id', shopId)
     setBusyId(null)
     if (error) {
-      toast.show('Could not update the application', { tone: 'danger', message: error.message })
+      toast.show('Could not update the application', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
       return
     }
     toast.show(status === 'rejected' ? 'Application rejected' : 'Sent back to the vendor', {

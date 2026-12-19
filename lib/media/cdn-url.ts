@@ -138,6 +138,25 @@ export function toCdnPublicUrl(bucket: string, path: string): string {
   return `${MEDIA_CDN_ORIGIN}/${encodeObjectPath(`${cleanBucket}/${cleanPath}`)}`
 }
 
+const GOOGLE_DRIVE_FILE_ID =
+  /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)|docs\.google\.com\/(?:uc\?id=|file\/d\/))([a-zA-Z0-9_-]+)/i
+
+export function isGoogleDriveMediaUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  return /(?:drive|docs)\.google\.com|googleusercontent\.com/i.test(url)
+}
+
+/** Turn a Google Drive share/view URL into a directly loadable image URL. */
+export function rewriteGoogleDriveImageUrl(url: string | null | undefined): string {
+  if (!url) return ''
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  const match = trimmed.match(GOOGLE_DRIVE_FILE_ID)
+  const id = match?.[1]
+  if (!id) return trimmed
+  return `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w1600`
+}
+
 /**
  * Rewrite any Supabase Storage URL (public, render, signed, authenticated)
  * to the CloudFront mirror. Non-storage URLs are returned unchanged.
@@ -161,6 +180,9 @@ export function rewriteSupabasePublicUrlToCdn(url: string | null | undefined): s
     if (parsed.hostname === MEDIA_CDN_HOST) {
       return trimmed
     }
+
+    const drive = rewriteGoogleDriveImageUrl(trimmed)
+    if (drive !== trimmed) return drive
 
     // Only rewrite Supabase storage hosts (project or custom domain with storage path).
     const isSupabaseStorage =
@@ -214,6 +236,8 @@ export function normalizePublicMediaUrl(url: string | null | undefined): string 
   if (!url) return ''
   const trimmed = url.trim()
   if (!trimmed) return ''
+  const drive = rewriteGoogleDriveImageUrl(trimmed)
+  if (drive !== trimmed) return drive
   return rewriteSupabasePublicUrlToCdn(trimmed) || trimmed
 }
 

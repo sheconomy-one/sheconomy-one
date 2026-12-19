@@ -1,4 +1,6 @@
 import { Platform } from 'react-native'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { getListingCardTitle } from '~/lib/format'
 import {
   getListingImageUrls,
@@ -732,10 +734,14 @@ export async function fetchListingFeedPage(
   ).range(from, to)
 
   if (error) {
-    return { items: [], page, pageSize, hasMore: false, error: error.message }
+    return { items: [], page, pageSize, hasMore: false, error: toUserFacingError(error, 'Could not load listings.') }
   }
 
-  const items = ((data ?? []) as ListingRow[]).map(mapListingRow)
+  let items = ((data ?? []) as ListingRow[]).map(mapListingRow)
+  items = applyShopperPriceWindow(items, browseFilters)
+  if (browseFilters.sort === 'price_asc' || browseFilters.sort === 'price_desc') {
+    items = sortListings(items, browseFilters.sort)
+  }
 
   return {
     items,
@@ -1322,7 +1328,7 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
 
     const error = categoryError ?? countError
     if (error) {
-      return { items: [], error: error.message }
+      return { items: [], error: toUserFacingError(error, 'Could not load categories.') }
     }
 
     const countById = new Map(
@@ -1607,23 +1613,12 @@ export async function fetchHomeBootstrap(): Promise<{
 
   const bootstrapResults = await (async () => {
     if (Platform.OS === 'web') {
-      // Critical path only: stats + category rail (drives hero + Shop by category).
-      // Featured/physical/digital/shops fetch after IdleMount — don't steal LCP bandwidth.
-      const [statsResult, categories] = await Promise.all([
+      const [statsResult, shops, feeds] = await Promise.all([
         fetchStats(),
-        settledFeed(() => fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)),
+        fetchShops(),
+        fetchFeeds(),
       ])
-      const emptyListings = emptyPage<ListingSummary>()
-      const emptyShops = emptyPage<ShopSummary>()
-      return [
-        statsResult,
-        emptyShops,
-        emptyListings,
-        emptyListings,
-        emptyListings,
-        categories,
-        emptyListings,
-      ] as const
+      return [statsResult, shops, ...feeds] as const
     }
 
     // Keep native requests in two waves; concurrent Supabase reads can race
@@ -1701,7 +1696,7 @@ export async function fetchCategoryBySlug(slug: string): Promise<{
   data: CategorySummary | null
   error: string | null
 }> {
-  const decoded = decodeURIComponent(slug)
+  const decoded = safeDecodeURIComponent(slug, slug)
 
   const { data: bySeo, error: seoError } = await supabase
     .from('categories')
@@ -1711,7 +1706,7 @@ export async function fetchCategoryBySlug(slug: string): Promise<{
     .maybeSingle()
 
   if (seoError) {
-    return { data: null, error: seoError.message }
+    return { data: null, error: toUserFacingError(seoError, 'This category could not be loaded.') }
   }
 
   if (bySeo) {
@@ -1729,7 +1724,7 @@ export async function fetchCategoryBySlug(slug: string): Promise<{
     .maybeSingle()
 
   if (idError) {
-    return { data: null, error: idError.message }
+    return { data: null, error: toUserFacingError(idError, 'This category could not be loaded.') }
   }
 
   if (byId && !isStorefrontCategoryVisible(byId)) {
@@ -1824,10 +1819,14 @@ export async function fetchCategoryListingsPage(
   ).range(from, to)
 
   if (error) {
-    return { items: [], page, pageSize, hasMore: false, error: error.message }
+    return { items: [], page, pageSize, hasMore: false, error: toUserFacingError(error, 'Could not load listings.') }
   }
 
-  const items = ((data ?? []) as ListingRow[]).map(mapListingRow)
+  let items = ((data ?? []) as ListingRow[]).map(mapListingRow)
+  items = applyShopperPriceWindow(items, filters)
+  if (filters?.sort === 'price_asc' || filters?.sort === 'price_desc') {
+    items = sortListings(items, filters.sort)
+  }
 
   return {
     items,
@@ -1875,6 +1874,19 @@ type BrowseFilterQuery = {
   ) => PromiseLike<{ data: unknown; error: { message: string } | null; count: number | null }>
 }
 
+function applyShopperPriceWindow(
+  items: ListingSummary[],
+  filters?: ListingBrowseFilters,
+): ListingSummary[] {
+  if (filters?.minPrice == null && filters?.maxPrice == null) return items
+  return items.filter((item) => {
+    const price = listingShopperPrice(item)
+    if (filters.minPrice != null && price < filters.minPrice) return false
+    if (filters.maxPrice != null && price > filters.maxPrice) return false
+    return true
+  })
+}
+
 function applyListingBrowseFilters(
   query: BrowseFilterQuery,
   filters?: ListingBrowseFilters,
@@ -1886,11 +1898,10 @@ function applyListingBrowseFilters(
     next = next.eq('listing_type', filters.listingType)
   }
   if (filters?.minPrice != null) {
+    // Selling price is never above list price, so list-price lower bound is a valid superset.
     next = next.gte('price', filters.minPrice)
   }
-  if (filters?.maxPrice != null) {
-    next = next.lte('price', filters.maxPrice)
-  }
+  // Max price is applied after mapping so active sale prices stay in range.
   if (filters?.minRating != null) {
     next = next.gte('average_rating', filters.minRating)
   }
@@ -1920,11 +1931,12 @@ export async function searchListingsPage(
     p_offset: page * pageSize,
     p_listing_type: options?.listingType,
     p_min_price: options?.minPrice,
-    p_max_price: options?.maxPrice,
+    // Max is applied after mapping so sale prices stay inside the shopper window.
+    p_max_price: undefined,
   })
 
   if (error) {
-    return { items: [], page, pageSize, hasMore: false, error: error.message }
+    return { items: [], page, pageSize, hasMore: false, error: toUserFacingError(error, 'Could not load listings.') }
   }
 
   const rows = data ?? []
@@ -1938,6 +1950,8 @@ export async function searchListingsPage(
   if (options?.minRating != null) {
     items = items.filter((item) => (item.average_rating ?? 0) >= options.minRating!)
   }
+
+  items = applyShopperPriceWindow(items, options)
 
   if (options?.sort) {
     items = sortListings(items, options.sort)

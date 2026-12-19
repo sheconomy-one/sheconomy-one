@@ -42,7 +42,7 @@ import {
   setShopActiveAdmin,
   verifyShop,
 } from '~/lib/shop/shop.store'
-import { AdminShopPayuKycPanel } from '~/app/admin/components/AdminShopPayuKycPanel'
+import { AdminShopPayuKycPanel } from '~/features/admin/components/AdminShopPayuKycPanel'
 import type { Shop, ShopFormData, ShopUpdate } from '~/lib/shop/shop.type'
 import { useShopCategoryOptions } from '~/lib/shop/useShopCategoryOptions'
 import {

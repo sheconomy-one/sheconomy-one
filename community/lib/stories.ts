@@ -4,6 +4,7 @@ import { brandColors } from '~/config/brand-colors'
 import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { STORAGE_BUCKETS } from '~/lib/supabase/storage-upload'
 import { supabase } from '~/lib/supabase/client'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 function cdnMedia(url: string | null | undefined): string | null {
   if (!url) return null
@@ -276,11 +277,14 @@ export async function deleteStoryMediaUrl(publicUrl: string | undefined | null):
   let path = ''
   const idx = publicUrl.indexOf(marker)
   if (idx >= 0) {
-    path = decodeURIComponent(publicUrl.slice(idx + marker.length))
+    path = safeDecodeURIComponent(publicUrl.slice(idx + marker.length), publicUrl.slice(idx + marker.length))
   } else {
     const cdnIdx = publicUrl.indexOf(cdnMarker)
     if (cdnIdx >= 0) {
-      path = decodeURIComponent(publicUrl.slice(cdnIdx + cdnMarker.length).split('?')[0] ?? '')
+      path = safeDecodeURIComponent(
+        publicUrl.slice(cdnIdx + cdnMarker.length).split('?')[0] ?? '',
+        publicUrl.slice(cdnIdx + cdnMarker.length).split('?')[0] ?? '',
+      )
     }
   }
   if (!path) return

@@ -96,9 +96,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   usePageSeo(homeSeo)
   // Categories are the critical above-fold feed; shops wait until categories settle.
   const categoriesFeed = useCategoriesFeed(true, data?.categories)
-  const categoriesReady =
-    categoriesFeed.items.length > 0 || (!categoriesFeed.isLoading && !loading)
-  const shopsFeed = useShopsFeed(categoriesReady)
+  const shopsFeed = useShopsFeed(true)
 
   const stats = data?.stats ?? EMPTY_STATS
   // Cached native home payloads may predate categories/products hero fields.
@@ -117,8 +115,8 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     !loading && (error || !data)
       ? toUserFacingError(error, 'Some marketplace sections are taking longer than usual.')
       : null
-  const secondaryIdleMs = Platform.OS === 'web' ? 1800 : 350
-  const gridsIdleMs = Platform.OS === 'web' ? 2400 : 500
+  const secondaryIdleMs = Platform.OS === 'web' ? 400 : 120
+  const gridsIdleMs = Platform.OS === 'web' ? 700 : 200
 
   return (
     <FullWidthLayout
@@ -177,14 +175,13 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           </PageSection>
         ) : null}
 
-        {/* Gate secondary rails until categories settle so they don't steal bandwidth. */}
-        <IdleMount enabled={categoriesReady} timeoutMs={secondaryIdleMs}>
+        <IdleMount timeoutMs={secondaryIdleMs}>
           <Suspense fallback={null}>
             <HomePersonalizationRails />
           </Suspense>
         </IdleMount>
 
-        <IdleMount enabled={categoriesReady} timeoutMs={gridsIdleMs}>
+        <IdleMount timeoutMs={gridsIdleMs}>
           <InfiniteListingSection
             kind="physical"
             title="Physical goods"
@@ -271,8 +268,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
                   Ready to start selling?
                 </Text>
                 <Paragraph color={ui.textSecondary} fontSize={15} lineHeight={22}>
-                  Join {formatCount(stats.shops_with_listings)} sellers on {BRAND_NAME}. List your
-                  products and reach shoppers across India.
+                  {stats.shops_with_listings > 0
+                    ? `Join ${formatCount(stats.shops_with_listings)} sellers on ${BRAND_NAME}. List your products and reach shoppers across India.`
+                    : `Start selling on ${BRAND_NAME}. List your products and reach shoppers across India.`}
                 </Paragraph>
               </YStack>
               <XStack gap="$3" flexWrap="wrap">

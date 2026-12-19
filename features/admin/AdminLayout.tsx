@@ -4,8 +4,8 @@ import { Slot, usePathname, useRouter } from 'one'
 import { SpaRedirect } from '~/components/navigation/SpaRedirect'
 import type { Href } from 'one'
 
-import { StaffGuard } from '~/app/admin/StaffGuard'
-import { CMS_NAV_ITEMS } from '~/app/admin/components/cms/cmsNav'
+import { StaffGuard } from '~/features/admin/StaffGuard'
+import { CMS_NAV_ITEMS } from '~/features/admin/components/cms/cmsNav'
 import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -18,7 +18,7 @@ import {
   readStaffRole,
   type StaffNavId,
   type StaffWorkspace,
-} from '~/app/admin/staff-console'
+} from '~/features/admin/staff-console'
 import {
   edgePanelPositionStyle,
   overlayBackdropStyle,
@@ -271,7 +271,8 @@ export function AdminLayout() {
   const navGroups = filterNavGroups(role)
   const navItems = navGroups.flatMap((group) => group.items)
   const active = getActiveNavItem(pathname, navItems)
-  const pathAllowed = canAccessStaffPath(role, pathname)
+  // Guests and non-staff stay on the URL; StaffGuard owns sign-in / access denied.
+  const pathAllowed = !role || canAccessStaffPath(role, pathname)
 
   useEffect(() => {
     if (pathname.startsWith('/admin/cms')) setCmsOpen(true)
@@ -287,7 +288,14 @@ export function AdminLayout() {
 
   return (
     <StaffGuard>
-    {!pathAllowed ? <SpaRedirect href={workspace.homeHref} /> : (
+    {!pathAllowed ? (
+      <>
+        <YStack display="none" aria-hidden>
+          <Slot />
+        </YStack>
+        <SpaRedirect href={workspace.homeHref} />
+      </>
+    ) : (
     <YStack
       width="100%"
       maxWidth="100%"
@@ -456,10 +464,6 @@ export function AdminLayout() {
     )}
     </StaffGuard>
   )
-}
-
-export default function AdminLayoutRoute() {
-  return <SpaRedirect href="/admin" />
 }
 
 type AdminSidebarProps = {

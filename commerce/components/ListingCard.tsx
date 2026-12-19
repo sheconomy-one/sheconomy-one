@@ -18,6 +18,7 @@ import {
 } from '~/commerce/lib/listing-loader'
 import { prefetchListingRecommendations } from '~/commerce/lib/listing-recommendations'
 
+import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingBadge } from '~/commerce/components/ListingBadge'
 import { ListingImage } from '~/commerce/components/ListingImage'
@@ -93,6 +94,13 @@ export const ListingCard = memo(function ListingCard({
   const pauseResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cardTitle = listing.card_title || listing.title
   const canCarousel = imageUrls.length > 1
+  const listingMeta =
+    listing.listing_metadata && typeof listing.listing_metadata === 'object'
+      ? (listing.listing_metadata as Record<string, unknown>)
+      : {}
+  const salePriceNumber = Number(listingMeta[LISTING_METADATA_KEYS.SALE_PRICE])
+  const saleStartsAt = String(listingMeta[LISTING_METADATA_KEYS.SALE_START_AT] ?? '')
+  const saleEndsAt = String(listingMeta[LISTING_METADATA_KEYS.SALE_END_AT] ?? '')
 
   // Hover previews the next image on web. Touch has no hover and the card body
   // is a link to the product, so there the dots themselves do the switching.
@@ -150,6 +158,7 @@ export const ListingCard = memo(function ListingCard({
     <YStack
       width="100%"
       height="100%"
+      position="relative"
       borderRadius={18}
       overflow="hidden"
       backgroundColor={ui.imagePlaceholder}
@@ -164,8 +173,9 @@ export const ListingCard = memo(function ListingCard({
             onPress: openListing,
             cursor: 'pointer' as const,
             role: 'link' as const,
-            accessibilityRole: 'link' as const,
-            accessibilityLabel: cardTitle,
+            ...(Platform.OS === 'web'
+              ? { 'aria-label': cardTitle }
+              : { accessibilityRole: 'link' as const, accessibilityLabel: cardTitle }),
           }
         : null)}
     >
@@ -194,8 +204,9 @@ export const ListingCard = memo(function ListingCard({
         ? {
             onPress: openListing,
             role: 'link' as const,
-            accessibilityRole: 'link' as const,
-            accessibilityLabel: cardTitle,
+            ...(Platform.OS === 'web'
+              ? { 'aria-label': cardTitle }
+              : { accessibilityRole: 'link' as const, accessibilityLabel: cardTitle }),
           }
         : null)}
     >
@@ -228,6 +239,9 @@ export const ListingCard = memo(function ListingCard({
           currency={listing.currency}
           priceIncludesTax={listing.price_includes_tax}
           taxPercent={listing.tax_percent}
+          salePrice={Number.isFinite(salePriceNumber) ? salePriceNumber : null}
+          saleStartsAt={saleStartsAt}
+          saleEndsAt={saleEndsAt}
           size={compact ? 'sm' : 'md'}
           hideTaxLabel
         />
@@ -332,7 +346,9 @@ export const ListingCard = memo(function ListingCard({
               cursor="pointer"
               hoverStyle={{ color: ui.brand }}
               onPress={openListing}
-              accessibilityRole="link"
+              {...(Platform.OS === 'web'
+                ? { role: 'link' as const }
+                : { accessibilityRole: 'link' as const })}
             >
               {listing.shop_name}
             </Text>

@@ -32,6 +32,10 @@ import { DictationProvider } from '~/providers/DictationProvider'
 import { PushNotificationsProvider } from '~/providers/PushNotificationsProvider'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
+import {
+  peekSsrExchangeRates,
+  serializeSsrExchangeRates,
+} from '~/lib/currency/ssr-exchange-rates'
 
 /** Toasts stay lazy — non-blocking; never gate the shell on a spinner. */
 const AppToasts = lazy(() =>
@@ -87,6 +91,17 @@ export default function Layout() {
           <MetaTheme lightColor="#fef5f9" darkColor="#1c0f14" />
           {/* Cached design-system CSS (vite outputCSS → public/tamagui.css). Avoid JS import so Vite does not fold it into the layout chunk. */}
           <link rel="stylesheet" href="/tamagui.css" />
+          {(() => {
+            const payload = serializeSsrExchangeRates(peekSsrExchangeRates())
+            if (!payload) return null
+            return (
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `globalThis.__sheconomyExchangeRates=${payload}`,
+                }}
+              />
+            )
+          })()}
           <meta
             name="google-site-verification"
             content="-NBqtpzczzj-BY1yV4J8jtUZZAjChrU5HUFYuYIcMtI"
@@ -356,15 +371,19 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                   <RouteSeoProvider>{children}</RouteSeoProvider>
                 </AppErrorBoundary>
               ) : (
-                <CartProvider>
-                  <FavoritesProvider>
-                    <MarketplacePersonalizationProvider>
-                      <AppErrorBoundary scope="SearchRoute">
-                        <RouteSeoProvider>{children}</RouteSeoProvider>
-                      </AppErrorBoundary>
-                    </MarketplacePersonalizationProvider>
-                  </FavoritesProvider>
-                </CartProvider>
+                <RegionPreferencesProvider>
+                  <CurrencyRatesProvider>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
+                          <AppErrorBoundary scope="SearchRoute">
+                            <RouteSeoProvider>{children}</RouteSeoProvider>
+                          </AppErrorBoundary>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </CurrencyRatesProvider>
+                </RegionPreferencesProvider>
               )}
             </ThemedApp>
           </SchemeProvider>
@@ -391,20 +410,34 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                             <AppErrorBoundary scope="HomeRoute">
                               <RouteSeoProvider>
                                 <AppShell>{children}</AppShell>
+                                {/* Hosts mount after LCP as a viewport overlay so their
+                                    flex:1 shells cannot split the home column in half. */}
                                 <IdleMount timeoutMs={2000}>
-                                  <DictationProvider>
-                                    <AiAssistProvider>
-                                      <ScreenZoomProvider>
-                                        <ScreenZoomRoot>
-                                          <BiometricUnlockGate>
-                                            <PushNotificationsProvider>
-                                              <AppGlobalHosts />
-                                            </PushNotificationsProvider>
-                                          </BiometricUnlockGate>
-                                        </ScreenZoomRoot>
-                                      </ScreenZoomProvider>
-                                    </AiAssistProvider>
-                                  </DictationProvider>
+                                  <YStack
+                                    position="fixed"
+                                    top={0}
+                                    left={0}
+                                    right={0}
+                                    bottom={0}
+                                    zIndex={80}
+                                    pointerEvents="box-none"
+                                    width="100%"
+                                    height="100%"
+                                  >
+                                    <DictationProvider>
+                                      <AiAssistProvider>
+                                        <ScreenZoomProvider>
+                                          <ScreenZoomRoot>
+                                            <BiometricUnlockGate>
+                                              <PushNotificationsProvider>
+                                                <AppGlobalHosts />
+                                              </PushNotificationsProvider>
+                                            </BiometricUnlockGate>
+                                          </ScreenZoomRoot>
+                                        </ScreenZoomProvider>
+                                      </AiAssistProvider>
+                                    </DictationProvider>
+                                  </YStack>
                                 </IdleMount>
                               </RouteSeoProvider>
                             </AppErrorBoundary>

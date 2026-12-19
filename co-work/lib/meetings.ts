@@ -18,6 +18,7 @@ import { storagePathToCdnUrl } from '~/lib/media/cdn-url'
 import { normalizeMeetingDisplayName } from '~/co-work/lib/meeting-display-name'
 import { parseMeetingStudio } from '~/co-work/lib/meeting-studio'
 import { mapMeetingSecurityJoinError } from '~/co-work/lib/meeting-security'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import type {
   CreateMeetingInput,
   Meeting,
@@ -442,7 +443,7 @@ export function normalizeMeetingCode(code: string): string {
 export function meetingCodeFromInput(input: string): string {
   const trimmed = input.trim()
   const fromLink = trimmed.match(/\/co-?work\/meeting\/([^/?#\s]+)/i)?.[1]
-  return normalizeMeetingCode(fromLink ? decodeURIComponent(fromLink) : trimmed)
+  return normalizeMeetingCode(fromLink ? safeDecodeURIComponent(fromLink, fromLink) : trimmed)
 }
 
 /**

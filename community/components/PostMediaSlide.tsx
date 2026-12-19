@@ -114,6 +114,7 @@ export function PostMediaSlide({
         <YStack
           width={frameWidth}
           height={frameHeight}
+          position="relative"
           alignItems="center"
           justifyContent="center"
           backgroundColor="#000"
@@ -208,6 +209,7 @@ export function PostMediaSlide({
       <YStack
         width={frameWidth}
         height={frameHeight}
+        position="relative"
         alignItems="center"
         justifyContent="center"
         overflow="hidden"

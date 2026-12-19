@@ -32,13 +32,18 @@ export function useNetwork() {
     setIsLoading(true)
     setError(null)
 
-    const summary = await fetchNetworkSummaryCached(user.id)
-    setConnections(summary.connections)
-    setPendingReceived(summary.pendingReceived)
-    setPendingSent(summary.pendingSent)
-    setSuggestions(summary.suggestions)
-    setError(summary.error)
-    setIsLoading(false)
+    try {
+      const summary = await fetchNetworkSummaryCached(user.id)
+      setConnections(summary.connections)
+      setPendingReceived(summary.pendingReceived)
+      setPendingSent(summary.pendingSent)
+      setSuggestions(summary.suggestions)
+      setError(summary.error)
+    } catch {
+      setError('Could not load your network')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user])
 
   useEffect(() => {

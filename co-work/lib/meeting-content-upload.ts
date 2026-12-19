@@ -8,6 +8,7 @@ import {
   type MeetingContentItem,
 } from '~/co-work/lib/meeting-content-share'
 import { storagePathToCdnUrl } from '~/lib/media/cdn-url'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { getDirectS3UploadTarget, uploadDirectToS3 } from '~/lib/media/s3-direct-upload'
 
 /** Meeting stage/chat files land in S3 under chat-files/; served via CloudFront. */
@@ -23,7 +24,7 @@ export type MeetingContentSource = {
 }
 
 function fileNameFromUri(uri: string): string {
-  const last = decodeURIComponent(uri.split('?')[0]?.split('/').pop() || '')
+  const last = safeDecodeURIComponent(uri.split('?')[0]?.split('/').pop() || '', '')
   return last || 'file'
 }
 

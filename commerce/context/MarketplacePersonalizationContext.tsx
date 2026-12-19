@@ -1,5 +1,4 @@
 import {
-  createContext,
   useContext,
   useEffect,
   useMemo,
@@ -25,6 +24,7 @@ import {
 import { useProfile } from '~/hooks/useProfile'
 import { useQueryParam } from '~/hooks/useQueryParams'
 import { useOptionalRegionPreferences } from '~/lib/locale'
+import { createSharedContext } from '~/lib/react/shared-context'
 
 type MarketplacePersonalizationValue = {
   signals: MarketplaceSignals
@@ -38,7 +38,28 @@ type MarketplacePersonalizationValue = {
 }
 
 const MarketplacePersonalizationContext =
-  createContext<MarketplacePersonalizationValue | null>(null)
+  createSharedContext<MarketplacePersonalizationValue | null>(
+    '__sheconomyMarketplacePersonalizationContext',
+    null,
+  )
+
+const FALLBACK_PERSONALIZATION: MarketplacePersonalizationValue = {
+  signals: {
+    userGeo: {},
+    searchQuery: '',
+    cartListingIds: new Set(),
+    favoriteListingIds: new Set(),
+    trendingIds: new Set(),
+    bestsellerRank: new Map(),
+    orderCounts: new Map(),
+    interests: [],
+    memberIntents: [],
+  },
+  isReady: false,
+  getBadge: () => null,
+  scoreListing: () => 0,
+  personalizeListings: (listings) => listings,
+}
 
 function readSearchQuery(pathname: string, qParam: string | null) {
   if (pathname !== '/search') return ''
@@ -131,11 +152,7 @@ export function MarketplacePersonalizationProvider({ children }: { children: Rea
 }
 
 export function useMarketplacePersonalization() {
-  const context = useContext(MarketplacePersonalizationContext)
-  if (!context) {
-    throw new Error('useMarketplacePersonalization must be used within MarketplacePersonalizationProvider')
-  }
-  return context
+  return useContext(MarketplacePersonalizationContext) ?? FALLBACK_PERSONALIZATION
 }
 
 export function useOptionalMarketplacePersonalization() {

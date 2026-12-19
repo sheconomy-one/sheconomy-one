@@ -62,6 +62,7 @@ import {
   type SaleEventStatus,
   type SaleEventWithCounts,
 } from '~/lib/sale-event'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 // ============================================================================
 // TYPES
@@ -279,7 +280,7 @@ export function AdminSaleEventsManager() {
         setUploadingBanner(false)
         toast.show('Banner upload failed', {
           tone: 'danger',
-          message: err instanceof Error ? err.message : 'Try again.',
+          message: toUserFacingError(err, 'Try again.'),
         })
         return
       }

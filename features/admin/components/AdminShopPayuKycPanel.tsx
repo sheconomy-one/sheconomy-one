@@ -14,6 +14,7 @@ import {
 import { supabase } from '~/lib/supabase'
 import { readSupabaseFunctionError } from '~/lib/supabase/function-error'
 import { getKycDocumentSignedUrl } from '~/lib/supabase/storage-upload'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const STATUS_LABEL: Record<PayuKycStatus, string> = {
   draft: 'Draft',
@@ -115,7 +116,7 @@ export function AdminShopPayuKycPanel({
       .eq('shop_id', shopId)
     setBusy(false)
     if (error) {
-      toast.show('Could not update the application', { tone: 'danger', message: error.message })
+      toast.show('Could not update the application', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
       return
     }
     toast.show(status === 'rejected' ? 'Application rejected' : 'Sent back to the vendor', {

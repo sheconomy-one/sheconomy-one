@@ -27,12 +27,17 @@ export function AdminSettingsManager() {
   async function load() {
     setLoading(true)
     setError(null)
-    const remote = await fetchRemoteUpdateConfig()
-    setConfig(remote)
-    if (!getUpdateConfigUrl()) {
-      setError('EXPO_PUBLIC_UPDATE_CONFIG_URL is not set — showing local env only.')
+    try {
+      const remote = await fetchRemoteUpdateConfig()
+      setConfig(remote)
+      if (!getUpdateConfigUrl()) {
+        setError('EXPO_PUBLIC_UPDATE_CONFIG_URL is not set — showing local env only.')
+      }
+    } catch {
+      setError('Could not load update settings')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const rows: { label: string; value: string }[] = [

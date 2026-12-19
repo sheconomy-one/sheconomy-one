@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from 'react'
+import { forwardRef, useMemo, useState } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { type StyleProp, type ViewStyle } from 'react-native'
 import type { GetProps } from 'tamagui'
@@ -6,6 +6,7 @@ import { YStack } from 'tamagui'
 import { SizableText } from '~/components/ui/Text'
 import { BRAND_THEME } from '~/config/tokens'
 import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
+import { originalUrlFromOptimized, withDisplayImageSize } from '~/lib/media/display-image-url'
 
 type SizeToken = '$1' | '$2' | '$2.5' | '$3' | '$4' | '$5' | '$6' | '$7' | '$8' | '$10'
 
@@ -74,15 +75,23 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
   ref,
 ) {
   const normalized = normalizeAvatarSrc(src)
-  const [failed, setFailed] = useState(false)
-  const [loaded, setLoaded] = useState(false)
-  const showImage = !!normalized && !failed
   const px = resolvePx(size)
+  const displaySrc = useMemo(
+    () => (normalized ? withDisplayImageSize(normalized, px * 2) : undefined),
+    [normalized, px],
+  )
+  const originalSrc = displaySrc ? originalUrlFromOptimized(displaySrc) : null
+  // Key fallback/failure to the current display URL so a new src retries
+  // without an effect that can fight image onError and loop.
+  const [fallbackFor, setFallbackFor] = useState<string | null>(null)
+  const [failedFor, setFailedFor] = useState<string | null>(null)
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
 
-  useEffect(() => {
-    setFailed(false)
-    setLoaded(false)
-  }, [normalized])
+  const failed = Boolean(displaySrc) && failedFor === displaySrc
+  const usingFallback = Boolean(displaySrc) && fallbackFor === displaySrc && Boolean(originalSrc)
+  const activeSrc = failed ? undefined : usingFallback ? originalSrc ?? displaySrc : displaySrc
+  const loaded = Boolean(activeSrc) && loadedFor === activeSrc
+  const showImage = !!activeSrc && !failed
 
   const trimmedName = name?.trim() || ''
   const initials = trimmedName
@@ -98,6 +107,10 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
   const outerBorderWidth =
     typeof borderWidth === 'number' ? borderWidth : ringWidth
   const outerBorderColor = borderColor ?? (ring ? '$color8' : 'transparent')
+  const imageSource = useMemo(
+    () => (activeSrc ? { uri: activeSrc } : null),
+    [activeSrc],
+  )
 
   return (
     <YStack
@@ -142,20 +155,26 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
         </SizableText>
       </YStack>
 
-      {showImage ? (
+      {showImage && imageSource ? (
         <ExpoImage
-          key={normalized}
+          key={activeSrc}
           // Object form is more reliable for file:// and remote URLs on native.
-          source={{ uri: normalized }}
+          source={imageSource}
           accessibilityLabel={name}
-          recyclingKey={normalized}
+          recyclingKey={activeSrc}
           cachePolicy="memory-disk"
           contentFit="cover"
           transition={0}
-          onLoad={() => setLoaded(true)}
+          onLoad={() => {
+            if (activeSrc) setLoadedFor(activeSrc)
+          }}
           onError={() => {
-            setFailed(true)
-            setLoaded(false)
+            if (!displaySrc) return
+            if (!usingFallback && originalSrc && originalSrc !== activeSrc) {
+              setFallbackFor(displaySrc)
+              return
+            }
+            setFailedFor(displaySrc)
           }}
           style={{
             position: 'absolute',

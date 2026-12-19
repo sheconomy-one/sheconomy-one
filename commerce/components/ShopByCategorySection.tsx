@@ -51,7 +51,7 @@ function FeaturedCategoryRow({ categories }: { categories: CategorySummary[] }) 
             key={category.category_id}
             category={category}
             variant="featured"
-            priority={index < 4}
+            priority={false}
           />
         ))}
       </XStack>
@@ -71,7 +71,7 @@ function FeaturedCategoryRow({ categories }: { categories: CategorySummary[] }) 
           category={category}
           variant="discover"
           width={168}
-          priority={index < 4}
+          priority={false}
         />
       ))}
     </InfiniteHorizontalSection>

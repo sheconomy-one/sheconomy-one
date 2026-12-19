@@ -7,9 +7,11 @@
 
 import { Platform } from 'react-native'
 
+import { compressUploadImage } from '~/lib/media/compress-upload-image'
 import { toCdnPublicUrl } from '~/lib/media/cdn-url'
 import { supabase } from '~/lib/supabase/client'
 import type { UploadProgressHandler } from '~/lib/supabase/storage-upload-progress'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const NATIVE_UPLOAD_TIMEOUT_MS = 120_000
 
@@ -143,8 +145,9 @@ export async function uploadDirectToS3(opts: {
 }): Promise<{ data: S3DirectUploadResult | null; error: string | null }> {
   try {
     onProgress?.(0)
-    const signed = await requestPresignedPut(opts.bucket, opts.path, opts.contentType)
-    await putToS3(signed.uploadUrl, opts.body, opts.contentType, opts.onProgress)
+    const compressed = await compressUploadImage(opts.body, opts.contentType)
+    const signed = await requestPresignedPut(opts.bucket, opts.path, compressed.contentType)
+    await putToS3(signed.uploadUrl, compressed.body, compressed.contentType, opts.onProgress)
     return {
       data: { path: signed.path, publicUrl: signed.publicUrl },
       error: null,
@@ -153,7 +156,7 @@ export async function uploadDirectToS3(opts: {
     onProgress?.(0)
     return {
       data: null,
-      error: error instanceof Error ? error.message : 'Upload failed.',
+      error: toUserFacingError(error, 'Upload failed.'),
     }
   }
 }
@@ -172,7 +175,7 @@ export async function getDirectS3UploadTarget(
       uploadUrl: '',
       publicUrl: '',
       path,
-      error: error instanceof Error ? error.message : 'Could not prepare upload.',
+      error: toUserFacingError(error, 'Could not prepare upload.'),
     }
   }
 }

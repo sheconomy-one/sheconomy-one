@@ -15,6 +15,7 @@ import {
   postVisibleTo,
   type PostVisibility,
 } from '~/community/lib/post-visibility'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export const COMMUNITY_PAGE_SIZE = 20
 
@@ -1059,7 +1060,7 @@ export async function searchPosts(
     .limit(limit)
 
   if (error) {
-    logger.warn('searchPosts failed', { message: error.message })
+    logger.warn('searchPosts failed', { message: toUserFacingError(error, 'Please try again.') })
     return []
   }
 

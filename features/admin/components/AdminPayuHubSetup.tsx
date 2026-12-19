@@ -28,17 +28,22 @@ export function AdminPayuHubSetup() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase.functions.invoke<HubStatus>('shepay-hub-config', {
-      body: { action: 'status' },
-    })
-    setLoading(false)
-    if (error || data?.ok === false) {
-      const message = await readSupabaseFunctionError(error, data, 'Could not load PayU connection.')
-      toast.show('PayU connection', { tone: 'danger', message })
-      return
+    try {
+      const { data, error } = await supabase.functions.invoke<HubStatus>('shepay-hub-config', {
+        body: { action: 'status' },
+      })
+      if (error || data?.ok === false) {
+        const message = await readSupabaseFunctionError(error, data, 'Could not load PayU connection.')
+        toast.show('PayU connection', { tone: 'danger', message })
+        return
+      }
+      setStatus(data)
+      if (data?.parentMid) setParentMid(data.parentMid)
+    } catch {
+      toast.show('PayU connection', { tone: 'danger', message: 'Could not load PayU connection.' })
+    } finally {
+      setLoading(false)
     }
-    setStatus(data)
-    if (data?.parentMid) setParentMid(data.parentMid)
   }, [toast])
 
   useEffect(() => {

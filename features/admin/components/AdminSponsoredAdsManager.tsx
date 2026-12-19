@@ -22,10 +22,16 @@ export function AdminSponsoredAdsManager() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const result = await sponsoredAdminAction('list')
-    setCampaigns(result.data?.campaigns ?? [])
-    setError(result.error)
-    setLoading(false)
+    try {
+      const result = await sponsoredAdminAction('list')
+      setCampaigns(result.data?.campaigns ?? [])
+      setError(result.error)
+    } catch {
+      setCampaigns([])
+      setError('Could not load campaigns')
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {

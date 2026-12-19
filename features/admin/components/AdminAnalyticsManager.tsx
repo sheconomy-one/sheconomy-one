@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Badge, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -57,6 +58,7 @@ export function AdminAnalyticsManager() {
   async function load() {
     setLoading(true)
     setError(null)
+    try {
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
 
     const [
@@ -108,7 +110,7 @@ export function AdminAnalyticsManager() {
       analyticsRes.error
 
     if (firstError) {
-      setError(firstError.message)
+      setError(toUserFacingError(firstError, 'Could not load analytics.'))
       setLoading(false)
       return
     }
@@ -138,7 +140,11 @@ export function AdminAnalyticsManager() {
       topCategories,
     })
     setUpdatedAt(new Date().toISOString())
-    setLoading(false)
+    } catch (err) {
+      setError(toUserFacingError(err, 'Could not load analytics.'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const cards = [

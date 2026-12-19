@@ -61,7 +61,18 @@ export function ListingMobileGallery({
   const dragMoved = useRef(false)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const slideWidth = viewportWidth > 0 ? viewportWidth : windowWidth
+  // Pixel width is only reliable after layout. Web SSR reports 0, so slides use
+  // 100vw on web — identical on the server and the first client paint.
+  const measuredWidth =
+    viewportWidth > 0
+      ? viewportWidth
+      : windowWidth > 0
+        ? windowWidth
+        : Platform.OS === 'web' && typeof window !== 'undefined'
+          ? window.innerWidth
+          : 0
+  const slideWidth = measuredWidth > 0 ? measuredWidth : 0
+  const slideSize = Platform.OS === 'web' ? ('100vw' as const) : slideWidth
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
   const lastScrolledIndex = useRef(activeIndex)
 
@@ -184,17 +195,22 @@ export function ListingMobileGallery({
             {images.map((image, index) => (
               <YStack
                 key={image.id}
-                width={slideWidth}
-                height="100%"
+                width={slideSize}
+                height={slideSize}
                 flexShrink={0}
+                position="relative"
+                overflow="hidden"
                 cursor="pointer"
                 {...(Platform.OS === 'web'
                   ? {
                       style: {
                         scrollSnapAlign: 'start',
                         flexShrink: 0,
-                        width: slideWidth,
-                        height: '100%',
+                        width: '100vw',
+                        minWidth: '100vw',
+                        height: '100vw',
+                        position: 'relative',
+                        overflow: 'hidden',
                       } as object,
                     }
                   : null)}
@@ -208,16 +224,21 @@ export function ListingMobileGallery({
                   setLightboxOpen(true)
                 }}
               >
-                <ListingImage
-                  imageUrls={[image.image_url]}
-                  imageType={image.image_type}
-                  alt={image.alt_text ?? title}
-                  width="100%"
-                  height="100%"
-                  objectFit="cover"
-                  placeholderIconSize={48}
-                  displaySize={{ width: 900, height: 900, quality: 74, resize: 'cover' }}
-                />
+                {Math.abs(index - activeIndex) <= 1 ? (
+                  <ListingImage
+                    imageUrls={[image.image_url]}
+                    imageType={image.image_type}
+                    alt={image.alt_text ?? title}
+                    width="100%"
+                    height="100%"
+                    objectFit="cover"
+                    placeholderIconSize={48}
+                    displaySize={{ width: 900, height: 900, quality: 74, resize: 'cover' }}
+                    priority={index === 0}
+                  />
+                ) : (
+                  <YStack flex={1} width="100%" height="100%" backgroundColor={ui.imagePlaceholder} />
+                )}
               </YStack>
             ))}
           </ScrollView>
@@ -265,8 +286,12 @@ export function ListingMobileGallery({
                 pauseAutoplayBriefly()
                 goTo(index)
               }}
-              accessibilityRole="button"
-              accessibilityLabel={`Go to image ${index + 1}`}
+              {...(Platform.OS === 'web'
+                ? { role: 'button' as const, 'aria-label': `Go to image ${index + 1}` }
+                : {
+                    accessibilityRole: 'button' as const,
+                    accessibilityLabel: `Go to image ${index + 1}`,
+                  })}
             />
           ))}
         </XStack>

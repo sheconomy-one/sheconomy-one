@@ -20,6 +20,7 @@ import type { SessionProfile } from '~/lib/profile/session-profile'
 import { SESSION_PROFILE_COLUMNS } from '~/lib/profile/session-profile'
 import { isPublicStorageOrCdnUrl, normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /** Matches the old per-component timeout so a slow network still settles the UI. */
 const PROFILE_FETCH_TIMEOUT_MS = 2_500
@@ -247,7 +248,7 @@ async function fetchProfile(userId: string, gen: number, attempt = 0): Promise<v
       userId,
       gen,
       attempt,
-      err instanceof Error ? err.message : 'Could not load profile',
+      toUserFacingError(err, 'Could not load profile'),
     )
   } finally {
     clearTimeout(timeout)

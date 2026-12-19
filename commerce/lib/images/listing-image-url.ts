@@ -4,8 +4,8 @@
  * Resolves any listing image URL to a displayable URL.
  *
  * Rules:
- *  - Supabase Storage URLs → optional render/image resize when display size known
- *  - Cloudfront CDN paths  → rewrite to Supabase render when sizing (same objects)
+ *  - Supabase Storage URLs → CloudFront, then display-size optimizer when sized
+ *  - CloudFront CDN paths  → display-size optimizer when a size is requested
  *  - ibb.co / dropbox.com  → route through image-proxy Edge Function
  *  - Other allowed hosts   → direct
  *  - Known broken URLs     → placeholder SVG
@@ -20,10 +20,12 @@ import {
 } from '~/lib/config/listing-image-import-rules'
 import {
   MEDIA_CDN_HOST,
+  normalizePublicMediaUrl,
   rewriteSupabasePublicUrlToCdn,
   toCdnPublicUrl,
 } from '~/lib/media/cdn-url'
 import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
+import { withDisplayImageSize } from '~/lib/media/display-image-url'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -92,32 +94,32 @@ function buildProxyUrl(originalUrl: string): string {
 }
 
 /**
- * Prefer original object/CDN URLs. Supabase Storage Image Transformations are
- * capped (Pro includes 100); rewriting every card to `/render/image` exhausted
- * the org quota and tripped the spend-cap lockdown (521 / blank shops).
- * Keep `size` in the API for callers; only strip existing render params back
- * to object URLs so we stop counting transforms.
+ * Strip legacy Supabase render URLs back to objects, then request a
+ * CloudFront display-size variant. Never uses `/render/image` — that quota
+ * previously exhausted and blanked shops.
  */
 export function withListingImageDisplaySize(
   url: string,
-  _size?: ListingImageDisplaySize | null,
+  size?: ListingImageDisplaySize | null,
 ): string {
   if (!url) return url
   if (url.startsWith('data:') || url.startsWith('blob:')) return url
   if (url.includes('/functions/v1/image-proxy')) return url
 
+  let next = url
   try {
     const parsed = new URL(url)
     if (parsed.pathname.includes(RENDER_PUBLIC_PREFIX)) {
       parsed.pathname = parsed.pathname.replace(RENDER_PUBLIC_PREFIX, OBJECT_PUBLIC_PREFIX)
       parsed.search = ''
-      return parsed.toString()
+      next = parsed.toString()
     }
   } catch {
     return url
   }
 
-  return url
+  if (!size?.width && !size?.height) return next
+  return withDisplayImageSize(next, size)
 }
 
 // ─── Main resolver ────────────────────────────────────────────────────────────
@@ -127,7 +129,7 @@ export function withListingImageDisplaySize(
  *
  * @param rawUrl   - The URL stored in the DB (may be ibb.co, dropbox, CDN path, etc.)
  * @param fallback - Optional fallback URL if rawUrl is empty/broken (defaults to placeholder)
- * @param size     - Optional display size (ignored for transforms; kept for API compat)
+ * @param size     - Optional display size for the CloudFront optimizer
  */
 export function getListingImageUrl(
   rawUrl: string | null | undefined,
@@ -158,14 +160,14 @@ export function getListingImageUrl(
     }
 
     if (isAllowedListingImageHost(hostname)) {
-      return withListingImageDisplaySize(rewriteSupabasePublicUrlToCdn(url), size)
+      return withListingImageDisplaySize(normalizePublicMediaUrl(url), size)
     }
 
     return placeholder
   }
 
-  // Relative storage key — serve via CloudFront (no image transforms).
-  return toCdnPublicUrl('listing-images', url)
+  // Relative storage key — serve via CloudFront, then display-size when asked.
+  return withListingImageDisplaySize(toCdnPublicUrl('listing-images', url), size)
 }
 
 /**

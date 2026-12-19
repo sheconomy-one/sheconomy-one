@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -35,6 +34,7 @@ function getCountryDisplayName(countryCode: string): string {
   }
   return code
 }
+import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { CURRENCY_SYMBOLS } from '~/lib/shop/shop.type'
@@ -62,7 +62,10 @@ type RegionPreferencesContextValue = RegionPreferences & {
   resetToDevice: () => Promise<void>
 }
 
-const RegionPreferencesContext = createContext<RegionPreferencesContextValue | null>(null)
+const RegionPreferencesContext = createSharedContext<RegionPreferencesContextValue | null>(
+  '__sheconomyRegionPreferencesContext',
+  null,
+)
 
 const DEFAULTS: RegionPreferences = {
   countryCode: 'IN',
@@ -277,12 +280,20 @@ export function RegionPreferencesProvider({ children }: { children: ReactNode })
   )
 }
 
+const FALLBACK_REGION: RegionPreferencesContextValue = {
+  ...DEFAULTS,
+  countryName: 'India',
+  languageName: 'English',
+  currencySymbol: '₹',
+  summaryLabel: 'India · English · INR',
+  setPreferences: async () => {},
+  setCountry: async () => {},
+  resetToDevice: async () => {},
+}
+
 export function useRegionPreferences() {
   const ctx = useContext(RegionPreferencesContext)
-  if (!ctx) {
-    throw new Error('useRegionPreferences must be used within RegionPreferencesProvider')
-  }
-  return ctx
+  return ctx ?? FALLBACK_REGION
 }
 
 export function useOptionalRegionPreferences() {

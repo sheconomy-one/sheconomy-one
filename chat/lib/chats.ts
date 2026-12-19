@@ -17,6 +17,8 @@ import type {
   ReplyPreview,
   MessageDeliveryStatus,
 } from '~/chat/lib/types'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+import { sanitizeIlikeContainsTerm } from '~/lib/url/like'
 
 export const CHAT_FILES_BUCKET = 'chat-files'
 export const MESSAGES_PAGE_SIZE = 30
@@ -1002,7 +1004,7 @@ export async function fetchChatCandidates(
     .not('full_name', 'is', null)
     .limit(limit)
 
-  const trimmed = search.trim()
+  const trimmed = sanitizeIlikeContainsTerm(search)
   if (trimmed) {
     query = query.or(`full_name.ilike.%${trimmed}%,username.ilike.%${trimmed}%`)
   } else {
@@ -1074,7 +1076,7 @@ export async function forwardMessage(
     })
     return { error }
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'Could not forward the message.' }
+    return { error: toUserFacingError(error, 'Could not forward the message.') }
   }
 }
 

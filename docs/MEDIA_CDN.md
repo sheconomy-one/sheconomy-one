@@ -7,6 +7,12 @@
 The app does **not** write or read media from Supabase Storage for new uploads.
 Supabase Auth still gates who may request a presigned URL.
 
+Display sizes: cards, avatars, and galleries request `/api/image?u=<cloudfront>&w=<edge>`
+so the browser/native client downloads a resized JPEG/PNG instead of the camera
+original. The optimizer only fetches `dfasp73o8frrg.cloudfront.net`. If resize
+fails it 302s back to the original CloudFront object. New image uploads are
+compressed toward a 1600px long edge before the S3 PUT.
+
 ## Flow
 
 1. Client (signed in) → `media-upload-url` `{ bucket, path, contentType }`
