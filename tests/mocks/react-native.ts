@@ -1,9 +1,9 @@
 ;(globalThis as { __DEV__?: boolean }).__DEV__ = true
 
 export const Platform = {
-  OS: 'web' as const,
+  OS: 'web' as 'web' | 'ios' | 'android',
   select: <T,>(spec: { web?: T; default?: T; ios?: T; android?: T }) =>
-    spec.web ?? spec.default,
+    spec[Platform.OS] ?? spec.default,
 }
 
 export const Linking = {

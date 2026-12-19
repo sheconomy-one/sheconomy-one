@@ -76,7 +76,7 @@ const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
 
 /**
  * Marketplace home — one UI for web, iOS, and Android.
- * Web is SPA (`index+spa`); native uses `useNativeLoader`. Listing/shop/category stay +ssr for OG.
+ * Web is SSR (`index+ssr`); native uses `useNativeLoader`. Listing/shop/category stay +ssr for OG.
  *
  * Never swaps the home return for `public/splash.png` / a brand splash.
  * Paint the home shell immediately; sections fill in as feeds resolve.
@@ -112,11 +112,16 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   })
   // Soft-fail notice only after load finished with nothing usable — never a blank root.
   const softFailNotice =
-    !loading && (error || !data)
+    !loading && error
       ? toUserFacingError(error, 'Some marketplace sections are taking longer than usual.')
-      : null
-  const secondaryIdleMs = Platform.OS === 'web' ? 400 : 120
-  const gridsIdleMs = Platform.OS === 'web' ? 700 : 200
+      : !loading &&
+          !data &&
+          !categoriesFeed.isLoading &&
+          categoriesFeed.items.length === 0
+        ? 'Some marketplace sections are taking longer than usual.'
+        : null
+  const secondaryIdleMs = Platform.OS === 'web' ? 80 : 80
+  const gridsIdleMs = Platform.OS === 'web' ? 160 : 120
 
   return (
     <FullWidthLayout

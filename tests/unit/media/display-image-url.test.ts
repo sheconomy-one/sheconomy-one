@@ -33,6 +33,68 @@ describe('display image urls', () => {
     expect(out).toContain('w=160')
   })
 
+  it('sends native develop builds to the preview optimizer host', async () => {
+    const { Platform } = await import('react-native')
+    const previousOs = Platform.OS
+    const previousEnv = process.env.EXPO_PUBLIC_APP_ENV
+    const previousUrl = process.env.EXPO_PUBLIC_WEB_APP_URL
+    Platform.OS = 'ios'
+    process.env.EXPO_PUBLIC_APP_ENV = 'development'
+    process.env.EXPO_PUBLIC_WEB_APP_URL = 'https://sheconomy-one-eight.vercel.app'
+    try {
+      const raw = `https://${MEDIA_CDN_HOST}/listing-images/shop/photo.jpg`
+      const out = withDisplayImageSize(raw, 320)
+      expect(out.startsWith('https://sheconomy-one-git-develop-sanjeev-shuklas-projects.vercel.app/api/image?')).toBe(
+        true,
+      )
+    } finally {
+      Platform.OS = previousOs
+      process.env.EXPO_PUBLIC_APP_ENV = previousEnv
+      process.env.EXPO_PUBLIC_WEB_APP_URL = previousUrl
+    }
+  })
+
+  it('sends native PR preview builds to the develop optimizer host', async () => {
+    const { Platform } = await import('react-native')
+    const previousOs = Platform.OS
+    const previousEnv = process.env.EXPO_PUBLIC_APP_ENV
+    const previousUrl = process.env.EXPO_PUBLIC_WEB_APP_URL
+    Platform.OS = 'android'
+    process.env.EXPO_PUBLIC_APP_ENV = 'preview'
+    process.env.EXPO_PUBLIC_WEB_APP_URL = 'https://www.sheconomy.in'
+    try {
+      const raw = `https://${MEDIA_CDN_HOST}/listing-images/shop/photo.jpg`
+      const out = withDisplayImageSize(raw, 320)
+      expect(
+        out.startsWith(
+          'https://sheconomy-one-git-develop-sanjeev-shuklas-projects.vercel.app/api/image?',
+        ),
+      ).toBe(true)
+    } finally {
+      Platform.OS = previousOs
+      process.env.EXPO_PUBLIC_APP_ENV = previousEnv
+      process.env.EXPO_PUBLIC_WEB_APP_URL = previousUrl
+    }
+  })
+
+  it('keeps native production images on CloudFront while /api/image is unavailable', async () => {
+    const { Platform } = await import('react-native')
+    const previousOs = Platform.OS
+    const previousEnv = process.env.EXPO_PUBLIC_APP_ENV
+    const previousUrl = process.env.EXPO_PUBLIC_WEB_APP_URL
+    Platform.OS = 'ios'
+    process.env.EXPO_PUBLIC_APP_ENV = 'production'
+    process.env.EXPO_PUBLIC_WEB_APP_URL = 'https://www.sheconomy.in'
+    try {
+      const raw = `https://${MEDIA_CDN_HOST}/listing-images/shop/photo.jpg`
+      expect(withDisplayImageSize(raw, 320)).toBe(raw)
+    } finally {
+      Platform.OS = previousOs
+      process.env.EXPO_PUBLIC_APP_ENV = previousEnv
+      process.env.EXPO_PUBLIC_WEB_APP_URL = previousUrl
+    }
+  })
+
   it('leaves gifs, local assets, and already optimized urls alone', () => {
     expect(withDisplayImageSize('/home-lcp.jpg', 800)).toBe('/home-lcp.jpg')
     expect(

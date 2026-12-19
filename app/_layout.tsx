@@ -10,6 +10,7 @@ import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
 import { IdleMount } from '~/components/IdleMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { AiAssistFab } from '~/components/ai/AiAssistFab'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
@@ -376,9 +377,16 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                     <CartProvider>
                       <FavoritesProvider>
                         <MarketplacePersonalizationProvider>
-                          <AppErrorBoundary scope="SearchRoute">
-                            <RouteSeoProvider>{children}</RouteSeoProvider>
-                          </AppErrorBoundary>
+                          <DictationProvider>
+                            <AiAssistProvider>
+                              <AppErrorBoundary scope="SearchRoute">
+                                <RouteSeoProvider>
+                                  {children}
+                                  <AiAssistFab />
+                                </RouteSeoProvider>
+                              </AppErrorBoundary>
+                            </AiAssistProvider>
+                          </DictationProvider>
                         </MarketplacePersonalizationProvider>
                       </FavoritesProvider>
                     </CartProvider>
@@ -392,8 +400,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
     )
   }
 
-  // Web home: keep cart/favorites/locale for prices, but skip push/dictation/AI/
-  // biometric/zoom + global hosts until after LCP (IdleMount).
+  // Web home: keep SHErpa available immediately. Defer push/analytics hosts until after LCP.
   if (Platform.OS === 'web' && isHomeRoute) {
     return (
       <ReduxProvider>
@@ -407,25 +414,23 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                       <FavoritesProvider>
                         <MarketplacePersonalizationProvider>
                           <ConnectivityProvider>
-                            <AppErrorBoundary scope="HomeRoute">
-                              <RouteSeoProvider>
-                                <AppShell>{children}</AppShell>
-                                {/* Hosts mount after LCP as a viewport overlay so their
-                                    flex:1 shells cannot split the home column in half. */}
-                                <IdleMount timeoutMs={2000}>
-                                  <YStack
-                                    position="fixed"
-                                    top={0}
-                                    left={0}
-                                    right={0}
-                                    bottom={0}
-                                    zIndex={80}
-                                    pointerEvents="box-none"
-                                    width="100%"
-                                    height="100%"
-                                  >
-                                    <DictationProvider>
-                                      <AiAssistProvider>
+                            <DictationProvider>
+                              <AiAssistProvider>
+                                <AppErrorBoundary scope="HomeRoute">
+                                  <RouteSeoProvider>
+                                    <AppShell>{children}</AppShell>
+                                    <IdleMount timeoutMs={2000}>
+                                      <YStack
+                                        position="fixed"
+                                        top={0}
+                                        left={0}
+                                        right={0}
+                                        bottom={0}
+                                        zIndex={80}
+                                        pointerEvents="box-none"
+                                        width="100%"
+                                        height="100%"
+                                      >
                                         <ScreenZoomProvider>
                                           <ScreenZoomRoot>
                                             <BiometricUnlockGate>
@@ -435,12 +440,12 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                             </BiometricUnlockGate>
                                           </ScreenZoomRoot>
                                         </ScreenZoomProvider>
-                                      </AiAssistProvider>
-                                    </DictationProvider>
-                                  </YStack>
-                                </IdleMount>
-                              </RouteSeoProvider>
-                            </AppErrorBoundary>
+                                      </YStack>
+                                    </IdleMount>
+                                  </RouteSeoProvider>
+                                </AppErrorBoundary>
+                              </AiAssistProvider>
+                            </DictationProvider>
                           </ConnectivityProvider>
                         </MarketplacePersonalizationProvider>
                       </FavoritesProvider>

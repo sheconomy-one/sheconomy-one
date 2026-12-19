@@ -21,11 +21,14 @@ async function loadJimp(): Promise<JimpModule['Jimp'] | null> {
 }
 
 const FETCH_TIMEOUT_MS = 7_000
+// Cold CloudFront fetch + jimp can take several seconds. Cap just under the
+// serverless budget so first-paint cards still receive the resized JPEG.
+const RESIZE_TIMEOUT_MS = 9_000
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024
 const PASSTHROUGH_BYTES = 180_000
 const SOURCE_CACHE_LIMIT = 24
 const OUTPUT_CACHE_LIMIT = 80
-const MAX_CONCURRENT_RESIZES = 3
+const MAX_CONCURRENT_RESIZES = 8
 
 let activeResizes = 0
 const resizeWaiters: Array<() => void> = []
@@ -179,7 +182,12 @@ export async function optimizeDisplayImage(request: Request): Promise<Response> 
       })
       inflight.set(cacheKey, pending)
     }
-    const result = await pending
+    const result = await Promise.race([
+      pending,
+      new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), RESIZE_TIMEOUT_MS)
+      }),
+    ])
     if (!result) return redirectToSource(source.toString())
     remember(outputCache, cacheKey, result, OUTPUT_CACHE_LIMIT)
     return imageResponse(result.bytes, result.mime)
