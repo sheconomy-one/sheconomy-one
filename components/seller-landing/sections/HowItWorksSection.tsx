@@ -59,8 +59,8 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Zap size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Zap size={14} color={ui.brandDark} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
               How It Works
             </Text>
           </XStack>

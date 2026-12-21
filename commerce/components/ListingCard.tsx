@@ -191,7 +191,7 @@ export const ListingCard = memo(function ListingCard({
         width="100%"
         height="100%"
         objectFit="cover"
-        displaySize={{ width: 480, height: 600, quality: 70, resize: 'cover' }}
+        displaySize={{ width: 480, height: 480, quality: 64, resize: 'cover' }}
         priority={priority}
         onLoad={() => setPreviewImageReady(true)}
       />
@@ -298,8 +298,15 @@ export const ListingCard = memo(function ListingCard({
                         setPreviewImageIndex(index)
                         pauseCarouselBriefly()
                       },
-                      accessibilityRole: 'button' as const,
-                      accessibilityLabel: `Preview image ${index + 1}`,
+                      ...(Platform.OS === 'web'
+                        ? {
+                            role: 'button' as const,
+                            'aria-label': `Preview image ${index + 1}`,
+                          }
+                        : {
+                            accessibilityRole: 'button' as const,
+                            accessibilityLabel: `Preview image ${index + 1}`,
+                          }),
                     }
                   : null)}
               />

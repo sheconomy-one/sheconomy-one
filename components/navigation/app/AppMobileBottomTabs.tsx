@@ -1,6 +1,6 @@
 import { usePathname } from 'one'
-import { useEffect, useMemo, useState } from 'react'
-import { Platform, useWindowDimensions } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { AuthButton } from '~/components/auth'
 import { XStack, YStack } from '~/components/ui'
@@ -8,12 +8,14 @@ import { tabBarPositionStyle } from '~/lib/layout/styles'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
 import { navigateApp } from '~/lib/platform/navigate'
+import { afterNextPaint } from '~/lib/schedule-idle'
 import { isCreateShopPath } from '~/lib/routes'
 import { mobileTabBarDockStyle } from '~/lib/theme/surfaces'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { useStableMedia } from '~/hooks/useStableMedia'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useVendorShops } from '~/hooks/useVendorShops'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
@@ -48,10 +50,19 @@ export function AppMobileBottomTabs() {
   const hasShops = shops.length > 0
   // Optimistic highlight so tab presses feel instant while the route settles.
   const [pendingPath, setPendingPath] = useState<string | null>(null)
+  const cancelPendingNav = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     setPendingPath(null)
   }, [pathname])
+
+  function scheduleNav(run: () => void) {
+    cancelPendingNav.current?.()
+    cancelPendingNav.current = afterNextPaint(() => {
+      cancelPendingNav.current = null
+      run()
+    })
+  }
 
   const activePath = pendingPath ?? pathname
 
@@ -59,7 +70,7 @@ export function AppMobileBottomTabs() {
   const isDarkTheme = useIsDarkTheme()
   const { ui: coworkUi } = useCoWorkTheme()
   const appColors = getAppColors(ui)
-  const { width } = useWindowDimensions()
+  const { width } = useStableWindowDimensions()
   const media = useStableMedia()
   const widthTier = getBottomTabWidthTier(width, media.gtSm)
   const showLabels = shouldShowBottomTabLabels(widthTier)
@@ -119,28 +130,33 @@ export function AppMobileBottomTabs() {
       if (isFemale) {
         // fall through to navigate
       } else if (isAuthenticated) {
-        openHumanVerification({ returnTo: href })
+        scheduleNav(() => openHumanVerification({ returnTo: href }))
         return
       } else {
-        navigateApp(buildSignInUrl(href))
+        scheduleNav(() => navigateApp(buildSignInUrl(href)))
         return
       }
     }
 
     if (tab.match ? tab.match(pathname) : pathname === tab.href) {
+      cancelPendingNav.current?.()
+      cancelPendingNav.current = null
       setPendingPath(null)
       return
     }
     setPendingPath(href)
-    if (shouldCollapseMeetingBeforeNavigate()) {
-      collapseLiveMeetingForBrowsing({ href })
-      return
-    }
-    navigateApp(tab.href)
+    scheduleNav(() => {
+      if (shouldCollapseMeetingBeforeNavigate()) {
+        collapseLiveMeetingForBrowsing({ href })
+        return
+      }
+      navigateApp(tab.href)
+    })
   }
 
   return (
     <YStack
+      {...(Platform.OS === 'web' ? ({ 'data-app-mobile-tabs': 'true' } as Record<string, string>) : null)}
       zIndex={95_000}
       // Keep tabs visible on all native phones/tablets — `$gtMd` can mis-fire
       // with Tamagui media on RN and hide the dock entirely.
@@ -160,6 +176,8 @@ export function AppMobileBottomTabs() {
         // Home-indicator only — avoid stacking extra bottom padding on top of safe area.
         paddingBottom={safeBottom > 0 ? safeBottom : Platform.OS === 'ios' ? 4 : 2}
         pointerEvents="auto"
+        role="tablist"
+        aria-label="Primary"
         style={mobileTabBarDockStyle(ui, {
           dark: isCoWork,
           surface: dockSurface,

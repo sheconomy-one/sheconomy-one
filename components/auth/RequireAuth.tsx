@@ -13,16 +13,18 @@ type RequireAuthProps = {
 export function RequireAuth({ children, redirectTo }: RequireAuthProps) {
   const { isAuthenticated, isLoading } = useAuth()
 
+  // Guests must see the sign-in form on first paint — a spinner-only SSR shell
+  // fails PageSpeed and the production "no blank loader" bar.
+  if (!isAuthenticated) {
+    return <AuthSignInFlow returnTo={redirectTo} />
+  }
+
   if (isLoading) {
     return (
       <PageCenter>
         <Spinner size="large" />
       </PageCenter>
     )
-  }
-
-  if (!isAuthenticated) {
-    return <AuthSignInFlow returnTo={redirectTo} />
   }
 
   return <>{children}</>

@@ -23,6 +23,8 @@ type AppLinkProps = {
   asChild?: boolean
   /** Force external open (new tab / OS), even if path looks in-app. */
   external?: boolean
+  'aria-label'?: string
+  accessibilityLabel?: string
 }
 
 function childComponentName(child: ReactElement): string {
@@ -51,10 +53,12 @@ function PressableLinkShell({
   onPress,
   children,
   inline,
+  label,
 }: {
   onPress: () => void
   children: ReactNode
   inline?: boolean
+  label?: string
 }) {
   return (
     <XStack
@@ -66,7 +70,10 @@ function PressableLinkShell({
       cursor="pointer"
       onPress={onPress}
       role="link"
-      {...(Platform.OS === 'web' ? null : { accessibilityRole: 'link' as const })}
+      {...(label ? { 'aria-label': label } : null)}
+      {...(Platform.OS === 'web'
+        ? null
+        : { accessibilityRole: 'link' as const, accessibilityLabel: label })}
       pressStyle={{ opacity: 0.85 }}
     >
       {children}
@@ -77,11 +84,11 @@ function PressableLinkShell({
 function renderAsChildPressable(
   children: ReactNode,
   onPress: () => void,
-  options?: { inline?: boolean },
+  options?: { inline?: boolean; label?: string },
 ) {
   if (!isValidElement(children)) {
     return (
-      <PressableLinkShell onPress={onPress} inline={options?.inline}>
+      <PressableLinkShell onPress={onPress} inline={options?.inline} label={options?.label}>
         {children}
       </PressableLinkShell>
     )
@@ -96,7 +103,7 @@ function renderAsChildPressable(
 
   if (!canReceivePress(child)) {
     return (
-      <PressableLinkShell onPress={onPress} inline>
+      <PressableLinkShell onPress={onPress} inline label={options?.label}>
         {child}
       </PressableLinkShell>
     )
@@ -109,9 +116,13 @@ function renderAsChildPressable(
     },
     cursor: child.props.cursor ?? 'pointer',
     role: child.props.role ?? 'link',
+    ...(options?.label ? { 'aria-label': options.label } : null),
     ...(Platform.OS === 'web'
       ? null
-      : { accessibilityRole: child.props.accessibilityRole ?? 'link' }),
+      : {
+          accessibilityRole: child.props.accessibilityRole ?? 'link',
+          accessibilityLabel: options?.label,
+        }),
   } as Partial<typeof child.props>)
 }
 
@@ -123,17 +134,30 @@ function renderAsChildPressable(
  * One's `Link asChild` uses Radix Slot and throws when the child cannot receive a
  * ref/props merge — fall back to a wrapping `<Link>` (real `<a>`) in that case.
  */
-export function AppLink({ href, children, replace, asChild, external }: AppLinkProps) {
+export function AppLink({
+  href,
+  children,
+  replace,
+  asChild,
+  external,
+  'aria-label': ariaLabel,
+  accessibilityLabel,
+}: AppLinkProps) {
   const hrefStr = href == null ? '' : String(href)
   if (!hrefStr) return <>{children}</>
 
+  const label = ariaLabel || accessibilityLabel
   const inApp = !external ? inAppPathFromUrl(hrefStr) : null
 
   if (inApp) {
     if (Platform.OS !== 'web') {
       const go = () => navigateApp(inApp as Href)
-      if (asChild) return renderAsChildPressable(children, go, { inline: true })
-      return <PressableLinkShell onPress={go}>{children}</PressableLinkShell>
+      if (asChild) return renderAsChildPressable(children, go, { inline: true, label })
+      return (
+        <PressableLinkShell onPress={go} label={label}>
+          {children}
+        </PressableLinkShell>
+      )
     }
 
     const canSlot =
@@ -151,7 +175,7 @@ export function AppLink({ href, children, replace, asChild, external }: AppLinkP
 
     // Wrapping Link → real <a href> (no Slot). Safer than asChild + Text/fragments.
     return (
-      <Link href={inApp as Href} replace={replace}>
+      <Link href={inApp as Href} replace={replace} {...(label ? { 'aria-label': label } : null)}>
         {children as ReactElement}
       </Link>
     )
@@ -161,8 +185,12 @@ export function AppLink({ href, children, replace, asChild, external }: AppLinkP
     void openExternalUrl(hrefStr)
   }
 
-  if (asChild) return renderAsChildPressable(children, open, { inline: true })
-  return <PressableLinkShell onPress={open}>{children}</PressableLinkShell>
+  if (asChild) return renderAsChildPressable(children, open, { inline: true, label })
+  return (
+    <PressableLinkShell onPress={open} label={label}>
+      {children}
+    </PressableLinkShell>
+  )
 }
 
 /** Imperative helper when a Button / Pressable owns the gesture — always `router.push`. */

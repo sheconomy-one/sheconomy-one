@@ -1,6 +1,1 @@
-import { SpaRedirect } from '~/components/navigation/SpaRedirect'
-import { coWorkRoutes } from '~/lib/routes'
-
-export default function CoworkChatAlias() {
-  return <SpaRedirect href="/co-work" />
-}
+export { CoWorkScreen as default } from '~/co-work/screens/CoWorkScreen'

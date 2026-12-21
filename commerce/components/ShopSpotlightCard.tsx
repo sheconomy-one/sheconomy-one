@@ -42,8 +42,8 @@ function ShopBanner({ logoUrl, shopName }: { logoUrl: string | null; shopName: s
       <Image
         src={logoUrl}
         alt={shopName}
-        width="100%"
-        height="100%"
+        width={320}
+        height={180}
         objectFit="contain"
         onError={() => setFailed(true)}
       />

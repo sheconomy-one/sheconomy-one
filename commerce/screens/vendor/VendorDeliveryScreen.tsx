@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useRouter } from 'one'
 
 import { DeliveryErrorBoundary } from '~/commerce/components/DeliveryErrorBoundary'
@@ -20,7 +20,7 @@ export function VendorDeliveryScreen() {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const { isDesktop, safeBottom } = useAppLayout()
-  const { width } = useWindowDimensions()
+  const { width } = useStableWindowDimensions()
   const compact = width < 380
 
   const shop = useAppSelector((state) => state.shop.currentShop)

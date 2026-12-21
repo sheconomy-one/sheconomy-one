@@ -51,6 +51,7 @@ export function AppDesktopHeader() {
 
   return (
     <YStack
+      {...({ 'data-app-desktop-header': 'true' } as Record<string, string>)}
       backgroundColor={colors.surface}
       borderBottomWidth={1}
       borderBottomColor={colors.borderSubtle}
@@ -111,7 +112,6 @@ export function AppDesktopHeader() {
                   hoverStyle={{ opacity: 0.92 }}
                   aria-label="Create shop"
                   role="button"
-                  accessibilityRole="button"
                   onPress={pressCreateShop}
                 >
                   <Text fontSize={12} fontWeight="700" color={ui.onBrand}>

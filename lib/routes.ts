@@ -287,7 +287,12 @@ export function isCommerceShopsPath(pathname: string) {
 }
 
 export function isCommerceFavoritesPath(pathname: string) {
-  return pathname === '/favorites' || pathname.startsWith('/favorites/')
+  return (
+    pathname === '/favorites' ||
+    pathname.startsWith('/favorites/') ||
+    pathname === '/wishlist' ||
+    pathname.startsWith('/wishlist/')
+  )
 }
 
 export function isCommerceBuyerAccountPath(pathname: string) {

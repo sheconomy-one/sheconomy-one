@@ -1,5 +1,6 @@
 import { Children, type ReactNode, useEffect } from 'react'
-import { Platform, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native'
+import { Platform, type StyleProp, type ViewStyle } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { XStack, YStack } from '~/components/ui'
 
@@ -65,7 +66,7 @@ function ensureGridCss() {
 
 /** Responsive card grid: 1 → 2 → 3 columns by viewport width. */
 export function BlogPostsGrid({ children }: { children: ReactNode }) {
-  const { width } = useWindowDimensions()
+  const { width } = useStableWindowDimensions()
 
   useEffect(() => {
     if (Platform.OS === 'web') ensureGridCss()

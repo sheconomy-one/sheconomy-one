@@ -248,8 +248,8 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Sparkles size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Sparkles size={14} color={ui.brandDark} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
               For Women Entrepreneurs
             </Text>
           </XStack>
@@ -270,7 +270,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
               width={isDesktop ? 48 : 40}
               height={isDesktop ? 48 : 40}
               borderRadius={10}
-              backgroundColor="#16a34a"
+              backgroundColor="#15803d"
               alignItems="center"
               justifyContent="center"
             >
@@ -279,7 +279,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
               </Text>
             </YStack>
             <YStack>
-              <Text fontWeight="800" color="#16a34a" fontSize={isDesktop ? 18 : 15}>
+              <Text fontWeight="800" color="#15803d" fontSize={isDesktop ? 18 : 15}>
                 Zero Commission
               </Text>
               <Text fontSize={12} color={ui.textMuted}>

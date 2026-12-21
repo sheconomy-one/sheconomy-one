@@ -260,9 +260,20 @@ export async function fetchPersonalizedListings(
 
   try {
     const { supabase } = await import('~/lib/supabase/client')
-    const { data } = await supabase.rpc('get_marketplace_recommended_listings', {
+    const { data, error } = await supabase.rpc('get_marketplace_recommended_listings', {
       max_results: Math.max(limit * 2, 24),
     })
+    if (error) {
+      const items = await fetchActiveListingCards({
+        listingType: 'physical',
+        excludeId: excludeIds[0],
+        limit: Math.max(limit * 2, limit + 4),
+        orderBy: 'average_rating',
+      })
+      const sliced = items.filter((item) => !exclude.has(item.id)).slice(0, limit)
+      if (sliced.length) void writeAppCache(key, sliced)
+      return sliced
+    }
     const ids = (data ?? []).map((row) => row.id).filter((id) => !exclude.has(id))
     const items = (await fetchListingsByIds(ids)).slice(0, limit)
     if (items.length) void writeAppCache(key, items)

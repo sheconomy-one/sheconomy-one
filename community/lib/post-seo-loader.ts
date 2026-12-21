@@ -44,7 +44,7 @@ export async function postSeoLoader({
 }: LoaderProps<{ id?: string }>): Promise<PostSeoLoaderResult> {
   const id = resolvePostId(params ?? {}, path)
   if (!id) {
-    publishSsrPageSeo(null)
+    publishSsrPageSeo(null, path)
     return null
   }
 
@@ -70,20 +70,32 @@ export async function postSeoLoader({
       .eq('is_deleted', false)
       .maybeSingle()
     if (result.error || !result.data) {
-      const fallback: PageSeo = { title: 'Post', type: 'article' }
-      publishSsrPageSeo(fallback)
+      const fallback: PageSeo = {
+        title: 'Post',
+        type: 'article',
+        canonicalPath: String(communityRoutes.post(id)),
+      }
+      publishSsrPageSeo(fallback, path)
       return { id, seo: fallback }
     }
     data = result.data
   } catch {
-    const fallback: PageSeo = { title: 'Post', type: 'article' }
-    publishSsrPageSeo(fallback)
+    const fallback: PageSeo = {
+      title: 'Post',
+      type: 'article',
+      canonicalPath: String(communityRoutes.post(id)),
+    }
+    publishSsrPageSeo(fallback, path)
     return { id, seo: fallback }
   }
 
   if (!data) {
-    const fallback: PageSeo = { title: 'Post', type: 'article' }
-    publishSsrPageSeo(fallback)
+    const fallback: PageSeo = {
+      title: 'Post',
+      type: 'article',
+      canonicalPath: String(communityRoutes.post(id)),
+    }
+    publishSsrPageSeo(fallback, path)
     return { id, seo: fallback }
   }
 
@@ -118,7 +130,7 @@ export async function postSeoLoader({
     canonicalPath: String(communityRoutes.post(id)),
   }
 
-  publishSsrPageSeo(seo)
+  publishSsrPageSeo(seo, path)
 
   return {
     id,

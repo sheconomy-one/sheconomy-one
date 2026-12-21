@@ -358,8 +358,15 @@ export function ShipsToYouWidget({
         justifyContent="center"
         opacity={loading ? 0.7 : 1}
         cursor="pointer"
-        accessibilityRole="button"
-        accessibilityLabel={loading ? 'Checking delivery' : 'Check delivery'}
+        {...(Platform.OS === 'web'
+          ? {
+              role: 'button' as const,
+              'aria-label': loading ? 'Checking delivery' : 'Check delivery',
+            }
+          : {
+              accessibilityRole: 'button' as const,
+              accessibilityLabel: loading ? 'Checking delivery' : 'Check delivery',
+            })}
         pressStyle={{ opacity: 0.85 }}
         hitSlop={8}
         onPress={() => {
@@ -411,8 +418,12 @@ export function ShipsToYouWidget({
               borderColor={selected ? ui.brand : ui.panelBorder}
               backgroundColor={selected ? ui.surfaceMuted : ui.panelBg}
               cursor="pointer"
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              {...(Platform.OS === 'web'
+                ? { role: 'button' as const, 'aria-pressed': selected }
+                : {
+                    accessibilityRole: 'button' as const,
+                    accessibilityState: { selected },
+                  })}
               pressStyle={{ opacity: 0.9 }}
               onPress={() => selectAddress(address)}
             >
@@ -491,8 +502,15 @@ export function ShipsToYouWidget({
             paddingVertical={8}
             paddingHorizontal={2}
             cursor="pointer"
-            accessibilityRole="button"
-            accessibilityLabel={`Deliver to ${deliverToLabel}. Change delivery address.`}
+            {...(Platform.OS === 'web'
+              ? {
+                  role: 'button' as const,
+                  'aria-label': `Deliver to ${deliverToLabel}. Change delivery address.`,
+                }
+              : {
+                  accessibilityRole: 'button' as const,
+                  accessibilityLabel: `Deliver to ${deliverToLabel}. Change delivery address.`,
+                })}
             pressStyle={{ opacity: 0.75 }}
             hoverStyle={{ opacity: 0.85 }}
             hitSlop={6}
@@ -523,7 +541,9 @@ export function ShipsToYouWidget({
                 fontWeight="700"
                 color={ui.brand}
                 cursor="pointer"
-                accessibilityRole="button"
+                {...(Platform.OS === 'web'
+                  ? { role: 'button' as const }
+                  : { accessibilityRole: 'button' as const })}
                 pressStyle={{ opacity: 0.7 }}
                 onPress={() => {
                   setPinMode(false)
@@ -576,8 +596,15 @@ export function ShipsToYouWidget({
             backgroundColor={ui.surfaceMuted}
             cursor="pointer"
             opacity={addressesLoading ? 0.7 : 1}
-            accessibilityRole="button"
-            accessibilityLabel={`Deliver to ${deliverToLabel}. Change delivery address.`}
+            {...(Platform.OS === 'web'
+              ? {
+                  role: 'button' as const,
+                  'aria-label': `Deliver to ${deliverToLabel}. Change delivery address.`,
+                }
+              : {
+                  accessibilityRole: 'button' as const,
+                  accessibilityLabel: `Deliver to ${deliverToLabel}. Change delivery address.`,
+                })}
             pressStyle={{ opacity: 0.85 }}
             hitSlop={6}
             onPress={openAddressPicker}

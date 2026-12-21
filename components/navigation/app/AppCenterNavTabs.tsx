@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'one'
 import { Platform } from 'react-native'
 
@@ -7,6 +7,7 @@ import { useAccess } from '~/hooks/useAccess'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
 import { navigateApp } from '~/lib/platform/navigate'
+import { afterNextPaint } from '~/lib/schedule-idle'
 import { useAppUi, useIsDarkTheme } from '~/lib/theme/useAppUi'
 
 import { APP_CENTER_NAV, getAppColors } from '~/components/navigation/app/config'
@@ -38,6 +39,7 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
   const showMobileLabels = isMobile
   // Optimistic highlight so tab presses feel instant while the route settles.
   const [pendingPath, setPendingPath] = useState<string | null>(null)
+  const cancelPendingNav = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     setPendingPath(null)
@@ -45,10 +47,20 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
 
   const activePath = pendingPath ?? pathname
 
+  function scheduleNav(run: () => void) {
+    cancelPendingNav.current?.()
+    cancelPendingNav.current = afterNextPaint(() => {
+      cancelPendingNav.current = null
+      run()
+    })
+  }
+
   function pressNavItem(item: (typeof APP_CENTER_NAV)[number]) {
     const href = String(item.href)
 
     if (item.match(pathname)) {
+      cancelPendingNav.current?.()
+      cancelPendingNav.current = null
       setPendingPath(null)
       return
     }
@@ -56,20 +68,22 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
     const intent = resolveFeatureNavIntent(href, item.feature)
 
     if (intent.kind === 'verify') {
-      openHumanVerification({ returnTo: intent.returnTo })
+      scheduleNav(() => openHumanVerification({ returnTo: intent.returnTo }))
       return
     }
     if (intent.kind === 'sign-in') {
-      navigateApp(buildSignInUrl(intent.href))
+      scheduleNav(() => navigateApp(buildSignInUrl(intent.href)))
       return
     }
 
     setPendingPath(href)
-    if (shouldCollapseMeetingBeforeNavigate()) {
-      collapseLiveMeetingForBrowsing({ href: intent.href })
-      return
-    }
-    navigateApp(intent.href)
+    scheduleNav(() => {
+      if (shouldCollapseMeetingBeforeNavigate()) {
+        collapseLiveMeetingForBrowsing({ href: intent.href })
+        return
+      }
+      navigateApp(intent.href)
+    })
   }
 
   return (
@@ -86,6 +100,8 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
       paddingVertical={variant === 'mobile' ? (compact ? 4 : 6) : 0}
       gap={variant === 'mobile' ? 2 : 0}
       animation={tabAnim}
+      role="tablist"
+      aria-label="Primary"
     >
       {APP_CENTER_NAV.map((item) => {
         const isActive = item.match(activePath)
@@ -120,13 +136,15 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
               isMobile ? { backgroundColor: `${colors.brand}10` } : { backgroundColor: ui.navHover }
             }
             pressStyle={isMobile ? { opacity: 0.72, scale: 0.96 } : undefined}
-            animation={tabAnim}
+            animation={isMobile ? tabAnim : undefined}
             aria-label={item.label}
             title={item.label}
-            role="link"
-            accessibilityRole="link"
+            role="tab"
+            {...(Platform.OS === 'web' ? null : { accessibilityRole: 'tab' as const })}
+            aria-selected={isActive}
             testID={QA.topTab(item.label)}
-            accessibilityLabel={item.label}
+            {...(Platform.OS === 'web' ? null : { accessibilityLabel: item.label })}
+            onHoverIn={() => warmProductTabRoute(String(item.href))}
             onPressIn={() => warmProductTabRoute(String(item.href))}
             onPress={() => pressNavItem(item)}
           >

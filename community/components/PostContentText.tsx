@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import {
@@ -77,8 +78,9 @@ export function PostContentText({
           alignSelf="flex-start"
           cursor="pointer"
           role="button"
-          accessibilityRole="button"
-          accessibilityLabel="See more"
+          {...(Platform.OS === 'web'
+            ? { 'aria-label': 'See more' }
+            : { accessibilityRole: 'button' as const, accessibilityLabel: 'See more' })}
           hitSlop={8}
           onPress={(event: PressEvent) => {
             // Parent feed/article cards often wrap this block in a link — don't navigate.
@@ -104,8 +106,9 @@ export function PostContentText({
           alignSelf="flex-start"
           cursor="pointer"
           role="button"
-          accessibilityRole="button"
-          accessibilityLabel="See less"
+          {...(Platform.OS === 'web'
+            ? { 'aria-label': 'See less' }
+            : { accessibilityRole: 'button' as const, accessibilityLabel: 'See less' })}
           hitSlop={8}
           onPress={(event: PressEvent) => {
             stopPress(event)

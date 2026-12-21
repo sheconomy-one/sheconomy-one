@@ -197,8 +197,8 @@ export function TestimonialsSection() {
           paddingVertical="$1.5"
           borderRadius={radius.pill}
         >
-          <Icons.Star size={14} color={ui.brand} />
-          <Text fontSize={12} fontWeight="700" color={ui.brand}>
+          <Icons.Star size={14} color={ui.brandDark} />
+          <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
             Success Stories
           </Text>
         </XStack>

@@ -36,6 +36,8 @@ function AdaptSheetClose({ topInset }: { topInset: number }) {
       borderRadius={radius.pill}
       backgroundColor={ui.surface}
       cursor="pointer"
+      pointerEvents="auto"
+      role="button"
       aria-label="Close"
       accessibilityLabel="Close"
       accessibilityRole="button"

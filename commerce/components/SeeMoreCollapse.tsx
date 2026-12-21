@@ -62,7 +62,9 @@ export function SeeMoreCollapse({
           color={ui.brand}
           cursor="pointer"
           onPress={() => setExpanded((current) => !current)}
-          accessibilityRole="button"
+          {...(Platform.OS === 'web'
+            ? { role: 'button' as const, 'aria-label': expanded ? 'See less' : 'See more' }
+            : { accessibilityRole: 'button' as const })}
           alignSelf="flex-start"
         >
           {expanded ? 'See less' : 'See more'}

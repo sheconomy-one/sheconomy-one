@@ -1,18 +1,20 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
-import { AiAssistSheet } from '~/components/ai/AiAssistSheet'
 import { YStack } from '~/components/ui'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { resolveAiRouteContext } from '~/lib/ai'
+import { resolveAiRouteContext } from '~/lib/ai/context'
 import { ListingAssistHandlersProvider } from '~/providers/listing-assist-handlers'
-
 import {
   AiAssistContext,
   type AiAssistContextValue,
   type OpenAssistOptions,
 } from '~/providers/ai-assist-context'
+
+const AiAssistSheet = lazy(() =>
+  import('~/components/ai/AiAssistSheet').then((module) => ({ default: module.AiAssistSheet })),
+)
 
 /** App-wide SHERPA assistant host. Hooks live in `ai-assist-context` for Fast Refresh. */
 export function AiAssistProvider({ children }: { children: ReactNode }) {
@@ -79,7 +81,11 @@ export function AiAssistProvider({ children }: { children: ReactNode }) {
           style={documentScroll ? ({ flex: '1 0 auto', minHeight: '100dvh' } as const) : undefined}
         >
           {children}
-          <AiAssistSheet />
+          {open ? (
+            <Suspense fallback={null}>
+              <AiAssistSheet />
+            </Suspense>
+          ) : null}
         </YStack>
       </ListingAssistHandlersProvider>
     </AiAssistContext.Provider>

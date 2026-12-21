@@ -153,6 +153,7 @@ export function AuthBenefitsCarousel() {
                 cursor="pointer"
                 animation="quick"
                 onPress={() => goTo(index)}
+                role="button"
                 aria-label={`Go to slide ${index + 1}`}
               />
             )

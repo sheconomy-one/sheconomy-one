@@ -147,7 +147,7 @@ export function AppMenuButton({ mode, size = 40 }: AppMenuButtonProps) {
     return (
       <Popover placement="bottom-end" open={open} onOpenChange={setOpen} offset={10} allowFlip>
         <Popover.Trigger asChild>
-          <XStack {...chipStyle} aria-label="Menu">
+          <XStack {...chipStyle} role="button" aria-label="Menu">
             <Icons.Grid2x2 size={20} color={colors.text} />
           </XStack>
         </Popover.Trigger>
@@ -160,7 +160,7 @@ export function AppMenuButton({ mode, size = 40 }: AppMenuButtonProps) {
 
   return (
     <>
-      <XStack {...chipStyle} aria-label="Menu" onPress={() => setOpen(true)}>
+      <XStack {...chipStyle} role="button" aria-label="Menu" onPress={() => setOpen(true)}>
         <Icons.Grid2x2 size={20} color={colors.text} />
       </XStack>
       <AppBottomSheet open={open} onOpenChange={setOpen} title="Menu" scrollable>

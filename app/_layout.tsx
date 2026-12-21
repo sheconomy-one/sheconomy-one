@@ -53,6 +53,9 @@ function NativeRootShell({ children }: { children: ReactNode }) {
 }
 
 export default function Layout() {
+  const pathname = usePathname()
+  const isHomeRoute =
+    pathname === '/' || pathname === '' || pathname === '/index' || pathname === '/(store)'
   const routes = (
     <>
       {Platform.OS !== 'web' ? <LoadProgressBar /> : null}
@@ -62,7 +65,7 @@ export default function Layout() {
 
   if (Platform.OS === 'web') {
     return (
-      <html lang="en-US">
+      <html lang="en-IN">
         <head>
           <meta charSet="utf-8" />
           <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -73,12 +76,15 @@ export default function Layout() {
           <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
           <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
           {/* Discover home LCP image during HTML parse — downloads in parallel with JS. */}
-          <link
-            rel="preload"
-            as="image"
-            href="/home-lcp.jpg"
-            {...({ fetchPriority: 'high' } as Record<string, string>)}
-          />
+          {isHomeRoute ? (
+            <link
+              rel="preload"
+              as="image"
+              href="/home-lcp.webp"
+              type="image/webp"
+              {...({ fetchPriority: 'high' } as Record<string, string>)}
+            />
+          ) : null}
           <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <link rel="manifest" href="/manifest.webmanifest" />
@@ -202,12 +208,70 @@ body {
     width: 100% !important;
     z-index: 2;
   }
-  [data-listing-grid="true"],
-  [data-shop-grid="true"] {
-    display: grid !important;
-    width: 100% !important;
-    align-content: start !important;
+}
+/* Dual chrome: SSR always paints both headers; CSS picks the viewport match on every breakpoint. */
+@media (max-width: 860px) {
+  [data-app-desktop-header="true"] {
+    display: none !important;
   }
+}
+@media (min-width: 861px) {
+  [data-app-mobile-header="true"],
+  [data-app-mobile-tabs="true"] {
+    display: none !important;
+  }
+}
+/* Keep the home hero box stable across SSR (mobile snapshot) and desktop hydrate. */
+[data-home-hero-frame="true"] {
+  min-height: 220px !important;
+  height: 220px !important;
+}
+@media (min-width: 661px) {
+  [data-home-hero-frame="true"] {
+    min-height: 280px !important;
+    height: 280px !important;
+  }
+}
+@media (min-width: 861px) {
+  [data-home-hero-frame="true"] {
+    min-height: 360px !important;
+    height: 360px !important;
+  }
+}
+/* Viewport-driven grids so SSR column counts never jump after hydrate. */
+[data-listing-grid="true"],
+[data-shop-grid="true"] {
+  display: grid !important;
+  width: 100% !important;
+  align-content: start !important;
+  gap: 16px !important;
+}
+[data-listing-grid="true"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)) !important;
+}
+[data-shop-grid="true"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)) !important;
+}
+@media (min-width: 861px) {
+  [data-listing-grid="true"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)) !important;
+  }
+  [data-shop-grid="true"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)) !important;
+  }
+}
+/* Feed media uses aspect-ratio so SSR (0-width) and hydrate share one box. */
+[data-feed-media-frame="image"] {
+  height: auto !important;
+  aspect-ratio: 10 / 9;
+  min-height: 280px;
+  max-height: 560px;
+}
+[data-feed-media-frame="video"] {
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  min-height: 220px;
+  max-height: 480px;
 }
 ::selection {
   background: rgba(216, 27, 96, 0.22);
@@ -369,7 +433,20 @@ function AppProviders({ children }: { children: React.ReactNode }) {
             <ThemedApp>
               {isAuthRoute ? (
                 <AppErrorBoundary scope="AuthRoute">
-                  <RouteSeoProvider>{children}</RouteSeoProvider>
+                  <RouteSeoProvider>
+                    <div
+                      role="main"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        flex: 1,
+                        minHeight: '100%',
+                        width: '100%',
+                      }}
+                    >
+                      {children}
+                    </div>
+                  </RouteSeoProvider>
                 </AppErrorBoundary>
               ) : (
                 <RegionPreferencesProvider>
@@ -381,7 +458,18 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                             <AiAssistProvider>
                               <AppErrorBoundary scope="SearchRoute">
                                 <RouteSeoProvider>
-                                  {children}
+                                  <div
+                                    role="main"
+                                    style={{
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      flex: 1,
+                                      minHeight: '100%',
+                                      width: '100%',
+                                    }}
+                                  >
+                                    {children}
+                                  </div>
                                   <AiAssistFab />
                                 </RouteSeoProvider>
                               </AppErrorBoundary>

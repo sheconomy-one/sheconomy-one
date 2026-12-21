@@ -15,8 +15,13 @@ import { SponsoredListingsRail } from '~/commerce/components/SponsoredListingsRa
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { BRAND_NAME } from '~/config/brand'
+import type { ShopsBrowseLoaderResult } from '~/commerce/lib/shops-browse-loader'
 
-export function ShopsBrowseScreen() {
+export function ShopsBrowseScreen({
+  initialPage = null,
+}: {
+  initialPage?: ShopsBrowseLoaderResult | null
+}) {
   const ui = useAppUi()
   const media = useStableMedia()
   const {
@@ -32,7 +37,7 @@ export function ShopsBrowseScreen() {
     error,
     loadMore,
     refresh,
-  } = useShopsBrowse()
+  } = useShopsBrowse(initialPage)
   const gridColumns = media.gtLg ? 5 : media.gtMd ? 4 : media.gtSm ? 3 : 2
 
   return (

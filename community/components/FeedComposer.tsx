@@ -54,8 +54,15 @@ export function FeedComposer() {
             hoverStyle={{ backgroundColor: communityUi.borderLight, borderColor: communityUi.brand }}
             pressStyle={{ opacity: 0.9 }}
             onPress={() => compose()}
-            accessibilityRole="button"
-            accessibilityLabel={isAuthenticated ? 'Create a post' : 'Sign in to post'}
+            {...(Platform.OS === 'web'
+              ? {
+                  role: 'button' as const,
+                  'aria-label': isAuthenticated ? 'Create a post' : 'Sign in to post',
+                }
+              : {
+                  accessibilityRole: 'button' as const,
+                  accessibilityLabel: isAuthenticated ? 'Create a post' : 'Sign in to post',
+                })}
           >
             <Text fontSize={14} fontWeight="600" color={communityUi.textMuted}>
               {isAuthenticated ? 'Share what’s on your mind' : 'Sign in to post'}

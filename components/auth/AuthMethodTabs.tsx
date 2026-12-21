@@ -1,3 +1,5 @@
+import { Platform } from 'react-native'
+
 import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
 import { Icons, Text, XStack, YStack } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -30,6 +32,8 @@ export function AuthMethodTabs({ value, onChange }: AuthMethodTabsProps) {
         borderWidth={1}
         borderColor={ui.borderSubtle}
         gap={4}
+        role="tablist"
+        aria-label="Sign in method"
       >
         {OPTIONS.map((option) => {
           const active = value === option.id
@@ -52,9 +56,14 @@ export function AuthMethodTabs({ value, onChange }: AuthMethodTabsProps) {
               hoverStyle={{ backgroundColor: active ? ui.surface : ui.surfaceHover }}
               role="tab"
               aria-selected={active}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={`Sign in with ${option.label}`}
+              aria-label={`Sign in with ${option.label}`}
+              {...(Platform.OS === 'web'
+                ? null
+                : {
+                    accessibilityRole: 'tab' as const,
+                    accessibilityState: { selected: active },
+                    accessibilityLabel: `Sign in with ${option.label}`,
+                  })}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               onPress={() => {
                 if (option.id !== value) onChange(option.id)

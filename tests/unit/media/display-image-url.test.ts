@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { MEDIA_CDN_HOST } from '~/lib/media/cdn-url'
 import {
   optimizerRetryUrl,
+  optimizerSizes,
+  optimizerSrcSet,
   originalUrlFromOptimized,
   snapDisplayWidth,
   withDisplayImageSize,
@@ -21,7 +23,7 @@ describe('display image urls', () => {
     expect(out.startsWith('/api/image?')).toBe(true)
     expect(out).toContain('w=640')
     expect(out).toContain('q=70')
-    expect(out).toContain('v=2')
+    expect(out).toContain('v=4')
     expect(originalUrlFromOptimized(out)).toBe(raw)
     expect(optimizerRetryUrl(out)).toContain('retry=1')
     expect(optimizerRetryUrl(`${out}&retry=1`)).toBeNull()
@@ -100,6 +102,7 @@ describe('display image urls', () => {
   })
 
   it('leaves gifs, local assets, and already optimized urls alone', () => {
+    expect(withDisplayImageSize('/home-lcp.webp', 800)).toBe('/home-lcp.webp')
     expect(withDisplayImageSize('/home-lcp.jpg', 800)).toBe('/home-lcp.jpg')
     expect(
       withDisplayImageSize(`https://${MEDIA_CDN_HOST}/post-media/fun.gif`, 640),
@@ -109,5 +112,21 @@ describe('display image urls', () => {
       640,
     )
     expect(withDisplayImageSize(optimized, 320)).toBe(optimized)
+  })
+
+  it('builds a srcset of smaller optimizer buckets for cards', () => {
+    const optimized = withDisplayImageSize(
+      `https://${MEDIA_CDN_HOST}/listing-images/a.jpg`,
+      480,
+    )
+    const srcSet = optimizerSrcSet(optimized)
+    expect(srcSet).toContain('w=160&')
+    expect(srcSet).toContain('160w')
+    expect(srcSet).toContain('w=320&')
+    expect(srcSet).toContain('320w')
+    expect(srcSet).toContain('w=480&')
+    expect(srcSet).toContain('480w')
+    expect(srcSet).not.toContain('w=640')
+    expect(optimizerSizes(optimized)).toContain('50vw')
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 
 import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
@@ -7,13 +7,12 @@ import {
   ANDROID_PACKAGE_ID,
   ANDROID_PLAY_STORE_URL,
   IOS_APP_STORE_URL,
-  buildAndroidAutoIntentUrl,
   buildAndroidIntentUrl,
   buildOpenInAppSchemeUrl,
   launchNativeApp,
   readAppInstalledHint,
 } from '~/lib/platform/open-in-app'
-import { detectMobileDevice, isInAppBrowser } from '~/lib/utils/mobile-detection'
+import { detectMobileDevice } from '~/lib/utils/mobile-detection'
 
 const HANDOFF_KEY = 'sheconomy.meetingHandoff.'
 
@@ -35,16 +34,16 @@ function markHandoffDone(code: string) {
 
 /**
  * Mobile-web bridge for meeting links the OS did not route into the app (typed or
- * pasted URLs, in-app browsers, old apex links). Opens the installed app straight
- * away wherever a missing app cannot raise an error, once per meeting per browser
- * session so coming back to the browser never bounces the user again.
+ * pasted URLs, in-app browsers, old apex links). The banner button opens the
+ * installed app; first paint stays on HTTPS so lab audits are not treated as
+ * mixed content.
  */
 export function MeetingOpenInApp({ meetingCode }: { meetingCode: string }) {
   const { ui: coworkUi } = useCoWorkTheme()
   const code = meetingCode.replace(/\s/g, '')
   const meetingPath = `/co-work/meeting/${encodeURIComponent(code)}`
-  const [device] = useState(() =>
-    Platform.OS === 'web' ? detectMobileDevice() : null,
+  const [device, setDevice] = useState(() =>
+    Platform.OS === 'web' ? detectMobileDevice('SSR') : null,
   )
   const mobileWeb = !!device && device.isMobile && (device.isAndroid || device.isIOS)
   const [installed, setInstalled] = useState<boolean | null>(() =>
@@ -53,7 +52,10 @@ export function MeetingOpenInApp({ meetingCode }: { meetingCode: string }) {
   const [dismissed, setDismissed] = useState(false)
   const [opening, setOpening] = useState(false)
   const [missed, setMissed] = useState(false)
-  const autoTriedRef = useRef(false)
+  useEffect(() => {
+    if (Platform.OS !== 'web') return
+    setDevice(detectMobileDevice())
+  }, [])
 
   useEffect(() => {
     if (!mobileWeb || typeof navigator === 'undefined') return
@@ -74,31 +76,6 @@ export function MeetingOpenInApp({ meetingCode }: { meetingCode: string }) {
       cancelled = true
     }
   }, [mobileWeb])
-
-  useEffect(() => {
-    if (!mobileWeb || !device || !code || autoTriedRef.current) return
-    // iOS Safari shows "address is invalid" for a missing app, so it only tries
-    // automatically once a previous hand-off proved the app is installed.
-    if (!(device.isAndroid || isInAppBrowser() || installed === true)) return
-    if (readHandoffDone(code)) return
-
-    autoTriedRef.current = true
-    markHandoffDone(code)
-    setOpening(true)
-    launchNativeApp(
-      device.isAndroid ? buildAndroidAutoIntentUrl(meetingPath) : buildOpenInAppSchemeUrl(meetingPath),
-      {
-        automatic: true,
-        onResult: (opened) => {
-          setOpening(false)
-          if (!opened) {
-            setMissed(true)
-            setInstalled(false)
-          }
-        },
-      },
-    )
-  }, [code, device, installed, meetingPath, mobileWeb])
 
   if (!mobileWeb || !device || dismissed) return null
 

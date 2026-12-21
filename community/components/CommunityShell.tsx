@@ -1,5 +1,6 @@
 import { usePathname } from 'one'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { CommunityLeftSidebar } from '~/community/components/CommunityLeftSidebar'
 import { CommunityRightSidebar } from '~/community/components/CommunityRightSidebar'
@@ -42,7 +43,7 @@ export function CommunityShell({
 }: CommunityShellProps) {
   const communityUi = useCommunityUi()
   const pathname = usePathname()
-  const { height: windowHeight } = useWindowDimensions()
+  const { height: windowHeight } = useStableWindowDimensions()
   const {
     hasSideRails,
     hasDualSideRails,

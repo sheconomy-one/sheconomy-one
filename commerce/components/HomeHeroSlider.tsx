@@ -3,7 +3,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 import type { Href } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Animated, Linking, Platform, StyleSheet, useWindowDimensions } from 'react-native'
+import { Animated, Linking, Platform, StyleSheet } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 
 import { brandColors } from '~/config/brand-colors'
@@ -13,6 +13,7 @@ import type { CommerceStats, HomeHeroImageSet } from '~/commerce/lib/commerce'
 import { commerceRoutes } from '~/lib/routes'
 import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/lib/platform/open-in-app'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { motion } from '~/lib/theme/motion'
 import { feedback } from '~/lib/platform/feedback'
@@ -106,7 +107,8 @@ export function buildHomeHeroSlides(
       cta: 'Explore categories',
       href: (images.categoryHref ?? commerceRoutes.browse('featured')) as Href,
       gradient: 'brand',
-      images: images.categories,
+      // Keep the preloaded static asset as the first hero image so LCP stays stable.
+      images: isWeb && lcpUrl ? [lcpUrl, ...images.categories.filter((url) => url !== lcpUrl)] : images.categories,
     })
   } else if (lcpUrl) {
     // Cold web paint before category covers resolve — static preloaded LCP asset.
@@ -233,7 +235,7 @@ export function buildHomeHeroSlides(
 export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
   const ui = useAppUi()
   const { isDesktop, isTablet, gutter } = useAppLayout()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const heroShadow = useThemedShadowStyle('lg')
   const [activeIndex, setActiveIndex] = useState(0)
   const [viewportWidth, setViewportWidth] = useState(0)
@@ -354,6 +356,9 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
         overflow="hidden"
         borderWidth={isDesktop ? 1 : 0}
         borderColor={ui.borderSubtle}
+        minHeight={slideHeight}
+        height={slideHeight}
+        {...(isWeb ? ({ 'data-home-hero-frame': 'true' } as Record<string, string>) : null)}
         style={isDesktop ? heroShadow : undefined}
         onLayout={(event) => setViewportWidth(event.nativeEvent.layout.width)}
         onTouchStart={pause}
@@ -371,14 +376,14 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
           overScrollMode="never"
           scrollEventThrottle={16}
           width="100%"
-          height={slideHeight}
+          height={isWeb ? '100%' : slideHeight}
         >
           {slides.map((slide, index) => (
             <HeroSlidePanel
               key={slide.id}
               slide={slide}
               width={slideWidth}
-              height={slideHeight}
+              height={isWeb ? '100%' : slideHeight}
               density={density}
               isActive={index === activeIndex}
               ui={ui}
@@ -414,7 +419,7 @@ type HeroDensity = 'phone' | 'tablet' | 'desktop'
 type HeroSlidePanelProps = {
   slide: HomeHeroSlide
   width: number | string
-  height: number
+  height: number | string
   density: HeroDensity
   isActive: boolean
   ui: ReturnType<typeof useAppUi>
@@ -720,6 +725,7 @@ function HeroNavButton({
       pressStyle={{ opacity: 0.85, scale: 0.96 }}
       animation="quick"
       onPress={onPress}
+      role="button"
       aria-label={direction === 'prev' ? 'Previous slide' : 'Next slide'}
       {...(Platform.OS === 'web'
         ? { style: { backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } }
@@ -793,6 +799,7 @@ function HeroPagination({
               hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
               onPress={() => onSelect(index)}
               overflow="hidden"
+              role="button"
               aria-label={`Go to slide ${index + 1}`}
             >
               {isActive ? (

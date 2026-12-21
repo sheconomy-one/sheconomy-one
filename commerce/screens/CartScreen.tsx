@@ -335,8 +335,14 @@ export function CartScreen() {
   if ((isLoading || isChecking) && cartItems.length === 0 && savedItems.length === 0) {
     return (
       <FullWidthLayout>
-        <PageSection paddingVertical="$10" alignItems="center">
-          <Spinner size="large" />
+        <PageSection paddingVertical="$8" alignItems="center">
+          <YStack gap="$3" alignItems="center" width="100%">
+            <MarketplacePageTitle title="Cart" hasSideRails={hasSideRails} />
+            <Spinner size="large" />
+            <Text fontSize={15} color={c.secondary} textAlign="center">
+              Loading your cart…
+            </Text>
+          </YStack>
         </PageSection>
       </FullWidthLayout>
     )

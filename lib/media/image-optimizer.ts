@@ -164,9 +164,26 @@ async function resizeSource(
     image.resize({ w: width })
   }
 
-  const opaquePng = contentType.includes('png') && !imageHasTransparency(image)
-  const mime = contentType.includes('png') && !opaquePng ? 'image/png' : 'image/jpeg'
-  const output = await image.getBuffer(mime, mime === 'image/jpeg' ? { quality } : undefined)
+  // Small logos/icons keep PNG so transparency survives on mixed chrome.
+  if (contentType.includes('png') && width <= 160) {
+    const output = await image.getBuffer('image/png')
+    return { mime: 'image/png', bytes: Buffer.from(output) }
+  }
+
+  // Product PNGs are often multi-megabyte camera exports. Flatten and encode
+  // JPEG so cards stay small even when the source kept an alpha channel.
+  if (contentType.includes('png') && imageHasTransparency(image)) {
+    image.scan(0, 0, image.width, image.height, function (this: typeof image, _x, _y, idx) {
+      const alpha = this.bitmap.data[idx + 3] / 255
+      this.bitmap.data[idx] = Math.round(this.bitmap.data[idx] * alpha + 255 * (1 - alpha))
+      this.bitmap.data[idx + 1] = Math.round(this.bitmap.data[idx + 1] * alpha + 255 * (1 - alpha))
+      this.bitmap.data[idx + 2] = Math.round(this.bitmap.data[idx + 2] * alpha + 255 * (1 - alpha))
+      this.bitmap.data[idx + 3] = 255
+    })
+  }
+
+  const mime = 'image/jpeg'
+  const output = await image.getBuffer(mime, { quality })
   return { mime, bytes: Buffer.from(output) }
 }
 

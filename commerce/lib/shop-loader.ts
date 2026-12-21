@@ -156,6 +156,7 @@ async function fetchShopDetailInner(shopRef: string): Promise<ShopLoaderResult> 
 
 export async function shopLoader({
   params,
+  path,
 }: LoaderProps<{ slug?: string }>): Promise<ShopLoaderResult> {
   const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
   if (!slug) return { data: null, error: 'Shop not found' }
@@ -175,9 +176,10 @@ export async function shopLoader({
         image: result.data.logo_url ?? null,
         canonicalPath: String(commerceRoutes.shop(result.data.slug ?? slug)),
       }),
+      path ?? String(commerceRoutes.shop(result.data.slug ?? slug)),
     )
   } else {
-    publishSsrPageSeo(null)
+    publishSsrPageSeo(null, path)
   }
   return result
 }

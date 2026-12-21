@@ -211,7 +211,13 @@ export function AppShell({ children }: AppShellProps) {
                   : meetingViewportStyle()
               }
             >
-              {children}
+              {Platform.OS === 'web' ? (
+                <div role="main" style={{ display: 'flex', flex: 1, minHeight: 0, width: '100%' }}>
+                  {children}
+                </div>
+              ) : (
+                children
+              )}
             </ScreenFill>
           ) : documentDesktop ? (
             // Plain DOM column — Tamagui/Yoga flex shells can under-measure wrapped
@@ -234,7 +240,7 @@ export function AppShell({ children }: AppShellProps) {
                   backgroundColor: ui.background,
                 }}
               >
-                {isDesktop ? (
+                {isDesktop || Platform.OS === 'web' ? (
                   <Suspense fallback={null}>
                     <AppDesktopHeader />
                   </Suspense>
@@ -242,6 +248,7 @@ export function AppShell({ children }: AppShellProps) {
                 <ProfileOnboardingNudge />
                 <div
                   data-app-shell-main="true"
+                  role="main"
                   style={{
                     flex: '1 0 auto',
                     width: '100%',
@@ -276,35 +283,57 @@ export function AppShell({ children }: AppShellProps) {
                   lockViewport ? lockedAppShellStyle() : appShellStyle(isDesktopWeb)
                 }
               >
-                {isDesktop ? (
+                {isDesktop || Platform.OS === 'web' ? (
                   <Suspense fallback={null}>
                     <AppDesktopHeader />
                   </Suspense>
                 ) : null}
-                {!isDesktop && !hideMobileHeader ? (
+                {(!isDesktop || Platform.OS === 'web') && !hideMobileHeader ? (
                   <Suspense fallback={null}>
                     <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
                   </Suspense>
                 ) : null}
                 <ProfileOnboardingNudge />
-                <YStack
-                  flexGrow={1}
-                  flexShrink={0}
-                  flex={stretchMainContent ? 1 : undefined}
-                  width="100%"
-                  maxWidth="100%"
-                  minHeight={stretchMainContent ? 0 : undefined}
-                  position="relative"
-                  zIndex={0}
-                >
-                  {children}
-                </YStack>
+                {Platform.OS === 'web' ? (
+                  <div
+                    role="main"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      flexGrow: 1,
+                      flexShrink: 1,
+                      flex: stretchMainContent ? 1 : undefined,
+                      width: '100%',
+                      maxWidth: '100%',
+                      minHeight: stretchMainContent ? 0 : undefined,
+                      position: 'relative',
+                      zIndex: 0,
+                    }}
+                  >
+                    {children}
+                  </div>
+                ) : (
+                  <YStack
+                    flexGrow={1}
+                    flexShrink={0}
+                    flex={stretchMainContent ? 1 : undefined}
+                    width="100%"
+                    maxWidth="100%"
+                    minHeight={stretchMainContent ? 0 : undefined}
+                    position="relative"
+                    zIndex={0}
+                    role="main"
+                  >
+                    {children}
+                  </YStack>
+                )}
                 <WarmTopTabRoutes />
-                {!isDesktop && !chatConversationMobile && !isSellerLanding ? (
+                {(!isDesktop || Platform.OS === 'web') && !chatConversationMobile && !isSellerLanding ? (
                   <Suspense fallback={null}>
                     <AppMobileBottomTabs />
                   </Suspense>
                 ) : null}
+                {showCommerceFooter ? <CommerceDesktopFooter /> : null}
                 <CommunityComposerHost />
                 <ChatActionsHost />
               </ScreenFill>

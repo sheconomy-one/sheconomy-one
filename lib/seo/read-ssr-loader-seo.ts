@@ -30,10 +30,10 @@ function readClientHydrationSeo(): PageSeo | null {
   }
 }
 
-export function readSsrLoaderPageSeo(): PageSeo | null {
+export function readSsrLoaderPageSeo(pathname?: string | null): PageSeo | null {
   if (typeof window !== 'undefined') return readClientHydrationSeo()
 
-  const fromLoader = peekSsrPageSeo()
+  const fromLoader = peekSsrPageSeo(pathname)
   if (fromLoader) return fromLoader
 
   try {
@@ -56,6 +56,9 @@ export function readSsrLoaderPageSeo(): PageSeo | null {
     const ctx = fromId || (id && contexts?.get?.(id as object))
     const seo = ctx?.loaderData?.seo
     if (seo && typeof seo === 'object' && typeof seo.title === 'string') {
+      const expected = (pathname || '').split('?')[0]?.replace(/\/+$/, '') || '/'
+      const actual = (seo.canonicalPath || '').split('?')[0]?.replace(/\/+$/, '') || ''
+      if (actual && actual !== expected) return null
       return seo
     }
   } catch {

@@ -37,7 +37,7 @@ import {
   type StockAlertSection,
 } from '~/commerce/lib/stock-alerts'
 import { WishlistMoveSheet } from '~/commerce/components/WishlistMoveSheet'
-import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Button, Icons, Input, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
 import { BRAND_NAME } from '~/config/brand'
 import { formatCurrency } from '~/lib/format'
@@ -301,16 +301,6 @@ export function FavoritesScreen() {
 
   const moreSavedSection = reactivation.sections.find((section) => section.key === 'more_saved') ?? null
   const topSections = reactivation.sections.filter((section) => section.key !== 'more_saved')
-
-  if (isFavoritesLoading) {
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10" alignItems="center">
-          <Spinner size="large" />
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
 
   return (
     <FullWidthLayout scroll>

@@ -7,6 +7,8 @@ import { Image as TamaguiImage } from 'tamagui'
 import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
   optimizerRetryUrl,
+  optimizerSizes,
+  optimizerSrcSet,
   originalUrlFromOptimized,
   withDisplayImageSize,
 } from '~/lib/media/display-image-url'
@@ -102,14 +104,14 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     const w = numericDim(width)
     const h = numericDim(height)
     // Keep the display-size URL identical on the server and the first client paint.
-    const dpr = 2
+    // Request CSS pixels (not 2x) so cards stay on the 320/480 cache buckets.
     const edge =
       w || h
-        ? Math.round(Math.max(w ?? 0, h ?? 0) * dpr)
+        ? Math.round(Math.max(w ?? 0, h ?? 0))
         : fetchPriority === 'high'
-          ? 1280
-          : 640
-    return withDisplayImageSize(cdn, { width: edge, quality: fetchPriority === 'high' ? 76 : 72 })
+          ? 960
+          : 480
+    return withDisplayImageSize(cdn, { width: edge, quality: fetchPriority === 'high' ? 72 : 64 })
   }, [rawUri, width, height, fetchPriority])
   const [activeUri, setActiveUri] = useState<string | undefined>(
     typeof preferredUri === 'string' ? preferredUri : undefined,
@@ -153,6 +155,10 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const percentHeight = typeof height === 'string' && height.includes('%')
   /** Fill a sized parent — requires both axes to be fluid (or both unset on native). */
   const fillParentAxes = percentWidth && percentHeight
+  const webRest = { ...(_rest as Record<string, unknown>) }
+  delete webRest.accessibilityRole
+  delete webRest.accessibilityLabel
+  delete webRest.accessibilityState
 
   if (Platform.OS !== 'web') {
     // Prefer the original `source` for bundled `require()` assets. Packager
@@ -241,11 +247,15 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     return null
   }
 
+  const srcSet = optimizerSrcSet(uri)
+  const sizes = optimizerSizes(uri)
+
   return (
     <TamaguiImage
       ref={setWebImageRef}
-      {...(_rest as object)}
+      {...webRest}
       src={uri}
+      {...(srcSet ? ({ srcSet, sizes } as Record<string, string>) : null)}
       width={width}
       height={height}
       objectFit={objectFit}

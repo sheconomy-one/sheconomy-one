@@ -76,8 +76,8 @@ export function BenefitsSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Sparkles size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Sparkles size={14} color={ui.brandDark} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
               Why Choose {BRAND_NAME}
             </Text>
           </XStack>

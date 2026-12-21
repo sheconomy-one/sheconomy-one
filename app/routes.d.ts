@@ -29,7 +29,9 @@ declare module 'one' {
         | `/(store)/search`
         | `/(store)/shop`
         | `/(store)/shops`
+        | `/(store)/wishlist`
         | `/_sitemap`
+        | `/account`
         | `/addresses`
         | `/admin`
         | `/admin/`
@@ -200,6 +202,7 @@ declare module 'one' {
         | `/vendor/settings`
         | `/vendor/wallet`
         | `/wallet`
+        | `/wishlist`
       DynamicRoutes:
         | `/(store)/browse/${OneRouter.SingleRoutePart<T>}`
         | `/(store)/category/${OneRouter.SingleRoutePart<T>}`

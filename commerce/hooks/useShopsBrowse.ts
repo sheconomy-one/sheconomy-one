@@ -4,6 +4,7 @@ import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
 import {
   COMMERCE_PAGE_SIZE,
   fetchShopsBrowsePage,
+  type PaginatedResult,
   type ShopSummary,
 } from '~/commerce/lib/commerce'
 import {
@@ -18,7 +19,9 @@ import { useSupabase } from '~/providers/SupabaseProvider'
 
 const COUNTRIES_CACHE_KEY = `${CACHE_KEYS.shopsBrowse}:countries`
 
-export function useShopsBrowse() {
+export function useShopsBrowse(
+  initialPage?: (PaginatedResult<ShopSummary> & { totalCount?: number }) | null,
+) {
   const { user } = useSupabase()
   const [filters, setFilters] = useState<ShopBrowseFilters>(DEFAULT_SHOP_BROWSE_FILTERS)
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set())
@@ -47,9 +50,24 @@ export function useShopsBrowse() {
     [filters.country, filters.sort],
   )
 
+  const defaultFilters =
+    filters.sort === DEFAULT_SHOP_BROWSE_FILTERS.sort &&
+    filters.country === DEFAULT_SHOP_BROWSE_FILTERS.country &&
+    !filters.followingOnly
+
   const feed = usePaginatedFeed<ShopSummary>({
     fetchPage,
     cacheKey: `${CACHE_KEYS.shopsBrowse}:${filters.sort}:${filters.country}`,
+    initialData:
+      defaultFilters && initialPage && !initialPage.error
+        ? {
+            items: initialPage.items,
+            page: initialPage.page,
+            pageSize: initialPage.pageSize,
+            hasMore: initialPage.hasMore,
+            error: initialPage.error,
+          }
+        : undefined,
   })
 
   const items = useMemo(() => {

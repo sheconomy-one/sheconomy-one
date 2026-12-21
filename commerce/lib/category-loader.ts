@@ -73,9 +73,9 @@ export async function fetchCategoryPageData(
   }
 }
 
-function publishCategorySeo(result: CategoryLoaderResult, slug: string) {
+function publishCategorySeo(result: CategoryLoaderResult, slug: string, path?: string | null) {
   if (!result.category) {
-    publishSsrPageSeo(null)
+    publishSsrPageSeo(null, path)
     return
   }
   const name = result.category.category || result.category.seo_name
@@ -86,6 +86,7 @@ function publishCategorySeo(result: CategoryLoaderResult, slug: string) {
       image: result.category.category_image_url,
       canonicalPath: String(commerceRoutes.category(slug)),
     }),
+    path ?? String(commerceRoutes.category(slug)),
   )
 }
 
@@ -107,7 +108,7 @@ export async function categoryLoader({
 
   try {
     const [result] = await Promise.all([fetchCategoryPageData(slug, filters), primeSsrCommerceMoney()])
-    publishCategorySeo(result, slug)
+    publishCategorySeo(result, slug, path)
     return result
   } catch (err) {
     return {

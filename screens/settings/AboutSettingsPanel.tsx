@@ -1,4 +1,5 @@
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { BRAND_BLUE } from '~/community/lib/constants'
 import { AppLink } from '~/components/navigation/AppLink'
@@ -45,7 +46,7 @@ export function AboutSettingsPanel() {
   const toast = useAppToast()
   const ai = useAiAssistOptional()
   const { canInstall, isInstalled, promptInstall } = usePwaInstall()
-  const { width, height } = useWindowDimensions()
+  const { width, height } = useStableWindowDimensions()
   const { hasSideRails, hasDualSideRails } = useAppLayout()
   const appName = getAppDisplayName()
   const version = getNativeAppVersion()

@@ -867,7 +867,7 @@ function Chip({
       onPress={onPress}
       hoverStyle={{ backgroundColor: ui.surfaceHover }}
     >
-      <Text fontSize={13} fontWeight={active ? '700' : '500'} color={active ? ui.brand : ui.text}>
+      <Text fontSize={13} fontWeight={active ? '700' : '500'} color={active ? ui.brandDark : ui.text}>
         {label}
       </Text>
     </XStack>

@@ -67,6 +67,13 @@ export function PostMediaCarousel({
     <YStack
       width="100%"
       height={height}
+      {...(isWeb
+        ? ({
+            'data-feed-media-frame': slides.some((slide) => slide.kind === 'video')
+              ? 'video'
+              : 'image',
+          } as Record<string, string>)
+        : null)}
       borderRadius={rounded ? radius.card : 0}
       overflow="hidden"
       backgroundColor="#000"
@@ -98,7 +105,7 @@ export function PostMediaCarousel({
                 height={height}
                 fit={fit}
                 posterUrl={slides.find((slide) => slide.kind === 'image')?.url ?? null}
-                autoplayInView={item.kind === 'video'}
+                autoplayInView={false}
               />
             ) : null}
           </YStack>

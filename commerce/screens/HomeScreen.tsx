@@ -180,13 +180,16 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           </PageSection>
         ) : null}
 
-        <IdleMount timeoutMs={secondaryIdleMs}>
-          <Suspense fallback={null}>
+        <IdleMount
+          timeoutMs={secondaryIdleMs}
+          fallback={<YStack width="100%" minHeight={72} />}
+        >
+          <Suspense fallback={<YStack width="100%" minHeight={72} />}>
             <HomePersonalizationRails />
           </Suspense>
         </IdleMount>
 
-        <IdleMount timeoutMs={gridsIdleMs}>
+        <IdleMount timeoutMs={gridsIdleMs} fallback={<YStack width="100%" minHeight={480} />}>
           <InfiniteListingSection
             kind="physical"
             title="Physical goods"

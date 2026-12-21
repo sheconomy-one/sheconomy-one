@@ -260,8 +260,11 @@ function DesktopAuthFormColumn({ children, footer }: { children: ReactNode; foot
 /** Full-screen auth shell — desktop 50/50 split; mobile/tablet onboarding then form. */
 export function AuthShell({ children, footer, returnTo }: AuthShellProps) {
   const isDesktopLayout = useAuthDesktopLayout()
-  // null = still reading storage; avoid flashing onboarding for returning users
-  const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null)
+  // Web SSR/first paint must include the form. Native still waits so returning
+  // users do not flash onboarding. `true` on web is corrected after storage reads.
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(() =>
+    Platform.OS === 'web' ? true : null,
+  )
 
   useEffect(() => {
     let cancelled = false

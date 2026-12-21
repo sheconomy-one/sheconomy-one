@@ -94,9 +94,17 @@ export function RouteSeoProvider({ children }: { children: ReactNode }) {
 function RouteSeoTags({ getOverride }: { getOverride: () => PageSeo | null }) {
   const pathname = usePathname()
   const override = getOverride()
-  const ssrLoaderSeo = readSsrLoaderPageSeo()
+  const [hydrated, setHydrated] = useState(false)
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
   const defaults = resolveRouteSeo(pathname)
-  const seo = override ?? ssrLoaderSeo ?? defaults
+  // First client paint must reuse the SSR head payload. Home primes JSON-LD
+  // after the shell streams, so a live override here regenerates the tree (#418).
+  const seo =
+    Platform.OS === 'web' && typeof window !== 'undefined' && !hydrated
+      ? (readSsrLoaderPageSeo(pathname) ?? defaults)
+      : (override ?? readSsrLoaderPageSeo(pathname) ?? defaults)
 
   const title = buildPageTitle(seo.title)
   const description = (seo.description ?? DEFAULT_DESCRIPTION).slice(0, 300)
@@ -153,7 +161,7 @@ function RouteSeoTags({ getOverride }: { getOverride: () => PageSeo | null }) {
 export function usePageSeo(seo: PageSeo | null | undefined) {
   const context = useContext(SeoContext)
 
-  if (context && Platform.OS === 'web' && seo) {
+  if (context && seo && (Platform.OS === 'web' || typeof window === 'undefined')) {
     context.primeOverride(seo)
   }
 

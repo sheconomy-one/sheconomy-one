@@ -1,7 +1,8 @@
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useStableMedia } from '~/hooks/useStableMedia'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import {
   listingGridColumnsForWidth,
@@ -13,7 +14,7 @@ export type { ListingGridColumns }
 export function useAppLayout() {
   const media = useStableMedia()
   const insets = useSafeAreaInsets()
-  const { width } = useWindowDimensions()
+  const { width } = useStableWindowDimensions()
 
   const isMediaHydrated = media.isHydrated
   // Native never uses desktop chrome — iPad Pro logical width is ≥1024, which

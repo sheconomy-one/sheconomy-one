@@ -1,6 +1,9 @@
 import { Platform } from 'react-native'
 
 import { fetchHomeBootstrap } from '~/commerce/lib/commerce'
+import { organizationJsonLd } from '~/lib/seo/json-ld'
+import { DEFAULT_DESCRIPTION, SITE_NAME } from '~/lib/seo/seo'
+import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { seedHomeFeedCaches } from '~/lib/bootstrap/home-feed-cache'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { writeAppCache } from '~/lib/cache/app-cache'
@@ -42,6 +45,15 @@ async function loadHomePayload(): Promise<HomeLoaderPayload> {
 
 /** Fetch home bootstrap; persist for next cold start / offline paint. */
 export async function homeLoader() {
+  publishSsrPageSeo(
+    {
+      title: `${SITE_NAME} — Marketplace & Community for Women`,
+      description: DEFAULT_DESCRIPTION,
+      jsonLd: organizationJsonLd(),
+    },
+    '/',
+  )
+
   if (Platform.OS !== 'web') {
     return loadHomePayload()
   }

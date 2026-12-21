@@ -467,6 +467,7 @@ function listingSsrCache(): Map<string, ListingSsrCacheEntry> {
 
 export async function listingLoader({
   params,
+  path,
 }: LoaderProps<{ slug?: string }>): Promise<ListingLoaderResult> {
   const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
   if (!slug) return { data: null, error: 'Listing not found' }
@@ -474,7 +475,7 @@ export async function listingLoader({
     if (typeof window === 'undefined') {
       const cached = listingSsrCache().get(slug)
       if (cached && Date.now() - cached.at < LISTING_SSR_CACHE_TTL_MS && cached.result.data) {
-        publishListingSeo(cached.result, slug)
+        publishListingSeo(cached.result, slug, path)
         return cached.result
       }
     }
@@ -482,16 +483,16 @@ export async function listingLoader({
     if (typeof window === 'undefined' && result.data) {
       listingSsrCache().set(slug, { at: Date.now(), result })
     }
-    publishListingSeo(result, slug)
+    publishListingSeo(result, slug, path)
     return result
   } catch (err) {
     return { data: null, error: toUserFacingError(err, 'This listing could not be loaded.') }
   }
 }
 
-function publishListingSeo(result: ListingLoaderResult, slug: string) {
+function publishListingSeo(result: ListingLoaderResult, slug: string, path?: string | null) {
   if (!result.data) {
-    publishSsrPageSeo(null)
+    publishSsrPageSeo(null, path)
     return
   }
   const images = mapListingImages(result.data)
@@ -524,6 +525,7 @@ function publishListingSeo(result: ListingLoaderResult, slug: string) {
         inStock,
       }),
     }),
+    path ?? canonicalPath,
   )
 }
 

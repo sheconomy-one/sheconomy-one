@@ -140,7 +140,7 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
               width={windowWidth}
               height={windowHeight}
               fit="contain"
-              autoplayInView={false}
+              autoplayInView
             />
           ) : null}
         </View>

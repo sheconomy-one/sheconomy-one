@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Platform } from 'react-native'
 
 import { RegionPreferencesSheet } from '~/components/locale/RegionPreferencesSheet'
 import { Icons, Text, XStack } from '~/components/ui'
@@ -48,8 +49,14 @@ export function RegionPreferencesTrigger({ variant = 'footer' }: RegionPreferenc
         pressStyle={{ opacity: 0.85 }}
         cursor="pointer"
         onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Change country, language, and currency"
+        role="button"
+        aria-label="Change country, language, and currency"
+        {...(Platform.OS === 'web'
+          ? null
+          : {
+              accessibilityRole: 'button' as const,
+              accessibilityLabel: 'Change country, language, and currency',
+            })}
       >
         <Icons.Globe size={variant === 'chip' ? 14 : 16} color={iconColor} />
         <Text

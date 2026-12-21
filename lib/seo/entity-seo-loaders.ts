@@ -30,8 +30,8 @@ export type EntitySeoLoaderResult = {
   seo: PageSeo
 } | null
 
-function publish(seo: PageSeo | null): EntitySeoLoaderResult {
-  publishSsrPageSeo(seo)
+function publish(seo: PageSeo | null, path?: string | null): EntitySeoLoaderResult {
+  publishSsrPageSeo(seo, path ?? seo?.canonicalPath ?? null)
   return seo ? { seo } : null
 }
 
@@ -106,7 +106,7 @@ export async function meetingSeoLoader({
     path,
     /\/co-work\/meeting\/([^/?#]+)/i,
   )
-  if (!code) return publish(null)
+  if (!code) return publish(null, path)
 
   try {
     const meeting = await fetchMeetingByCode(code)
@@ -118,9 +118,10 @@ export async function meetingSeoLoader({
           canonicalPath: String(coWorkRoutes.meeting(code)),
           noindex: true,
         }),
+        path,
       )
     }
-    return publish(buildMeetingPageSeo(meeting))
+    return publish(buildMeetingPageSeo(meeting), path)
   } catch {
     return publish(
       pageSeo({
@@ -129,6 +130,7 @@ export async function meetingSeoLoader({
         canonicalPath: String(coWorkRoutes.meeting(code)),
         noindex: true,
       }),
+      path,
     )
   }
 }
@@ -138,16 +140,16 @@ export async function profileSeoLoader({
   path,
 }: LoaderProps<{ username?: string }>): Promise<EntitySeoLoaderResult> {
   const handle = resolveFromPath(params ?? {}, 'username', path, /\/(?:profile|u)\/([^/?#]+)/i)
-  if (!handle) return publish(null)
+  if (!handle) return publish(null, path)
 
   let data = null as Awaited<ReturnType<typeof fetchPublicProfile>>['data']
   try {
     ;({ data } = await fetchPublicProfile(handle))
   } catch {
-    return publish(pageSeo({ title: 'Profile', type: 'profile' }))
+    return publish(pageSeo({ title: 'Profile', type: 'profile' }), path)
   }
   if (!data) {
-    return publish(pageSeo({ title: 'Profile', type: 'profile' }))
+    return publish(pageSeo({ title: 'Profile', type: 'profile' }), path)
   }
 
   const name = data.full_name || data.username || 'Member'
@@ -162,6 +164,7 @@ export async function profileSeoLoader({
       type: 'profile',
       canonicalPath: String(appRoutes.userProfile(data.username || handle)),
     }),
+    path,
   )
 }
 
@@ -186,7 +189,7 @@ export async function creatorHubSeoLoader(
       `Shop and follow ${result.seo.title} on ${BRAND_NAME}.`,
     canonicalPath: String(commerceRoutes.creatorHub(handle)),
   }
-  return publish(seo)
+  return publish(seo, props.path)
 }
 
 export async function profileShopSeoLoader({
@@ -199,16 +202,16 @@ export async function profileShopSeoLoader({
     path,
     /\/profile\/([^/?#]+)\/shop/i,
   )
-  if (!handle) return publish(null)
+  if (!handle) return publish(null, path)
 
   let data = null as Awaited<ReturnType<typeof fetchPublicProfile>>['data']
   try {
     ;({ data } = await fetchPublicProfile(handle))
   } catch {
-    return publish(pageSeo({ title: 'Shop from posts' }))
+    return publish(pageSeo({ title: 'Shop from posts' }), path)
   }
   if (!data) {
-    return publish(pageSeo({ title: 'Shop from posts' }))
+    return publish(pageSeo({ title: 'Shop from posts' }), path)
   }
 
   const name = data.full_name || data.username || 'Member'
@@ -219,6 +222,7 @@ export async function profileShopSeoLoader({
       image: data.avatar_url ?? data.cover_url,
       canonicalPath: String(communityRoutes.profileShop(data.username || handle)),
     }),
+    path,
   )
 }
 
@@ -227,15 +231,15 @@ export async function companySeoLoader({
   path,
 }: LoaderProps<{ slug?: string }>): Promise<EntitySeoLoaderResult> {
   const slug = resolveFromPath(params ?? {}, 'slug', path, /\/community\/company\/([^/?#]+)/i)
-  if (!slug) return publish(null)
+  if (!slug) return publish(null, path)
 
   let data = null as Awaited<ReturnType<typeof fetchCompanyBySlug>>['data']
   try {
     ;({ data } = await fetchCompanyBySlug(slug))
   } catch {
-    return publish(pageSeo({ title: 'Company' }))
+    return publish(pageSeo({ title: 'Company' }), path)
   }
-  if (!data) return publish(pageSeo({ title: 'Company' }))
+  if (!data) return publish(pageSeo({ title: 'Company' }), path)
 
   return publish(
     pageSeo({
@@ -246,6 +250,7 @@ export async function companySeoLoader({
       image: data.logo_url ?? data.cover_url,
       canonicalPath: String(communityRoutes.company(data.id || slug)),
     }),
+    path,
   )
 }
 
@@ -254,15 +259,15 @@ export async function eventSeoLoader({
   path,
 }: LoaderProps<{ id?: string }>): Promise<EntitySeoLoaderResult> {
   const id = resolveFromPath(params ?? {}, 'id', path, /\/community\/events\/([^/?#]+)/i)
-  if (!id) return publish(null)
+  if (!id) return publish(null, path)
 
   let data = null as Awaited<ReturnType<typeof fetchEvent>>['data']
   try {
     ;({ data } = await fetchEvent(id))
   } catch {
-    return publish(pageSeo({ title: 'Event' }))
+    return publish(pageSeo({ title: 'Event' }), path)
   }
-  if (!data) return publish(pageSeo({ title: 'Event' }))
+  if (!data) return publish(pageSeo({ title: 'Event' }), path)
 
   return publish(
     pageSeo({
@@ -272,6 +277,7 @@ export async function eventSeoLoader({
       image: data.image_url,
       canonicalPath: String(communityRoutes.event(data.id)),
     }),
+    path,
   )
 }
 
@@ -280,15 +286,15 @@ export async function groupSeoLoader({
   path,
 }: LoaderProps<{ id?: string }>): Promise<EntitySeoLoaderResult> {
   const id = resolveFromPath(params ?? {}, 'id', path, /\/community\/group\/([^/?#]+)/i)
-  if (!id) return publish(null)
+  if (!id) return publish(null, path)
 
   let data = null as Awaited<ReturnType<typeof fetchGroup>>['data']
   try {
     ;({ data } = await fetchGroup(id))
   } catch {
-    return publish(pageSeo({ title: 'Group' }))
+    return publish(pageSeo({ title: 'Group' }), path)
   }
-  if (!data) return publish(pageSeo({ title: 'Group' }))
+  if (!data) return publish(pageSeo({ title: 'Group' }), path)
 
   const name = data.title || data.name || 'Group'
   return publish(
@@ -299,6 +305,7 @@ export async function groupSeoLoader({
       image: data.cover_url ?? data.avatar_url,
       canonicalPath: String(communityRoutes.group(data.id)),
     }),
+    path,
   )
 }
 
@@ -307,15 +314,15 @@ export async function jobSeoLoader({
   path,
 }: LoaderProps<{ id?: string }>): Promise<EntitySeoLoaderResult> {
   const id = resolveFromPath(params ?? {}, 'id', path, /\/community\/jobs\/([^/?#]+)/i)
-  if (!id) return publish(null)
+  if (!id) return publish(null, path)
 
   let data = null as Awaited<ReturnType<typeof fetchJob>>['data']
   try {
     ;({ data } = await fetchJob(id))
   } catch {
-    return publish(pageSeo({ title: 'Job' }))
+    return publish(pageSeo({ title: 'Job' }), path)
   }
-  if (!data) return publish(pageSeo({ title: 'Job' }))
+  if (!data) return publish(pageSeo({ title: 'Job' }), path)
 
   return publish(
     pageSeo({
@@ -326,6 +333,7 @@ export async function jobSeoLoader({
       image: data.company_logo,
       canonicalPath: String(communityRoutes.job(data.id)),
     }),
+    path,
   )
 }
 
@@ -334,7 +342,7 @@ export async function articleSeoLoader({
   path,
 }: LoaderProps<{ id?: string }>): Promise<EntitySeoLoaderResult> {
   const id = resolveFromPath(params ?? {}, 'id', path, /\/community\/article\/([^/?#]+)/i)
-  if (!id) return publish(null)
+  if (!id) return publish(null, path)
 
   let data = null as {
     id: string
@@ -357,11 +365,11 @@ export async function articleSeoLoader({
       .eq('is_deleted', false)
       .maybeSingle()
     data = result.data
-    if (result.error || !data) return publish(pageSeo({ title: 'Article', type: 'article' }))
+    if (result.error || !data) return publish(pageSeo({ title: 'Article', type: 'article' }), path)
   } catch {
-    return publish(pageSeo({ title: 'Article', type: 'article' }))
+    return publish(pageSeo({ title: 'Article', type: 'article' }), path)
   }
-  if (!data) return publish(pageSeo({ title: 'Article', type: 'article' }))
+  if (!data) return publish(pageSeo({ title: 'Article', type: 'article' }), path)
 
   const media = collectPostMedia({
     image_url: data.image_url,
@@ -386,6 +394,7 @@ export async function articleSeoLoader({
       type: 'article',
       canonicalPath: String(communityRoutes.article(data.id)),
     }),
+    path,
   )
 }
 
@@ -395,7 +404,7 @@ export async function hashtagSeoLoader({
 }: LoaderProps<{ tag?: string }>): Promise<EntitySeoLoaderResult> {
   const raw = resolveFromPath(params ?? {}, 'tag', path, /\/community\/hashtag\/([^/?#]+)/i)
   const tag = safeDecodeURIComponent(raw, raw).replace(/^#/, '').trim()
-  if (!tag) return publish(null)
+  if (!tag) return publish(null, path)
 
   return publish(
     pageSeo({
@@ -403,6 +412,7 @@ export async function hashtagSeoLoader({
       description: `Posts tagged #${tag} from the ${BRAND_NAME} community.`,
       canonicalPath: String(communityRoutes.hashtag(tag)),
     }),
+    path,
   )
 }
 
@@ -411,7 +421,7 @@ export async function blogPostSeoLoader({
   path,
 }: LoaderProps<{ slug?: string }>): Promise<EntitySeoLoaderResult> {
   const slug = resolveFromPath(params ?? {}, 'slug', path, /\/blog\/([^/?#]+)/i)
-  if (!slug || slug.toLowerCase() === 'index') return publish(null)
+  if (!slug || slug.toLowerCase() === 'index') return publish(null, path)
 
   let data: {
     slug: string | null
@@ -432,11 +442,11 @@ export async function blogPostSeoLoader({
       .is('deleted_at', null)
       .maybeSingle()
     data = result.data as typeof data
-    if (result.error || !data) return publish(pageSeo({ title: 'Blog', type: 'article' }))
+    if (result.error || !data) return publish(pageSeo({ title: 'Blog', type: 'article' }), path)
   } catch {
-    return publish(pageSeo({ title: 'Blog', type: 'article' }))
+    return publish(pageSeo({ title: 'Blog', type: 'article' }), path)
   }
-  if (!data) return publish(pageSeo({ title: 'Blog', type: 'article' }))
+  if (!data) return publish(pageSeo({ title: 'Blog', type: 'article' }), path)
 
   const cover = getContentCoverUrl(data as Parameters<typeof getContentCoverUrl>[0])
   const teaser = getContentTeaser(data as Parameters<typeof getContentTeaser>[0], 220)
@@ -449,6 +459,7 @@ export async function blogPostSeoLoader({
       type: 'article',
       canonicalPath: String(blogRoutes.post(data.slug || slug)),
     }),
+    path,
   )
 }
 
@@ -457,15 +468,15 @@ export async function programSeoLoader({
   path,
 }: LoaderProps<{ slug?: string }>): Promise<EntitySeoLoaderResult> {
   const slug = resolveFromPath(params ?? {}, 'slug', path, /\/class\/([^/?#]+)/i)
-  if (!slug) return publish(null)
+  if (!slug) return publish(null, path)
 
   let program = null as Awaited<ReturnType<typeof fetchProgramBySlug>>['program']
   try {
     ;({ program } = await fetchProgramBySlug(slug))
   } catch {
-    return publish(pageSeo({ title: 'Class' }))
+    return publish(pageSeo({ title: 'Class', canonicalPath: String(classRoutes.program(slug)) }), path)
   }
-  if (!program) return publish(pageSeo({ title: 'Class' }))
+  if (!program) return publish(pageSeo({ title: 'Class', canonicalPath: String(classRoutes.program(slug)) }), path)
 
   return publish(
     pageSeo({
@@ -476,5 +487,6 @@ export async function programSeoLoader({
       image: program.image_url,
       canonicalPath: String(classRoutes.program(program.seo_slug || program.id || slug)),
     }),
+    path,
   )
 }

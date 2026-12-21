@@ -73,8 +73,9 @@ export function MeetingActionTile({
           }}
           role="button"
           aria-label={label}
-          accessibilityRole="button"
-          accessibilityLabel={label}
+          {...(Platform.OS === 'web'
+            ? null
+            : { accessibilityRole: 'button' as const, accessibilityLabel: label })}
         >
           {busy ? (
             <Spinner size="small" color="#FFFFFF" />
@@ -105,8 +106,12 @@ export function MeetingActionTile({
             }}
             role="button"
             aria-label={`${label} options`}
-            accessibilityRole="button"
-            accessibilityLabel={`${label} options`}
+            {...(Platform.OS === 'web'
+              ? null
+              : {
+                  accessibilityRole: 'button' as const,
+                  accessibilityLabel: `${label} options`,
+                })}
           >
             <Icons.ChevronDown size={14} color={ui.text} />
           </YStack>
@@ -396,8 +401,14 @@ export function MeetingShieldButton({ onPress }: { onPress: () => void }) {
       hoverStyle={{ backgroundColor: 'rgba(16, 185, 129, 0.25)', scale: 1.05 }}
       pressStyle={{ scale: 0.95 }}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Meeting information"
+      role="button"
+      aria-label="Meeting information"
+      {...(Platform.OS === 'web'
+        ? null
+        : {
+            accessibilityRole: 'button' as const,
+            accessibilityLabel: 'Meeting information',
+          })}
     >
       <Icons.ShieldCheck size={16} color={SHECONOMY_MEETING_COLORS.green} />
     </XStack>

@@ -39,8 +39,8 @@ const CLOUDFRONT_CDN_HOST = MEDIA_CDN_HOST
 const OBJECT_PUBLIC_PREFIX = '/storage/v1/object/public/'
 const RENDER_PUBLIC_PREFIX = '/storage/v1/render/image/public/'
 
-/** Default edge for marketplace listing cards (~2x a ~280–320px tile). */
-export const LISTING_CARD_IMAGE_EDGE = 640
+/** Default edge for marketplace listing cards (~2x a ~180–240px tile). */
+export const LISTING_CARD_IMAGE_EDGE = 480
 
 /** Default edge for product detail hero / gallery. */
 export const LISTING_GALLERY_IMAGE_EDGE = 1200

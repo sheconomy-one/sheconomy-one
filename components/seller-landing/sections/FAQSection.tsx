@@ -118,8 +118,8 @@ export function FAQSection() {
               paddingVertical="$1.5"
               borderRadius={radius.pill}
             >
-              <Icons.HelpCircle size={13} color={ui.brand} />
-              <Text fontSize={11} fontWeight="700" color={ui.brand}>
+              <Icons.HelpCircle size={13} color={ui.brandDark} />
+              <Text fontSize={11} fontWeight="700" color={ui.brandDark}>
                 FAQ
               </Text>
             </XStack>
@@ -207,8 +207,8 @@ export function FAQSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.HelpCircle size={13} color={ui.brand} />
-            <Text fontSize={11} fontWeight="700" color={ui.brand}>
+            <Icons.HelpCircle size={13} color={ui.brandDark} />
+            <Text fontSize={11} fontWeight="700" color={ui.brandDark}>
               FAQ
             </Text>
           </XStack>

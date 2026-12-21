@@ -52,8 +52,8 @@ export function TrustSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Award size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Award size={14} color={ui.brandDark} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
               Our Promise
             </Text>
           </XStack>

@@ -20,7 +20,7 @@ export const STAGING_PREVIEW_ORIGIN =
 
 export const IMAGE_OPTIMIZER_PATH = '/api/image'
 /** Bump when a bad `/api/image` response was cached (for example a 500 with immutable headers). */
-export const IMAGE_OPTIMIZER_CACHE_VERSION = '2'
+export const IMAGE_OPTIMIZER_CACHE_VERSION = '4'
 
 export const DISPLAY_IMAGE_WIDTHS = [160, 320, 480, 640, 800, 960, 1280, 1600] as const
 
@@ -160,4 +160,36 @@ export function optimizerRetryUrl(url: string | null | undefined): string | null
   if (!url || !isOptimizedImageUrl(url)) return null
   if (/[?&]retry=1(?:&|$)/.test(url)) return null
   return `${url}${url.includes('?') ? '&' : '?'}retry=1`
+}
+
+function rewriteOptimizerWidth(url: string, width: number): string {
+  if (/[?&]w=\d+/.test(url)) return url.replace(/([?&]w=)\d+/, `$1${width}`)
+  return `${url}${url.includes('?') ? '&' : '?'}w=${width}`
+}
+
+function optimizerWidth(url: string): number | null {
+  const match = url.match(/[?&]w=(\d+)/)
+  if (!match) return null
+  const width = Number(match[1])
+  return Number.isFinite(width) && width > 0 ? width : null
+}
+
+/** Responsive `/api/image` candidates so phones download card-sized files. */
+export function optimizerSrcSet(url: string | null | undefined): string | null {
+  if (!url || !isOptimizedImageUrl(url)) return null
+  const current = optimizerWidth(url)
+  if (!current) return null
+  const max = snapDisplayWidth(current)
+  const widths = DISPLAY_IMAGE_WIDTHS.filter((width) => width <= max)
+  if (widths.length < 2) return null
+  return widths.map((width) => `${rewriteOptimizerWidth(url, width)} ${width}w`).join(', ')
+}
+
+/** Matching `sizes` hint for {@link optimizerSrcSet}. */
+export function optimizerSizes(url: string | null | undefined): string | undefined {
+  if (!url || !isOptimizedImageUrl(url)) return undefined
+  const current = optimizerWidth(url) ?? 480
+  if (current >= 800) return '100vw'
+  if (current >= 480) return '(max-width: 860px) 50vw, 320px'
+  return '(max-width: 860px) 46vw, 240px'
 }

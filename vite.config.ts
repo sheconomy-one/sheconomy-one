@@ -750,6 +750,7 @@ if (typeof g.Response !== 'function') {
 
     build: {
       cssTarget: 'safari15',
+      sourcemap: true,
     },
   }
 })

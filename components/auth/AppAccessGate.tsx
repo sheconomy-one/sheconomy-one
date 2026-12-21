@@ -5,8 +5,8 @@ import { usePathname } from 'one'
 import { SpaRedirect } from '~/components/navigation/SpaRedirect'
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { ProfileUnavailable } from '~/components/auth/ProfileUnavailable'
-import { PageCenter } from '~/components/layout'
-import { Spinner, YStack } from '~/components/ui'
+import { YStack } from '~/components/ui'
+import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { canAccessPath as checkAccessPath, getGuestSignInReturnTo } from '~/lib/auth/access'
 import { isChatPath, isCommunityPath, isCreateShopPath } from '~/lib/routes'
 import { useAccess } from '~/hooks/useAccess'
@@ -40,11 +40,15 @@ function Shell({ children, documentScroll }: { children: ReactNode; documentScro
 }
 
 function Loading() {
-  return (
-    <PageCenter>
-      <Spinner size="large" />
-    </PageCenter>
-  )
+  const body = <SoftLoadFallback />
+  if (Platform.OS === 'web') {
+    return (
+      <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
+        {body}
+      </div>
+    )
+  }
+  return body
 }
 
 function pathNeedsAuthOrVerify(pathname: string): boolean {
@@ -86,6 +90,18 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
     if (isAuthenticated || guestCanBrowseWhileAuthLoads || guestCanBrowsePath) {
       return <Shell documentScroll={useDocumentScroll}>{children}</Shell>
     }
+    // Guests on community/chat must not SSR a blank loader — paint sign-in.
+    if (!isAuthenticated && guestSignInReturnTo) {
+      const signIn = <AuthSignInFlow returnTo={guestSignInReturnTo} />
+      if (Platform.OS === 'web') {
+        return (
+          <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
+            {signIn}
+          </div>
+        )
+      }
+      return signIn
+    }
     return <Loading />
   }
 
@@ -100,7 +116,15 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
   }
 
   if (guestSignInReturnTo) {
-    return <AuthSignInFlow returnTo={guestSignInReturnTo} />
+    const signIn = <AuthSignInFlow returnTo={guestSignInReturnTo} />
+    if (Platform.OS === 'web') {
+      return (
+        <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
+          {signIn}
+        </div>
+      )
+    }
+    return signIn
   }
 
   if (!canAccessPath(pathname)) {

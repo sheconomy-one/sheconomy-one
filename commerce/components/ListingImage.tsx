@@ -64,8 +64,8 @@ function resolveDisplaySize(
     }
   }
 
-  const w = typeof width === 'number' && width > 0 ? Math.round(width * 2) : undefined
-  const h = typeof height === 'number' && height > 0 ? Math.round(height * 2) : undefined
+  const w = typeof width === 'number' && width > 0 ? Math.round(width) : undefined
+  const h = typeof height === 'number' && height > 0 ? Math.round(height) : undefined
   if (w || h) {
     return { width: w ?? h, height: h ?? w, quality: 72, resize: 'cover' }
   }

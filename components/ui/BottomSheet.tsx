@@ -183,6 +183,7 @@ export function BottomSheetHeader({ title, onClose }: BottomSheetHeaderProps) {
         justifyContent="center"
         borderRadius={radius.pill}
         cursor="pointer"
+        pointerEvents="auto"
         {...(Platform.OS === 'web'
           ? { 'aria-label': 'Close', role: 'button' as const }
           : { accessibilityLabel: 'Close', accessibilityRole: 'button' as const })}

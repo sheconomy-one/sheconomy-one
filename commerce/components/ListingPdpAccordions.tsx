@@ -1,15 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { Platform } from 'react-native'
 
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-  Icons,
-  Text,
-  XStack,
-  YStack,
-} from '~/components/ui'
+import { Icons, Text, XStack, YStack } from '~/components/ui'
 import { SeeMoreCollapse } from '~/commerce/components/SeeMoreCollapse'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -27,9 +19,20 @@ type ListingPdpAccordionsProps = {
   defaultValue?: string
 }
 
+function panelId(sectionId: string) {
+  return `pdp-accordion-panel-${sectionId}`
+}
+
+function triggerId(sectionId: string) {
+  return `pdp-accordion-trigger-${sectionId}`
+}
+
 /**
  * Marketplace PDP accordions — Description, Specification, etc.
  * Every open section body uses See more / See less.
+ *
+ * Tamagui Accordion emits `aria-controls` pointing at ids that never land in
+ * the DOM, which fails Lighthouse `aria-valid-attr-value`. Own the ids here.
  */
 export function ListingPdpAccordions({
   sections,
@@ -42,68 +45,70 @@ export function ListingPdpAccordions({
   if (!sections.length) return null
 
   return (
-    <Accordion
-      type="single"
-      collapsible
-      value={value}
-      onValueChange={(next) => setValue(typeof next === 'string' ? next : '')}
-      width="100%"
-      gap={0}
-      paddingHorizontal="$4"
-      paddingTop="$1"
-      paddingBottom="$2"
-    >
+    <YStack width="100%" paddingHorizontal="$4" paddingTop="$1" paddingBottom="$2">
       {sections.map((section, index) => {
         const isOpen = value === section.id
+        const contentId = panelId(section.id)
+        const headerId = triggerId(section.id)
         return (
-          <AccordionItem
+          <YStack
             key={section.id}
-            value={section.id}
-            borderWidth={0}
-            borderRadius={0}
             borderBottomWidth={index < sections.length - 1 ? 1 : 0}
             borderBottomColor={ui.panelBorder}
             overflow="hidden"
             backgroundColor="transparent"
           >
-            <AccordionTrigger
+            <XStack
+              nativeID={headerId}
+              {...(Platform.OS === 'web'
+                ? ({
+                    id: headerId,
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-expanded': isOpen,
+                    'aria-controls': contentId,
+                  } as Record<string, unknown>)
+                : {
+                    accessibilityRole: 'button' as const,
+                    accessibilityState: { expanded: isOpen },
+                  })}
               backgroundColor="transparent"
               paddingHorizontal={0}
               paddingVertical="$3.5"
-              borderWidth={0}
               width="100%"
               alignItems="center"
               justifyContent="space-between"
-              flexDirection="row"
-              style={{ textAlign: 'left' }}
+              cursor="pointer"
               hoverStyle={{ backgroundColor: 'transparent' }}
               pressStyle={{ backgroundColor: 'transparent', opacity: 0.85 }}
+              onPress={() => setValue(isOpen ? '' : section.id)}
             >
-              <XStack
-                width="100%"
-                alignItems="center"
-                justifyContent="space-between"
-                gap="$3"
+              <Text
+                fontSize={16}
+                fontWeight="700"
+                color={ui.text}
                 flex={1}
+                style={{ textAlign: 'left' }}
+                letterSpacing={-0.2}
               >
-                <Text
-                  fontSize={16}
-                  fontWeight="700"
-                  color={ui.text}
-                  flex={1}
-                  style={{ textAlign: 'left' }}
-                  letterSpacing={-0.2}
-                >
-                  {section.title}
-                </Text>
-                {isOpen ? (
-                  <Icons.ChevronUp size={18} color={ui.textMuted} />
-                ) : (
-                  <Icons.ChevronDown size={18} color={ui.textMuted} />
-                )}
-              </XStack>
-            </AccordionTrigger>
-            <AccordionContent
+                {section.title}
+              </Text>
+              {isOpen ? (
+                <Icons.ChevronUp size={18} color={ui.textMuted} />
+              ) : (
+                <Icons.ChevronDown size={18} color={ui.textMuted} />
+              )}
+            </XStack>
+            <YStack
+              nativeID={contentId}
+              {...(Platform.OS === 'web'
+                ? ({
+                    id: contentId,
+                    role: 'region',
+                    'aria-labelledby': headerId,
+                  } as Record<string, unknown>)
+                : null)}
+              display={isOpen ? 'flex' : 'none'}
               backgroundColor="transparent"
               paddingHorizontal={0}
               paddingTop={0}
@@ -118,10 +123,10 @@ export function ListingPdpAccordions({
                   {section.content}
                 </YStack>
               </SeeMoreCollapse>
-            </AccordionContent>
-          </AccordionItem>
+            </YStack>
+          </YStack>
         )
       })}
-    </Accordion>
+    </YStack>
   )
 }

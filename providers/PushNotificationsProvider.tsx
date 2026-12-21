@@ -25,6 +25,7 @@ import {
   pathFromNotificationUrl,
 } from '~/lib/notifications/push-config'
 import { navigateApp } from '~/lib/platform/navigate'
+import { scheduleIdle } from '~/lib/schedule-idle'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
@@ -229,12 +230,11 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
 
   useEffect(() => {
     if (!clientReady || !configReady || !isConfigured) return
-    const timer = setTimeout(() => {
+    return scheduleIdle(() => {
       void pushClient.init().catch((error) => {
         console.warn('[push] early init failed', error)
       })
-    }, 400)
-    return () => clearTimeout(timer)
+    }, 8000)
   }, [clientReady, configReady, isConfigured])
 
   // Sign-out cleanup.

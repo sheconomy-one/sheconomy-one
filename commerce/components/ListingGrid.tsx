@@ -124,7 +124,6 @@ export function ListingGrid({
   if (Platform.OS === 'web') {
     const gridStyle: CSSProperties = {
       display: 'grid',
-      gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
       gap: GRID_GAP,
       width: '100%',
       alignContent: 'start',

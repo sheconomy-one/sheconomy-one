@@ -25,6 +25,26 @@ describe('image optimizer', () => {
     expect(bytes.byteLength).toBeLessThan(180_000)
   }, 20_000)
 
+  it('encodes product PNGs as JPEG and keeps small logos as PNG', async () => {
+    const png =
+      'https://dfasp73o8frrg.cloudfront.net/images/detailed/19/MORNINGGLOW_f4ew-fz.png?t=1749750935'
+    const logo = 'https://dfasp73o8frrg.cloudfront.net/sheconomy-logo/brand/logo-icon.png'
+    const card = await optimizeDisplayImage(
+      new Request(`http://localhost:8081/api/image?u=${encodeURIComponent(png)}&w=480&q=68`),
+    )
+    expect(card.status).toBe(200)
+    expect(card.headers.get('content-type')).toBe('image/jpeg')
+    const cardBytes = Buffer.from(await card.arrayBuffer())
+    expect(cardBytes.byteLength).toBeGreaterThan(1000)
+    expect(cardBytes.byteLength).toBeLessThan(180_000)
+
+    const icon = await optimizeDisplayImage(
+      new Request(`http://localhost:8081/api/image?u=${encodeURIComponent(logo)}&w=160&q=76`),
+    )
+    expect(icon.status).toBe(200)
+    expect(icon.headers.get('content-type')).toBe('image/png')
+  }, 30_000)
+
   it('redirects to CloudFront when the resize library is unavailable', async () => {
     const source =
       'https://dfasp73o8frrg.cloudfront.net/listing-images/17b57bce-e772-42df-afc1-f560c6c8b902/1788353627206-fqum0adu.jpg'

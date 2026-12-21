@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, memo } from 'react'
-import { Linking, Platform, useWindowDimensions } from 'react-native'
+import { Linking, Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useThemeName } from 'tamagui'
 
@@ -393,8 +394,9 @@ export const FeedPostCard = memo(function FeedPostCard({
             flexShrink={0}
             cursor="pointer"
             testID={QA.postMore}
-            accessibilityLabel="Post options"
-            accessibilityRole="button"
+            {...(Platform.OS === 'web'
+              ? { role: 'button' as const, 'aria-label': 'Post options' }
+              : { accessibilityLabel: 'Post options', accessibilityRole: 'button' as const })}
             hoverStyle={{ backgroundColor: communityUi.divider }}
             onPress={() => engagement.openSheet('options')}
           >
@@ -710,7 +712,7 @@ function PostMedia({
   onPress?: (index?: number) => void
 }) {
   const communityUi = useCommunityUi()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const companionImage = items.find((item) => item.kind === 'image')?.url ?? null
   const hasVideo = items.some((item) => item.kind === 'video')
   // Full-bleed feed width; keep frames usable on phones and tablets.
@@ -735,6 +737,9 @@ function PostMedia({
         borderRadius={radius.card}
         overflow="hidden"
         backgroundColor={isVideo ? '#000' : communityUi.pageBg}
+        {...(Platform.OS === 'web'
+          ? ({ 'data-feed-media-frame': isVideo ? 'video' : 'image' } as Record<string, string>)
+          : null)}
         {...pressable}
       >
         <PostMediaSlide
@@ -748,7 +753,7 @@ function PostMedia({
           fill
           responsive={false}
           posterUrl={companionImage}
-          autoplayInView={isVideo}
+          autoplayInView={false}
         />
       </YStack>
     )
@@ -1036,8 +1041,16 @@ function PollBlock({ poll, onRequireAuth }: { poll: CommunityPoll; onRequireAuth
               justifyContent="center"
               pressStyle={closed || pending ? undefined : { opacity: 0.85 }}
               opacity={pending ? 0.85 : 1}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: closed || pending, selected: isMine }}
+              {...(Platform.OS === 'web'
+                ? {
+                    role: 'button' as const,
+                    'aria-disabled': closed || pending,
+                    'aria-pressed': isMine,
+                  }
+                : {
+                    accessibilityRole: 'button' as const,
+                    accessibilityState: { disabled: closed || pending, selected: isMine },
+                  })}
             >
               {showResults ? (
                 <YStack

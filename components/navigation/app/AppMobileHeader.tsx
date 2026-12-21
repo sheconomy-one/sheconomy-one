@@ -53,6 +53,7 @@ export function AppMobileHeader({ minimal = false }: AppMobileHeaderProps) {
 
   return (
     <YStack
+      {...(Platform.OS === 'web' ? ({ 'data-app-mobile-header': 'true' } as Record<string, string>) : null)}
       backgroundColor={colors.surface}
       borderBottomWidth={1}
       borderBottomColor={colors.borderSubtle}

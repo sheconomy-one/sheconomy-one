@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 import { MediaLightbox } from '~/components/media/MediaLightbox'
@@ -53,7 +54,7 @@ export function ListingMobileGallery({
   onIndexChange,
 }: ListingMobileGalleryProps) {
   const ui = useAppUi()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const scrollRef = useRef<ScrollView>(null)
   const [viewportWidth, setViewportWidth] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -64,13 +65,7 @@ export function ListingMobileGallery({
   // Pixel width is only reliable after layout. Web SSR reports 0, so slides use
   // 100vw on web — identical on the server and the first client paint.
   const measuredWidth =
-    viewportWidth > 0
-      ? viewportWidth
-      : windowWidth > 0
-        ? windowWidth
-        : Platform.OS === 'web' && typeof window !== 'undefined'
-          ? window.innerWidth
-          : 0
+    viewportWidth > 0 ? viewportWidth : windowWidth > 0 ? windowWidth : 0
   const slideWidth = measuredWidth > 0 ? measuredWidth : 0
   const slideSize = Platform.OS === 'web' ? ('100vw' as const) : slideWidth
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */

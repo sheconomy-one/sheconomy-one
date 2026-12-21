@@ -181,6 +181,7 @@ function FooterSocial({
       cursor="pointer"
       hoverStyle={{ backgroundColor: ui.surfaceHover }}
       pressStyle={{ scale: 0.96 }}
+      role="button"
       aria-label={label}
       onPress={() => {
         void openExternalUrl(href)

@@ -32,15 +32,21 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import { mediaTabFromPath } from '~/class/lib/media-tab'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-export function ClassesScreen() {
+export function ClassesScreen({
+  bootstrap = null,
+}: {
+  bootstrap?: ClassesBootstrapData | null
+}) {
   const ui = useAppUi()
   const pathname = usePathname()
   const mediaTab = mediaTabFromPath(pathname)
 
-  const [categories, setCategories] = useState<ProgramCategory[]>([])
-  const [featured, setFeatured] = useState<Program[]>([])
-  const [availableLanguages, setAvailableLanguages] = useState<string[]>([])
-  const [metaError, setMetaError] = useState<string | null>(null)
+  const [categories, setCategories] = useState<ProgramCategory[]>(bootstrap?.categories ?? [])
+  const [featured, setFeatured] = useState<Program[]>(bootstrap?.featured ?? [])
+  const [availableLanguages, setAvailableLanguages] = useState<string[]>(
+    bootstrap ? collectProgramLanguages(bootstrap.programs) : [],
+  )
+  const [metaError, setMetaError] = useState<string | null>(bootstrap?.error ?? null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null)
 
@@ -113,6 +119,16 @@ export function ClassesScreen() {
   const feed = usePaginatedFeed<Program>({
     fetchPage,
     cacheKey: `${mediaTab === 'audio' ? CACHE_KEYS.classesAudio : CACHE_KEYS.classesVideo}:${selectedCategory ?? 'all'}:${selectedLanguage ?? 'all'}`,
+    initialData:
+      bootstrap && !selectedCategory && !selectedLanguage
+        ? {
+            items: bootstrap.programs,
+            page: 0,
+            pageSize: PROGRAM_PAGE_SIZE,
+            hasMore: bootstrap.hasMore,
+            error: bootstrap.error,
+          }
+        : undefined,
   })
 
   // Only show programs matching the current media tab (video vs audio).

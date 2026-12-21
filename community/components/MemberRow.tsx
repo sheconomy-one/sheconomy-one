@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { ProfileLink } from '~/community/components/ProfileLink'
@@ -24,7 +24,7 @@ export function MemberRow({
   onDismiss,
 }: MemberRowProps) {
   const communityUi = useCommunityUi()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const subtitle = member.headline || member.industry || member.location
   const [rowWidth, setRowWidth] = useState(0)
   // Phone rows cannot fit avatar + name + Ignore + Accept on one line.

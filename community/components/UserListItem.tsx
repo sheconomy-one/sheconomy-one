@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { ProfileFollowButton } from '~/community/components/ProfileFollowButton'
@@ -28,7 +28,7 @@ export function UserListItem({
 }: UserListItemProps) {
   const communityUi = useCommunityUi()
   const subtitle = member.headline || member.industry || member.location
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const [rowWidth, setRowWidth] = useState(0)
   const showActions = showConnect || showFollow
   // Prefer the window on phones. A row can report a width wider than the
