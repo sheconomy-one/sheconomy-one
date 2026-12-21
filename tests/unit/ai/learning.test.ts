@@ -57,6 +57,11 @@ describe('SHERPA tab and listing suggestions', () => {
   it('uses compose and listing context pages', () => {
     expect(resolveAiRouteContext('/community/create').contextPage).toBe('compose')
     expect(resolveAiRouteContext('/vendor/create-listing').contextPage).toBe('listings')
+    expect(resolveAiRouteContext('/community/post/post-1').context.post_id).toBe('post-1')
+    expect(resolveAiRouteContext('/community/jobs/job-1').context.job_id).toBe('job-1')
+    expect(resolveAiRouteContext('/class/pottery-basics').context.program_slug).toBe('pottery-basics')
+    expect(resolveAiRouteContext('/chat/chat-1').context.chat_id).toBe('chat-1')
+    expect(resolveAiRouteContext('/co-work/meeting/ABC123').context.meeting_id).toBe('ABC123')
   })
 
   it('offers listing and compose local chips', () => {

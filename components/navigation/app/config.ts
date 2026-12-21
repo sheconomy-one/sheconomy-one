@@ -141,16 +141,22 @@ export const APP_CENTER_NAV: AppCenterNavItem[] = [
 export type CommerceMobileTabOptions = {
   hasShops: boolean
   primaryShopId?: string | null
+  /** Shop list has not settled yet — avoid flashing Create shop for sellers. */
+  shopsPending?: boolean
 }
 
 export function getCommerceMobileTabs({
   hasShops,
   primaryShopId,
+  shopsPending = false,
 }: CommerceMobileTabOptions): AppMobileTabItem[] {
   const sellerHref =
     hasShops && primaryShopId
       ? commerceRoutes.manageShop(primaryShopId)
-      : commerceRoutes.createShop
+      : hasShops || shopsPending
+        ? commerceRoutes.manageShop()
+        : commerceRoutes.createShop
+  const sellerKnown = hasShops || shopsPending
 
   return [
     {
@@ -161,9 +167,9 @@ export function getCommerceMobileTabs({
     },
     {
       href: sellerHref,
-      label: hasShops ? 'Manage shop' : 'Create shop',
-      icon: hasShops ? Icons.Settings : Icons.PlusCircle,
-      match: (path) => (hasShops ? isManageShopPath(path) : isCreateShopPath(path)),
+      label: sellerKnown ? 'Manage shop' : 'Create shop',
+      icon: sellerKnown ? Icons.Settings : Icons.PlusCircle,
+      match: (path) => (sellerKnown ? isManageShopPath(path) : isCreateShopPath(path)),
     },
   ]
 }

@@ -44,7 +44,7 @@ export function AppMobileBottomTabs() {
   const pathname = usePathname()
   const { tier, isFemale, isAuthenticated, isTierKnown } = useAccess()
   const { safeBottom } = useAppLayout()
-  const { shops, primaryShopId } = useVendorShops()
+  const { shops, primaryShopId, isLoading: shopsLoading } = useVendorShops()
   const hasShops = shops.length > 0
   // Optimistic highlight so tab presses feel instant while the route settles.
   const [pendingPath, setPendingPath] = useState<string | null>(null)
@@ -74,14 +74,16 @@ export function AppMobileBottomTabs() {
       section,
       getMobileBottomTabMiddleTabs(
         section,
-        section === 'commerce' ? { hasShops, primaryShopId } : undefined,
+        section === 'commerce'
+          ? { hasShops, primaryShopId, shopsPending: shopsLoading }
+          : undefined,
         widthTier,
       ),
       tier,
       widthTier,
       isTierKnown,
     )
-  }, [hasShops, isTierKnown, pathname, primaryShopId, tier, widthTier])
+  }, [hasShops, isAuthenticated, isTierKnown, pathname, primaryShopId, shopsLoading, tier, widthTier])
 
   const section = getMobileBottomTabSection(pathname)
   const keyboardVisible = useKeyboardVisible()

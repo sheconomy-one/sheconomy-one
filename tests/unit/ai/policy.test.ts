@@ -22,6 +22,8 @@ describe('SHERPA policy', () => {
 
   it('blocks publish, payment, and admin tools for members', () => {
     expect(authorizeSherpaTool('listing.publish', { userId: 'user-1' }).ok).toBe(false)
+    expect(authorizeSherpaTool('message.send', { userId: 'user-1' }).ok).toBe(false)
+    expect(authorizeSherpaTool('chat.message.send', { userId: 'user-1' }).ok).toBe(true)
     expect(authorizeSherpaTool('admin.ban', { userId: 'user-1', role: 'U' }).ok).toBe(false)
   })
 
@@ -30,5 +32,13 @@ describe('SHERPA policy', () => {
     expect(
       authorizeSherpaTool('product.save_draft', { userId: 'user-1', shopId: 'shop-1' }).ok,
     ).toBe(true)
+  })
+
+  it('requires a session for cart reads that change later and for order tracking', () => {
+    expect(authorizeSherpaTool('order.track', { userId: null }).ok).toBe(false)
+    expect(authorizeSherpaTool('wishlist.view', { userId: null }).ok).toBe(false)
+    expect(authorizeSherpaTool('cart.view', { userId: null }).ok).toBe(true)
+    expect(authorizeSherpaTool('shop.update', { userId: 'user-1' }).ok).toBe(false)
+    expect(authorizeSherpaTool('shop.update', { userId: 'user-1', shopId: 'shop-1' }).ok).toBe(true)
   })
 })

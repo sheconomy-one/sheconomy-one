@@ -1,0 +1,12 @@
+---
+description: SHErpa specialist routing stays in lib/ai/agents.ts
+globs:
+  - lib/ai/agents.ts
+  - lib/ai/orchestrator.ts
+---
+
+# SHErpa agents
+
+- Keep the 40 logical specialists and six legacy families.
+- Hide A39 from non-staff.
+- Send `sherpa_agent` family plus `sherpa_specialist` to the host.

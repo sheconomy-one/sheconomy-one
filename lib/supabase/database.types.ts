@@ -20064,7 +20064,7 @@ export type Database = {
       search_jobs: {
         Args: {
           experience_filter?: string
-          is_remote_filter?: boolean
+          is_remote_filter?: boolean | null
           job_location?: string
           job_type_filter?: string
           limit_count?: number

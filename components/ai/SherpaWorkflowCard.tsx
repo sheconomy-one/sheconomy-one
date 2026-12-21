@@ -1,5 +1,6 @@
 import { Button, Input, Text, TextArea, XStack, YStack } from '~/components/ui'
 import { radius } from '~/config/tokens'
+import { formatSherpaResult } from '~/lib/ai/results'
 import type { SherpaListingPreview, SherpaPreview, SherpaWorkflow } from '~/lib/ai/workflows'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -127,14 +128,14 @@ export function SherpaWorkflowCard({
       ) : null}
 
       {workflow.state === 'COMPLETED' ? (
-        <Text fontSize={13} color={ui.text}>
-          Saved and checked.
+        <Text fontSize={13} color={ui.text} lineHeight={18}>
+          {formatSherpaResult(workflow)}
         </Text>
       ) : null}
 
-      {workflow.state === 'CANCELLED' ? (
+      {workflow.state === 'CANCELLED' || workflow.state === 'EXPIRED' ? (
         <Text fontSize={13} color={ui.textMuted}>
-          Cancelled. Nothing was saved.
+          {formatSherpaResult(workflow)}
         </Text>
       ) : null}
 

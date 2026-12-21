@@ -211,6 +211,13 @@ const NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/analytics' as Href,
       },
       {
+        id: 'sherpa',
+        label: 'SHErpa',
+        description: 'Tool registry, blocked actions, and your recent workflows.',
+        icon: Icons.Sparkles,
+        href: '/admin/sherpa' as Href,
+      },
+      {
         id: 'settings',
         label: 'Settings',
         description: 'Platform configuration and preferences.',

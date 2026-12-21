@@ -494,3 +494,11 @@ export function isCartPath(pathname: string) {
     pathname.startsWith(`${appRoutes.checkout}/`)
   )
 }
+
+export function isListingPath(pathname: string) {
+  return pathname === '/listing' || pathname.startsWith('/listing/')
+}
+
+export function isShopPath(pathname: string) {
+  return pathname.startsWith('/shop/')
+}

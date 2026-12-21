@@ -56,6 +56,7 @@ declare module 'one' {
         | `/admin/sale-events`
         | `/admin/sellers-ops`
         | `/admin/settings`
+        | `/admin/sherpa`
         | `/admin/shops`
         | `/admin/sponsored-ads`
         | `/admin/users`

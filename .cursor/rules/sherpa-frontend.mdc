@@ -9,6 +9,7 @@ globs:
 
 - Keep `AiAssistSheet` as the only assistant UI.
 - Shop and listing actions show preview cards, then Confirm / Cancel.
+- Completed workflows show the verified result from `formatSherpaResult`.
 - Auto-run navigation only. Cart, follow, message, and other writes need a tap
   and confirmation.
 - Resume a waiting workflow when the sheet reopens.

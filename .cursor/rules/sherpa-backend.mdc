@@ -7,9 +7,10 @@ globs:
 
 # SHErpa backend
 
-- Execute through existing services: `createShop`, `checkShopNameAvailability`,
+- Execute through existing services: `createShop`, `updateShop`, `checkShopNameAvailability`,
   `listingPublishOrchestrator.publishListing` with `publishImmediately: false`,
-  cart, wishlist, `createSupportTicket`.
+  `updateListing`, cart, wishlist, `fetchCustomerOrderHistory`, `getProfile`,
+  `updateProfile`, `fetchAvailableOffers`, `createSupportTicket`.
 - Verify the persisted row after a write.
 - Workflow tables are owner-only RLS on developer first.
 - Do not auto-enable RLS on unrelated tables.

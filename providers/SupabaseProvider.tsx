@@ -28,7 +28,9 @@ const SupabaseContext = createSharedContext<SupabaseContextValue | null>(
 
 export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  // Stay loading until the first getSession() so signed-in chrome does not
+  // flash guest Sign in / Create shop on the first paint.
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let isMounted = true

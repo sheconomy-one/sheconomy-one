@@ -25,6 +25,7 @@ import { Avatar, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from
 import { FlashList } from '@shopify/flash-list'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { formatSecurityAlertMessage } from '~/lib/notifications/security-alert-copy'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { navigateApp } from '~/lib/platform/navigate'
 
@@ -366,7 +367,8 @@ const NotificationRow = memo(function NotificationRow({
             </Text>
           </XStack>
           <Text fontSize={13} color={communityUi.textMuted} lineHeight={18}>
-            {notification.message}
+            {formatSecurityAlertMessage(notification.message, notification.type) ??
+              notification.message}
           </Text>
           {notification.created_at ? (
             <Text fontSize={11} color={communityUi.textSubtle}>

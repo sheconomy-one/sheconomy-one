@@ -34,7 +34,8 @@ export type JobSearchParams = {
   jobType?: string
   experience?: string
   location?: string
-  isRemote?: boolean
+  /** `true` remote only, `false` on-site only, `null`/omit any location type. */
+  isRemote?: boolean | null
   page?: number
 }
 
@@ -47,7 +48,7 @@ export async function searchJobs(
     job_type_filter: params.jobType ?? '',
     experience_filter: params.experience ?? '',
     job_location: params.location ?? '',
-    is_remote_filter: params.isRemote ?? false,
+    is_remote_filter: params.isRemote ?? null,
     limit_count: JOB_PAGE_SIZE,
     offset_count: page * JOB_PAGE_SIZE,
   })

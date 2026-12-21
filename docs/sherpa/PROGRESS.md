@@ -2,18 +2,19 @@
 
 ## This pass
 
-- Self-training from accepted chips and feedback (`sherpa_learning_events`)
-- Contextual suggestions on tabs, comments, create post, listing photo drafts
-- Create post drafts from attached photos and can generate a reviewable image
-- Phase 0 docs and Cursor rules
-- 40 logical agents behind one sheet
-- Typed tools, policy, confirmation, workflow state
-- Developer-only workflow tables
-- Shop Builder preview, listing preview, confirm/cancel/resume
-- Confirmed `shop.create` and listing draft save through existing APIs
-- Remaining ILIKE/search sanitization
-- Develop browser: shop preview, cancel, listing draft card, listing page,
-  `/profile/%`, `/u/%`
+- Audited the existing TypeScript action engine, 40 specialists, and owned host `/health`
+- Expanded the tool registry with real cart, wishlist, order tracking, coupon,
+  inventory, price, shop description, profile, and capabilities operations
+- Wired community, class, chat, co-work, notification, and help tools to existing
+  APIs. Writes stay confirmation-gated and use the signed-in session.
+- Planner asks for missing listing, job, event, group, class, chat, and meeting
+  IDs instead of guessing. Listing pages resolve a slug to the listing ID.
+- Approvals and stale waiting workflows expire to `EXPIRED`
+- Workflow cards show verified live results instead of a generic success line
+- Staff-only `/admin/sherpa` control centre lists tools, blocked actions, and the
+  staff user's own workflows
+- Unit coverage for planner phrases, expiry, policy, route context, and admin
+  path access
 
 ## Blockers
 
@@ -23,8 +24,12 @@
 - Developer `public` still has RLS disabled on unrelated tables (`meetings`,
   `programs`, `companypages`, `follows`, …). That needs a separate policy
   migration; this pass does not auto-enable those.
+- Listing publish, payments, refunds, payouts, KYC, account deletion, and
+  community post publish stay on the existing secure screens.
+- Class lesson publish stays on class screens. Event create does not also post
+  to the community feed.
 
-## Out of scope
+## Out of scope until later develop work
 
-Full 100% operation coverage, automations, voice output, document pipelines,
-admin AI console.
+Automations runner, owned-host RAG rewrite, voice output, document pipelines,
+production admin AI ops, and any production write.

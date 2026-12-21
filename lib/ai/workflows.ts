@@ -19,6 +19,8 @@ export const SHERPA_WORKFLOW_STATES = [
   'FAILED',
   'PARTIALLY_COMPLETED',
   'CANCELLED',
+  'EXPIRED',
+  'RECOVERY_REQUIRED',
 ] as const
 
 export type SherpaWorkflowState = (typeof SHERPA_WORKFLOW_STATES)[number]
@@ -108,7 +110,28 @@ export function getSherpaWorkflow(id: string): SherpaWorkflow | null {
   return workflows.get(id) ?? null
 }
 
+export function expireStaleSherpaWorkflows(
+  userId: string | null,
+  at = now(),
+): SherpaWorkflow[] {
+  const expired: SherpaWorkflow[] = []
+  for (const row of workflows.values()) {
+    if (row.state !== 'WAITING_FOR_APPROVAL' && row.state !== 'WAITING_FOR_INPUT') continue
+    if (userId ? row.userId !== userId : row.userId != null) continue
+    const approvalExpired = Boolean(row.approval && !row.approval.usedAt && row.approval.expiresAt <= at)
+    const waitingTooLong = row.state === 'WAITING_FOR_INPUT' && at - row.updatedAt > APPROVAL_TTL_MS
+    if (!approvalExpired && !waitingTooLong) continue
+    expired.push(
+      transitionSherpaWorkflow(row.id, 'EXPIRED', {
+        error: 'That confirmation expired. Ask again.',
+      }),
+    )
+  }
+  return expired
+}
+
 export function listPendingSherpaWorkflows(userId: string | null): SherpaWorkflow[] {
+  expireStaleSherpaWorkflows(userId)
   return [...workflows.values()].filter(
     (row) =>
       (row.state === 'WAITING_FOR_APPROVAL' || row.state === 'WAITING_FOR_INPUT') &&

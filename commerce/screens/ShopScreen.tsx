@@ -255,7 +255,7 @@ export function ShopScreen(
 
   return (
     <FullWidthLayout scroll>
-      <YStack width="100%" paddingBottom="$2" backgroundColor={ui.background}>
+      <YStack width="100%" paddingBottom={96} backgroundColor={ui.background}>
         <ShopHero
           shopId={shop.id}
           shopName={shop.shop_name}

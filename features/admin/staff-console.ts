@@ -32,6 +32,7 @@ export type StaffNavId =
   | 'company-pages'
   | 'cms'
   | 'analytics'
+  | 'sherpa'
   | 'settings'
 
 export const STAFF_ROLES = [
@@ -56,6 +57,7 @@ const STAFF_PATH_PREFIXES: ReadonlyArray<readonly [prefix: string, navId: StaffN
   ['/admin/disputes', 'disputes'],
   ['/admin/categories', 'categories'],
   ['/admin/analytics', 'analytics'],
+  ['/admin/sherpa', 'sherpa'],
   ['/admin/payments', 'payments'],
   ['/admin/payu-kyc', 'payu-kyc'],
   ['/admin/products', 'products'],

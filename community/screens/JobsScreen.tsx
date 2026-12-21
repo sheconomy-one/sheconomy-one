@@ -101,7 +101,7 @@ export function JobsScreen() {
           search: searchQuery,
           jobType: jobTypes[0] ?? '',
           experience,
-          isRemote: remote === 'remote',
+          isRemote: remote === 'remote' ? true : null,
           page: pageToLoad,
         })
         if (result.error) {

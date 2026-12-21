@@ -6,6 +6,7 @@ import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { navigateApp } from '~/lib/platform/navigate'
 import { supabase } from '~/lib/supabase/client'
 import { useAppToast } from '~/components/ui'
+import { formatSecurityAlertMessage } from '~/lib/notifications/security-alert-copy'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 type LiveNotification = {
@@ -77,7 +78,9 @@ export function InAppNotificationHost() {
           }
 
           const title = row.title?.trim() || 'New notification'
-          const message = row.message?.trim() || undefined
+          const message =
+            formatSecurityAlertMessage(row.message, row.type) ??
+            (row.message?.trim() || undefined)
           const path =
             resolveMarketplaceTrustNotificationPath({
               type: row.type,

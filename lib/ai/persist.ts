@@ -62,7 +62,12 @@ export async function persistSherpaWorkflow(workflow: SherpaWorkflow): Promise<v
       tool_name: workflow.tool,
       payload: workflow.input,
     })
-    if (workflow.state === 'COMPLETED' || workflow.state === 'FAILED' || workflow.state === 'CANCELLED') {
+    if (
+      workflow.state === 'COMPLETED' ||
+      workflow.state === 'FAILED' ||
+      workflow.state === 'CANCELLED' ||
+      workflow.state === 'EXPIRED'
+    ) {
       await sherpaTable('sherpa_action_results').upsert({
         id: `res-${workflow.id}`,
         workflow_id: workflow.id,

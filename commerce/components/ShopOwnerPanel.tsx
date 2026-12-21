@@ -66,6 +66,7 @@ export function ShopOwnerPanel({
       justifyContent={isCompactLayout ? 'flex-start' : 'flex-end'}
       width={isCompactLayout ? '100%' : undefined}
       flexShrink={0}
+      paddingRight={isCompactLayout ? 64 : 0}
     >
       {profileHref ? (
         <AppLink href={profileHref} asChild>

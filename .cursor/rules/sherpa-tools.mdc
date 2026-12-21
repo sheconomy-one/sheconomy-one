@@ -1,0 +1,14 @@
+---
+description: SHErpa tools must map to existing SHEconomy APIs
+globs:
+  - lib/ai/tools.ts
+  - lib/ai/execute.ts
+  - lib/ai/planner.ts
+---
+
+# SHErpa tools
+
+- Register tools in `lib/ai/tools.ts` and execute them in `lib/ai/execute.ts`.
+- Call existing cart, wishlist, shop, listing, order, profile, and support APIs.
+- Confirm every write. Verify the persisted row before reporting success.
+- Block payment, refund, payout, publish, message send, KYC, ban, and account deletion.

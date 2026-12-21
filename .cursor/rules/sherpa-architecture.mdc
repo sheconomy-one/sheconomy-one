@@ -1,0 +1,14 @@
+---
+description: SHErpa stays one TypeScript engine plus the existing owned host
+globs:
+  - lib/ai/**
+  - components/ai/**
+  - docs/sherpa/**
+---
+
+# SHErpa architecture
+
+- One conversation and one action engine in `lib/ai/`.
+- Do not add a second chatbot, repo, or AI backend.
+- Owned CloudFront host source is not in this repository. Keep `/v1/assist` and `/v1/rank`.
+- Specialists A01–A40 are routing labels, not separate services.

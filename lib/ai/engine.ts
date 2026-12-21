@@ -3,7 +3,7 @@
  */
 
 import { authorizeSherpaTool } from '~/lib/ai/policy'
-import { planSherpaAction } from '~/lib/ai/planner'
+import { missingSherpaInput, planSherpaAction } from '~/lib/ai/planner'
 import { persistSherpaWorkflow } from '~/lib/ai/persist'
 import {
   actorIsStaff,
@@ -12,10 +12,12 @@ import {
   executeSherpaRead,
   resolveSherpaActor,
 } from '~/lib/ai/execute'
+import { fetchListingDetail } from '~/commerce/lib/listing-loader'
 import { getSherpaTool } from '~/lib/ai/tools'
 import {
   cancelSherpaWorkflow,
   createSherpaWorkflow,
+  expireStaleSherpaWorkflows,
   hydrateSherpaWorkflow,
   listPendingSherpaWorkflows,
   requestSherpaApproval,
@@ -50,10 +52,23 @@ async function buildTurnPreview(
     })
   }
   if (tool?.write) {
+    const bits = [
+      planned.listingId ? `Listing ${planned.listingId}` : null,
+      planned.quantity != null ? `Quantity ${planned.quantity}` : null,
+      planned.price != null ? `Price ${planned.price}` : null,
+      planned.shopDescription ? planned.shopDescription : null,
+      planned.headline ? `Headline: ${planned.headline}` : null,
+      planned.bio ? `Bio: ${planned.bio}` : null,
+      planned.comment ? planned.comment : null,
+      planned.title ? planned.title : null,
+      planned.body && planned.tool !== 'meeting.create' ? planned.body : null,
+    ].filter(Boolean)
     return {
       kind: 'generic',
       title: tool.description,
-      body: 'Confirm to continue. SHERPA will use your signed-in account.',
+      body: bits.length
+        ? `${bits.join('\n')}\nConfirm to continue. SHERPA will use your signed-in account.`
+        : 'Confirm to continue. SHERPA will use your signed-in account.',
     }
   }
   return null
@@ -64,13 +79,20 @@ export async function prepareSherpaTurn(input: {
   sessionId?: string | null
   context?: Record<string, unknown>
 }): Promise<SherpaWorkflow | null> {
-  const planned = planSherpaAction(input.message, input.context)
+  const context = { ...(input.context ?? {}) }
+  if (!context.listing_id && typeof context.listing_slug === 'string' && context.listing_slug.trim()) {
+    const listing = await fetchListingDetail(context.listing_slug)
+    if (listing.data?.id) context.listing_id = listing.data.id
+  }
+  const planned = planSherpaAction(input.message, context)
   if (!planned) return null
 
   const actor = await resolveSherpaActor()
+  expireStaleSherpaWorkflows(actor.userId)
   const tool = getSherpaTool(planned.tool)
   const policy = authorizeSherpaTool(planned.tool, actor)
   const preview = await buildTurnPreview(planned, input)
+  const missing = missingSherpaInput(planned)
 
   const workflow = createSherpaWorkflow({
     userId: actor.userId,
@@ -81,14 +103,51 @@ export async function prepareSherpaTurn(input: {
       shopName: planned.shopName,
       listingId: planned.listingId,
       query: planned.query,
-      product: input.context?.product,
+      quantity: planned.quantity,
+      price: planned.price,
+      shopDescription: planned.shopDescription,
+      headline: planned.headline,
+      bio: planned.bio,
+      postId: planned.postId,
+      jobId: planned.jobId,
+      eventId: planned.eventId,
+      groupId: planned.groupId,
+      programId: planned.programId,
+      programSlug: planned.programSlug,
+      profileId: planned.profileId,
+      profileHandle: planned.profileHandle,
+      shopSlug: planned.shopSlug,
+      chatId: planned.chatId,
+      meetingId: planned.meetingId,
+      comment: planned.comment,
+      title: planned.title,
+      body: planned.body,
+      startAt: planned.startAt,
+      companyName: planned.companyName,
+      location: planned.location,
+      product: context.product ?? input.context?.product,
     },
     preview,
     idempotencyKey:
       planned.tool === 'shop.create'
         ? shopCreateIdempotencyKey(preview && preview.kind === 'shop' ? preview.name : planned.shopName || '')
-        : null,
+        : planned.tool === 'shop.update'
+          ? `shop.update:${actor.shopId || 'none'}:${planned.shopDescription || ''}`
+          : planned.tool === 'inventory.update'
+            ? `inventory.update:${planned.listingId || ''}:${planned.quantity ?? ''}`
+            : planned.tool === 'price.update'
+              ? `price.update:${planned.listingId || ''}:${planned.price ?? ''}`
+              : null,
   })
+
+  if (missing) {
+    const waiting = transitionSherpaWorkflow(workflow.id, 'WAITING_FOR_INPUT', {
+      preview,
+      error: missing,
+    })
+    await persistSherpaWorkflow(waiting)
+    return waiting
+  }
 
   if (tool?.write) {
     if (!actor.userId) {
@@ -134,10 +193,18 @@ export async function prepareSherpaTurn(input: {
 
 export async function resumeSherpaWorkflow(): Promise<SherpaWorkflow | null> {
   const actor = await resolveSherpaActor()
+  const expired = expireStaleSherpaWorkflows(actor.userId)
+  for (const row of expired) await persistSherpaWorkflow(row)
   const local = listPendingSherpaWorkflows(actor.userId)[0]
   if (local) return local
   if (!actor.userId) return null
   const remote = await loadPendingSherpaWorkflow(actor.userId)
+  if (remote?.approval && remote.approval.expiresAt <= Date.now()) {
+    const expiredRemote = { ...remote, state: 'EXPIRED' as const, error: 'That confirmation expired. Ask again.' }
+    hydrateSherpaWorkflow(expiredRemote)
+    await persistSherpaWorkflow(expiredRemote)
+    return null
+  }
   if (remote) hydrateSherpaWorkflow(remote)
   return remote
 }

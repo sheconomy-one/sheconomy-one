@@ -50,7 +50,8 @@ export function AuthAccountButton({
 }: AuthAccountButtonProps) {
   const ui = useAppUi()
   const pathname = usePathname()
-  const { isAuthenticated, profile } = useProfile()
+  const { isAuthenticated, isLoading, profile } = useProfile()
+  const showSignedInChrome = isAuthenticated || isLoading
   const [menuOpen, setMenuOpen] = useState(false)
 
   const signInHref = buildSignInUrl(pathname)
@@ -63,7 +64,7 @@ export function AuthAccountButton({
         minWidth={0}
         width="100%"
         alignSelf="stretch"
-        label={isAuthenticated ? tabLabel : 'Sign in'}
+        label={showSignedInChrome ? tabLabel : 'Sign in'}
         showLabel={showTabLabel}
         isFocused={isFocused}
         activeColor={activeColor ?? ui.brand}
@@ -71,9 +72,9 @@ export function AuthAccountButton({
         activePillBg={activePillBg}
         badgeBorderColor={surfaceColor}
         onPress={() => setMenuOpen(true)}
-        accessibilityLabel={isAuthenticated ? 'Account menu' : 'Sign in'}
+        accessibilityLabel={showSignedInChrome ? 'Account menu' : 'Sign in'}
       >
-        {isAuthenticated ? (
+        {showSignedInChrome ? (
           <YStack
             borderWidth={isFocused ? 2 : 1.5}
             borderColor={isFocused ? (activeColor ?? ui.brand) : 'rgba(143,115,128,0.35)'}
@@ -92,7 +93,7 @@ export function AuthAccountButton({
       </MobileTabBarItem>
     ) : (
       <HeaderTrigger
-        isAuthenticated={isAuthenticated}
+        isAuthenticated={showSignedInChrome}
         displayName={displayName}
         avatarUrl={profile?.avatar_url}
         ui={ui}
@@ -115,7 +116,7 @@ export function AuthAccountButton({
           animation="quick"
           onPress={() => setMenuOpen(true)}
           role="button"
-          aria-label={isAuthenticated ? 'Account menu' : 'Sign in'}
+          aria-label={showSignedInChrome ? 'Account menu' : 'Sign in'}
         >
           {trigger}
         </XStack>

@@ -2,12 +2,14 @@
 description: SHErpa unit tests for routing, confirmation, replay, and idempotency
 globs:
   - tests/unit/ai/**
+  - tests/unit/admin/sherpa-console.test.ts
   - lib/ai/**
 ---
 
 # SHErpa testing
 
 - Cover 40-agent routing, confirmation required, expired/replayed approval
-  rejection, and idempotent shop create.
-- Browser-check the SHErpa sheet, shop preview, listing page, and profile
+  rejection, planner tool selection, and idempotent shop create.
+- Cover `/admin/sherpa` admin-only access.
+- Browser-check the SHErpa sheet, shop preview, cart lookup, listing page, and profile
   wildcards before calling UI work done.

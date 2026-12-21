@@ -13,7 +13,9 @@ repository.
 | Provider | `providers/AiAssistProvider.tsx`, `providers/ai-assist-context.tsx` |
 | Client | `lib/ai/client.ts`, `lib/ai/owned-service.ts` |
 | Orchestrator | `lib/ai/orchestrator.ts`, `lib/ai/agents.ts` |
-| Action engine | `lib/ai/tools.ts`, `lib/ai/policy.ts`, `lib/ai/workflows.ts`, `lib/ai/planner.ts`, `lib/ai/execute.ts` |
+| Action engine | `lib/ai/tools.ts`, `lib/ai/policy.ts`, `lib/ai/workflows.ts`, `lib/ai/planner.ts`, `lib/ai/execute.ts`, `lib/ai/engine.ts` |
+| Result copy | `lib/ai/results.ts` |
+| Staff console | `app/admin/sherpa.tsx` |
 | Owned host | `https://d314vqsvc8rb4h.cloudfront.net` (`/v1/assist`, `/v1/rank`, `/health`) |
 | Edge fallback | `supabase/functions/ai-assist/index.ts` |
 
@@ -38,17 +40,11 @@ Chat replies still go through `/v1/assist`. Writes never execute from the model
 payload alone. The TypeScript engine plans a workflow, shows a preview, waits
 for confirmation, then calls the same services the screens already use.
 
-## Compatibility
+## Dependency order used in this repo
 
-- Keep one conversation. Specialist labels are display-only.
-- Send `sherpa_agent` as the legacy family (`shopping`, `vendor_support`, …) so
-  the current host and edge function stay compatible.
-- Send `sherpa_specialist` (`A01`–`A40`) for the new map.
-- If the engine or host is down, the sheet still shows a friendly retry and Help
-  link. It must not blank the app.
-
-## Environments
-
-Local `.env` stays on developer Supabase `gltdpaejvweihkpvfozd`. Workflow tables
-for this pass are applied on that project only. Staging, production, and AWS
-deploys are out of scope.
+1. Session identity and policy
+2. Tool registry and existing APIs
+3. Planner + confirmation workflow
+4. Verified result UI
+5. Staff control centre
+6. Later: class/chat/community writes, automations, multimodal pipelines

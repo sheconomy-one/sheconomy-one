@@ -46,7 +46,30 @@ export function resolveAiRouteContext(pathname: string): AiRouteContext {
     else if (path.includes('/groups')) contextPage = 'groups'
     else if (path.includes('/events')) contextPage = 'events'
     else if (path.includes('/create')) contextPage = 'compose'
-    return { product: 'community', contextPage, context: { route: path } }
+    const postId = segments[1] === 'post' && segments[2] ? decodeURIComponent(segments[2]) : undefined
+    const jobId =
+      segments[1] === 'jobs' && segments[2] && segments[2] !== 'create'
+        ? decodeURIComponent(segments[2])
+        : undefined
+    const eventId =
+      segments[1] === 'events' && segments[2] && segments[2] !== 'create'
+        ? decodeURIComponent(segments[2])
+        : undefined
+    const groupId =
+      segments[1] === 'group' && segments[2] && segments[2] !== 'create'
+        ? decodeURIComponent(segments[2])
+        : undefined
+    return {
+      product: 'community',
+      contextPage,
+      context: {
+        route: path,
+        ...(postId ? { post_id: postId } : {}),
+        ...(jobId ? { job_id: jobId } : {}),
+        ...(eventId ? { event_id: eventId } : {}),
+        ...(groupId ? { group_id: groupId } : {}),
+      },
+    }
   }
 
   if (isChatPath(path)) {
@@ -61,7 +84,16 @@ export function resolveAiRouteContext(pathname: string): AiRouteContext {
   }
 
   if (isClassPath(path)) {
-    return { product: 'class', contextPage: 'home', context: { route: path } }
+    const reserved = new Set(['video', 'audio', 'playlists'])
+    const programSlug =
+      segments[0] === 'class' && segments[1] && !reserved.has(segments[1])
+        ? decodeURIComponent(segments[1])
+        : undefined
+    return {
+      product: 'class',
+      contextPage: programSlug ? 'program' : 'home',
+      context: { route: path, ...(programSlug ? { program_slug: programSlug } : {}) },
+    }
   }
 
   if (isCoWorkPath(path)) {
@@ -88,7 +120,12 @@ export function resolveAiRouteContext(pathname: string): AiRouteContext {
   }
 
   if (path === routes.profile || path.startsWith(`${routes.profile}/`)) {
-    return { product: 'account', contextPage: 'profile', context: { route: path } }
+    const profileHandle = segments[0] === 'profile' && segments[1] ? decodeURIComponent(segments[1]) : undefined
+    return {
+      product: 'account',
+      contextPage: 'profile',
+      context: { route: path, ...(profileHandle ? { profile_handle: profileHandle } : {}) },
+    }
   }
 
   // Commerce (default marketplace surface)
