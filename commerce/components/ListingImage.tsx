@@ -25,6 +25,7 @@ type ListingImageProps = {
   displaySize?: ListingImageDisplaySize | null
   /** Above-the-fold / LCP — eager + high fetch priority. */
   priority?: boolean
+  onLoad?: () => void
 }
 
 function arePropsEqual(prev: ListingImageProps, next: ListingImageProps): boolean {
@@ -44,7 +45,8 @@ function arePropsEqual(prev: ListingImageProps, next: ListingImageProps): boolea
     prev.displaySize?.height === next.displaySize?.height &&
     prev.displaySize?.quality === next.displaySize?.quality &&
     prev.displaySize?.resize === next.displaySize?.resize &&
-    prev.priority === next.priority
+    prev.priority === next.priority &&
+    prev.onLoad === next.onLoad
   )
 }
 
@@ -87,6 +89,7 @@ export const ListingImage = memo(function ListingImage({
   placeholderIconSize = 28,
   displaySize,
   priority = false,
+  onLoad,
 }: ListingImageProps) {
   const ui = useAppUi()
 
@@ -141,6 +144,7 @@ export const ListingImage = memo(function ListingImage({
       controls={false}
       displaySize={resolvedDisplaySize}
       priority={priority}
+      onLoad={onLoad}
     />
   )
 }, arePropsEqual)

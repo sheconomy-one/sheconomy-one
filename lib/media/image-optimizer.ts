@@ -57,6 +57,16 @@ const sourceCache = new Map<string, Buffer>()
 const outputCache = new Map<string, CachedOutput>()
 const inflight = new Map<string, Promise<CachedOutput | null>>()
 
+function imageHasTransparency(image: { bitmap?: { data?: Uint8Array | Buffer }; hasAlpha?: () => boolean }): boolean {
+  if (typeof image.hasAlpha === 'function') return image.hasAlpha()
+  const data = image.bitmap?.data
+  if (!data) return true
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 255) return true
+  }
+  return false
+}
+
 function clampQuality(value: string | null): number {
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return 72
@@ -154,7 +164,8 @@ async function resizeSource(
     image.resize({ w: width })
   }
 
-  const mime = contentType.includes('png') ? 'image/png' : 'image/jpeg'
+  const opaquePng = contentType.includes('png') && !imageHasTransparency(image)
+  const mime = contentType.includes('png') && !opaquePng ? 'image/png' : 'image/jpeg'
   const output = await image.getBuffer(mime, mime === 'image/jpeg' ? { quality } : undefined)
   return { mime, bytes: Buffer.from(output) }
 }
@@ -164,7 +175,10 @@ export async function optimizeDisplayImage(request: Request): Promise<Response> 
   const sourceParam = requestUrl.searchParams.get('u')?.trim() || ''
   const source = isAllowedSource(sourceParam)
   if (!source) {
-    return new Response('Invalid image source', { status: 400 })
+    return new Response('Invalid image source', {
+      status: 400,
+      headers: { 'Cache-Control': 'no-store' },
+    })
   }
 
   const width = snapDisplayWidth(Number(requestUrl.searchParams.get('w') || 800) || 800)

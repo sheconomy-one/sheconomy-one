@@ -26,6 +26,7 @@ type ListingMediaPreviewProps = {
   displaySize?: ListingImageDisplaySize | null
   /** LCP / above-the-fold — load immediately at high priority. */
   priority?: boolean
+  onLoad?: () => void
 }
 
 /** Listing gallery tile — photo or inline video preview. */
@@ -41,6 +42,7 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
   controls = false,
   displaySize = null,
   priority = false,
+  onLoad,
 }: ListingMediaPreviewProps) {
   const ui = useAppUi()
 
@@ -120,6 +122,7 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         onError={handleImageError}
+        onLoad={onLoad}
       />
     )
   }
@@ -135,6 +138,7 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
       fetchPriority={priority ? 'high' : 'auto'}
       loading={priority ? 'eager' : 'lazy'}
       onError={handleImageError}
+      onLoad={onLoad}
     />
   )
 })

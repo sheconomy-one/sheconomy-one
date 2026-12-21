@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { MEDIA_CDN_HOST } from '~/lib/media/cdn-url'
 import {
+  optimizerRetryUrl,
   originalUrlFromOptimized,
   snapDisplayWidth,
   withDisplayImageSize,
@@ -20,7 +21,10 @@ describe('display image urls', () => {
     expect(out.startsWith('/api/image?')).toBe(true)
     expect(out).toContain('w=640')
     expect(out).toContain('q=70')
+    expect(out).toContain('v=2')
     expect(originalUrlFromOptimized(out)).toBe(raw)
+    expect(optimizerRetryUrl(out)).toContain('retry=1')
+    expect(optimizerRetryUrl(`${out}&retry=1`)).toBeNull()
   })
 
   it('rewrites legacy Supabase object URLs through CloudFront first', () => {

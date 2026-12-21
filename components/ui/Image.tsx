@@ -6,6 +6,7 @@ import { Image as TamaguiImage } from 'tamagui'
 
 import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
+  optimizerRetryUrl,
   originalUrlFromOptimized,
   withDisplayImageSize,
 } from '~/lib/media/display-image-url'
@@ -129,6 +130,11 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
 
   const handleError = useCallback(
     (event?: unknown) => {
+      const retry = optimizerRetryUrl(typeof activeUri === 'string' ? activeUri : undefined)
+      if (retry) {
+        setActiveUri((current) => (current === retry ? current : retry))
+        return
+      }
       const original = originalUrlFromOptimized(typeof activeUri === 'string' ? activeUri : undefined)
       if (original && original !== activeUri) {
         setActiveUri((current) => (current === original ? current : original))

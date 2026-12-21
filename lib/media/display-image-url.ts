@@ -19,6 +19,8 @@ export const STAGING_PREVIEW_ORIGIN =
   'https://sheconomy-one-git-staging-sanjeev-shuklas-projects.vercel.app'
 
 export const IMAGE_OPTIMIZER_PATH = '/api/image'
+/** Bump when a bad `/api/image` response was cached (for example a 500 with immutable headers). */
+export const IMAGE_OPTIMIZER_CACHE_VERSION = '2'
 
 export const DISPLAY_IMAGE_WIDTHS = [160, 320, 480, 640, 800, 960, 1280, 1600] as const
 
@@ -150,5 +152,12 @@ export function withDisplayImageSize(
   if (Platform.OS !== 'web' && pointsAtProductionWeb(origin)) {
     return cdn
   }
-  return `${origin}${IMAGE_OPTIMIZER_PATH}?u=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
+  return `${origin}${IMAGE_OPTIMIZER_PATH}?u=${encodeURIComponent(cdn)}&w=${width}&q=${quality}&v=${IMAGE_OPTIMIZER_CACHE_VERSION}`
+}
+
+/** Retry an optimizer URL once so a poisoned browser cache entry is skipped. */
+export function optimizerRetryUrl(url: string | null | undefined): string | null {
+  if (!url || !isOptimizedImageUrl(url)) return null
+  if (/[?&]retry=1(?:&|$)/.test(url)) return null
+  return `${url}${url.includes('?') ? '&' : '?'}retry=1`
 }

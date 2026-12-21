@@ -3,7 +3,7 @@
  */
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js')
 
-const SHELL_CACHE = 'sheconomy-pwa-shell-v14'
+const SHELL_CACHE = 'sheconomy-pwa-shell-v15'
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -50,6 +50,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return
+
+  if (url.pathname === '/api/image') {
+    event.respondWith(fetch(request, { cache: 'reload' }))
+    return
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

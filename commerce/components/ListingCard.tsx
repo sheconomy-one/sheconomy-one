@@ -91,6 +91,7 @@ export const ListingCard = memo(function ListingCard({
       : []
   const [previewImageIndex, setPreviewImageIndex] = useState(0)
   const [carouselPaused, setCarouselPaused] = useState(false)
+  const [previewImageReady, setPreviewImageReady] = useState(false)
   const pauseResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cardTitle = listing.card_title || listing.title
   const canCarousel = imageUrls.length > 1
@@ -108,7 +109,7 @@ export const ListingCard = memo(function ListingCard({
 
   // Auto-rotate images on every multi-photo card (grids, rails, search).
   useEffect(() => {
-    if (!canCarousel || carouselPaused) return
+    if (!canCarousel || carouselPaused || !previewImageReady) return
     if (
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -120,7 +121,11 @@ export const ListingCard = memo(function ListingCard({
       setPreviewImageIndex((current) => (current + 1) % imageUrls.length)
     }, LISTING_CARD_CAROUSEL_MS)
     return () => clearInterval(timer)
-  }, [canCarousel, carouselPaused, imageUrls.length])
+  }, [canCarousel, carouselPaused, imageUrls.length, previewImageReady])
+
+  useEffect(() => {
+    setPreviewImageReady(false)
+  }, [listing.id, previewImageIndex])
 
   useEffect(() => {
     return () => {
@@ -188,6 +193,7 @@ export const ListingCard = memo(function ListingCard({
         objectFit="cover"
         displaySize={{ width: 480, height: 600, quality: 70, resize: 'cover' }}
         priority={priority}
+        onLoad={() => setPreviewImageReady(true)}
       />
     </YStack>
   )
