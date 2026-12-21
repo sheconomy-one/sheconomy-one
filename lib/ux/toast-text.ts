@@ -13,7 +13,7 @@ import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-fa
 export type ToastText = { title: string; message?: string }
 
 const TECHNICAL_TOAST =
-  /unable to resolve data for blob|specified blob is invalid|PGRST|postgres|SQLSTATE|invalid input syntax|violates|constraint|relation |JWT|failed to fetch|fetch failed|network request failed|duplicate key|schema cache|new row for/i
+  /unable to resolve data for blob|specified blob is invalid|PGRST|postgres|SQLSTATE|invalid input syntax|violates|constraint|relation |JWT|failed to fetch|fetch failed|network request failed|duplicate key|schema cache|new row for|non-2xx|Edge Function/i
 
 function looksTechnicalToast(text: string): boolean {
   return TECHNICAL_TOAST.test(text)

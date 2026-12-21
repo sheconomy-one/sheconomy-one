@@ -142,6 +142,9 @@ function productPlaybook(product: AiProduct): string {
         'Create-post drafting (trained):',
         '- Expand short instructions into a ready-to-publish post (2–4 short paragraphs).',
         '- Never echo the instruction; warm professional tone; at most 2 hashtags; no markdown fences.',
+        '- If photos are attached, describe only what is visible and write the post from that scene.',
+        '- Do not invent names, brands, prices, or private facts that the photo does not show.',
+        '- Generated post images must stay professional, clothed, and free of explicit content.',
       ].join('\n')
     case 'shop':
       return [
@@ -577,7 +580,7 @@ async function loadSuggestions(
     .eq('is_active', true)
     .eq('product', product)
     .order('priority', { ascending: true })
-    .limit(12)
+    .limit(24)
 
   if (contextPage) {
     query = query.or(`context_page.eq.${contextPage},context_page.is.null`)
@@ -590,7 +593,28 @@ async function loadSuggestions(
   // Prefer exact context_page matches, then fall back to any for the product.
   const exact = contextPage ? rows.filter((r) => r.context_page === contextPage) : []
   const pool = exact.length >= 3 ? exact : rows
-  return pool.slice(0, 8)
+  return [...pool]
+    .sort((a, b) => learnedSuggestionScore(b) - learnedSuggestionScore(a))
+    .slice(0, 8)
+}
+
+function learnedSuggestionScore(row: {
+  success_rate?: number | string | null
+  usage_count?: number | null
+  priority?: number | null
+}): number {
+  const success = Number(row.success_rate ?? 0.5)
+  const usage = Number(row.usage_count ?? 0)
+  const priority = Number(row.priority ?? 50)
+  return success * 4 + Math.log1p(Math.max(0, usage)) * 0.6 - priority * 0.02
+}
+
+function learnedHintLine(context: Record<string, unknown>): string {
+  const hints = Array.isArray(context.learned_hints)
+    ? context.learned_hints.map((item) => String(item).trim()).filter(Boolean).slice(0, 6)
+    : []
+  if (!hints.length) return ''
+  return `This member recently accepted suggestions like: ${hints.join(' | ')}. Match that tone without copying them.`
 }
 
 const SHOPPING_STOP_WORDS = new Set([
@@ -1401,13 +1425,23 @@ const LIVE_GEMINI_MODELS = [
   'gemini-3.6-flash',
 ] as const
 
+function isRetiredGeminiModel(model: string): boolean {
+  return /gemini-(1\.5|2\.0)(-|$)/i.test(model) || /preview-image/i.test(model)
+}
+
+function uniqueLiveModels(models: Array<string | undefined>): string[] {
+  return [...new Set(models.map((item) => String(item ?? '').trim()).filter(Boolean))].filter(
+    (model) => !isRetiredGeminiModel(model),
+  )
+}
+
 function preferredGeminiModels(): string[] {
   const preferred =
     Deno.env.get('GEMINI_MODEL')?.trim() ||
     Deno.env.get('GOOGLE_AI_MODEL')?.trim() ||
     'gemini-3.5-flash-lite'
   // Prefer lite first — 3.8-flash often returns 503 under load; dead env models are skipped later.
-  return [...new Set([preferred, ...LIVE_GEMINI_MODELS])]
+  return uniqueLiveModels([preferred, ...LIVE_GEMINI_MODELS])
 }
 
 /** Flash-first list for vision describe (cheaper / less quota pressure than Pro). */
@@ -1416,7 +1450,101 @@ function preferredVisionModels(): string[] {
     Deno.env.get('GEMINI_VISION_MODEL')?.trim() ||
     Deno.env.get('GEMINI_MODEL')?.trim() ||
     'gemini-3.5-flash-lite'
-  return [...new Set([preferred, ...LIVE_GEMINI_MODELS])]
+  return uniqueLiveModels([preferred, ...LIVE_GEMINI_MODELS])
+}
+
+function preferredImageModels(): string[] {
+  const preferred = Deno.env.get('GEMINI_IMAGE_MODEL')?.trim()
+  // Live image ids first. A stale env preview model can 429 with free-tier limit 0.
+  return uniqueLiveModels([
+    'gemini-3.1-flash-image',
+    'gemini-3.1-flash-lite-image',
+    'gemini-3-pro-image',
+    preferred,
+    'gemini-2.5-flash-image',
+  ])
+}
+
+function extractGeminiImage(
+  payload: unknown,
+): { mimeType: string; data: string } | null {
+  const candidates = (
+    payload as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            inlineData?: { mimeType?: string; data?: string }
+            inline_data?: { mime_type?: string; data?: string }
+          }>
+        }
+      }>
+    }
+  )?.candidates
+  if (!Array.isArray(candidates)) return null
+  for (const candidate of candidates) {
+    const parts = candidate?.content?.parts
+    if (!Array.isArray(parts)) continue
+    for (const part of parts) {
+      const inline = part.inlineData ?? part.inline_data
+      const data = inline && 'data' in inline ? inline.data : undefined
+      if (!data) continue
+      const mimeType =
+        (part.inlineData?.mimeType || part.inline_data?.mime_type || 'image/jpeg').trim() ||
+        'image/jpeg'
+      return { mimeType, data }
+    }
+  }
+  return null
+}
+
+async function callGeminiPostImage(
+  prompt: string,
+  referenceDataUrl?: string | null,
+): Promise<{ mimeType: string; data: string; model: string } | { error: string }> {
+  const keys = collectGeminiApiKeys()
+  if (!keys.length) return { error: 'Image generation is not configured.' }
+
+  const parts: GeminiPart[] = [{ text: prompt }]
+  if (referenceDataUrl?.startsWith('data:image/')) {
+    const parsed = parseDataUrl(referenceDataUrl)
+    if (parsed && parsed.data.length <= 3_500_000) {
+      parts.push({ inlineData: { mimeType: parsed.mimeType, data: parsed.data } })
+    }
+  }
+
+  let lastError = 'Image generation failed.'
+  for (const { key } of keys) {
+    for (const model of preferredImageModels()) {
+      for (const modalities of [['TEXT', 'IMAGE'], ['IMAGE']]) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: { responseModalities: modalities },
+            }),
+          })
+          const payload = await response.json().catch(() => ({}))
+          if (!response.ok) {
+            lastError =
+              (payload as { error?: { message?: string } })?.error?.message ||
+              `Image generation failed (${response.status}).`
+            console.error('generate_post_image model failed', model, response.status)
+            if (response.status === 401 || response.status === 403) break
+            continue
+          }
+          const image = extractGeminiImage(payload)
+          if (image) return { ...image, model }
+          lastError = 'SHERPA did not return an image. Try a clearer topic.'
+        } catch (err) {
+          lastError = err instanceof Error ? err.message : 'Image generation failed.'
+        }
+      }
+    }
+  }
+  return { error: lastError }
 }
 
 type GeminiPart =
@@ -1648,30 +1776,46 @@ function parseDataUrl(dataUrl: string): { mimeType: string; data: string } | nul
   return { mimeType: match[1], data: match[2] }
 }
 
+function collectPostImageDataUrls(context: Record<string, unknown>): string[] {
+  const raw = Array.isArray(context.image_data_urls) ? context.image_data_urls : []
+  return raw
+    .map((item) => String(item ?? '').trim())
+    .filter((item) => item.startsWith('data:image/'))
+    .slice(0, 3)
+}
+
 async function callGeminiVision(
   systemPrompt: string,
-  imageDataUrl: string,
+  imageDataUrl: string | string[],
   userMessage = 'Moderate this listing image.',
-  options?: { jsonMode?: boolean },
+  options?: { jsonMode?: boolean; maxOutputTokens?: number; temperature?: number },
 ): Promise<LlmCallResult> {
   const keys = collectGeminiApiKeys()
   if (!keys.length) {
     return { answer: null, model: null, error: 'missing_gemini_api_key', keySource: null }
   }
 
-  const parsed = parseDataUrl(imageDataUrl)
-  if (!parsed) {
+  const urls = (Array.isArray(imageDataUrl) ? imageDataUrl : [imageDataUrl])
+    .map((item) => String(item ?? '').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  const parts: Array<{ inlineData: { mimeType: string; data: string } }> = []
+  for (const url of urls) {
+    const parsed = parseDataUrl(url)
+    if (!parsed) {
+      return { answer: null, model: null, error: 'invalid_image_data_url', keySource: null }
+    }
+    // Cap inline image size (~2.5MB base64) to stay within edge + Gemini limits.
+    if (parsed.data.length > 3_500_000) {
+      return { answer: null, model: null, error: 'image_too_large', keySource: null }
+    }
+    parts.push({ inlineData: { mimeType: parsed.mimeType, data: parsed.data } })
+  }
+  if (!parts.length) {
     return { answer: null, model: null, error: 'invalid_image_data_url', keySource: null }
   }
 
-  // Cap inline image size (~2.5MB base64) to stay within edge + Gemini limits.
-  if (parsed.data.length > 3_500_000) {
-    return { answer: null, model: null, error: 'image_too_large', keySource: null }
-  }
-
-  const contents = toGeminiContents([], userMessage, [
-    { inlineData: { mimeType: parsed.mimeType, data: parsed.data } },
-  ])
+  const contents = toGeminiContents([], userMessage, parts)
   const models = preferredVisionModels()
 
   let lastError: string | null = null
@@ -1680,8 +1824,8 @@ async function callGeminiVision(
       try {
         const result = await callGeminiOnce(key, model, systemPrompt, contents, {
           jsonMode: options?.jsonMode,
-          maxOutputTokens: 1024,
-          temperature: 0.2,
+          maxOutputTokens: options?.maxOutputTokens ?? 1024,
+          temperature: options?.temperature ?? 0.2,
         })
         if (result.answer) {
           return { answer: result.answer, model, error: null, keySource: source }
@@ -2105,6 +2249,36 @@ function parseModerateImageJson(
   }
 }
 
+function parsePostImageDescribeJson(
+  raw: string | null,
+): { caption: string; topics: string[] } | null {
+  if (!raw) return null
+  const trimmed = raw
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```$/i, '')
+  try {
+    const parsed = JSON.parse(trimmed) as Record<string, unknown>
+    const caption = String(parsed.caption ?? parsed.description ?? '').trim()
+    if (!caption) return null
+    const topics = Array.isArray(parsed.topics)
+      ? parsed.topics.map((item) => String(item).trim()).filter(Boolean).slice(0, 6)
+      : []
+    return { caption: caption.slice(0, 280), topics }
+  } catch {
+    return null
+  }
+}
+
+const POST_IMAGE_MODERATION_PROMPT = [
+  'You are a community post image safety moderator for SHEconomy, a women-focused platform.',
+  'Reject ONLY explicit sexual content: exposed genitals or nipples, sex acts, or pornography meant to arouse.',
+  'Always approve clothed portraits and selfies, fashion and modeling poses, makeup, product photos, food, crafts, and lifestyle images.',
+  'When unsure, approve.',
+  'Return ONLY JSON: {"verdict":"approved"|"rejected","reasons":["..."],"confidence":0-1}',
+].join('\n')
+
 function parseDescribeSearchImageJson(
   raw: string | null,
 ): { query: string; category: string | null; attributes: string[] } | null {
@@ -2324,6 +2498,42 @@ function parsePostDraftJson(raw: string | null): {
   }
 }
 
+function parseListingSuggestionChips(
+  raw: string | null,
+): Array<{ label: string; title?: string; description?: string; tags?: string[] }> {
+  if (!raw) return []
+  const trimmed = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '')
+  try {
+    const parsed = JSON.parse(trimmed) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((row) => {
+        if (!row || typeof row !== 'object') return null
+        const item = row as Record<string, unknown>
+        const label = typeof item.label === 'string' ? item.label.trim() : ''
+        const title = typeof item.title === 'string' ? item.title.trim() : ''
+        const description = typeof item.description === 'string' ? item.description.trim() : ''
+        const tags = Array.isArray(item.tags)
+          ? item.tags.map((tag) => String(tag).trim()).filter(Boolean).slice(0, 6)
+          : []
+        if (!label || (!title && !description && !tags.length)) return null
+        return {
+          label,
+          ...(title ? { title } : {}),
+          ...(description ? { description } : {}),
+          ...(tags.length ? { tags } : {}),
+        }
+      })
+      .filter(
+        (
+          row,
+        ): row is { label: string; title?: string; description?: string; tags?: string[] } => !!row,
+      )
+  } catch {
+    return []
+  }
+}
+
 function parsePostSuggestionChips(raw: string | null): Array<{ label: string; draft: string }> {
   if (!raw) return []
   const trimmed = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '')
@@ -2491,6 +2701,7 @@ Deno.serve(async (req) => {
           ? 'CRITICAL: These are REPLIES to a specific comment. Engage that commenter’s point as a peer. The post excerpt and other comments are background only — do NOT rewrite a top-level reaction to the post, and do NOT answer as if you are the poster.'
           : 'Ground each suggestion in the post excerpt. If recent comments are provided, lightly continue the conversation without copying them verbatim.',
         languageDirective(context, body),
+        learnedHintLine(context),
         `Post type: ${postType || 'text'}.`,
         isReply
           ? authorName
@@ -2686,11 +2897,15 @@ Deno.serve(async (req) => {
       const prompt = typeof body.message === 'string' ? body.message.trim() : ''
       const photoCount = Number(context.photo_count ?? 0) || 0
       const videoCount = Number(context.video_count ?? 0) || 0
+      const imageDataUrls = collectPostImageDataUrls(context)
+      const imageCaption =
+        typeof context.image_caption === 'string' ? context.image_caption.trim().slice(0, 280) : ''
       const link =
         context.link && typeof context.link === 'object'
           ? (context.link as { url?: string; title?: string; description?: string })
           : null
-      const hasMedia = photoCount > 0 || videoCount > 0 || Boolean(link?.url)
+      const hasMedia =
+        photoCount > 0 || videoCount > 0 || imageDataUrls.length > 0 || Boolean(link?.url)
       if (!prompt && !hasMedia) return json({ error: 'message required' }, 400)
       const composeMode =
         typeof context.compose_mode === 'string' && context.compose_mode
@@ -2719,6 +2934,7 @@ Deno.serve(async (req) => {
         'Never use filler like “Sharing a quick update on…” or “what’s resonating for you”.',
         'No markdown fences. No bullet lists unless article mode. No image/GIF suggestions.',
         languageDirective(context, body),
+        learnedHintLine(context),
         'Write the post content (and title when present) in the preferred language.',
         `Compose mode: ${composeMode}.`,
         topic ? `TOPIC: ${topic}` : '',
@@ -2726,7 +2942,12 @@ Deno.serve(async (req) => {
         memberName || headline || location || occupation
           ? `MEMBER CONTEXT: ${[memberName && `name=${memberName}`, headline && `headline=${headline}`, occupation && `occupation=${occupation}`, location && `location=${location}`].filter(Boolean).join('; ')}`
           : '',
-        photoCount > 0 ? `Member already attached ${photoCount} photo(s) — reference them naturally.` : '',
+        imageDataUrls.length
+          ? `You can SEE ${imageDataUrls.length} attached photo(s). Ground the post in visible details only. Do not invent names, brands, prices, or private facts the photo does not show.`
+          : photoCount > 0
+            ? `Member already attached ${photoCount} photo(s) — reference them naturally.`
+            : '',
+        imageCaption ? `PHOTO CAPTION: ${imageCaption}` : '',
         videoCount > 0 ? `Member already attached ${videoCount} video(s) — reference them naturally.` : '',
         link?.url
           ? `Shared link: ${link.url}${link.title ? ` (${link.title})` : ''}${link.description ? ` — ${String(link.description).slice(0, 200)}` : ''}. Make the link the subject of the post.`
@@ -2739,16 +2960,37 @@ Deno.serve(async (req) => {
         'Member notes from create-post textarea:',
         prompt || '(media/link only)',
         '',
-        'Write the complete community post now as JSON.',
+        imageDataUrls.length
+          ? 'Look at the attached photo(s) and write the complete community post now as JSON.'
+          : 'Write the complete community post now as JSON.',
       ].join('\n')
-      let completion = await callGemini(systemPrompt, [], userTurn, {
-        jsonMode: true,
-        temperature: 0.7,
-        maxOutputTokens: 1200,
-      })
+      let completion = imageDataUrls.length
+        ? await callGeminiVision(systemPrompt, imageDataUrls, userTurn, {
+            jsonMode: true,
+            temperature: 0.7,
+            maxOutputTokens: 1200,
+          })
+        : await callGemini(systemPrompt, [], userTurn, {
+            jsonMode: true,
+            temperature: 0.7,
+            maxOutputTokens: 1200,
+          })
       let parsed = parsePostDraftJson(completion.answer)
       if (!parsed?.content) {
+        completion = imageDataUrls.length
+          ? await callGeminiVision(systemPrompt, imageDataUrls, userTurn, {
+              temperature: 0.7,
+              maxOutputTokens: 1200,
+            })
+          : await callGemini(systemPrompt, [], userTurn, {
+              temperature: 0.7,
+              maxOutputTokens: 1200,
+            })
+        parsed = parsePostDraftJson(completion.answer)
+      }
+      if (!parsed?.content && imageDataUrls.length) {
         completion = await callGemini(systemPrompt, [], userTurn, {
+          jsonMode: true,
           temperature: 0.7,
           maxOutputTokens: 1200,
         })
@@ -2810,6 +3052,9 @@ Deno.serve(async (req) => {
         typeof context.prompt === 'string' ? context.prompt.trim().slice(0, 160) : ''
       const photoCount = Number(context.photo_count ?? 0) || 0
       const videoCount = Number(context.video_count ?? 0) || 0
+      const imageDataUrls = collectPostImageDataUrls(context)
+      const imageCaption =
+        typeof context.image_caption === 'string' ? context.image_caption.trim().slice(0, 280) : ''
       const link =
         context.link && typeof context.link === 'object'
           ? (context.link as { url?: string; title?: string })
@@ -2820,9 +3065,14 @@ Deno.serve(async (req) => {
         'label: 2–4 words, never copy the member prompt.',
         'draft: a COMPLETE ready-to-publish post (2–3 short paragraphs), never an instruction echo.',
         'Warm, professional, women-led tone. At most 2 hashtags. No markdown.',
+        imageDataUrls.length
+          ? 'You can SEE the attached photo. Ground every draft in visible details only. Do not invent names or private facts.'
+          : '',
         languageDirective(context, body),
+        learnedHintLine(context),
         `Compose mode: ${composeMode}.`,
         seed ? `Member topic hint: ${seed}` : 'Member has not typed a topic yet — invent useful starters.',
+        imageCaption ? `PHOTO CAPTION: ${imageCaption}` : '',
         photoCount > 0 ? `Photos attached: ${photoCount}.` : '',
         videoCount > 0 ? `Videos attached: ${videoCount}.` : '',
         link?.url ? `Link: ${link.url}${link.title ? ` (${link.title})` : ''}.` : '',
@@ -2830,16 +3080,65 @@ Deno.serve(async (req) => {
         .filter(Boolean)
         .join('\n')
 
-      const completion = await callGemini(
-        systemPrompt,
-        [],
-        seed || 'Suggest 3 original community post starters.',
-      )
+      const suggestionTurn = seed || (imageCaption
+        ? `Suggest 3 original community post starters about this photo: ${imageCaption}`
+        : 'Suggest 3 original community post starters.')
+      const completion = imageDataUrls.length
+        ? await callGeminiVision(systemPrompt, imageDataUrls, suggestionTurn, {
+            jsonMode: true,
+            temperature: 0.6,
+            maxOutputTokens: 1200,
+          })
+        : await callGemini(systemPrompt, [], suggestionTurn)
       const suggestions = parsePostSuggestionChips(completion.answer)
       if (suggestions.length) {
         return json({ suggestions: suggestions.slice(0, 4), product: 'community' })
       }
       return json({ suggestions: [], product: 'community' })
+    }
+
+    if (action === 'listing_suggestions') {
+      const title = typeof context.title === 'string' ? context.title.trim() : ''
+      const description =
+        typeof context.description === 'string' ? context.description.trim().slice(0, 280) : ''
+      const photoCount = Number(context.photo_count ?? 0) || 0
+      const local = [
+        {
+          label: photoCount > 0 ? 'Photo-ready title' : 'Clear title',
+          title: title || (photoCount > 0 ? 'Handmade piece, ready to ship' : 'Thoughtful handmade product'),
+        },
+        {
+          label: 'Warm description',
+          description:
+            description ||
+            `A closer look at ${title || 'this product'}: who it is for, how it is used, and what makes it special.`,
+        },
+        { label: 'Search tags', tags: ['handmade', 'women-owned', 'gift'] },
+      ]
+      const systemPrompt = [
+        'You suggest short listing-composer chips for SHEconomy sellers.',
+        'Return ONLY a JSON array of 3 objects: { "label": string, "title"?: string, "description"?: string, "tags"?: string[] }.',
+        'label: 2–4 words.',
+        'Do not invent fabric, weight, certifications, or hidden materials.',
+        'If a photo is attached, ground copy in what is visible.',
+        languageDirective(context, body),
+        learnedHintLine(context),
+        title ? `Current title: ${title}` : 'No title yet.',
+        description ? `Current description: ${description}` : '',
+        photoCount > 0 ? `Photos attached: ${photoCount}.` : 'No photo yet.',
+      ]
+        .filter(Boolean)
+        .join('\n')
+      const completion = await callGemini(
+        systemPrompt,
+        [],
+        title || 'Suggest listing title, description, and tag chips.',
+      )
+      const suggestions = parseListingSuggestionChips(completion.answer)
+      return json({
+        suggestions: suggestions.length ? suggestions.slice(0, 4) : local,
+        product: 'shop',
+      })
     }
 
     if (action === 'shop_draft') {
@@ -3256,6 +3555,94 @@ Deno.serve(async (req) => {
       })
     }
 
+    if (action === 'describe_post_image') {
+      const dataUrl = typeof body.message === 'string' ? body.message.trim() : ''
+      if (!dataUrl.startsWith('data:image/')) {
+        return json({ error: 'message must be a data:image URL' }, 400)
+      }
+
+      const systemPrompt = [
+        'You caption create-post photos for SHEconomy Community.',
+        'Describe only what is visible: people as anonymous adults, objects, setting, colors, activity.',
+        'Do not guess names, brands, prices, health, religion, or private facts.',
+        'If a face is visible, say “a person” or “people”, never a guessed identity.',
+        'Return ONLY JSON: {"caption":"one or two short sentences","topics":["topic1","topic2"]}',
+      ].join('\n')
+
+      const completion = await callGeminiVision(
+        systemPrompt,
+        dataUrl,
+        'Caption this community post photo.',
+        { jsonMode: true, maxOutputTokens: 400, temperature: 0.2 },
+      )
+      const parsed = parsePostImageDescribeJson(completion.answer)
+      if (parsed) {
+        return json({ ...parsed, usedFallback: false, product: 'community' })
+      }
+      const failure = visionFailureMessage(completion.error)
+      return json({ error: 'SHERPA could not read this photo. Try a clearer picture.' }, failure.status)
+    }
+
+    if (action === 'generate_post_image') {
+      const prompt = typeof body.message === 'string' ? body.message.trim() : ''
+      const imageCaption =
+        typeof context.image_caption === 'string' ? context.image_caption.trim().slice(0, 280) : ''
+      const reference =
+        typeof context.image_data_url === 'string' ? context.image_data_url.trim() : ''
+      if (!prompt && !imageCaption) return json({ error: 'message required' }, 400)
+      if (/\b(nude|naked|nsfw|porn|explicit|sex act)\b/i.test(`${prompt} ${imageCaption}`)) {
+        return json({ error: 'SHERPA cannot generate that kind of image.' }, 400)
+      }
+
+      const imagePrompt = [
+        'Create one square professional community-post image for SHEconomy, a women-led professional network.',
+        'Photoreal or clean illustration, well lit, respectful, fully clothed people, no text overlays.',
+        'No nudity, no sexual content, no violence, no minors, no celebrity likeness, no logos you cannot see.',
+        imageCaption ? `Visible photo context: ${imageCaption}` : '',
+        prompt ? `Member request: ${prompt.slice(0, 400)}` : '',
+        reference.startsWith('data:image/')
+          ? 'A reference photo is attached. Keep the same subject and mood unless the member asked to restyle it.'
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      const generated = await callGeminiPostImage(
+        imagePrompt,
+        reference.startsWith('data:image/') ? reference : null,
+      )
+      if ('error' in generated) {
+        console.error('generate_post_image failed', generated.error)
+        const busy = /quota|rate.?limit|billing|limit:\s*0|resource_exhausted/i.test(generated.error)
+        return json(
+          {
+            error: busy
+              ? 'SHERPA image generation is busy right now. Please try again shortly.'
+              : 'SHERPA could not generate this image. Try a clearer topic.',
+          },
+          busy ? 429 : 502,
+        )
+      }
+
+      const dataUrl = `data:${generated.mimeType};base64,${generated.data}`
+      if (generated.data.length > 4_500_000) {
+        return json({ error: 'Generated image was too large. Try again.' }, 502)
+      }
+
+      const moderation = await callGeminiVision(POST_IMAGE_MODERATION_PROMPT, dataUrl)
+      const verdict = parseModerateImageJson(moderation.answer)
+      if (verdict?.verdict === 'rejected') {
+        return json({ error: 'That generated image could not be used. Try a different topic.' }, 400)
+      }
+
+      return json({
+        dataUrl,
+        mimeType: generated.mimeType,
+        usedFallback: false,
+        product: 'community',
+      })
+    }
+
     if (action === 'describe_search_image') {
       const dataUrl = typeof body.message === 'string' ? body.message.trim() : ''
       if (!dataUrl.startsWith('data:image/')) {
@@ -3304,10 +3691,11 @@ Deno.serve(async (req) => {
         'From the product photo, draft sell-ready listing copy.',
         'Focus on the product (fashion, home, beauty, craft, food, digital goods). Ignore faces and clutter.',
         'Title: specific, benefit-led, under 80 characters, no ALL CAPS spam, no trademarked brands.',
-        'Description: warm, concrete materials/fit/use, 60-180 words, no hashtag walls, no markdown.',
+        'Description: warm, concrete use, 60-180 words, no hashtag walls, no markdown.',
         'Tags: 3-6 short lowercase keywords shoppers search.',
         'suggestedPriceInr: rough India rupee retail guess as integer, or null if unclear.',
         'categoryHint: short category label or null.',
+        'Do not invent fabric, weight, certifications, or hidden materials. Mention a material only when it is clearly visible in the photo.',
         'Do not mention Gemini, Google, or model names.',
         'Return ONLY JSON: {"title":"...","description":"...","tags":["..."],"suggestedPriceInr":null,"categoryHint":null}',
       ].join('\n')
@@ -3401,7 +3789,7 @@ Deno.serve(async (req) => {
     return json(
       {
         error:
-          'Unknown action. Use suggestions | chat | feedback | comment_suggestions | comment_draft | meeting_draft | post_draft | post_suggestions | shop_draft | translate | moderate_image | describe_search_image | listing_draft_from_image | ai_search.',
+          'Unknown action. Use suggestions | chat | feedback | comment_suggestions | comment_draft | meeting_draft | post_draft | post_suggestions | describe_post_image | generate_post_image | shop_draft | listing_suggestions | translate | moderate_image | describe_search_image | listing_draft_from_image | ai_search.',
       },
       400,
     )

@@ -10,7 +10,7 @@ import {
   saveMessageDraft,
 } from '~/chat/lib/message-drafts'
 import { localChatQuickReplies } from '~/chat/lib/quick-replies'
-import { fetchChatSuggestions } from '~/lib/ai'
+import { fetchChatSuggestions, recordSherpaLearning } from '~/lib/ai'
 import type { ChatComposerAttachment, ChatMessage } from '~/chat/lib/types'
 import { HorizontalScrollRow } from '~/components/layout'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
@@ -447,6 +447,13 @@ export function MessageComposer({
                 hoverStyle={{ borderColor: theme.brand }}
                 pressStyle={{ opacity: 0.85 }}
                 onPress={() => {
+                  void recordSherpaLearning({
+                    surface: 'chat',
+                    signal: 'accepted',
+                    suggestionText: reply,
+                    product: 'chat',
+                    contextPage: 'thread',
+                  })
                   setText(reply)
                   onTyping(reply)
                   inputRef.current?.focus()

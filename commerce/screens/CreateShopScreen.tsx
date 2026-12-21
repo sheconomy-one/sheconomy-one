@@ -18,7 +18,7 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAuth } from '~/hooks/useAuth'
 import { useProfile } from '~/hooks/useProfile'
-import { draftShopWithAi } from '~/lib/ai'
+import { draftShopWithAi, recordSherpaLearning } from '~/lib/ai'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { overlayBackdropStyle } from '~/lib/layout/styles'
@@ -1117,7 +1117,16 @@ function BasicInfoStep({
                   cursor="pointer"
                   hoverStyle={{ backgroundColor: ui.surfaceMuted }}
                   pressStyle={{ opacity: 0.85 }}
-                  onPress={() => setField('shop_name', name)}
+                  onPress={() => {
+                    void recordSherpaLearning({
+                      surface: 'shop',
+                      signal: 'accepted',
+                      suggestionText: name,
+                      product: 'shop',
+                      contextPage: 'dashboard',
+                    })
+                    setField('shop_name', name)
+                  }}
                 >
                   <Text
                     fontSize={12}

@@ -151,6 +151,25 @@ export type PostDraftParams = {
   headline?: string | null
   location?: string | null
   occupation?: string | null
+  /** Vision-safe data URLs for attached create-post photos. */
+  imageDataUrls?: string[]
+  imageCaption?: string | null
+}
+
+export type PostImageDescribeResult = {
+  caption: string
+  topics: string[]
+}
+
+export type PostImageGenerateParams = {
+  prompt: string
+  imageDataUrl?: string | null
+  imageCaption?: string | null
+}
+
+export type PostImageGenerateResult = {
+  dataUrl: string
+  mimeType: string
 }
 
 export type PostDraftResult = {
@@ -196,6 +215,21 @@ export type DescribeSearchImageResult = {
   category: string | null
   attributes: string[]
   usedFallback: boolean
+}
+
+export type ListingSuggestionParams = {
+  title?: string | null
+  description?: string | null
+  tags?: string[]
+  photoCount?: number
+  price?: number | string | null
+}
+
+export type ListingSuggestionChip = {
+  label: string
+  title?: string
+  description?: string
+  tags?: string[]
 }
 
 export type ListingDraftFromImageParams = {

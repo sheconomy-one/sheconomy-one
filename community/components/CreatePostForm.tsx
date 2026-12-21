@@ -1170,7 +1170,8 @@ export function CreatePostForm({
           <PostComposeAiBar
             mode={composeMode}
             seedPrompt={content || articleTitle || celebrationTitle || eventTitle}
-            photoCount={photos.length}
+            photos={composeMode === 'article' ? articleCover : photos}
+            photoCount={(composeMode === 'article' ? articleCover : photos).length}
             videoCount={videos.length}
             link={
               linkPreview
@@ -1181,6 +1182,20 @@ export function CreatePostForm({
                   }
                 : null
             }
+            onAttachGeneratedImage={(photo) => {
+              if (composeMode === 'article') {
+                setArticleCover([photo])
+                return
+              }
+              if (photos.length >= MAX_PHOTOS) {
+                toast.show('Photo limit reached', {
+                  tone: 'info',
+                  message: `You can attach up to ${MAX_PHOTOS} photos.`,
+                })
+                return
+              }
+              setPhotos((current) => [...current, photo].slice(0, MAX_PHOTOS))
+            }}
             onApplyDraft={(draft) => {
               const next = draft.content.slice(0, contentLimit + 50)
               form.fields.content.onChange(next)

@@ -35,6 +35,7 @@ const OWNED_ACTIONS = new Set([
   'post_suggestions',
   'shop_draft',
   'listing_draft_from_image',
+  'listing_suggestions',
   'moderate_text',
   'moderate_image',
   'feedback',

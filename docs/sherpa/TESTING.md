@@ -5,6 +5,8 @@ Unit (`yarn test:unit`):
 - `tests/unit/ai/orchestrator.test.ts` — 40-agent map + legacy family
 - `tests/unit/ai/workflows.test.ts` — confirmation, expiry, replay, idempotency
 - `tests/unit/ai/policy.test.ts` — session, staff, ignored client IDs
+- `tests/unit/ai/learning.test.ts` — suggestion ranking, compose/listing chips
+- `tests/unit/community/post-compose-suggestions.test.ts` — photo-caption post seeds and chips
 
 Browser: open SHErpa, ask to create a shop, see the preview, cancel, confirm
 only after approval. Listing page and `/profile/%`, `/u/%` still load safely.

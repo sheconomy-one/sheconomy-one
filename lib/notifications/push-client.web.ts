@@ -239,9 +239,9 @@ const webPushClient: PushClient = {
 
   async login(userId: string) {
     try {
-      const OneSignal = await loadOneSignal()
       await this.init()
-      if (!initialized) return
+      if (!initialized || lastWebPushError) return
+      const OneSignal = await loadOneSignal()
       await OneSignal.login(userId)
     } catch (error) {
       console.warn('[push] Web login failed', error)

@@ -27,7 +27,11 @@ import {
   confirmAndExecuteSherpaWorkflow,
   editSherpaTurnPreview,
   fetchAiSuggestions,
+  localAiSuggestionChips,
+  mergeSuggestionChips,
   prepareSherpaTurn,
+  rankAiSuggestions,
+  recordSherpaLearning,
   resumeSherpaWorkflow,
   routeSherpaAgent,
   sendAiMessage,
@@ -401,9 +405,11 @@ function AiAssistSheetBody({
   useEffect(() => {
     if (!open) return
     setError(null)
+    const local = localAiSuggestionChips(product, contextPage)
+    setSuggestions(rankAiSuggestions(mergeSuggestionChips([], local)))
     void fetchAiSuggestions({ product, contextPage })
-      .then(setSuggestions)
-      .catch(() => setSuggestions([]))
+      .then((rows) => setSuggestions(rankAiSuggestions(mergeSuggestionChips(rows, local))))
+      .catch(() => setSuggestions(rankAiSuggestions(mergeSuggestionChips([], local))))
     void resumeSherpaWorkflow()
       .then((workflow) => {
         if (
@@ -489,7 +495,19 @@ function AiAssistSheetBody({
   )
 
   function onChip(suggestion: AiSuggestion) {
-    void sendAiSuggestionFeedback({ suggestionId: suggestion.id, helpful: true }).catch(() => {})
+    void recordSherpaLearning({
+      surface: 'tab',
+      signal: 'accepted',
+      suggestionId: suggestion.id,
+      suggestionText: suggestion.suggestion_text,
+      product,
+      contextPage,
+    })
+    void sendAiSuggestionFeedback({
+      suggestionId: suggestion.id,
+      helpful: true,
+      message: suggestion.suggestion_text,
+    }).catch(() => {})
     void handleSend(suggestion.suggestion_action || suggestion.suggestion_text)
   }
 

@@ -19,7 +19,7 @@ import {
   SITE_NAME,
   type PageSeo,
 } from '~/lib/seo/seo'
-import { readSsrLoaderPageSeo } from '~/lib/seo/read-ssr-loader-seo'
+import { readSsrLoaderPageSeo, ssrPageSeoScriptId } from '~/lib/seo/read-ssr-loader-seo'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
 
 type SeoContextValue = {
@@ -125,6 +125,13 @@ function RouteSeoTags({ getOverride }: { getOverride: () => PageSeo | null }) {
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={imageUrl} />
+      <script
+        id={ssrPageSeoScriptId()}
+        type="application/json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({ path: pathname ?? '/', seo }),
+        }}
+      />
       {seo.jsonLd ? (
         <script
           type="application/ld+json"

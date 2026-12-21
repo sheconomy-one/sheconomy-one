@@ -8,9 +8,10 @@ const corsHeaders = {
 
 const BUCKET = 'visual-previews'
 const DEFAULT_IMAGE_MODELS = [
-  'gemini-2.5-flash-image',
-  'gemini-3.1-flash-image-preview',
+  'gemini-3.1-flash-image',
   'gemini-3.1-flash-lite-image',
+  'gemini-3-pro-image',
+  'gemini-2.5-flash-image',
 ]
 const MAX_IMAGE_BYTES = 7 * 1024 * 1024
 const SIGNED_URL_SECONDS = 60 * 60
@@ -74,8 +75,10 @@ function preferredImageModels(): string[] {
   const preferred =
     Deno.env.get('GEMINI_IMAGE_MODEL')?.trim() ||
     Deno.env.get('GOOGLE_AI_IMAGE_MODEL')?.trim() ||
-    DEFAULT_IMAGE_MODELS[0]
-  return [...new Set([preferred, ...DEFAULT_IMAGE_MODELS])]
+    ''
+  const usablePreferred =
+    preferred && !/preview-image|gemini-(1\.5|2\.0)(-|$)/i.test(preferred) ? preferred : ''
+  return [...new Set([DEFAULT_IMAGE_MODELS[0], ...DEFAULT_IMAGE_MODELS, usablePreferred].filter(Boolean))]
 }
 
 function allowRequest(userId: string) {

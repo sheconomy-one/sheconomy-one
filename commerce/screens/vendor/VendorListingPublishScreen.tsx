@@ -62,6 +62,7 @@ import {
   validatePublishStep,
   withVariantListingPrice,
 } from '~/commerce/components/vendor/listing-publish/listing-publish.utils'
+import type { ListingComposeAiApply } from '~/commerce/components/vendor/listing-publish/ListingComposeAiBar'
 import { BasicInfoStep } from '~/commerce/components/vendor/listing-publish/steps/BasicInfoStep'
 import { CategoriesStep } from '~/commerce/components/vendor/listing-publish/steps/CategoriesStep'
 import { DetailsStep } from '~/commerce/components/vendor/listing-publish/steps/DetailsStep'
@@ -266,6 +267,39 @@ function VendorListingPublishContent() {
       updateField('images', images ?? [])
     },
     [updateField],
+  )
+
+  const handleApplyAiDraft = useCallback(
+    (draft: ListingComposeAiApply) => {
+      if (draft.title?.trim()) updateField('title', draft.title.trim())
+      if (draft.description?.trim()) updateField('description', draft.description.trim())
+      if (draft.tags?.length) {
+        const next = [...(formData.tags ?? [])]
+        for (const tag of draft.tags) {
+          const normalized = tag.trim()
+          if (normalized && !next.includes(normalized)) next.push(normalized)
+        }
+        updateField('tags', next)
+      }
+      const currentPrice = Number(formData.price)
+      if (
+        draft.suggestedPriceInr &&
+        draft.suggestedPriceInr > 0 &&
+        (!Number.isFinite(currentPrice) || currentPrice <= 0)
+      ) {
+        updateField('price', draft.suggestedPriceInr)
+      }
+      if (draft.metaTitle?.trim() && !formData.meta_title?.trim()) {
+        updateField('meta_title', draft.metaTitle.trim())
+      }
+      if (draft.metaDescription?.trim() && !formData.meta_description?.trim()) {
+        updateField('meta_description', draft.metaDescription.trim())
+      }
+      if (draft.categoryHint?.trim() && !formData.category?.trim()) {
+        updateField('category', draft.categoryHint.trim())
+      }
+    },
+    [formData.category, formData.meta_description, formData.meta_title, formData.price, formData.tags, updateField],
   )
 
   const runStepValidation = useCallback(
@@ -500,6 +534,7 @@ function VendorListingPublishContent() {
             onUpdate={updateField}
             onAddTag={handleAddTag}
             onRemoveTag={handleRemoveTag}
+            onApplyAiDraft={handleApplyAiDraft}
           />
         ) : null}
 
@@ -540,6 +575,7 @@ function VendorListingPublishContent() {
             formData={formData}
             errors={displayErrors}
             onChangeImages={handleChangeImages}
+            onApplyAiDraft={handleApplyAiDraft}
           />
         ) : null}
 

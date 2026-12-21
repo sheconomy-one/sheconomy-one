@@ -2,6 +2,9 @@
 
 ## This pass
 
+- Self-training from accepted chips and feedback (`sherpa_learning_events`)
+- Contextual suggestions on tabs, comments, create post, listing photo drafts
+- Create post drafts from attached photos and can generate a reviewable image
 - Phase 0 docs and Cursor rules
 - 40 logical agents behind one sheet
 - Typed tools, policy, confirmation, workflow state

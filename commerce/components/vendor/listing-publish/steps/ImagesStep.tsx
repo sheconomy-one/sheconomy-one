@@ -5,6 +5,7 @@ import { pickImages, type PickedImage } from '~/lib/media/pick-image'
 import type { ListingFormData, ListingImageDraft } from '~/lib/listing/listing.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { ListingComposeAiBar, type ListingComposeAiApply } from '../ListingComposeAiBar'
 import { ListingPublishCard, ListingPublishFieldError } from '../ListingPublishCard'
 import {
   LISTING_PUBLISH_COPY,
@@ -18,9 +19,10 @@ type ImagesStepProps = {
   formData: ListingFormData
   errors: Record<string, string>
   onChangeImages: (images: ListingImageDraft[]) => void
+  onApplyAiDraft?: (draft: ListingComposeAiApply) => void
 }
 
-export function ImagesStep({ ui, formData, errors, onChangeImages }: ImagesStepProps) {
+export function ImagesStep({ ui, formData, errors, onChangeImages, onApplyAiDraft }: ImagesStepProps) {
   const toast = useAppToast()
   const [isPicking, setIsPicking] = useState(false)
   const images = formData.images ?? []
@@ -93,6 +95,17 @@ export function ImagesStep({ ui, formData, errors, onChangeImages }: ImagesStepP
               {LISTING_PUBLISH_COPY.IMAGES_REQUIRED_BANNER}
             </Text>
           </XStack>
+        ) : null}
+
+        {onApplyAiDraft && images.length ? (
+          <ListingComposeAiBar
+            title={formData.title}
+            description={formData.description}
+            tags={formData.tags}
+            price={formData.price}
+            images={images}
+            onApply={onApplyAiDraft}
+          />
         ) : null}
 
         <ListingPublishCard ui={ui} noPadding>

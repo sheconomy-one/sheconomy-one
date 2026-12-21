@@ -45,6 +45,7 @@ export function resolveAiRouteContext(pathname: string): AiRouteContext {
     else if (path.includes('/network') || path.includes('/people')) contextPage = 'network'
     else if (path.includes('/groups')) contextPage = 'groups'
     else if (path.includes('/events')) contextPage = 'events'
+    else if (path.includes('/create')) contextPage = 'compose'
     return { product: 'community', contextPage, context: { route: path } }
   }
 

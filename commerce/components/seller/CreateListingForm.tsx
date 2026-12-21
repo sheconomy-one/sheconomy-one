@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 
+import { ListingComposeAiBar } from '~/commerce/components/vendor/listing-publish/ListingComposeAiBar'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { CommercePanel } from '~/commerce/components'
@@ -217,6 +218,24 @@ export function CreateListingForm({ shopId, onCreated, onCancel }: CreateListing
           disabled={isSaving}
           uploadProgress={uploadProgress}
           uploadLabel="Uploading media…"
+        />
+        <ListingComposeAiBar
+          title={title}
+          description={description}
+          price={price}
+          images={images.map((image, index) => ({
+            image_url: image.uri,
+            blob: image.file,
+            is_primary: index === 0,
+            display_order: index,
+          }))}
+          disabled={isSaving}
+          onApply={(draft) => {
+            if (draft.title?.trim()) setTitle(draft.title.trim())
+            if (draft.description?.trim()) setDescription(draft.description.trim())
+            if (draft.suggestedPriceInr && !price.trim()) setPrice(String(draft.suggestedPriceInr))
+            if (draft.categoryHint?.trim() && !category.trim()) setCategory(draft.categoryHint.trim())
+          }}
         />
         <Field label="Title" required>
           <Input value={title} onChangeText={setTitle} placeholder="Hand-painted ceramic bowl" />

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Button, Field, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { draftMeetingWithAi } from '~/lib/ai'
+import { draftMeetingWithAi, recordSherpaLearning } from '~/lib/ai'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
@@ -126,7 +126,16 @@ export function MeetingAiDraftPanel({ timeZone, onApply, initialPrompt }: Meetin
             borderWidth={1}
             borderColor={coworkUi.borderSoft}
             cursor="pointer"
-            onPress={() => void generate(item)}
+            onPress={() => {
+              void recordSherpaLearning({
+                surface: 'meeting',
+                signal: 'accepted',
+                suggestionText: item,
+                product: 'cowork',
+                contextPage: 'schedule',
+              })
+              void generate(item)
+            }}
             opacity={loading ? 0.5 : 1}
           >
             {item}

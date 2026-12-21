@@ -12,10 +12,15 @@ export type {
   CommentDraftResult,
   CommentSuggestionParams,
   FetchAiSuggestionsParams,
+  ListingSuggestionChip,
+  ListingSuggestionParams,
   MeetingDraftParams,
   MeetingDraftResult,
   PostDraftParams,
   PostDraftResult,
+  PostImageDescribeResult,
+  PostImageGenerateParams,
+  PostImageGenerateResult,
   PostSuggestionChip,
   WritingIssue,
   SendAiMessageParams,
@@ -30,15 +35,27 @@ export {
   draftCommentWithAi,
   draftMeetingWithAi,
   draftPostWithAi,
+  draftListingFromImage,
   draftShopWithAi,
+  describePostImage,
   fetchAiSuggestions,
   fetchChatSuggestions,
   fetchCommentSuggestions,
+  fetchListingSuggestions,
   fetchPostSuggestions,
+  generatePostImage,
   fetchWritingIssues,
   sendAiMessage,
   sendAiSuggestionFeedback,
 } from '~/lib/ai/client'
+export {
+  fetchAcceptedSuggestionTexts,
+  mergeSuggestionChips,
+  rankAiSuggestions,
+  rankTextSuggestions,
+  recordSherpaLearning,
+} from '~/lib/ai/learning'
+export type { SherpaLearningEvent, SherpaLearningSignal, SherpaLearningSurface } from '~/lib/ai/learning'
 export { aiProductLabel, resolveAiRouteContext } from '~/lib/ai/context'
 export {
   routeSherpaAgent,

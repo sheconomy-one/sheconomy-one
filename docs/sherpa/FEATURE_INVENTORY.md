@@ -18,6 +18,10 @@ Coverage for the current pass. Paths are the real implementations.
 | Shop health | yes dashboard | n/a | n/a | |
 | Search | yes `searchListingsPage` | n/a | n/a | |
 | Post / meeting drafts | yes | existing composers | user confirms on screen | send without confirm |
+| Create post from photo | yes `describe_post_image` + vision `post_draft` | composer draft | user posts | inventing unseen facts |
+| Create post generate image | yes `generate_post_image` | attach after review | user posts | silent publish |
+| Tab / comment / listing suggestions | yes | tap-to-apply chips | listing save stays on the form | silent publish |
+| Self-training | yes `sherpa_learning_events` | rank + photo/caption hints | n/a | retraining the owned host model |
 | Payments / checkout pay | understand | | | deep-link only |
 | Payouts, refunds, KYC | understand | | | secure vendor/admin UI |
 | Admin A39 | hidden | | | non-staff |
@@ -30,4 +34,4 @@ Coverage for the current pass. Paths are the real implementations.
 
 New owner-scoped tables: `sherpa_workflows`, `sherpa_workflow_steps`,
 `sherpa_action_requests`, `sherpa_action_approvals`, `sherpa_action_results`,
-`sherpa_action_audit`, `sherpa_idempotency_keys`.
+`sherpa_action_audit`, `sherpa_idempotency_keys`, `sherpa_learning_events`.
