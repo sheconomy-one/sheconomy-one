@@ -7,18 +7,21 @@ on:
     branches:
       - main
       - staging
+  # Started on staging by promote-develop-to-staging.yml (see production-checks.yml).
+  workflow_dispatch:
 
 jobs:
   require-staging-to-main:
     name: require-staging-to-main
-    if: github.base_ref == 'main'
+    if: github.base_ref == 'main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Require head branch staging
         run: |
-          echo "PR into main from: ${{ github.head_ref }}"
-          if [ "${{ github.head_ref }}" != "staging" ]; then
-            echo "::error::PRs into main must come from the staging branch only (got '${{ github.head_ref }}')."
+          head="${{ github.head_ref || github.ref_name }}"
+          echo "PR into main from: $head"
+          if [ "$head" != "staging" ]; then
+            echo "::error::PRs into main must come from the staging branch only (got '$head')."
             echo "Flow: feature → develop → staging → main."
             exit 1
           fi

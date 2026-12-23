@@ -9,6 +9,9 @@ on:
   push:
     branches:
       - main
+  # Started on staging by promote-develop-to-staging.yml, whose token-made
+  # merges do not trigger pull_request runs on the staging → main PR.
+  workflow_dispatch:
 
 concurrency:
   group: production-checks-${{ github.workflow }}-${{ github.ref }}

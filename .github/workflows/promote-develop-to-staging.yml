@@ -80,7 +80,11 @@ jobs:
           gh pr merge "$pr" -R "$REPO" --merge
           echo "merged=true" >> "$GITHUB_OUTPUT"
 
-      # Merges made with the workflow token do not fire push workflows.
-      - name: Publish staging OTA
+      # Merges made with the workflow token do not fire push or pull_request
+      # workflows, so start the staging OTA and the staging → main PR checks here.
+      - name: Publish staging OTA and run production checks on staging
         if: steps.merge.outputs.merged == 'true'
-        run: gh workflow run eas-update-staging.yml -R "$REPO" --ref staging
+        run: |
+          gh workflow run eas-update-staging.yml -R "$REPO" --ref staging
+          gh workflow run production-checks.yml -R "$REPO" --ref staging
+          gh workflow run release-gate.yml -R "$REPO" --ref staging
