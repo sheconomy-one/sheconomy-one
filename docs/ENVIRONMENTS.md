@@ -6,7 +6,7 @@ production: changes move **develop → staging → main**.
 | Stage | Git | Vercel | Supabase | EAS |
 |---|---|---|---|---|
 | **Development** | `develop` + feature PRs into it | Preview (default + `develop`) | `dev` branch `gltdpaejvweihkpvfozd` | `development` / PR preview |
-| **Staging** | `staging` | Preview scoped to `staging` | `sheconomy-staging` `zhzuvcwmwwmrxfgascah` | `preview` channel |
+| **Staging** | `staging` | Preview scoped to `staging` | `dev` branch `gltdpaejvweihkpvfozd` (same as development) | `preview` channel |
 | **Production** | `main` only | Production (`www.sheconomy.in`) — **manual promote** after green checks | `sheconomy_db` `zsaqrrzwygzwrlzgymxk` | `production` channel — **manual OTA** |
 
 ```mermaid
@@ -35,7 +35,7 @@ Project: `sheconomy-one`.
 |---|---|---|
 | **Production** | `zsaqrrzwygzwrlzgymxk` | Builds from `main` stay **Staged** until you Promote |
 | **Preview** (feature / `develop`) | `gltdpaejvweihkpvfozd` (dev) | Default Preview + Development |
-| **Preview** (`staging` branch) | `zhzuvcwmwwmrxfgascah` | Branch-scoped env overrides |
+| **Preview** (`staging` branch) | `gltdpaejvweihkpvfozd` (dev) | Branch-scoped overrides also point at dev |
 
 ### Vercel targets (important)
 
@@ -73,8 +73,8 @@ Vercel **Development** is for local `vercel` CLI / pull — same as developer Su
 
 | Profile | Ref | Role |
 |---|---|---|
-| Developer | `gltdpaejvweihkpvfozd` (`sheconomy_db` persistent **`dev`** branch) | Local + develop / feature Preview |
-| Staging | `zhzuvcwmwwmrxfgascah` (`sheconomy-staging`) | Staging web + EAS preview |
+| Developer | `gltdpaejvweihkpvfozd` (`sheconomy_db` persistent **`dev`** branch) | Local, develop / feature / staging Preview, EAS development + preview |
+| Staging (legacy) | `zhzuvcwmwwmrxfgascah` (`sheconomy-staging`) | Not used by any app build |
 | Production | `zsaqrrzwygzwrlzgymxk` (`sheconomy_db`) | Live customers |
 
 ### Why `dev` branch (not a second developer project yet)
@@ -86,7 +86,8 @@ preview branch under `sheconomy_db` (`--with-data`):
 - API URL: `https://gltdpaejvweihkpvfozd.supabase.co`
 - Dashboard: Supabase → sheconomy_db → Branches → `dev`
 
-Staging is a **standalone** project (`sheconomy-staging`) for pre-prod QA.
+Only `main` (production) uses `sheconomy_db`. Every Preview and Development build,
+including the `staging` branch and the EAS `preview` profile, uses the `dev` branch.
 
 ### Auth URLs on `dev`
 
@@ -98,7 +99,7 @@ Allow list includes localhost (`8081` / `3000`), `https://*.vercel.app/**`,
 ### Promote order (always)
 
 1. **Develop** — migrations, edge functions, secrets, Auth URLs on `dev` first.
-2. **Staging** — same change on `sheconomy-staging`; verify Vercel `staging` Preview + EAS preview.
+2. **Staging** — shares the `dev` branch; verify Vercel `staging` Preview + EAS preview.
 3. **Production** — only after staging is green: apply to `zsaqrrzwygzwrlzgymxk`,
    merge `staging` → `main`, then **manually** Promote Vercel + run production OTA.
 4. **Never** destructive SQL / `reset` / seed wipes on production.
@@ -127,7 +128,7 @@ EXPO_PUBLIC_SUPABASE_URL=https://gltdpaejvweihkpvfozd.supabase.co
 
 # Staging-shaped local smoke
 EXPO_PUBLIC_APP_ENV=preview
-EXPO_PUBLIC_SUPABASE_URL=https://zhzuvcwmwwmrxfgascah.supabase.co
+EXPO_PUBLIC_SUPABASE_URL=https://gltdpaejvweihkpvfozd.supabase.co
 
 # Production-shaped local smoke (rare)
 EXPO_PUBLIC_APP_ENV=production
