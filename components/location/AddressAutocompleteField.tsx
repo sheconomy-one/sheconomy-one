@@ -3,7 +3,14 @@ import { Platform } from 'react-native'
 
 import { AdaptiveTypeaheadPanel } from '~/components/search/AdaptiveTypeaheadPanel'
 import { SuggestSectionHeader } from '~/components/search/SuggestSectionHeader'
-import { Icons, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   autocompletePlaces,
   createPlacesSessionToken,
@@ -47,17 +54,22 @@ export function AddressAutocompleteField({
     debounceRef.current = setTimeout(() => {
       void (async () => {
         setLoading(true)
-        const result = await autocompletePlaces(query, {
-          country,
-          sessionToken: sessionToken.current,
-        })
-        setLoading(false)
-        if (result.unavailable) {
-          setHidden(true)
+        try {
+          const result = await autocompletePlaces(query, {
+            country,
+            sessionToken: sessionToken.current,
+          })
+          if (result.unavailable) {
+            setHidden(true)
+            setSuggestions([])
+            return
+          }
+          setSuggestions(result.data ?? [])
+        } catch {
           setSuggestions([])
-          return
+        } finally {
+          setLoading(false)
         }
-        setSuggestions(result.data ?? [])
       })()
     }, 280)
 

@@ -1,9 +1,11 @@
-import { useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, XStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Icons, XStack } from '~/components/ui/chrome'
 import { AI_NAME } from '~/config/brand'
-import { isContinuousDictationAvailable } from '~/hooks/useContinuousDictation'
+import { isContinuousDictationAvailable } from '~/hooks/dictation-available'
+import { isNativeRuntime } from '~/lib/platform/capabilities'
 import { useDictationOptional } from '~/providers/dictation-context'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -35,7 +37,12 @@ export function DictationMicButton({
   valueRef.current = bindValue ?? ''
   onChangeRef.current = bindOnChangeText
 
-  const platformSupports = isContinuousDictationAvailable()
+  const [platformSupports, setPlatformSupports] = useState(() =>
+    isNativeRuntime() ? isContinuousDictationAvailable() : false,
+  )
+  useEffect(() => {
+    setPlatformSupports(isContinuousDictationAvailable())
+  }, [])
   const listening = Boolean(dictation?.listening)
   const blocked = Boolean(disabled)
 
@@ -52,7 +59,7 @@ export function DictationMicButton({
       })
       return
     }
-    if (!dictation.supported) {
+    if (!dictation.supported && !platformSupports) {
       toast.show(`${AI_NAME} dictation`, {
         tone: 'danger',
         message: 'Voice typing needs microphone permission (Chrome, Edge, or Safari).',

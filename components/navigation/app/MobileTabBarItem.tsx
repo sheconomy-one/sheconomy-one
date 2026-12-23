@@ -2,7 +2,7 @@ import { forwardRef, type ReactNode } from 'react'
 import type { ElementRef } from 'react'
 
 import { NavCountBadge } from '~/components/navigation/NavCountBadge'
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 
 type MobileTabBarItemProps = {
   label: string
@@ -14,6 +14,8 @@ type MobileTabBarItemProps = {
   badgeBorderColor?: string
   children: ReactNode
   onPress?: () => void
+  /** Warm the destination route module on press-in (parity with desktop tabs). */
+  onPressIn?: () => void
   accessibilityLabel?: string
   testID?: string
   /** Hide caption on very narrow widths — icon stays visible. */
@@ -37,6 +39,7 @@ export const MobileTabBarItem = forwardRef<
     badgeBorderColor,
     children,
     onPress,
+    onPressIn,
     accessibilityLabel,
     testID,
     showLabel = true,
@@ -60,6 +63,7 @@ export const MobileTabBarItem = forwardRef<
       cursor="pointer"
       pressStyle={{ opacity: 0.82, scale: 0.97 }}
       onPress={onPress}
+      onPressIn={onPressIn}
       testID={testID}
       aria-label={accessibilityLabel ?? label}
       role="tab"
@@ -93,14 +97,14 @@ export const MobileTabBarItem = forwardRef<
 
         {showLabel ? (
           <Text
-            fontSize={compactLabel ? 9 : 10}
+            fontSize={12}
             fontWeight={isFocused ? '700' : '500'}
             color={isFocused ? activeColor : inactiveColor}
             numberOfLines={2}
             letterSpacing={isFocused ? 0.15 : 0.05}
             textAlign="center"
             width="100%"
-            lineHeight={11}
+            lineHeight={14}
             opacity={isFocused ? 1 : 0.92}
           >
             {label}

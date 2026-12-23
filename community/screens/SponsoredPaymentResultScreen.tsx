@@ -7,7 +7,13 @@ import {
   fetchSponsoredPaymentByTxn,
   type SponsoredCampaignPayment,
 } from '~/community/lib/sponsored-ads'
-import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'

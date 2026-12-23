@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
-  Input,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import {
   createCustomerOrderSupportIssue,
   cancelCustomerOrder,

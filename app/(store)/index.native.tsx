@@ -1,5 +1,6 @@
+import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { useNativeLoader } from '~/hooks/useNativeLoader'
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { homeLoader, HomeScreen } from '~/commerce/screens/HomeScreen'
 
 export { homeLoader as loader }
@@ -14,10 +15,12 @@ export default function StoreHomeScreen() {
   })
 
   return (
-    <HomeScreen
-      data={result?.data ?? null}
-      error={result?.error ?? loadError ?? null}
-      loading={loading}
-    />
+    <AppErrorBoundary scope="Home">
+      <HomeScreen
+        data={result?.data ?? null}
+        error={result?.error ?? loadError ?? null}
+        loading={loading}
+      />
+    </AppErrorBoundary>
   )
 }

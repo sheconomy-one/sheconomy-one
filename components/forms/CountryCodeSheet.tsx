@@ -9,7 +9,15 @@ import {
   hasStrictPhoneRule,
   type Country,
 } from '~/lib/phone/countries'
-import { Icons, Input, SafeIcon, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  SafeIcon,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type CountryCodeSheetProps = {

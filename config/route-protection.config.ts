@@ -74,7 +74,6 @@ export const ROUTE_ACCESS: ReadonlyArray<readonly [prefix: string, rule: RouteAc
   ['/create-listing', { access: 'ROLE_BASED', roles: [USER_ROLES.ADMIN, USER_ROLES.VENDOR] }],
 
   // --- Any signed-in member ---
-  ['/create-my-shop', { access: 'AUTH_ONLY' }],
   ['/checkout', { access: 'AUTH_ONLY' }],
   ['/orders', { access: 'AUTH_ONLY' }],
   ['/payment-methods', { access: 'AUTH_ONLY' }],
@@ -105,7 +104,6 @@ export const FALLBACK_HOME = '/'
  * `AppAccessGate` and see `GenderDeniedModal` on their previous safe route.
  */
 export const GENDER_RESTRICTED_ROUTES: readonly string[] = [
-  '/create-my-shop',
   '/community',
   '/chat',
   '/notifications',

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 
-import { Icons, Text, YStack } from '~/components/ui'
+import { Icons, Text, YStack } from '~/components/ui/chrome'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 type BulkImportDropZoneProps = {

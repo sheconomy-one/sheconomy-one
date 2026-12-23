@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ownedAiServiceUrl, ownedTryOnReady } from '~/lib/ai/owned-service'
 import {
   isVisualPreviewEnabled,
@@ -11,7 +17,11 @@ import {
 } from '~/lib/listing/visual-preview'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-import { VisualPreviewSheet } from '~/commerce/components/visual-preview/VisualPreviewSheet'
+const VisualPreviewSheet = lazy(() =>
+  import('~/commerce/components/visual-preview/VisualPreviewSheet').then((module) => ({
+    default: module.VisualPreviewSheet,
+  })),
+)
 
 type ListingVisualPreviewButtonsProps = {
   listingId: string
@@ -103,19 +113,21 @@ export function ListingVisualPreviewButtons({
       </YStack>
 
       {openMode ? (
-        <VisualPreviewSheet
-          open
-          onOpenChange={(next) => {
-            if (!next) setOpenMode(null)
-          }}
-          mode={openMode}
-          listingId={listingId}
-          listingTitle={listingTitle}
-          listingCategory={category}
-          listingImageUrl={listingImageUrl}
-          listingShareUrl={listingShareUrl}
-          defaultPlacement={defaultPlacement}
-        />
+        <Suspense fallback={null}>
+          <VisualPreviewSheet
+            open
+            onOpenChange={(next) => {
+              if (!next) setOpenMode(null)
+            }}
+            mode={openMode}
+            listingId={listingId}
+            listingTitle={listingTitle}
+            listingCategory={category}
+            listingImageUrl={listingImageUrl}
+            listingShareUrl={listingShareUrl}
+            defaultPlacement={defaultPlacement}
+          />
+        </Suspense>
       ) : null}
     </>
   )

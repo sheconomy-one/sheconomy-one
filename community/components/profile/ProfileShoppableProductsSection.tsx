@@ -4,7 +4,14 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { PostProductStack } from '~/community/components/PostProductStack'
 import type { PostProduct } from '~/community/lib/community'
 import { fetchProfileShoppableProducts } from '~/community/lib/profile-shoppable-products'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
@@ -27,11 +34,17 @@ export function ProfileShoppableProductsSection({
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    void fetchProfileShoppableProducts(profileUserId, 12).then((rows) => {
-      if (cancelled) return
-      setProducts(rows)
-      setLoading(false)
-    })
+    void fetchProfileShoppableProducts(profileUserId, 12)
+      .then((rows) => {
+        if (cancelled) return
+        setProducts(rows)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setProducts([])
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

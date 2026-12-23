@@ -1,4 +1,4 @@
-import { getCountryName, getDefaultCountryCode } from '~/lib/geo/data'
+import { getCountryName, getDefaultCountryCode } from '~/lib/geo/country-code'
 import { inferCountryFromLocale } from '~/commerce/lib/infer-country-from-locale'
 import { getCurrentPosition } from '~/lib/location/current-position'
 

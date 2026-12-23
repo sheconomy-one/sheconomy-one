@@ -2,7 +2,13 @@ import { useEffect } from 'react'
 import { Platform, Vibration } from 'react-native'
 
 import type { CallType } from '~/chat/lib/calls'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { brandColors } from '~/config/brand-colors'
 
 type CallOverlayProps = {

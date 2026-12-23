@@ -26,16 +26,17 @@ import { isNewDay, formatDaySeparator } from '~/chat/lib/time'
 import type { ChatMessage, ChatSummary } from '~/chat/lib/types'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
+  Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useIsDarkTheme } from '~/lib/theme/useAppUi'
 import { useComposerKeyboardInset } from '~/hooks/useKeyboardVisible'
 import { copyToClipboard } from '~/lib/platform/clipboard'
@@ -179,6 +180,7 @@ export function ChatThreadPane({
   const {
     messages,
     isLoading,
+    error,
     hasMore,
     loadingOlder,
     loadOlder,
@@ -200,6 +202,7 @@ export function ChatThreadPane({
     remove,
     react,
     handleTyping,
+    reload,
   } = useConversation({ conversationId: chat.id, currentUserId })
 
   const { outgoing, start: startOutgoingCall, cancel: cancelOutgoingCall } = useOutgoingCall(currentUserId)
@@ -694,6 +697,18 @@ export function ChatThreadPane({
       {isLoading ? (
         <YStack flex={1} alignItems="center" justifyContent="center">
           <Spinner size="large" color={theme.brand} />
+        </YStack>
+      ) : error && messages.length === 0 ? (
+        <YStack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={12}>
+          <Text fontSize={16} fontWeight="700" color={theme.text} textAlign="center">
+            Could not load this conversation
+          </Text>
+          <Text fontSize={13} color={theme.textMuted} textAlign="center">
+            Please try again.
+          </Text>
+          <Button tone="primary" onPress={() => reload()}>
+            Try again
+          </Button>
         </YStack>
       ) : (
         <YStack flex={1} minHeight={0} position="relative">

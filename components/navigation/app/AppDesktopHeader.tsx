@@ -1,15 +1,14 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { AuthButton } from '~/components/auth'
-import { AppSearchField } from '~/components/search'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import { AuthButton } from '~/components/auth/AuthAccountButton'
+import { AppSearchField } from '~/components/search/AppSearchField'
+import { Icons, Text, XStack, YStack } from '~/components/ui/chrome'
 import { AppHeaderBackButton } from '~/components/navigation/AppHeaderBackButton'
 import { NavCountBadge } from '~/components/navigation/NavCountBadge'
 import { NavLogo } from '~/components/navigation/NavLogo'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useUnreadNotifications } from '~/community/hooks/useUnreadNotifications'
 import { commerceRoutes, routes } from '~/lib/routes'
-import { openHumanVerification } from '~/lib/gender-verification/open-request'
 import { navigateApp } from '~/lib/platform/navigate'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppBackNavigation } from '~/hooks/useAppBackNavigation'
@@ -28,7 +27,7 @@ export function AppDesktopHeader() {
   const { gutter } = useAppLayout()
   const colors = getAppColors(ui)
   const { isAuthenticated } = useProfile()
-  const { canManageShops, isFemale } = useAccess()
+  const { canManageShops } = useAccess()
   const { shops, isLoading: shopsLoading, primaryShopId } = useVendorShops()
   const { itemCount } = useCart()
   const { count: unreadNotifications } = useUnreadNotifications()
@@ -41,16 +40,12 @@ export function AppDesktopHeader() {
   const showCreateShop = canManageShops && isAuthenticated && !shopsLoading && !hasShops
 
   function pressCreateShop() {
-    if (isFemale) {
-      navigateApp(createShopPath)
-      return
-    }
-    // Authenticated or still hydrating after first sign-in → open Human verification.
-    openHumanVerification({ returnTo: createShopPath })
+    navigateApp(createShopPath)
   }
 
   return (
     <YStack
+      {...({ 'data-app-desktop-header': 'true' } as Record<string, string>)}
       backgroundColor={colors.surface}
       borderBottomWidth={1}
       borderBottomColor={colors.borderSubtle}
@@ -111,7 +106,6 @@ export function AppDesktopHeader() {
                   hoverStyle={{ opacity: 0.92 }}
                   aria-label="Create shop"
                   role="button"
-                  accessibilityRole="button"
                   onPress={pressCreateShop}
                 >
                   <Text fontSize={12} fontWeight="700" color={ui.onBrand}>

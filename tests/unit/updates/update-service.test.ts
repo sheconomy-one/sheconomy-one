@@ -5,6 +5,7 @@ import {
   createUpdateServiceDeps,
   resetUpdateCheckLock,
   runUpdateCheck,
+  shouldApplyDownloadedUpdateNow,
   shouldPromptForDownloadedUpdate,
 } from '~/lib/updates/update-service'
 import type { ExpoUpdatesLike, UpdateMetadata } from '~/lib/updates/types'
@@ -161,7 +162,7 @@ describe('runUpdateCheck', () => {
     const deps = createUpdateServiceDeps({ updates })
     await expect(runUpdateCheck(deps)).resolves.toEqual({
       kind: 'failed',
-      message: 'fetch failed',
+      message: 'Update check failed\n\nfetch failed',
     })
   })
 
@@ -287,6 +288,16 @@ describe('applyDownloadedUpdate', () => {
     })
     await expect(applyDownloadedUpdate(deps, 'bad')).resolves.toBe('failed')
     expect(updates.reloadAsync).not.toHaveBeenCalled()
+  })
+})
+
+describe('shouldApplyDownloadedUpdateNow', () => {
+  it('waits for the next app open for optional updates', () => {
+    expect(shouldApplyDownloadedUpdateNow({ kind: 'downloaded', updateId: 'a', critical: false })).toBe(false)
+  })
+
+  it('restarts right away only for critical updates', () => {
+    expect(shouldApplyDownloadedUpdateNow({ kind: 'downloaded', updateId: 'a', critical: true })).toBe(true)
   })
 })
 

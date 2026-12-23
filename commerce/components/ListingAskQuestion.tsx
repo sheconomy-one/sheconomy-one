@@ -3,20 +3,21 @@ import { useRouter } from 'one'
 
 import { submitListingInquiry } from '~/commerce/lib/listing-inquiries'
 import { createDirectConversation } from '~/chat/lib/chats'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Spinner,
   Text,
-  TextArea,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { appRoutes, chatRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type ListingAskQuestionProps = {
   listingId: string
   shopId: string
@@ -111,7 +112,7 @@ export function ListingAskQuestion({
           <Text fontSize={13} color={ui.textSecondary} lineHeight={18}>
             Ask about personalization, materials, shipping, or sizing for{' '}
             <Text fontWeight="600" color={ui.text}>
-              {listingTitle}
+              {toTitleCase(listingTitle)}
             </Text>
             .
           </Text>

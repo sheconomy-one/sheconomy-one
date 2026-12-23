@@ -9,6 +9,7 @@ import {
 import type { CommunityPost } from '~/community/lib/community'
 import { postMediaUrls } from '~/community/lib/post-media'
 import { htmlToPlainText } from '~/community/lib/post-text'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -17,8 +18,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -40,9 +40,14 @@ export function FeaturedPostsSection({
 
   async function reload() {
     setLoading(true)
-    const result = await fetchFeaturedPosts(profileUserId)
-    setItems(result.items)
-    setLoading(false)
+    try {
+      const result = await fetchFeaturedPosts(profileUserId)
+      setItems(result.items)
+    } catch {
+      setItems([])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {

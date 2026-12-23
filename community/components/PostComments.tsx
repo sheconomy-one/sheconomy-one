@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Platform } from 'react-native'
 
 import { CommentSuggestionChips } from '~/community/components/CommentSuggestionChips'
@@ -26,12 +26,16 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-function formatCommentTime(value: string) {
+import { toTitleCase } from '~/lib/text-case'
+function formatCommentTime(value: string, nowMs: number | null) {
   const date = new Date(value)
-  const diff = Date.now() - date.getTime()
+  if (nowMs == null) {
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+  }
+  const diff = nowMs - date.getTime()
   const minutes = Math.floor(diff / (1000 * 60))
   if (minutes < 60) return `${Math.max(minutes, 1)}m`
   const hours = Math.floor(minutes / 60)
@@ -371,6 +375,10 @@ function CommentRow({
   onReply: () => void
 }) {
   const ui = useAppUi()
+  const [nowMs, setNowMs] = useState<number | null>(null)
+  useEffect(() => {
+    setNowMs(Date.now())
+  }, [])
   const [editOpen, setEditOpen] = useState(false)
   const [editDraft, setEditDraft] = useState(comment.content)
   const [isEditing, setIsEditing] = useState(false)
@@ -442,7 +450,7 @@ function CommentRow({
                 cursor="pointer"
                 numberOfLines={1}
               >
-                {comment.authorName}
+                {toTitleCase(comment.authorName)}
               </Text>
             </ProfileLink>
             {!canEdit ? (
@@ -582,7 +590,7 @@ function CommentRow({
             </Text>
           ) : null}
           <Text fontSize={12} color={ui.textMuted}>
-            {formatCommentTime(comment.createdAt)}
+            {formatCommentTime(comment.createdAt, nowMs)}
           </Text>
         </XStack>
       </YStack>

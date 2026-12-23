@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

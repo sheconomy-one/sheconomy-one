@@ -3,15 +3,15 @@ import { useState } from 'react'
 import { ProfileView } from '~/community/components/profile/ProfileView'
 import type { ProfileDisplay } from '~/community/components/profile/types'
 import { BRAND_BLUE } from '~/community/lib/constants'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { useAuth } from '~/hooks/useAuth'
 import { useProfile } from '~/hooks/useProfile'
 import { commerceRoutes, communityRoutes } from '~/lib/routes'

@@ -273,13 +273,33 @@ export async function parseBulkImportExcel(buffer: ArrayBuffer): Promise<BulkImp
   return rows
 }
 
+export async function bulkImportFileFromUri(
+  uri: string,
+  name: string,
+  mimeType?: string | null,
+): Promise<File> {
+  const response = await fetch(uri)
+  const blob = await response.blob()
+  if (typeof File === 'function') {
+    return new File([blob], name, { type: mimeType || blob.type || 'text/csv' })
+  }
+  return Object.assign(blob, { name, lastModified: Date.now() }) as unknown as File
+}
+
 export async function parseBulkImportFile(file: File): Promise<BulkImportRawRow[]> {
   const lower = file.name.toLowerCase()
   if (lower.endsWith('.csv')) {
     return parseBulkImportCsv(await file.text())
   }
   if (lower.match(/\.xlsx?$/)) {
-    return parseBulkImportExcel(await file.arrayBuffer())
+    try {
+      return parseBulkImportExcel(await file.arrayBuffer())
+    } catch (error) {
+      if (error instanceof Error && /only available on web/i.test(error.message)) {
+        throw new Error('Excel import is available on the website. Please upload a CSV file in the app.')
+      }
+      throw error
+    }
   }
   return []
 }
@@ -321,19 +341,17 @@ export function buildBulkImportCsvTemplateContent(): string {
   return [...ruleCommentLines, BULK_IMPORT_CSV_HEADER, BULK_IMPORT_CSV_SAMPLE].join('\n')
 }
 
-export function downloadBulkImportCsvTemplate(): void {
-  if (typeof document === 'undefined') return
+export async function downloadBulkImportCsvTemplate(): Promise<void> {
+  const { shareBlob } = await import('~/lib/platform/shareBlob')
   const blob = new Blob([buildBulkImportCsvTemplateContent()], { type: 'text/csv' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = BULK_IMPORT_CONFIG.TEMPLATE_CSV_FILENAME
-  anchor.click()
-  URL.revokeObjectURL(url)
+  await shareBlob(blob, BULK_IMPORT_CONFIG.TEMPLATE_CSV_FILENAME, 'text/csv')
 }
 
 export async function downloadBulkImportExcelTemplate(): Promise<void> {
-  if (typeof document === 'undefined') return
+  if (typeof document === 'undefined') {
+    await downloadBulkImportCsvTemplate()
+    return
+  }
 
   try {
     const excelModule = await loadExcelJS()
@@ -381,7 +399,7 @@ export async function downloadBulkImportExcelTemplate(): Promise<void> {
     anchor.click()
     URL.revokeObjectURL(url)
   } catch {
-    downloadBulkImportCsvTemplate()
+    void downloadBulkImportCsvTemplate()
   }
 }
 

@@ -15,17 +15,8 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native'
 
-import {
-  Icons,
-  ScrollView,
-  Sheet,
-  SheetFrame,
-  SheetHandle,
-  SheetOverlay,
-  Text,
-  XStack,
-  YStack,
-} from '~/components/ui'
+import { Sheet, SheetFrame, SheetHandle, SheetOverlay } from '~/components/ui/Sheet'
+import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useFullscreenOverlayInsets } from '~/hooks/useFullscreenOverlayInsets'
 import { useFullscreenOverlaySize } from '~/hooks/useFullscreenOverlaySize'
@@ -183,9 +174,10 @@ export function BottomSheetHeader({ title, onClose }: BottomSheetHeaderProps) {
         justifyContent="center"
         borderRadius={radius.pill}
         cursor="pointer"
-        aria-label="Close"
-        accessibilityLabel="Close"
-        accessibilityRole="button"
+        pointerEvents="auto"
+        {...(Platform.OS === 'web'
+          ? { 'aria-label': 'Close', role: 'button' as const }
+          : { accessibilityLabel: 'Close', accessibilityRole: 'button' as const })}
         hitSlop={8}
         hoverStyle={{ backgroundColor: ui.surfaceHover }}
         pressStyle={{ opacity: 0.75, scale: 0.96 }}

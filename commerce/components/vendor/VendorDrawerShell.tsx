@@ -9,7 +9,14 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'

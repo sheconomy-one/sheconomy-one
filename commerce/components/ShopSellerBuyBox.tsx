@@ -5,13 +5,24 @@ import { Platform } from 'react-native'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import type { ShopAddress, ShopOwnerProfile } from '~/commerce/lib/shop-location'
 import { formatShopCountry, formatShopLocation } from '~/commerce/lib/shop-location'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ProfileLink } from '~/community/components/ProfileLink'
-import { createDirectConversation } from '~/chat/lib/chats'
 import { appRoutes, chatRoutes, commerceRoutes } from '~/lib/routes'
+import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopSellerBuyBoxProps = {
   shopId: string
   shopName: string
@@ -21,7 +32,7 @@ type ShopSellerBuyBoxProps = {
   address: ShopAddress | null
   shopCreatedAt?: string | null
   shopCurrency?: string | null
-  listingsCount: number
+  listingsCount: number | null
   ownerUserId?: string | null
   /** Prefer scrolling to products over navigating to the same shop URL. */
   onBrowseProducts?: () => void
@@ -84,6 +95,7 @@ export function ShopSellerBuyBox({
     if (user.id === ownerUserId) return
 
     setMessaging(true)
+    const { createDirectConversation } = await import('~/chat/lib/chats')
     const { conversationId, error } = await createDirectConversation(ownerUserId)
     setMessaging(false)
     if (error || !conversationId) {
@@ -118,7 +130,7 @@ export function ShopSellerBuyBox({
           borderColor={ui.borderSubtle}
           backgroundColor={ui.surfaceMuted}
         >
-          {logoUrl ? (
+          {logoUrl && !isGoogleDriveMediaUrl(logoUrl) ? (
             <Image src={logoUrl} width="100%" height="100%" objectFit="cover" />
           ) : (
             <YStack flex={1} alignItems="center" justifyContent="center">
@@ -128,10 +140,12 @@ export function ShopSellerBuyBox({
         </YStack>
         <YStack flex={1} gap={2} minWidth={0}>
           <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={2}>
-            {shopName}
+            {toTitleCase(shopName)}
           </Text>
           <Text fontSize={12} color={ui.textMuted}>
-            {listingsCount} product{listingsCount === 1 ? '' : 's'} available
+            {listingsCount == null
+              ? 'Loading products'
+              : `${listingsCount} product${listingsCount === 1 ? '' : 's'} available`}
           </Text>
         </YStack>
       </XStack>

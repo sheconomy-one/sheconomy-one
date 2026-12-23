@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { BuyerReturnHub } from '~/commerce/components/BuyerReturnHub'
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { CancelOrderSheet, OrderSupportSheet } from '~/commerce/components/OrderActionSheets'
 import { OrderPackageCard } from '~/commerce/components/OrderPackageCard'
 import { OrderTimeline } from '~/commerce/components/OrderTimeline'
@@ -37,6 +38,7 @@ import {
 import { buildPostPurchaseNudges, type PostPurchaseNudgeItem, type PostPurchaseNudgeSection } from '~/commerce/lib/post-purchase-nudges'
 import { fetchOrderDigitalDownload } from '~/commerce/lib/customer-order-trust'
 import { useCart } from '~/commerce/hooks/useCart'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -45,9 +47,8 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { PageContent } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { PageContent } from '~/components/layout/FullWidthLayout'
 import { shareCustomerOrderInvoice } from '~/lib/orders/order-invoice'
 import { formatOrderAmount, formatOrderDate } from '~/lib/orders/order.utils'
 import type { OrderAddressSummary } from '~/lib/orders/vendor-orders.type'
@@ -63,6 +64,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
 
+import { toTitleCase } from '~/lib/text-case'
 function addressLines(address: OrderAddressSummary | null | undefined): string[] {
   if (!address) return []
   return [
@@ -114,11 +116,17 @@ export function OrderDetailScreen({ orderId }: OrderDetailScreenProps) {
         return
       }
       if (!opts?.soft) setIsLoading(true)
-      const result = await fetchCustomerOrderDetail(orderId, user.id)
-      setOrder(result.order)
-      setError(result.error)
-      setIsLoading(false)
-      setRefreshing(false)
+      try {
+        const result = await fetchCustomerOrderDetail(orderId, user.id)
+        setOrder(result.order)
+        setError(result.error)
+      } catch {
+        setOrder(null)
+        setError('Could not load this order. Try again.')
+      } finally {
+        setIsLoading(false)
+        setRefreshing(false)
+      }
     },
     [orderId, user?.id],
   )
@@ -600,12 +608,12 @@ export function OrderDetailScreen({ orderId }: OrderDetailScreenProps) {
                         {item.listing_slug ? (
                           <AppLink href={commerceRoutes.listing(item.listing_slug)} asChild>
                             <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-                              {item.product_title}
+                              {toTitleCase(item.product_title)}
                             </Text>
                           </AppLink>
                         ) : (
                           <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-                            {item.product_title}
+                            {toTitleCase(item.product_title)}
                           </Text>
                         )}
                         <Text fontSize={12} color={ui.textMuted}>

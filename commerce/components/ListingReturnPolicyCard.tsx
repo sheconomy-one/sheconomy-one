@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import type { ListingReturnPolicy } from '~/commerce/lib/return-policies'
 import { radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'

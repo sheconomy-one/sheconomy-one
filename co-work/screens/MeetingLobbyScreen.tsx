@@ -5,25 +5,25 @@ import { useRouter } from 'one'
 
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { ensureGuestUserSession } from '~/co-work/lib/guest-session'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection, ScreenCenter } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { ScreenCenter } from '~/components/layout/ScreenFill'
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 import { MeetingShareSheet } from '~/co-work/components/MeetingShareSheet'
 import { MeetingCalendarIconButton } from '~/co-work/components/MeetingCalendarIconButton'
 import { MeetingAudioTestModal } from '~/co-work/components/MeetingAudioTestModal'
 import { MeetingOpenInApp } from '~/co-work/components/MeetingOpenInApp'
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
-  Checkbox,
-  Field,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { CoWorkIconBadge } from '~/co-work/components/CoWorkUi'
 import { MeetingInvitePanel } from '~/co-work/components/MeetingInvitePanel'
 import { MeetingProvider } from '~/co-work/components/MeetingProvider'
@@ -59,7 +59,7 @@ import {
 } from '~/co-work/lib/meeting-display-name'
 import { unlockWebAudioPlayback } from '~/co-work/lib/meeting-web'
 import { maximizeGlobalSession } from '~/lib/session/global-session'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { controlGradientStyle } from '~/lib/platform/crossStyles'
 import type { Meeting } from '~/co-work/lib/types'
@@ -221,7 +221,7 @@ function MeetingLobbyScreenBody({ code }: MeetingLobbyScreenProps) {
           setVerified(false)
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load meeting')
+        setError(toUserFacingError(loadError, 'Failed to load meeting'))
       } finally {
         setLoadingMeeting(false)
       }
@@ -527,7 +527,7 @@ function MeetingLobbyScreenBody({ code }: MeetingLobbyScreenProps) {
               backgroundColor="rgba(244,63,104,0.12)"
             >
               <Text color={coworkUi.danger} fontSize={13} fontWeight="600">
-                {developerErrorText(error)}
+                {toUserFacingError(error, 'Could not open this meeting. Please try again.')}
               </Text>
             </YStack>
           ) : null}

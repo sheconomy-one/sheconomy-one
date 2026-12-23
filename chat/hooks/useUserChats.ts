@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import {
   loadChatListCached,
@@ -6,7 +7,7 @@ import {
   type ChatListCache,
 } from '~/chat/lib/chat-list-cache'
 import type { ChatSummary } from '~/chat/lib/types'
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { peekAppCache } from '~/lib/cache/app-cache'
 import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
 
@@ -16,7 +17,8 @@ import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
  */
 export function useUserChats(userId: string | null | undefined) {
   const cacheKey = userId ? CACHE_KEYS.chatList(userId) : null
-  const initial = cacheKey ? peekAppCache<ChatListCache>(cacheKey) : null
+  const initial =
+    Platform.OS !== 'web' && cacheKey ? peekAppCache<ChatListCache>(cacheKey) : null
   const [chats, setChats] = useState<ChatSummary[]>(initial?.items ?? [])
   const [isLoading, setIsLoading] = useState(!!userId && !initial)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -46,10 +48,15 @@ export function useUserChats(userId: string | null | undefined) {
       if (mode === 'initial' && !hasChatsRef.current) setIsLoading(true)
       else if (mode === 'refresh') setIsRefreshing(true)
 
-      const result = await loadChatListCached(userId, { force: force || mode === 'initial' })
-      applyCache(result)
-      setIsLoading(false)
-      setIsRefreshing(false)
+      try {
+        const result = await loadChatListCached(userId, { force: force || mode === 'initial' })
+        applyCache(result)
+      } catch {
+        setError('Could not load chats')
+      } finally {
+        setIsLoading(false)
+        setIsRefreshing(false)
+      }
     },
     [applyCache, cacheKey, userId],
   )

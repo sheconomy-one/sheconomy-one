@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Platform } from 'react-native'
 
 import { CmsMarkdownBody } from '~/components/blog/CmsMarkdownBody'
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { bodyToHtml } from '~/blog/lib/blog-html'

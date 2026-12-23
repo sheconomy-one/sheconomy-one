@@ -1,7 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 
-import { Button, CardSkeleton, Spinner, Text, XStack, YStack, Icons } from '~/components/ui'
+import {
+  Button,
+  CardSkeleton,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+  Icons,
+} from '~/components/ui/chrome'
 import type { ListingSummary } from '~/lib/supabase/commerce'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { getShadowStyle, radius } from '~/config/tokens'
@@ -158,6 +166,8 @@ export function ListingBrowseView({
             listings={items}
             columns={gridColumns as 2 | 3 | 4 | 5 | 6}
             showQuickAdd={showQuickAdd}
+            priorityCount={2}
+            firstPaintCount={4}
             sponsoredItems={sponsoredItems}
             onSponsoredEvent={onSponsoredEvent}
           />

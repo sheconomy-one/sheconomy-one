@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
 
-import { Text, XStack } from '~/components/ui'
+import { Text, XStack } from '~/components/ui/chrome'
 import { useScreenZoom } from '~/lib/zoom/ScreenZoomContext'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

@@ -1,4 +1,4 @@
-import { resolveCountryCode } from '~/lib/geo/data'
+import { resolveCountryCode } from '~/lib/geo/country-code'
 
 const POSTAL_RULES: Record<string, RegExp> = {
   IN: /^[1-9]\d{5}$/,

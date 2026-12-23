@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react'
 
 import { getChatMediaUrl } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Icons, Image, Spinner, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Image,
+  Spinner,
+  YStack,
+} from '~/components/ui/chrome'
 type ChatMediaImageProps = {
   /** Storage path in `chat-files`, an absolute URL, or a local preview URI. */
   path: string

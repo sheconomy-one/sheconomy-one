@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
-import { ScrollView, Spinner, XStack, YStack } from '~/components/ui'
-
+import {
+  ScrollView,
+  Spinner,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type InfiniteHorizontalSectionProps = {
   children: ReactNode
   hasMore: boolean

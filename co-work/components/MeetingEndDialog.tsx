@@ -1,4 +1,5 @@
-import { AppBottomSheet, Button, Text, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingEndDialogProps = {

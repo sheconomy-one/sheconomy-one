@@ -84,18 +84,7 @@ export function cityToOption(city: ICity): GeoOption {
   }
 }
 
-export function filterGeoOptions(options: GeoOption[], query: string, limit = 80): GeoOption[] {
-  const normalized = query.trim().toLowerCase()
-  if (!normalized) return options.slice(0, limit)
-  return options
-    .filter(
-      (option) =>
-        option.label.toLowerCase().includes(normalized) ||
-        option.value.toLowerCase().includes(normalized) ||
-        option.meta?.toLowerCase().includes(normalized),
-    )
-    .slice(0, limit)
-}
+export { filterGeoOptions } from '~/lib/geo/filter-options'
 
 export function countryFlagEmoji(isoCode: string): string {
   const country = getCountryByCode(isoCode)

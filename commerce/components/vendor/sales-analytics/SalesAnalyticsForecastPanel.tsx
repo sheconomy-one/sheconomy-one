@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { ListingDemandForecast } from '~/commerce/lib/demand-forecast'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

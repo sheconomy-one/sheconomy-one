@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, Separator, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Separator } from '~/components/ui/Separator'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   LISTING_SORT_OPTIONS,
   LISTING_TYPE_OPTIONS,

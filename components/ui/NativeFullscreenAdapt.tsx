@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { Adapt, XStack, useSheet } from 'tamagui'
+import { Adapt, XStack, YStack, useSheet } from 'tamagui'
 
 import * as Icons from '~/components/ui/icons'
 import { Sheet, SheetFrame, SheetHandle, SheetOverlay } from '~/components/ui/Sheet'
@@ -36,6 +36,8 @@ function AdaptSheetClose({ topInset }: { topInset: number }) {
       borderRadius={radius.pill}
       backgroundColor={ui.surface}
       cursor="pointer"
+      pointerEvents="auto"
+      role="button"
       aria-label="Close"
       accessibilityLabel="Close"
       accessibilityRole="button"
@@ -53,7 +55,15 @@ function AdaptSheetClose({ topInset }: { topInset: number }) {
  * Tamagui Adapt → full-screen Sheet for Select / Popover / Menu on web, iOS,
  * and Android. Sized to the measured device screen, with a close button.
  */
-export function NativeFullscreenAdapt({ children }: { children?: ReactNode }) {
+export function NativeFullscreenAdapt({
+  children,
+  frameRole,
+  frameLabel,
+}: {
+  children?: ReactNode
+  frameRole?: string
+  frameLabel?: string
+}) {
   const overlayInsets = useFullscreenOverlayInsets()
   const screen = useFullscreenOverlaySize()
 
@@ -91,7 +101,19 @@ export function NativeFullscreenAdapt({ children }: { children?: ReactNode }) {
         >
           <SheetHandle />
           <AdaptSheetClose topInset={overlayInsets.top} />
-          {children ?? <Adapt.Contents />}
+          {frameRole ? (
+            <YStack
+              flex={1}
+              minHeight={0}
+              width="100%"
+              role={frameRole}
+              aria-label={frameLabel}
+            >
+              {children ?? <Adapt.Contents />}
+            </YStack>
+          ) : (
+            children ?? <Adapt.Contents />
+          )}
         </SheetFrame>
       </Sheet>
     </Adapt>

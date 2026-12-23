@@ -1,6 +1,11 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type CallToActionSectionProps = {
@@ -9,12 +14,12 @@ type CallToActionSectionProps = {
 
 export function CallToActionSection({ onScrollToForm }: CallToActionSectionProps) {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter } = useSellerLandingLayout()
 
   return (
     <YStack
       paddingVertical={isDesktop ? 24 : 16}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingHorizontal={gutter}
       backgroundColor={ui.surfaceMuted}
     >
       <XStack
@@ -51,8 +56,11 @@ export function CallToActionSection({ onScrollToForm }: CallToActionSectionProps
           borderRadius={radius.pill}
           hoverStyle={{ backgroundColor: 'white' }}
           pressStyle={{ opacity: 0.85 }}
-          alignSelf={isDesktop ? 'center' : 'flex-start'}
+          alignSelf={isDesktop ? 'center' : 'stretch'}
+          justifyContent="center"
           flexShrink={0}
+          role="button"
+          aria-label="Join SHEconomy"
         >
           <Text fontWeight="700" color="white" fontSize={isDesktop ? 16 : 14}>
             Join SHEconomy

@@ -1,14 +1,23 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
-import { CommercePanel } from '~/commerce/components'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type {
   WishlistReactivationItem,
   WishlistReactivationSection as WishlistReactivationSectionType,
 } from '~/commerce/lib/wishlist-reactivation'
 import { formatCurrency } from '~/lib/format'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type WishlistReactivationSectionProps = {
   section: WishlistReactivationSectionType
   onMoveToCart: (item: WishlistReactivationItem) => void
@@ -108,22 +117,26 @@ function WishlistRow({
 
           <AppLink href={commerceRoutes.listing(item.slug ?? item.id)} asChild>
             <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           </AppLink>
 
           <XStack gap="$2" flexWrap="wrap" alignItems="center">
             <Text fontSize={14} fontWeight="800" color={ui.text}>
-              {formatCurrency(item.price, item.currency)}
+              {formatCurrency(listingShopperPrice(item), item.currency)}
             </Text>
-            {typeof item.mrp === 'number' && item.mrp > item.price ? (
+            {typeof item.mrp === 'number' && item.mrp > listingShopperPrice(item) ? (
               <Text fontSize={12} color={ui.textMuted} textDecorationLine="line-through">
                 {formatCurrency(item.mrp, item.currency)}
+              </Text>
+            ) : listingShopperPrice(item) < item.price ? (
+              <Text fontSize={12} color={ui.textMuted} textDecorationLine="line-through">
+                {formatCurrency(item.price, item.currency)}
               </Text>
             ) : null}
             {item.shop_name ? (
               <Text fontSize={12} color={ui.textSecondary}>
-                {item.shop_name}
+                {toTitleCase(item.shop_name)}
               </Text>
             ) : null}
           </XStack>

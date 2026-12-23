@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { Button, Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import type { DiscountProfile } from '~/lib/discount/discount.type'
 import { DISCOUNT_UI_COPY } from '~/lib/discount/discount-ui.copy'

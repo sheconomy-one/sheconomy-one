@@ -12,8 +12,17 @@ import {
 } from '~/commerce/components/vendor/discount/DiscountListItem'
 import { DiscountSummaryCards } from '~/commerce/components/vendor/discount/DiscountSummaryCards'
 import { rowsToCsv } from '~/commerce/lib/vendor-operations'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { DISCOUNT_FETCH_SCOPE } from '~/lib/discount/discount.constants'
 import { toFriendlyDiscountError } from '~/lib/discount/discount.errors'

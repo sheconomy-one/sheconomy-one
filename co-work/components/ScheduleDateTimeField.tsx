@@ -16,7 +16,15 @@ import {
   subMonths,
 } from 'date-fns'
 
-import { AppBottomSheet, Button, Field, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import {
   coerceIanaTimeZone,

@@ -10,9 +10,19 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { formatMoneyLabel } from '~/lib/format'
 import { commerceRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
+import { toTitleCase } from '~/lib/text-case'
 export function CommunityProductSuggestionRow({
   item,
   compact = false,
@@ -163,7 +173,7 @@ export function CommunityProductSuggestionRow({
           </YStack>
           <YStack flex={1} padding={compact ? 8 : 10} gap={3} justifyContent="center" minWidth={0}>
             <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
             {priceLabel ? (
               <Text fontSize={14} fontWeight="700" color={communityUi.brand}>
@@ -172,7 +182,7 @@ export function CommunityProductSuggestionRow({
             ) : null}
             {meta?.shopName ? (
               <Text fontSize={12} color={communityUi.textMuted} numberOfLines={1}>
-                {meta.shopName}
+                {toTitleCase(meta.shopName)}
               </Text>
             ) : null}
             {item.reason ? (

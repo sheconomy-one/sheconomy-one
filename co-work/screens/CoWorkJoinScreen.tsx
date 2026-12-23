@@ -1,8 +1,17 @@
 import { useRouter } from 'one'
 import { useEffect, useState } from 'react'
 
-import { AppPage, LAYOUT_STRETCH } from '~/components/layout'
-import { Button, Checkbox, Icons, Input, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { AppPage, LAYOUT_STRETCH } from '~/components/layout/FullWidthLayout'
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   clearRecentMeetingCodes,
   recordMeetingCode,
@@ -186,21 +195,33 @@ export function CoWorkJoinScreen() {
             {/* Checkboxes (Co-Work) */}
             <YStack gap="$2.5" paddingTop="$2">
               <XStack alignItems="center" gap="$2.5" cursor="pointer" onPress={() => setRememberName((v) => !v)}>
-                <Checkbox checked={rememberName} onCheckedChange={(c) => setRememberName(Boolean(c))} />
+                <Checkbox
+                  checked={rememberName}
+                  onCheckedChange={(c) => setRememberName(Boolean(c))}
+                  aria-label="Remember my name for future meetings"
+                />
                 <Text fontSize={13} color={coworkUi.textSecondary}>
                   Remember my name for future meetings
                 </Text>
               </XStack>
 
               <XStack alignItems="center" gap="$2.5" cursor="pointer" onPress={() => setDoNotConnectAudio((v) => !v)}>
-                <Checkbox checked={doNotConnectAudio} onCheckedChange={(c) => setDoNotConnectAudio(Boolean(c))} />
+                <Checkbox
+                  checked={doNotConnectAudio}
+                  onCheckedChange={(c) => setDoNotConnectAudio(Boolean(c))}
+                  aria-label="Do not connect to audio"
+                />
                 <Text fontSize={13} color={coworkUi.textSecondary}>
                   Do not connect to audio
                 </Text>
               </XStack>
 
               <XStack alignItems="center" gap="$2.5" cursor="pointer" onPress={() => setTurnOffVideo((v) => !v)}>
-                <Checkbox checked={turnOffVideo} onCheckedChange={(c) => setTurnOffVideo(Boolean(c))} />
+                <Checkbox
+                  checked={turnOffVideo}
+                  onCheckedChange={(c) => setTurnOffVideo(Boolean(c))}
+                  aria-label="Turn off my video"
+                />
                 <Text fontSize={13} color={coworkUi.textSecondary}>
                   Turn off my video
                 </Text>

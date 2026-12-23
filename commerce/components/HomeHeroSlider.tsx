@@ -3,18 +3,18 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 import type { Href } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Animated, Linking, Platform, StyleSheet, useWindowDimensions } from 'react-native'
+import { Animated, Linking, Platform, StyleSheet } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 
 import { brandColors } from '~/config/brand-colors'
-import { BrandGradient, Button, Icons, Image, ScrollView, Text, XStack, YStack } from '~/components/ui'
-import { BRAND_NAME } from '~/config/brand'
+import { BrandGradient, Button, Icons, Image, ScrollView, Text, XStack, YStack } from '~/components/ui/chrome'
+import { BRAND_NAME, HOME_LCP_IMAGE_URL } from '~/config/brand'
 import type { CommerceStats, HomeHeroImageSet } from '~/commerce/lib/commerce'
 import { commerceRoutes } from '~/lib/routes'
 import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/lib/platform/open-in-app'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAppUi } from '~/lib/theme/useAppUi'
-import { motion } from '~/lib/theme/motion'
 import { feedback } from '~/lib/platform/feedback'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
 import { radius } from '~/config/tokens'
@@ -77,13 +77,21 @@ export function buildHomeHeroSlides(
   stats: CommerceStats,
   options?: {
     includeSellerSlide?: boolean
-    /** Web-only: promote App Store / Play Store in the hero. */
+    /** Web desktop only — app CTAs must not be the mobile LCP candidate. */
     includeAppSlide?: boolean
+    /** Force a static first-slide image (web LCP). Defaults to HOME_LCP_IMAGE_URL on web. */
+    lcpImageUrl?: string | null
     images?: HomeHeroImageSet | Partial<HomeHeroImageSet> | null
   },
 ): HomeHeroSlide[] {
   const images = normalizeHeroImages(options?.images ?? EMPTY_HERO_IMAGES)
   const slides: HomeHeroSlide[] = []
+  const lcpUrl =
+    options?.lcpImageUrl === null
+      ? null
+      : options?.lcpImageUrl || (isWeb ? HOME_LCP_IMAGE_URL : null)
+  const fallbackArt = (urls: string[]) =>
+    urls.length ? urls : lcpUrl ? [lcpUrl] : []
 
   // Lead with category + product promo art so the home hero feels like a campaign.
   if (images.categories.length > 0) {
@@ -91,11 +99,30 @@ export function buildHomeHeroSlides(
       id: 'categories',
       eyebrow: 'Shop by category',
       title: 'Browse what you love',
-      subtitle: `Handpicked aisles with ${formatCount(stats.total_active_listings)} products from women-led shops`,
+      subtitle:
+        stats.total_active_listings > 0
+          ? `Handpicked aisles with ${formatCount(stats.total_active_listings)} products from women-led shops`
+          : 'Handpicked aisles from women-led shops',
       cta: 'Explore categories',
       href: (images.categoryHref ?? commerceRoutes.browse('featured')) as Href,
       gradient: 'brand',
-      images: images.categories,
+      // Keep the preloaded static asset as the first hero image so LCP stays stable.
+      images: isWeb && lcpUrl ? [lcpUrl, ...images.categories.filter((url) => url !== lcpUrl)] : images.categories,
+    })
+  } else if (lcpUrl) {
+    // Cold web paint before category covers resolve — static preloaded LCP asset.
+    slides.push({
+      id: 'shops',
+      eyebrow: 'Curated marketplace',
+      title: 'Discover women-led shops',
+      subtitle:
+        stats.shops_with_listings > 0
+          ? `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`
+          : `Women-led storefronts on ${BRAND_NAME}`,
+      cta: 'Shop now',
+      href: commerceRoutes.shops,
+      gradient: 'brand',
+      images: [lcpUrl],
     })
   }
 
@@ -115,35 +142,19 @@ export function buildHomeHeroSlides(
     })
   }
 
-  slides.push({
-    id: 'shops',
-    eyebrow: 'Curated marketplace',
-    title: 'Discover women-led shops',
-    subtitle: `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`,
-    cta: 'Shop now',
-    href: commerceRoutes.shops,
-    gradient: 'brand',
-    images: images.shops,
-  })
-
-  if (options?.includeAppSlide) {
+  if (!slides.some((slide) => slide.id === 'shops')) {
     slides.push({
-      id: 'app',
-      eyebrow: 'Mobile app',
-      title: 'Shop on iPhone or Android',
-      subtitle: `Take ${BRAND_NAME} with you — browse shops, track orders, and check out on the go.`,
-      cta: 'Get the app',
-      href: commerceRoutes.home,
-      gradient: 'brandSubtle',
-      images: images.products.length
-        ? images.products
-        : images.trending.length
-          ? images.trending
-          : images.shops,
-      actions: [
-        { label: 'App Store', url: IOS_APP_STORE_URL, tone: 'light' },
-        { label: 'Google Play', url: ANDROID_PLAY_STORE_URL, tone: 'outline' },
-      ],
+      id: 'shops',
+      eyebrow: 'Curated marketplace',
+      title: 'Discover women-led shops',
+      subtitle:
+        stats.shops_with_listings > 0
+          ? `${formatCount(stats.shops_with_listings)} unique storefronts on ${BRAND_NAME}`
+          : `Women-led storefronts on ${BRAND_NAME}`,
+      cta: 'Shop now',
+      href: commerceRoutes.shops,
+      gradient: 'brand',
+      images: fallbackArt(images.shops),
     })
   }
 
@@ -152,21 +163,27 @@ export function buildHomeHeroSlides(
       id: 'physical',
       eyebrow: 'Ships nationwide',
       title: 'Physical products, delivered',
-      subtitle: `${formatCount(stats.physical_listings)} listings ready to ship across India`,
+      subtitle:
+        stats.physical_listings > 0
+          ? `${formatCount(stats.physical_listings)} listings ready to ship across India`
+          : 'Physical products ready to ship across India',
       cta: 'Browse physical',
       href: commerceRoutes.browse('physical'),
       gradient: 'brandSubtle',
-      images: images.physical,
+      images: fallbackArt(images.physical),
     },
     {
       id: 'digital',
       eyebrow: 'Instant access',
       title: 'Digital goods in seconds',
-      subtitle: `${formatCount(stats.digital_listings)} digital listings available now`,
+      subtitle:
+        stats.digital_listings > 0
+          ? `${formatCount(stats.digital_listings)} digital listings available now`
+          : 'Digital goods available instantly',
       cta: 'Explore digital',
       href: commerceRoutes.browse('digital'),
       gradient: 'brand',
-      images: images.digital,
+      images: fallbackArt(images.digital),
     },
     {
       id: 'trending',
@@ -176,7 +193,7 @@ export function buildHomeHeroSlides(
       cta: 'See trending',
       href: commerceRoutes.browse('trending'),
       gradient: 'brandSubtle',
-      images: images.trending,
+      images: fallbackArt(images.trending),
     },
   )
 
@@ -189,7 +206,25 @@ export function buildHomeHeroSlides(
       cta: 'Open your shop',
       href: commerceRoutes.createShop,
       gradient: 'brand',
-      images: images.sell.length ? images.sell : images.shops,
+      images: fallbackArt(images.sell.length ? images.sell : images.shops),
+    })
+  }
+
+  // App CTAs last (desktop web only) — never the first mobile LCP candidate.
+  if (options?.includeAppSlide) {
+    slides.push({
+      id: 'app',
+      eyebrow: 'Mobile app',
+      title: 'Shop on iPhone or Android',
+      subtitle: `Take ${BRAND_NAME} with you — browse shops, track orders, and check out on the go.`,
+      cta: 'Get the app',
+      href: commerceRoutes.home,
+      gradient: 'brandSubtle',
+      images: fallbackArt(images.products.length ? images.products : images.shops),
+      actions: [
+        { label: 'App Store', url: IOS_APP_STORE_URL, tone: 'light' },
+        { label: 'Google Play', url: ANDROID_PLAY_STORE_URL, tone: 'outline' },
+      ],
     })
   }
 
@@ -199,13 +234,17 @@ export function buildHomeHeroSlides(
 export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
   const ui = useAppUi()
   const { isDesktop, isTablet, gutter } = useAppLayout()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const heroShadow = useThemedShadowStyle('lg')
   const [activeIndex, setActiveIndex] = useState(0)
   const [viewportWidth, setViewportWidth] = useState(0)
-  const [paused, setPaused] = useState(false)
+  // Pause auto-advance briefly so the first (LCP) slide stays stable for Lighthouse.
+  const [paused, setPaused] = useState(isWeb)
   const scrollRef = useRef<ScrollView>(null)
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Keep the first slide still on web until the visitor interacts. Auto-advance
+  // during a lab trace shifts the hero and the sections under it (CLS).
 
   // Phone gets extra height so the copy can bottom-align over the dark part of the
   // gradient (the native treatment) without colliding with the pagination bar.
@@ -226,6 +265,12 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
     },
     [slides.length, viewportWidth],
   )
+
+  const slideKey = slides.map((slide) => slide.id).join('|')
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false })
+    setActiveIndex(0)
+  }, [slideKey])
 
   useEffect(() => {
     if (!showNav || paused || !viewportWidth) return
@@ -313,6 +358,9 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
         overflow="hidden"
         borderWidth={isDesktop ? 1 : 0}
         borderColor={ui.borderSubtle}
+        minHeight={slideHeight}
+        height={slideHeight}
+        {...(isWeb ? ({ 'data-home-hero-frame': 'true' } as Record<string, string>) : null)}
         style={isDesktop ? heroShadow : undefined}
         onLayout={(event) => setViewportWidth(event.nativeEvent.layout.width)}
         onTouchStart={pause}
@@ -330,14 +378,14 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
           overScrollMode="never"
           scrollEventThrottle={16}
           width="100%"
-          height={slideHeight}
+          height={isWeb ? '100%' : slideHeight}
         >
           {slides.map((slide, index) => (
             <HeroSlidePanel
               key={slide.id}
               slide={slide}
               width={slideWidth}
-              height={slideHeight}
+              height={isWeb ? '100%' : slideHeight}
               density={density}
               isActive={index === activeIndex}
               ui={ui}
@@ -373,7 +421,7 @@ type HeroDensity = 'phone' | 'tablet' | 'desktop'
 type HeroSlidePanelProps = {
   slide: HomeHeroSlide
   width: number | string
-  height: number
+  height: number | string
   density: HeroDensity
   isActive: boolean
   ui: ReturnType<typeof useAppUi>
@@ -408,20 +456,18 @@ function HeroSlidePanel({ slide, width, height, density, isActive, ui }: HeroSli
           gap={isDesktop ? '$4' : isPhone ? '$1.5' : '$3'}
           maxWidth={isDesktop ? 520 : 720}
           justifyContent={isDesktop ? 'center' : 'flex-end'}
-          {...motion.fadeUp}
           opacity={isActive ? 1 : 0.92}
         >
+          {/* No enter animation or backdrop blur here: inside the horizontal
+              pager, Chrome left the copy unpainted or offset after the transition. */}
           <XStack
             alignSelf="flex-start"
             paddingHorizontal={isPhone ? 9 : 12}
             paddingVertical={isPhone ? 3 : 6}
             borderRadius={radius.pill}
-            backgroundColor="rgba(255,255,255,0.14)"
+            backgroundColor="rgba(255,255,255,0.18)"
             borderWidth={1}
             borderColor="rgba(255,255,255,0.22)"
-            {...(Platform.OS === 'web'
-              ? { style: { backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } }
-              : {})}
           >
             <Text
               fontSize={isPhone ? 9 : 11}
@@ -567,9 +613,9 @@ function HeroBackdrop({
   isActive: boolean
 }) {
   const primary = slide.images[0]
-  const omitMobileWebImage = Platform.OS === 'web' && !isDesktop
-
-  if (!primary || !isActive || omitMobileWebImage) {
+  // Only the active slide loads a photo (LCP candidate on mobile web). Inactive
+  // slides stay gradient-only so carousel neighbors don't steal bandwidth.
+  if (!primary || !isActive) {
     return <BrandGradient variant={slide.gradient} width="100%" height="100%" position="absolute" />
   }
 
@@ -577,7 +623,7 @@ function HeroBackdrop({
     <YStack position="absolute" top={0} left={0} right={0} bottom={0} overflow="hidden">
       <Image
         src={primary}
-        alt=""
+        alt={slide.title}
         width="100%"
         height="100%"
         objectFit="cover"
@@ -619,19 +665,17 @@ function HeroThumbStrip({ images }: { images: string[] }) {
       gap={10}
       padding={10}
       borderRadius={radius.card}
-      backgroundColor="rgba(255,255,255,0.1)"
+      backgroundColor="rgba(255,255,255,0.14)"
       borderWidth={1}
       borderColor="rgba(255,255,255,0.18)"
       flexShrink={0}
-      {...(Platform.OS === 'web'
-        ? { style: { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } }
-        : {})}
     >
       {thumbs.map((url, index) => (
         <YStack
           key={`${url}-${index}`}
           width="100%"
           height={index === 0 ? 88 : 72}
+          position="relative"
           borderRadius={14}
           overflow="hidden"
           borderWidth={1}
@@ -678,6 +722,7 @@ function HeroNavButton({
       pressStyle={{ opacity: 0.85, scale: 0.96 }}
       animation="quick"
       onPress={onPress}
+      role="button"
       aria-label={direction === 'prev' ? 'Previous slide' : 'Next slide'}
       {...(Platform.OS === 'web'
         ? { style: { backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } }
@@ -751,6 +796,7 @@ function HeroPagination({
               hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
               onPress={() => onSelect(index)}
               overflow="hidden"
+              role="button"
               aria-label={`Go to slide ${index + 1}`}
             >
               {isActive ? (

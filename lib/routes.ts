@@ -67,8 +67,9 @@ export const blogRoutes = {
 
 export const commerceRoutes = {
   home: '/' as Href,
-  /** Guided multi-step seller onboarding for any signed-in member without a shop. */
-  createShop: '/create-my-shop' as Href,
+  /** Seller landing application form — every Create shop CTA opens this. */
+  createShop: '/sellerlanding?apply=1' as Href,
+  sellerLanding: '/sellerlanding' as Href,
   /** Seller hub — vendor console (`/vendor/myshop`). */
   manageShop: (_shopId?: string) => '/vendor/myshop' as Href,
   shops: '/shops' as Href,
@@ -287,7 +288,12 @@ export function isCommerceShopsPath(pathname: string) {
 }
 
 export function isCommerceFavoritesPath(pathname: string) {
-  return pathname === '/favorites' || pathname.startsWith('/favorites/')
+  return (
+    pathname === '/favorites' ||
+    pathname.startsWith('/favorites/') ||
+    pathname === '/wishlist' ||
+    pathname.startsWith('/wishlist/')
+  )
 }
 
 export function isCommerceBuyerAccountPath(pathname: string) {
@@ -477,6 +483,11 @@ export function isCreateShopPath(pathname: string) {
   return pathname === '/create-my-shop' || pathname.startsWith('/create-my-shop/')
 }
 
+export function isSellerLandingPath(pathname: string) {
+  const path = pathname.split('?')[0] ?? pathname
+  return path === '/sellerlanding' || path.startsWith('/sellerlanding/')
+}
+
 /** Admin console (`/admin/*`) — renders its own chrome, no storefront footer. */
 export function isAdminPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
@@ -493,4 +504,12 @@ export function isCartPath(pathname: string) {
     pathname === appRoutes.checkout ||
     pathname.startsWith(`${appRoutes.checkout}/`)
   )
+}
+
+export function isListingPath(pathname: string) {
+  return pathname === '/listing' || pathname.startsWith('/listing/')
+}
+
+export function isShopPath(pathname: string) {
+  return pathname.startsWith('/shop/')
 }

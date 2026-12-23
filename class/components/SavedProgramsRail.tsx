@@ -5,7 +5,13 @@ import { ProgramCardGrid } from '~/class/components/ProgramCardGrid'
 import { fetchProgramsByIds, getProgramSlug, type Program } from '~/class/lib/programs'
 import type { MediaTab } from '~/class/lib/media-tab'
 import { useSavedPrograms } from '~/class/lib/saved-programs'
-import { Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { getProgramShareUrl } from '~/lib/share'

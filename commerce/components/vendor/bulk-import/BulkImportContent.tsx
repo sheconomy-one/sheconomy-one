@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getListingImageImportRuleMessages } from '~/lib/config/listing-image-import-rules'
 import {
   BULK_IMPORT_REQUIRED_FIELD_HINTS,
@@ -71,9 +79,13 @@ export function BulkImportContent({ ui, shopId, isDesktop, onImportComplete }: B
 
   const handleFile = useCallback(
     (file: File) => {
+      if (!shopId) {
+        toast.show('Create your shop before importing listings.', { tone: 'error' })
+        return
+      }
       void dispatch(parseBulkImportFileThunk({ shopId, file }))
     },
-    [dispatch, shopId],
+    [dispatch, shopId, toast],
   )
 
   const handleStartImport = useCallback(() => {
@@ -106,17 +118,6 @@ export function BulkImportContent({ ui, shopId, isDesktop, onImportComplete }: B
     if (!isComplete) completionKeyRef.current = ''
   }, [isComplete])
 
-  if (Platform.OS !== 'web') {
-    return (
-      <YStack padding="$4" gap="$3" alignItems="center">
-        <Icons.Upload size={32} color={ui.textMuted} />
-        <Text fontSize={14} color={ui.textSecondary} textAlign="center">
-          Bulk import is available on web. Open the vendor console in your browser to upload CSV or Excel files.
-        </Text>
-      </YStack>
-    )
-  }
-
   return (
     <YStack gap="$4" width="100%">
       <XStack alignItems="flex-start" justifyContent="space-between" gap="$3">
@@ -125,8 +126,8 @@ export function BulkImportContent({ ui, shopId, isDesktop, onImportComplete }: B
             Bulk Listing Import
           </Text>
           <Text fontSize={13} color={ui.textSecondary} lineHeight={19}>
-            Upload a CSV or Excel file to publish multiple listings at once. Each row runs through the same publish
-            pipeline as the create-listing wizard.
+            Upload a CSV{Platform.OS === 'web' ? ' or Excel' : ''} file to publish multiple listings at once. Each row
+            runs through the same publish pipeline as the create-listing wizard.
           </Text>
         </YStack>
         {hasRows && !isImporting ? (
@@ -151,7 +152,7 @@ export function BulkImportContent({ ui, shopId, isDesktop, onImportComplete }: B
           size="$3"
           borderRadius={999}
           icon={<Icons.Download size={16} color={ui.textSecondary} />}
-          onPress={downloadBulkImportCsvTemplate}
+          onPress={() => void downloadBulkImportCsvTemplate()}
         >
           CSV template
         </Button>

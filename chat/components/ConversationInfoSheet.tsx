@@ -21,18 +21,18 @@ import { formatLastSeen } from '~/chat/lib/time'
 import type { ChatSummary } from '~/chat/lib/types'
 import { ScreenSearchField } from '~/components/search'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { pickImages, pickedImageToBlob, type PickedImage } from '~/lib/media/pick-image'
 import { pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { uploadGroupAvatarImage } from '~/lib/supabase/storage-upload'
@@ -40,6 +40,7 @@ import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
 
+import { toTitleCase } from '~/lib/text-case'
 type ConversationInfoSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -134,8 +135,13 @@ export function ConversationInfoSheet({
           }),
         )
       }
-      await Promise.all(tasks)
-      if (!cancelled) setLoading(false)
+      try {
+        await Promise.all(tasks)
+      } catch {
+        // Keep the sheet usable if media or profile fetch fails.
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
     void load()
@@ -680,11 +686,17 @@ function AddMembersView({
     let cancelled = false
     setLoading(true)
     const handle = setTimeout(() => {
-      fetchChatCandidates(currentUserId, search).then((result) => {
-        if (cancelled) return
-        setCandidates(result.items.filter((c) => !existingIds.has(c.id)))
-        setLoading(false)
-      })
+      fetchChatCandidates(currentUserId, search)
+        .then((result) => {
+          if (cancelled) return
+          setCandidates(result.items.filter((c) => !existingIds.has(c.id)))
+          setLoading(false)
+        })
+        .catch(() => {
+          if (cancelled) return
+          setCandidates([])
+          setLoading(false)
+        })
     }, 220)
     return () => {
       cancelled = true
@@ -742,7 +754,7 @@ function AddMembersView({
                 <Avatar size="$4" name={candidate.fullName} src={candidate.avatarUrl ?? undefined} />
                 <YStack flex={1} minWidth={0}>
                   <Text fontSize={15} fontWeight="600" color={theme.text} numberOfLines={1}>
-                    {candidate.fullName}
+                    {toTitleCase(candidate.fullName)}
                   </Text>
                   {candidate.headline || candidate.username ? (
                     <Text fontSize={13} color={theme.textMuted} numberOfLines={1}>

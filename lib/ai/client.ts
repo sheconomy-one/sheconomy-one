@@ -1,11 +1,35 @@
 import { AI_NAME } from '~/config/brand'
 import { parseAiAssistActions } from '~/lib/ai/assist-actions'
 import { getAiLanguagePrefs, withAiLanguage } from '~/lib/ai/language'
+import {
+  fetchAcceptedSuggestionTexts,
+  rankAiSuggestions,
+  rankTextSuggestions,
+  recordSherpaLearning,
+  recordSmartSuggestionFeedback,
+} from '~/lib/ai/learning'
+import { routeSherpaAgent } from '~/lib/ai/orchestrator'
 import { isGenericFallbackDraft } from '~/lib/ai/post-draft-guards'
 import { invokeOwnedAssist } from '~/lib/ai/owned-service'
+import { helpHref } from '~/lib/help/types'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { supabase } from '~/lib/supabase'
 
 /** Until the owned SHERPA host is redeployed, nudge the model via the user turn. */
+function withListingPriceHint(message: string, context?: SendAiMessageParams['context']): string {
+  const labeled =
+    typeof context?.listing_price_label === 'string' ? context.listing_price_label.trim() : ''
+  const price = context?.listing_price
+  if (!labeled && (price == null || price === '')) return message
+  const currency =
+    typeof context?.listing_currency === 'string' && context.listing_currency.trim()
+      ? context.listing_currency.trim()
+      : 'INR'
+  if (/\bcurrent listing price shown\b/i.test(message)) return message
+  const shown = labeled || `${String(price)} ${currency}`
+  return `${message}\n\n(Current listing price shown in the app: ${shown}.)`
+}
+
 function withLanguageReplyHint(message: string): string {
   const text = message.trim()
   if (!text) return message
@@ -55,6 +79,18 @@ async function invokeEdgeAssist<T>(
       if (/Failed to send a request to the Edge Function/i.test(msg)) {
         throw new Error(`${AI_NAME} could not reach the draft service. Try again.`)
       }
+      const context = (error as { context?: Response }).context
+      if (context && typeof context.json === 'function') {
+        try {
+          const payload = (await context.json()) as { error?: string }
+          if (payload?.error?.trim()) throw new Error(payload.error.trim())
+        } catch (inner) {
+          if (inner instanceof Error && inner.message && inner.message !== msg) throw inner
+        }
+      }
+      if (/non-2xx|Edge Function/i.test(msg)) {
+        throw new Error(`${AI_NAME} is unavailable right now. Please try again.`)
+      }
       throw new Error(msg || `${AI_NAME} is unavailable right now.`)
     }
     const payload = data as { error?: string } | null
@@ -95,10 +131,15 @@ import type {
   FetchAiSuggestionsParams,
   ListingDraftFromImageParams,
   ListingDraftFromImageResult,
+  ListingSuggestionChip,
+  ListingSuggestionParams,
   MeetingDraftParams,
   MeetingDraftResult,
   PostDraftParams,
   PostDraftResult,
+  PostImageDescribeResult,
+  PostImageGenerateParams,
+  PostImageGenerateResult,
   PostSuggestionChip,
   WritingIssue,
   SendAiMessageParams,
@@ -113,12 +154,61 @@ export type {
   ListingDraftFromImageResult,
 } from '~/lib/ai/types'
 
+const EDGE_FALLBACK_ACTIONS = new Set([
+  'chat',
+  'ai_search',
+  'suggestions',
+  'feedback',
+  'comment_suggestions',
+  'comment_draft',
+  'chat_suggestions',
+  'post_draft',
+  'post_suggestions',
+  'shop_draft',
+  'listing_draft_from_image',
+  'listing_suggestions',
+  'meeting_draft',
+  'describe_search_image',
+  'writing_check',
+  'translate',
+])
+
 async function invokeAiAssist<T>(body: Record<string, unknown>): Promise<T> {
-  const owned = await invokeOwnedAssist<T>(body)
-  if (!owned) {
-    throw new Error(`${AI_NAME} is unavailable right now.`)
+  const action = String(body.action ?? '')
+  try {
+    const owned = await invokeOwnedAssist<T>(body)
+    if (owned) return owned
+  } catch (ownedError) {
+    if (!EDGE_FALLBACK_ACTIONS.has(action)) throw ownedError
+    try {
+      return await invokeEdgeAssist<T>(body)
+    } catch {
+      throw ownedError
+    }
   }
-  return owned
+  if (EDGE_FALLBACK_ACTIONS.has(action)) {
+    return invokeEdgeAssist<T>(body)
+  }
+  throw new Error(`${AI_NAME} is unavailable right now.`)
+}
+
+function listingSlugsFromDeepLinks(links: Array<{ href?: string | null }>): string[] {
+  const slugs: string[] = []
+  for (const link of links) {
+    const match = String(link.href ?? '').match(/\/listing\/([^/?#]+)/)
+    const slug = match?.[1] ? safeDecodeURIComponent(match[1], match[1]).trim() : ''
+    if (slug && !slugs.includes(slug)) slugs.push(slug)
+  }
+  return slugs.slice(0, 4)
+}
+
+async function listingIdsFromDeepLinks(links: Array<{ href?: string | null }>): Promise<string[]> {
+  const slugs = listingSlugsFromDeepLinks(links)
+  if (!slugs.length) return []
+  const { data } = await supabase.from('listings').select('id, slug').in('slug', slugs).eq('is_active', true)
+  if (!data?.length) return []
+  const bySlug = new Map(data.map((row) => [String(row.slug), String(row.id)]))
+  return slugs.map((slug) => bySlug.get(slug)).filter((id): id is string => Boolean(id)).slice(0, 4)
 }
 
 /** Reject server-side template replies — the product always uses live SHERPA. */
@@ -137,18 +227,24 @@ export async function fetchAiSuggestions(
     product: params.product,
     contextPage: params.contextPage,
   })
-  return Array.isArray(result.suggestions) ? result.suggestions : []
+  const rows = Array.isArray(result.suggestions) ? result.suggestions : []
+  const accepted = await fetchAcceptedSuggestionTexts('tab')
+  return rankAiSuggestions(rows, accepted)
 }
 
 export async function sendAiMessage(params: SendAiMessageParams): Promise<SendAiMessageResult> {
+  const route = routeSherpaAgent(params.message, params.product, params.contextPage)
   const result = await invokeAiAssist<SendAiMessageResult>({
     action: 'chat',
     product: params.product,
-    message: withLanguageReplyHint(params.message),
+    message: withLanguageReplyHint(withListingPriceHint(params.message, params.context)),
     sessionId: params.sessionId ?? null,
     contextPage: params.contextPage,
     context: {
       ...(params.context ?? {}),
+      sherpa_agent: route.family,
+      sherpa_specialist: route.agent,
+      human_handoff: route.humanHandoff,
       time_zone:
         (typeof params.context?.time_zone === 'string' && params.context.time_zone) ||
         (typeof Intl !== 'undefined'
@@ -161,22 +257,45 @@ export async function sendAiMessage(params: SendAiMessageParams): Promise<SendAi
     throw new Error('Empty response from SHERPA.')
   }
 
+  const deepLinks = Array.isArray(result.deepLinks) ? [...result.deepLinks] : []
+  const humanHandoff = Boolean(result.humanHandoff) || route.humanHandoff
+  if (humanHandoff && !deepLinks.some((link) => String(link.href ?? '').startsWith('/help'))) {
+    deepLinks.unshift({
+      label: 'Talk to support',
+      href: helpHref(params.product === 'shop' ? 'shop' : params.product === 'account' ? '' : params.product),
+    })
+  }
+
+  const listingIds = Array.isArray(result.listingIds)
+    ? result.listingIds.map((id) => String(id)).filter(Boolean).slice(0, 4)
+    : []
+  const resolvedListingIds = listingIds.length ? listingIds : await listingIdsFromDeepLinks(deepLinks)
+
   return {
     ...result,
-    deepLinks: Array.isArray(result.deepLinks) ? result.deepLinks : [],
-    listingIds: Array.isArray(result.listingIds)
-      ? result.listingIds.map((id) => String(id)).filter(Boolean).slice(0, 4)
-      : [],
+    deepLinks,
+    listingIds: resolvedListingIds,
     actions: parseAiAssistActions((result as { actions?: unknown }).actions),
     usedFallback: Boolean(result.usedFallback),
+    agent: typeof result.agent === 'string' && result.agent ? result.agent : route.agent,
+    intent: typeof result.intent === 'string' ? result.intent : route.family,
+    humanHandoff,
   }
 }
 
 export async function sendAiSuggestionFeedback(params: AiFeedbackParams): Promise<void> {
+  const helpful = params.helpful !== false
+  await recordSherpaLearning({
+    surface: 'tab',
+    signal: helpful ? 'helpful' : 'not_helpful',
+    suggestionId: params.suggestionId,
+    suggestionText: params.message ?? null,
+  })
+  await recordSmartSuggestionFeedback(params.suggestionId, helpful)
   await invokeAiAssist<{ ok?: boolean }>({
     action: 'feedback',
     suggestionId: params.suggestionId,
-    helpful: params.helpful !== false,
+    helpful,
     message: params.message,
   })
 }
@@ -198,7 +317,8 @@ export async function fetchChatSuggestions(params: {
     },
   })
   if (!result || !Array.isArray(result.suggestions)) return []
-  return result.suggestions.map((line) => String(line).trim()).filter(Boolean).slice(0, 3)
+  const rows = result.suggestions.map((line) => String(line).trim()).filter(Boolean).slice(0, 3)
+  return rankTextSuggestions(rows, await fetchAcceptedSuggestionTexts('chat')).slice(0, 3)
 }
 
 function commentAssistContext(params: CommentSuggestionParams | CommentDraftParams) {
@@ -232,6 +352,7 @@ function commentAssistContext(params: CommentSuggestionParams | CommentDraftPara
     article_title: params.articleTitle ?? null,
     has_media: Boolean(params.hasMedia),
     image_url: params.imageUrl ?? null,
+    learned_hints: null as string[] | null,
     has_video: Boolean(params.hasVideo),
     parent_comment: params.parentComment ?? null,
     existing_comments: existing.length ? existing : null,
@@ -251,10 +372,14 @@ function defaultCommentDraftMessage(params: CommentDraftParams): string {
 export async function fetchCommentSuggestions(
   params: CommentSuggestionParams,
 ): Promise<string[]> {
+  const learnedHints = await fetchAcceptedSuggestionTexts('comment', 6)
   const requestBody = {
     action: 'comment_suggestions',
     product: 'community',
-    context: commentAssistContext(params),
+    context: {
+      ...commentAssistContext(params),
+      learned_hints: learnedHints.length ? learnedHints : null,
+    },
   }
   // Edge first so reply-aware prompts ship with the function; owned host is fallback.
   let result: { suggestions?: string[] }
@@ -265,9 +390,10 @@ export async function fetchCommentSuggestions(
   } catch {
     result = await invokeAiAssist<{ suggestions?: string[] }>(requestBody)
   }
-  return Array.isArray(result.suggestions)
+  const rows = Array.isArray(result.suggestions)
     ? result.suggestions.map((s) => String(s).trim()).filter(Boolean)
     : []
+  return rankTextSuggestions(rows, learnedHints)
 }
 
 /** Write or polish a community comment with SHERPA (edge Gemini, owned fallback). */
@@ -373,7 +499,10 @@ export async function draftShopWithAi(params: ShopDraftParams = {}): Promise<Sho
 /** Professional post draft for community compose (web + native). */
 export async function draftPostWithAi(params: PostDraftParams): Promise<PostDraftResult> {
   const prompt = params.prompt.trim()
-  if (!prompt && !(params.photoCount || params.videoCount || params.link?.url)) {
+  if (
+    !prompt &&
+    !(params.photoCount || params.videoCount || params.link?.url || params.imageDataUrls?.length)
+  ) {
     throw new Error('Add a note, photo, video, or link before drafting.')
   }
 
@@ -398,6 +527,10 @@ export async function draftPostWithAi(params: PostDraftParams): Promise<PostDraf
       draft_style: 'complete_ready_to_publish',
       require_paragraphs: true,
       forbid_prompt_echo: true,
+      image_data_urls: Array.isArray(params.imageDataUrls)
+        ? params.imageDataUrls.filter((item) => item.startsWith('data:image/')).slice(0, 2)
+        : [],
+      image_caption: params.imageCaption?.trim() || null,
     },
   }
 
@@ -407,10 +540,13 @@ export async function draftPostWithAi(params: PostDraftParams): Promise<PostDraf
     usedFallback: Boolean(row.usedFallback),
   })
 
+  const hasImages = Array.isArray(params.imageDataUrls) && params.imageDataUrls.length > 0
   // Prefer edge Gemini; fall back to owned SHERPA when the edge worker/network fails.
   let draft: PostDraftResult
   try {
-    draft = normalize(await invokeEdgeAssist<PostDraftResult>(requestBody, { timeoutMs: 45_000 }))
+    draft = normalize(
+      await invokeEdgeAssist<PostDraftResult>(requestBody, { timeoutMs: hasImages ? 55_000 : 45_000 }),
+    )
   } catch (edgeErr) {
     try {
       draft = normalize(await invokeAiAssist<PostDraftResult>(requestBody))
@@ -444,9 +580,15 @@ export async function fetchPostSuggestions(params?: {
   prompt?: string | null
   photoCount?: number
   videoCount?: number
+  imageDataUrls?: string[]
+  imageCaption?: string | null
   link?: { url: string; title?: string | null } | null
 }): Promise<PostSuggestionChip[]> {
-  const result = await invokeAiAssist<{ suggestions?: PostSuggestionChip[] }>({
+  const learnedHints = await fetchAcceptedSuggestionTexts('post', 6)
+  const imageDataUrls = Array.isArray(params?.imageDataUrls)
+    ? params.imageDataUrls.filter((item) => item.startsWith('data:image/')).slice(0, 1)
+    : []
+  const requestBody = {
     action: 'post_suggestions',
     product: 'community',
     context: {
@@ -458,18 +600,97 @@ export async function fetchPostSuggestions(params?: {
       prompt: (params?.prompt ?? '').trim().slice(0, 160),
       photo_count: params?.photoCount ?? 0,
       video_count: params?.videoCount ?? 0,
+      image_data_urls: imageDataUrls,
+      image_caption: params?.imageCaption?.trim() || null,
       link: params?.link ?? null,
       suggestion_style: 'short_labels_full_drafts',
+      learned_hints: learnedHints.length ? learnedHints : null,
     },
-  })
+  }
+  let result: { suggestions?: PostSuggestionChip[] }
+  if (imageDataUrls.length) {
+    try {
+      result = await invokeEdgeAssist<{ suggestions?: PostSuggestionChip[] }>(requestBody, {
+        timeoutMs: 28_000,
+      })
+    } catch {
+      result = await invokeAiAssist<{ suggestions?: PostSuggestionChip[] }>(requestBody)
+    }
+  } else {
+    result = await invokeAiAssist<{ suggestions?: PostSuggestionChip[] }>(requestBody)
+  }
   if (!Array.isArray(result.suggestions)) return []
-  return result.suggestions
+  const rows = result.suggestions
     .map((row) => ({
       label: String(row?.label ?? '').trim(),
       draft: String(row?.draft ?? '').trim(),
     }))
     .filter((row) => row.label && row.draft)
     .slice(0, 4)
+  const rankedLabels = rankTextSuggestions(
+    rows.map((row) => row.label),
+    learnedHints,
+  )
+  return rankedLabels
+    .map((label) => rows.find((row) => row.label === label))
+    .filter((row): row is PostSuggestionChip => Boolean(row))
+}
+
+/** Caption what is actually visible in an attached create-post photo. */
+export async function describePostImage(dataUrl: string): Promise<PostImageDescribeResult> {
+  if (!dataUrl.startsWith('data:image/')) {
+    throw new Error('Add a photo first.')
+  }
+  const result = await invokeEdgeAssist<{ caption?: string; topics?: unknown }>(
+    {
+      action: 'describe_post_image',
+      product: 'community',
+      message: dataUrl,
+    },
+    { timeoutMs: 28_000 },
+  )
+  const caption = String(result.caption ?? '').trim()
+  if (!caption) throw new Error(`${AI_NAME} could not read this photo. Try a clearer picture.`)
+  return {
+    caption: caption.slice(0, 280),
+    topics: Array.isArray(result.topics)
+      ? result.topics.map((item) => String(item).trim()).filter(Boolean).slice(0, 6)
+      : [],
+  }
+}
+
+/** Generate a create-post image. The member still reviews and attaches it. */
+export async function generatePostImage(
+  params: PostImageGenerateParams,
+): Promise<PostImageGenerateResult> {
+  const prompt = params.prompt.trim()
+  if (!prompt && !params.imageCaption?.trim()) {
+    throw new Error('Add a topic or photo before generating an image.')
+  }
+  const result = await invokeEdgeAssist<{
+    dataUrl?: string
+    mimeType?: string
+    error?: string
+  }>(
+    {
+      action: 'generate_post_image',
+      product: 'community',
+      message: prompt || `Create a professional community post image about ${params.imageCaption}`,
+      context: {
+        image_data_url: params.imageDataUrl?.startsWith('data:image/') ? params.imageDataUrl : null,
+        image_caption: params.imageCaption?.trim() || null,
+      },
+    },
+    { timeoutMs: 60_000 },
+  )
+  const dataUrl = String(result.dataUrl ?? '').trim()
+  if (!dataUrl.startsWith('data:image/')) {
+    throw new Error(`${AI_NAME} could not generate this image. Try a clearer topic.`)
+  }
+  return {
+    dataUrl,
+    mimeType: String(result.mimeType ?? 'image/jpeg').trim() || 'image/jpeg',
+  }
 }
 
 /** Spell and grammar issues for a sentence the member is still editing. */
@@ -529,6 +750,48 @@ export async function describeSearchImage(
   }
 }
 
+/** Short listing chips for title, description, and tags while composing. */
+export async function fetchListingSuggestions(
+  params: ListingSuggestionParams = {},
+): Promise<ListingSuggestionChip[]> {
+  const learnedHints = await fetchAcceptedSuggestionTexts('listing', 6)
+  const requestBody = {
+    action: 'listing_suggestions',
+    product: 'shop',
+    context: {
+      title: params.title?.trim() || null,
+      description: params.description?.trim().slice(0, 280) || null,
+      tags: Array.isArray(params.tags) ? params.tags.slice(0, 8) : [],
+      photo_count: params.photoCount ?? 0,
+      price: params.price ?? null,
+      learned_hints: learnedHints.length ? learnedHints : null,
+    },
+  }
+  let result: { suggestions?: ListingSuggestionChip[] }
+  try {
+    result = await invokeEdgeAssist<{ suggestions?: ListingSuggestionChip[] }>(requestBody, {
+      timeoutMs: 12_000,
+    })
+  } catch {
+    result = await invokeAiAssist<{ suggestions?: ListingSuggestionChip[] }>(requestBody)
+  }
+  if (!Array.isArray(result.suggestions)) return []
+  return result.suggestions
+    .map((row) => ({
+      label: String(row?.label ?? '').trim(),
+      title: typeof row?.title === 'string' && row.title.trim() ? row.title.trim() : undefined,
+      description:
+        typeof row?.description === 'string' && row.description.trim()
+          ? row.description.trim()
+          : undefined,
+      tags: Array.isArray(row?.tags)
+        ? row.tags.map((tag) => String(tag).trim()).filter(Boolean).slice(0, 6)
+        : undefined,
+    }))
+    .filter((row) => row.label && (row.title || row.description || row.tags?.length))
+    .slice(0, 4)
+}
+
 /** Draft listing title, description, tags, and price hint from a product photo. */
 export async function draftListingFromImage(
   params: ListingDraftFromImageParams,
@@ -541,10 +804,17 @@ export async function draftListingFromImage(
       message: params.dataUrl,
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : ''
-    if (/sign in/i.test(message)) throw error instanceof Error ? error : new Error(message)
-    if (/too large/i.test(message)) throw new Error('That photo is too large. Use a smaller image.')
-    if (/add a product photo/i.test(message)) throw new Error('Add a product photo first.')
+    const raw =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : error && typeof error === 'object' && 'message' in error
+            ? String((error as { message?: unknown }).message ?? '')
+            : ''
+    if (/sign in/i.test(raw)) throw error instanceof Error ? error : new Error(raw)
+    if (/too large/i.test(raw)) throw new Error('That photo is too large. Use a smaller image.')
+    if (/add a product photo/i.test(raw)) throw new Error('Add a product photo first.')
     throw new Error("Couldn't read this photo. Try a clearer product picture.")
   }
 
@@ -581,11 +851,16 @@ export async function draftListingFromImage(
 /** Natural-language product search with structured filters + listing hits. */
 export async function searchWithAi(params: AiSearchParams): Promise<AiSearchResult> {
   const location = params.location?.trim()
+  const route = routeSherpaAgent(params.message, params.product ?? 'commerce')
   const result = await invokeAiAssist<AiSearchResult>({
     action: 'ai_search',
-    product: 'commerce',
+    product: params.product ?? (route.family === 'chat_cowork' ? 'class' : route.family === 'community' ? 'community' : 'commerce'),
     message: params.message,
-    ...(location ? { context: { location } } : {}),
+    context: {
+      ...(location ? { location } : {}),
+      sherpa_agent: route.family,
+      sherpa_specialist: route.agent,
+    },
   })
 
   const searchTerm = String(result.searchTerm ?? '').trim() || params.message.trim()

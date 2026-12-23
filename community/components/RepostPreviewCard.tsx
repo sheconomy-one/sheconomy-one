@@ -1,11 +1,18 @@
 import { PostContentText } from '~/community/components/PostContentText'
 import type { CommunityPost } from '~/community/lib/community'
 import { collectPostMedia } from '~/community/lib/post-media'
-import { Avatar, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 
+import { toTitleCase } from '~/lib/text-case'
 type RepostPreviewCardProps = {
   post: CommunityPost
 }
@@ -37,7 +44,7 @@ export function RepostPreviewCard({ post }: RepostPreviewCardProps) {
         <Avatar name={authorName} src={avatarSrc} size="$3" />
         <YStack flex={1} minWidth={0} gap={2}>
           <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
-            {authorName}
+            {toTitleCase(authorName)}
           </Text>
           {headline ? (
             <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
@@ -50,7 +57,7 @@ export function RepostPreviewCard({ post }: RepostPreviewCardProps) {
         ) : null}
       </XStack>
       {post.content?.trim() ? (
-        <PostContentText content={post.content} collapsible={false} fontSize={14} lineHeight={20} />
+        <PostContentText content={post.content} collapsible={false} fontSize={14} lineHeight={22} />
       ) : null}
     </YStack>
   )

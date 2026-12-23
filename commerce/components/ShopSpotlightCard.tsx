@@ -1,27 +1,45 @@
 import { useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { Avatar, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { radius } from '~/config/tokens'
 import { formatRating } from '~/lib/format'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
 import { formatShopLocation } from '~/commerce/lib/shop-location'
-import { getShopSlug } from '~/lib/supabase/commerce'
+import { getShopSlug } from '~/commerce/lib/seo-urls'
 import type { ShopSummary } from '~/lib/supabase/commerce'
 import { routes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { StarRating } from '~/commerce/components/StarRating'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopSpotlightCardProps = {
   shop: ShopSummary
   /** Stretch to fill grid cell width/height on browse pages. */
   fill?: boolean
+  /** First visible cards — load the banner immediately. */
+  priority?: boolean
 }
 
 /** Banner art — logos are contained (not cover-cropped) so bad uploads don't dominate. */
-function ShopBanner({ logoUrl, shopName }: { logoUrl: string | null; shopName: string }) {
+function ShopBanner({
+  logoUrl,
+  shopName,
+  priority = false,
+}: {
+  logoUrl: string | null
+  shopName: string
+  priority?: boolean
+}) {
   const ui = useAppUi()
   const [failed, setFailed] = useState(false)
 
@@ -38,13 +56,15 @@ function ShopBanner({ logoUrl, shopName }: { logoUrl: string | null; shopName: s
   }
 
   return (
-    <YStack flex={1} width="100%" height="100%" backgroundColor={ui.roseSurface} alignItems="center" justifyContent="center">
+    <YStack flex={1} width="100%" height="100%" position="relative" overflow="hidden" backgroundColor={ui.roseSurface} alignItems="center" justifyContent="center">
       <Image
         src={logoUrl}
         alt={shopName}
-        width="100%"
-        height="100%"
+        width={320}
+        height={180}
         objectFit="contain"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'low'}
         onError={() => setFailed(true)}
       />
     </YStack>
@@ -52,7 +72,7 @@ function ShopBanner({ logoUrl, shopName }: { logoUrl: string | null; shopName: s
 }
 
 /** Shop spotlight tile — banner, avatar, rating; fills grid cells when `fill` is set. */
-export function ShopSpotlightCard({ shop, fill = false }: ShopSpotlightCardProps) {
+export function ShopSpotlightCard({ shop, fill = false, priority = false }: ShopSpotlightCardProps) {
   const ui = useAppUi()
   const cardShadow = useThemedShadowStyle('sm')
   const cardShadowMd = useThemedShadowStyle('md')
@@ -102,8 +122,8 @@ export function ShopSpotlightCard({ shop, fill = false }: ShopSpotlightCardProps
           position="relative"
           zIndex={1}
         >
-          <YStack width="100%" height="100%" overflow="hidden">
-            <ShopBanner logoUrl={shop.logo_url} shopName={shop.shop_name} />
+          <YStack width="100%" height="100%" position="relative" overflow="hidden">
+            <ShopBanner logoUrl={shop.logo_url} shopName={shop.shop_name} priority={priority} />
           </YStack>
           <XStack
             position="absolute"
@@ -130,7 +150,7 @@ export function ShopSpotlightCard({ shop, fill = false }: ShopSpotlightCardProps
           justifyContent="flex-start"
         >
           <Text fontWeight="700" fontSize={14} numberOfLines={2} color={ui.text} letterSpacing={-0.2} lineHeight={18}>
-            {shop.shop_name}
+            {toTitleCase(shop.shop_name)}
           </Text>
           {location ? (
             <XStack gap={4} alignItems="center">

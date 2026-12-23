@@ -8,18 +8,17 @@ import {
 } from '~/commerce/lib/customer-order-trust'
 import { returnReasonOptions } from '~/commerce/lib/customer-order-lifecycle'
 import type { CustomerOrderItem } from '~/commerce/lib/customer-orders'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Image,
-  Input,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { pickImages } from '~/lib/media/pick-image'
 import { uploadOrderEvidenceImages } from '~/lib/supabase/storage-upload'

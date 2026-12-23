@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
 
 import { useMedia } from 'tamagui'
 
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useViewportMedia } from '~/hooks/useViewportMedia'
 
 /** Tamagui SSR defaults — keep first client paint aligned to avoid hydration blank screens. */
@@ -25,7 +26,7 @@ export type StableMedia = typeof SSR_MEDIA & { isHydrated: boolean }
 export function useStableMedia(): StableMedia {
   const media = useMedia()
   const viewportMedia = useViewportMedia()
-  const { width } = useWindowDimensions()
+  const { width } = useStableWindowDimensions()
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {

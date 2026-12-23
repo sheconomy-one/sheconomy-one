@@ -7,13 +7,23 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { applyToJob, fetchJob, fetchJobApplicants, saveJob, unsaveJob, type JobApplicant, type JobListing } from '~/community/lib/jobs'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Spinner, Text, TextArea, XStack, YStack, useAppToast } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { routes } from '~/lib/routes'
 import { getJobShareUrl } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
+import { toTitleCase } from '~/lib/text-case'
 export function JobDetailScreen() {
   const communityUi = useCommunityUi()
   const { id } = useParams<{ id: string }>()
@@ -23,6 +33,7 @@ export function JobDetailScreen() {
   const [job, setJob] = useState<JobListing | null>(null)
   const [coverLetter, setCoverLetter] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [applicants, setApplicants] = useState<JobApplicant[]>([])
   const isOwner = !!user && !!job && job.posted_by === user.id
@@ -41,12 +52,25 @@ export function JobDetailScreen() {
   )
 
   useEffect(() => {
-    if (!id) return
-    setIsLoading(true)
-    fetchJob(id, user?.id).then(({ data }) => {
-      setJob(data)
+    if (!id) {
+      setJob(null)
+      setLoadError('Job not found')
       setIsLoading(false)
-    })
+      return
+    }
+    setIsLoading(true)
+    setLoadError(null)
+    fetchJob(id, user?.id)
+      .then(({ data, error }) => {
+        setJob(data)
+        setLoadError(data ? null : error && error !== 'Job not found' ? 'Could not load this job' : null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        setJob(null)
+        setLoadError('Could not load this job')
+        setIsLoading(false)
+      })
   }, [id, user?.id])
 
   useEffect(() => {
@@ -54,9 +78,13 @@ export function JobDetailScreen() {
       setApplicants([])
       return
     }
-    void fetchJobApplicants(job.id).then((result) => {
-      setApplicants(result.items)
-    })
+    void fetchJobApplicants(job.id)
+      .then((result) => {
+        setApplicants(result.items)
+      })
+      .catch(() => {
+        setApplicants([])
+      })
   }, [job, user])
 
   async function handleApply() {
@@ -92,8 +120,35 @@ export function JobDetailScreen() {
   if (!job) {
     return (
       <CommunityShell wide>
-        <CommunityCard padding={24}>
-          <Text color={communityUi.textMuted}>Job not found.</Text>
+        <CommunityCard padding={24} gap={12}>
+          <Text color={communityUi.textMuted}>
+            {loadError && loadError !== 'Job not found' ? loadError : 'Job not found.'}
+          </Text>
+          {loadError && loadError !== 'Job not found' ? (
+            <Button
+              tone="outline"
+              onPress={() => {
+                if (!id) return
+                setIsLoading(true)
+                setLoadError(null)
+                void fetchJob(id, user?.id)
+                  .then(({ data, error }) => {
+                    setJob(data)
+                    setLoadError(
+                      data ? null : error && error !== 'Job not found' ? 'Could not load this job' : null,
+                    )
+                    setIsLoading(false)
+                  })
+                  .catch(() => {
+                    setJob(null)
+                    setLoadError('Could not load this job')
+                    setIsLoading(false)
+                  })
+              }}
+            >
+              Try again
+            </Button>
+          ) : null}
         </CommunityCard>
       </CommunityShell>
     )
@@ -218,7 +273,7 @@ export function JobDetailScreen() {
                     <Avatar name={applicant.full_name} src={applicant.avatar_url || undefined} size="$3" />
                     <YStack flex={1} minWidth={0}>
                       <Text fontWeight="600" color={communityUi.text}>
-                        {applicant.full_name}
+                        {toTitleCase(applicant.full_name)}
                       </Text>
                       <Text fontSize={12} color={communityUi.textMuted}>
                         {applicant.status}

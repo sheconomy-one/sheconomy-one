@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import {
   COMMERCE_PAGE_SIZE,
   fetchShopsBrowsePage,
+  type PaginatedResult,
   type ShopSummary,
 } from '~/commerce/lib/commerce'
 import {
@@ -12,19 +13,19 @@ import {
   type ShopBrowseFilters,
 } from '~/commerce/lib/shop-filters'
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
-import { peekAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { writeAppCache } from '~/lib/cache/app-cache'
 import { getFollowedShops } from '~/lib/shop/shop.service'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 const COUNTRIES_CACHE_KEY = `${CACHE_KEYS.shopsBrowse}:countries`
 
-export function useShopsBrowse() {
+export function useShopsBrowse(
+  initialPage?: (PaginatedResult<ShopSummary> & { totalCount?: number }) | null,
+) {
   const { user } = useSupabase()
   const [filters, setFilters] = useState<ShopBrowseFilters>(DEFAULT_SHOP_BROWSE_FILTERS)
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set())
-  const [countries, setCountries] = useState<string[]>(
-    () => peekAppCache<string[]>(COUNTRIES_CACHE_KEY) ?? [],
-  )
+  const [countries, setCountries] = useState<string[]>([])
 
   useEffect(() => {
     if (!user?.id || !filters.followingOnly) return
@@ -47,9 +48,24 @@ export function useShopsBrowse() {
     [filters.country, filters.sort],
   )
 
+  const defaultFilters =
+    filters.sort === DEFAULT_SHOP_BROWSE_FILTERS.sort &&
+    filters.country === DEFAULT_SHOP_BROWSE_FILTERS.country &&
+    !filters.followingOnly
+
   const feed = usePaginatedFeed<ShopSummary>({
     fetchPage,
     cacheKey: `${CACHE_KEYS.shopsBrowse}:${filters.sort}:${filters.country}`,
+    initialData:
+      defaultFilters && initialPage && !initialPage.error
+        ? {
+            items: initialPage.items,
+            page: initialPage.page,
+            pageSize: initialPage.pageSize,
+            hasMore: initialPage.hasMore,
+            error: initialPage.error,
+          }
+        : undefined,
   })
 
   const items = useMemo(() => {

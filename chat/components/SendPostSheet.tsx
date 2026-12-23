@@ -8,22 +8,23 @@ import {
 } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Icons,
   Image,
-  Input,
-  Separator,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { copyShareLink } from '~/lib/share'
 
+import { toTitleCase } from '~/lib/text-case'
 type SendPostPreview = {
   authorName: string
   authorAvatar?: string | null
@@ -84,11 +85,17 @@ export function SendPostSheet({
     let cancelled = false
     setLoading(true)
     const handle = setTimeout(() => {
-      fetchChatCandidates(currentUserId, search).then((result) => {
-        if (cancelled) return
-        setCandidates(result.items)
-        setLoading(false)
-      })
+      fetchChatCandidates(currentUserId, search)
+        .then((result) => {
+          if (cancelled) return
+          setCandidates(result.items)
+          setLoading(false)
+        })
+        .catch(() => {
+          if (cancelled) return
+          setCandidates([])
+          setLoading(false)
+        })
     }, 220)
     return () => {
       cancelled = true
@@ -178,7 +185,7 @@ export function SendPostSheet({
             />
             <YStack flex={1} minWidth={0} gap={2}>
               <Text fontSize={14} fontWeight="700" color={theme.text} numberOfLines={1}>
-                {preview.authorName}
+                {toTitleCase(preview.authorName)}
               </Text>
               {preview.snippet ? (
                 <Text fontSize={13} color={theme.textMuted} numberOfLines={2}>
@@ -289,7 +296,7 @@ export function SendPostSheet({
                   </YStack>
                   <YStack flex={1} minWidth={0}>
                     <Text fontSize={15} fontWeight="600" color={theme.text} numberOfLines={1}>
-                      {candidate.fullName}
+                      {toTitleCase(candidate.fullName)}
                     </Text>
                     {candidate.headline || candidate.username ? (
                       <Text fontSize={13} color={theme.textMuted} numberOfLines={1}>

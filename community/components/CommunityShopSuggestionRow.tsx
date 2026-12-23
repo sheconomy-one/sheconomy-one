@@ -2,7 +2,13 @@ import type { CommunitySuggestion } from '~/community/lib/community-personalizat
 import { AppLink } from '~/components/navigation/AppLink'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { brandColors } from '~/config/brand-colors'
 
 const AVATAR_SIZE = 28

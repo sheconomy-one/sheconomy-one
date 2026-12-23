@@ -1,8 +1,14 @@
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 
-import { Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { CatalogSyncHubContent } from '~/commerce/components/vendor/catalog-sync/CatalogSyncHubContent'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { setCatalogSyncTab } from '~/lib/catalog-sync/catalog-sync.store'

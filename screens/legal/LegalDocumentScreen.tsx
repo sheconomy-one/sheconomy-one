@@ -1,7 +1,7 @@
 import { ScrollView } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import {
   BRAND_NAME,
   LEGAL_ENTITY_NAME,
@@ -294,7 +294,15 @@ export function LegalDocumentScreen({ kind }: LegalDocumentScreenProps) {
             <Text fontSize={17} fontWeight="600" color={ui.text}>
               {section.heading}
             </Text>
-            <Text fontSize={15} lineHeight={24} color={ui.textSecondary}>
+            <Text
+              fontSize={15}
+              lineHeight={25}
+              letterSpacing={-0.15}
+              color={ui.textSecondary}
+              textAlign="justify"
+              width="100%"
+              maxWidth="100%"
+            >
               {section.body}
             </Text>
           </YStack>

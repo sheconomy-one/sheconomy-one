@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { BulkImportOverallProgress as OverallProgress } from '~/lib/listing/listing-bulk-import.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

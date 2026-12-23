@@ -13,13 +13,20 @@ import { COMMUNITY_DISCOVER_LINKS } from '~/community/navigation/config'
 import { openComposer } from '~/community/lib/composer-store'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { COMMUNITY_LAYOUT } from '~/community/lib/layout'
-import { StickyRail } from '~/components/layout'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import { StickyRail } from '~/components/layout/StickyRail'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { scheduleIdle } from '~/lib/schedule-idle'
 import { communityRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type CommunitySidebarPin = 'document' | 'viewport'
 
 export function CommunityRightSidebar({ pin = 'document' }: { pin?: CommunitySidebarPin }) {
@@ -213,7 +220,7 @@ export function CommunityRightSidebar({ pin = 'document' }: { pin?: CommunitySid
                     />
                   </YStack>
                   <Text fontSize={14} fontWeight="500" color={communityUi.text} numberOfLines={1} flex={1}>
-                    {member.full_name}
+                    {toTitleCase(member.full_name)}
                   </Text>
                 </XStack>
               </ProfileLink>

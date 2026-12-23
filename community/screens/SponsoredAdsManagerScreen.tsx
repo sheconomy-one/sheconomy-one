@@ -10,7 +10,15 @@ import {
   sponsoredCampaignCtr,
   type SponsoredCampaign,
 } from '~/community/lib/sponsored-ads'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { communityRoutes } from '~/lib/routes'

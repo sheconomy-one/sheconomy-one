@@ -1,4 +1,4 @@
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import type { Shop } from '~/lib/shop/shop.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

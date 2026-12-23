@@ -11,7 +11,7 @@ describe('resolvePostOnboardingHref', () => {
   })
 
   it('routes by intent priority', () => {
-    expect(resolvePostOnboardingHref(['shopping', 'selling'])).toBe('/create-my-shop')
+    expect(resolvePostOnboardingHref(['shopping', 'selling'])).toBe('/sellerlanding?apply=1')
     expect(resolvePostOnboardingHref(['hiring'])).toBe('/community/jobs')
     expect(resolvePostOnboardingHref(['networking'])).toBe('/community')
     expect(resolvePostOnboardingHref(['learning'])).toBe('/class')

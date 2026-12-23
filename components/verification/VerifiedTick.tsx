@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Platform } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 
-import { AppBottomSheet, Text, XStack, YStack } from '~/components/ui'
-
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 /** LinkedIn-style identity blue (not brand pink). */
 export const VERIFIED_TICK_BLUE = '#0A66C2'
 
@@ -58,8 +59,11 @@ export function VerifiedTick({
         cursor="pointer"
         pressStyle={{ opacity: 0.7 }}
         onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={label}
+        role="button"
+        aria-label={label}
+        {...(Platform.OS === 'web'
+          ? null
+          : { accessibilityRole: 'button' as const, accessibilityLabel: label })}
         alignItems="center"
         justifyContent="center"
         flexShrink={0}

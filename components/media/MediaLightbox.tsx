@@ -7,7 +7,14 @@ import {
   ZoomableImage,
   type ZoomableImageHandle,
 } from '~/components/media/ZoomableImage'
-import { AppBottomSheet, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { formatZoomPercent, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN } from '~/lib/zoom/zoom-levels'
 
 export type MediaLightboxItem = {
@@ -24,12 +31,15 @@ type MediaLightboxProps = {
 }
 
 function toSlides(items: MediaLightboxItem[]): PostMediaItem[] {
-  return items.map((item) => ({
-    url: item.url,
-    kind:
-      item.kind ??
-      (/\.(mp4|webm|mov|m4v|mkv|ogg|m3u8)(\?|$)/i.test(item.url) ? 'video' : 'image'),
-  }))
+  return items.map((item) => {
+    const url = normalizePublicMediaUrl(item.url) || item.url
+    return {
+      url,
+      kind:
+        item.kind ??
+        (/\.(mp4|webm|mov|m4v|mkv|ogg|m3u8)(\?|$)/i.test(url) ? 'video' : 'image'),
+    }
+  })
 }
 
 /**
@@ -136,7 +146,7 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
               width={windowWidth}
               height={windowHeight}
               fit="contain"
-              autoplayInView={false}
+              autoplayInView
             />
           ) : null}
         </View>

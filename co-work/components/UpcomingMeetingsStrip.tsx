@@ -10,8 +10,16 @@ import { displayOccurrence } from '~/co-work/lib/meeting-studio'
 import { recordMeetingCode } from '~/co-work/lib/recent-meeting-codes'
 import { coworkGlassStyle, useCoWorkTheme } from '~/co-work/lib/theme'
 import type { Meeting } from '~/co-work/lib/types'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { HorizontalScrollRow } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { addMeetingToDeviceCalendar } from '~/lib/calendar/device-calendar'
 import { formatMeetingInstantForViewer } from '~/lib/calendar/timezone'
 import { coworkBoxShadow } from '~/lib/platform/crossStyles'

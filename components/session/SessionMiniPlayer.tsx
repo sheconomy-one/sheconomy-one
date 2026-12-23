@@ -7,7 +7,15 @@ import {
   type PanResponderGestureState,
 } from 'react-native'
 
-import { Avatar, Button, Icons, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   maximizeGlobalSession,
   minimizeGlobalSession,

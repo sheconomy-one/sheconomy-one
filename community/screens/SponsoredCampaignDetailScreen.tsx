@@ -11,7 +11,13 @@ import {
   type SponsoredCampaign,
   type SponsoredDailyMetric,
 } from '~/community/lib/sponsored-ads'
-import { Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -29,13 +35,21 @@ export function SponsoredCampaignDetailScreen({ campaignId }: { campaignId: stri
     void Promise.all([
       fetchSponsoredCampaign(campaignId),
       fetchSponsoredMetrics(campaignId),
-    ]).then(([campaignResult, metricsResult]) => {
-      if (!active) return
-      setCampaign(campaignResult.data)
-      setMetrics(metricsResult.data ?? [])
-      setError(campaignResult.error ?? metricsResult.error)
-      setLoading(false)
-    })
+    ])
+      .then(([campaignResult, metricsResult]) => {
+        if (!active) return
+        setCampaign(campaignResult.data)
+        setMetrics(metricsResult.data ?? [])
+        setError(campaignResult.error ?? metricsResult.error)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setCampaign(null)
+        setMetrics([])
+        setError('Could not load this campaign')
+        setLoading(false)
+      })
     return () => {
       active = false
     }

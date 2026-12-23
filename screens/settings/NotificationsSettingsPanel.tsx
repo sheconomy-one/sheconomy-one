@@ -1,8 +1,13 @@
 import type { Href } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { PreferenceRow, SettingsPanel } from '~/components/settings/SettingsPanel'
 import { pushPlatformLabel } from '~/components/settings/pushPlatformLabel'
 import { useSettingsPushSync } from '~/components/settings/useSettingsPushSync'

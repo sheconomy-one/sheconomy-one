@@ -6,9 +6,16 @@ import {
   loadPendingOrderSuccess,
   savePendingOrderSuccess,
 } from '~/commerce/lib/customer-orders'
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
-import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
-import { FullWidthLayout, PageContent } from '~/components/layout'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, PageContent } from '~/components/layout/FullWidthLayout'
 import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import {

@@ -1,12 +1,20 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useCart } from '~/commerce/hooks/useCart'
 import type { CartItemRow } from '~/commerce/lib/cart'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function SavedForLaterHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { savedItems, moveToCart, isLoading } = useCart()
@@ -73,10 +81,10 @@ function SavedForLaterRow({
           </YStack>
           <YStack flex={1} minWidth={0} gap="$1">
             <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
             <Text fontSize={12} color={ui.textSecondary} numberOfLines={1}>
-              {item.shop_name} · ₹{item.unit_price.toLocaleString('en-IN')}
+              {toTitleCase(item.shop_name)} · ₹{item.unit_price.toLocaleString('en-IN')}
             </Text>
           </YStack>
           <Icons.ChevronRight size={18} color={ui.textMuted} />

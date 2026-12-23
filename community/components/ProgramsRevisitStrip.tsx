@@ -5,8 +5,15 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useProgramsRevisit } from '~/community/hooks/useProgramsRevisit'
 import type { ProgramRevisitCard } from '~/class/lib/programs-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { classRoutes } from '~/lib/routes'
 
 export function ProgramsRevisitStrip() {

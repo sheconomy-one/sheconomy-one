@@ -1,4 +1,4 @@
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import { getCountryName, resolveCountryCode } from '~/lib/geo'
 import { USER_ROLES, type UserRole } from '~/lib/profile/profile.type'
 

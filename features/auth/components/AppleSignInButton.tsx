@@ -1,5 +1,4 @@
-import { Button, Spinner } from '~/components/ui'
-
+import { Button, Spinner } from '~/components/ui/chrome'
 type AppleSignInButtonProps = {
   disabled?: boolean
   busy?: boolean

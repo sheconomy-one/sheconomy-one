@@ -1,12 +1,13 @@
 import { usePathname } from 'one'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { CommunityLeftSidebar } from '~/community/components/CommunityLeftSidebar'
 import { CommunityRightSidebar } from '~/community/components/CommunityRightSidebar'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { COMMUNITY_LAYOUT } from '~/community/lib/layout'
-import { FullWidthLayout, PageColumns, PageSection } from '~/components/layout'
-import { ScrollView, YStack } from '~/components/ui'
+import { FullWidthLayout, PageColumns, PageSection } from '~/components/layout/FullWidthLayout'
+import { ScrollView, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { usePullToRefresh } from '~/hooks/usePullToRefresh'
 import { LAYOUT_STRETCH, scrollHostTransformReset } from '~/lib/layout/styles'
@@ -42,7 +43,7 @@ export function CommunityShell({
 }: CommunityShellProps) {
   const communityUi = useCommunityUi()
   const pathname = usePathname()
-  const { height: windowHeight } = useWindowDimensions()
+  const { height: windowHeight } = useStableWindowDimensions()
   const {
     hasSideRails,
     hasDualSideRails,

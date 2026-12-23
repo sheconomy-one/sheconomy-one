@@ -1,12 +1,20 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useVendorPausedListingsHome } from '~/commerce/hooks/useVendorPausedListingsHome'
 import type { VendorPausedListingHomeCard } from '~/commerce/lib/vendor-paused-listings-home'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { vendorRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function VendorPausedListingsHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useVendorPausedListingsHome()
@@ -68,7 +76,7 @@ function VendorPausedListingHomeRow({ card }: { card: VendorPausedListingHomeCar
             Paused
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
         </YStack>
         <Icons.ChevronRight size={18} color={ui.textMuted} />

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
 import { getShadowStyle } from '~/config/tokens'
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingSidePanelProps = {

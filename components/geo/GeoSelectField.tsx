@@ -1,10 +1,17 @@
-import type { ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 
-import { GeoSearchSheet } from '~/components/geo/GeoSearchSheet'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import type { GeoOption } from '~/lib/geo'
 import { useAppUi } from '~/lib/theme/useAppUi'
+
+const GeoSearchSheet = lazy(() =>
+  import('~/components/geo/GeoSearchSheet').then((module) => ({ default: module.GeoSearchSheet })),
+)
 
 type GeoSelectFieldProps = {
   label: string
@@ -76,16 +83,20 @@ export function GeoSelectField({
         </XStack>
       </YStackField>
 
-      <GeoSearchSheet
-        open={open}
-        onOpenChange={setOpen}
-        title={sheetTitle ?? label}
-        options={options}
-        value={value}
-        onSelect={(option) => onChange(option.value, option)}
-        searchPlaceholder={searchPlaceholder}
-        showFlags={showFlags}
-      />
+      {open ? (
+        <Suspense fallback={null}>
+          <GeoSearchSheet
+            open={open}
+            onOpenChange={setOpen}
+            title={sheetTitle ?? label}
+            options={options}
+            value={value}
+            onSelect={(option) => onChange(option.value, option)}
+            searchPlaceholder={searchPlaceholder}
+            showFlags={showFlags}
+          />
+        </Suspense>
+      ) : null}
     </>
   )
 }

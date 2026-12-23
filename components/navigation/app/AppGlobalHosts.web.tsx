@@ -1,15 +1,15 @@
 import { lazy, Suspense } from 'react'
 
-import { IdleMount } from '~/components/IdleMount'
+import { InteractionMount } from '~/components/InteractionMount'
 
 const DeferredAppHosts = lazy(() => import('./DeferredAppHosts'))
 
 export function AppGlobalHosts() {
   return (
-    <IdleMount timeoutMs={1200}>
+    <InteractionMount>
       <Suspense fallback={null}>
         <DeferredAppHosts />
       </Suspense>
-    </IdleMount>
+    </InteractionMount>
   )
 }

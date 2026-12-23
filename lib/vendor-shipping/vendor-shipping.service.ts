@@ -17,7 +17,6 @@ import type {
   VendorShippingAccessContext,
   VendorShippingServiceResponse,
 } from '~/lib/vendor-shipping/vendor-shipping.type'
-import { validateCustomPartnerInput } from '~/lib/vendor-shipping/vendor-shipping.validation'
 
 function ok<T>(data: T, message?: string | null): VendorShippingServiceResponse<T> {
   return { success: true, data, error: null, message: message ?? null }
@@ -84,6 +83,7 @@ export async function createCustomShippingPartner(
 ): Promise<VendorShippingServiceResponse<CustomShippingPartner>> {
   try {
     await assertShopAccess(shopId, context)
+    const { validateCustomPartnerInput } = await import('~/lib/vendor-shipping/vendor-shipping.validation')
     const validation = validateCustomPartnerInput(input)
     if (!validation.isValid) {
       throw new VendorShippingError(

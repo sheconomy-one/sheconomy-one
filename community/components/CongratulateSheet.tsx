@@ -5,7 +5,14 @@ import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptive
 import { addPostComment } from '~/community/lib/post-engagement'
 import type { CommunityPost } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Input, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 type CongratulateSheetProps = {

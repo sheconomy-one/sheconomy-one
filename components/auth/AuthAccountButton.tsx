@@ -1,24 +1,30 @@
 import { usePathname } from 'one'
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 
-import {
-  AuthGuestMenuContent,
-  AuthUserMenuContent,
-} from '~/components/auth/AuthAccountMenu'
 import { MobileTabBarItem } from '~/components/navigation/app/MobileTabBarItem'
-import {
-  Avatar,
-  AppBottomSheet,
-  Icons,
-  Text,
-  XStack,
-  YStack,
-} from '~/components/ui'
+import { Avatar } from '~/components/ui/Avatar'
+import { Icons, Text, XStack, YStack } from '~/components/ui/chrome'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { BRAND_NAME } from '~/config/brand'
+
+const AuthGuestMenuContent = lazy(() =>
+  import('~/components/auth/AuthAccountMenu').then((module) => ({
+    default: module.AuthGuestMenuContent,
+  })),
+)
+const AuthUserMenuContent = lazy(() =>
+  import('~/components/auth/AuthAccountMenu').then((module) => ({
+    default: module.AuthUserMenuContent,
+  })),
+)
+const AppBottomSheet = lazy(() =>
+  import('~/components/ui/BottomSheet').then((module) => ({
+    default: module.AppBottomSheet,
+  })),
+)
 
 type AuthAccountButtonProps = {
   variant?: 'header' | 'tab'
@@ -50,7 +56,8 @@ export function AuthAccountButton({
 }: AuthAccountButtonProps) {
   const ui = useAppUi()
   const pathname = usePathname()
-  const { isAuthenticated, profile } = useProfile()
+  const { isAuthenticated, isLoading, profile } = useProfile()
+  const showSignedInChrome = isAuthenticated || isLoading
   const [menuOpen, setMenuOpen] = useState(false)
 
   const signInHref = buildSignInUrl(pathname)
@@ -63,7 +70,7 @@ export function AuthAccountButton({
         minWidth={0}
         width="100%"
         alignSelf="stretch"
-        label={isAuthenticated ? tabLabel : 'Sign in'}
+        label={showSignedInChrome ? tabLabel : 'Sign in'}
         showLabel={showTabLabel}
         isFocused={isFocused}
         activeColor={activeColor ?? ui.brand}
@@ -71,9 +78,9 @@ export function AuthAccountButton({
         activePillBg={activePillBg}
         badgeBorderColor={surfaceColor}
         onPress={() => setMenuOpen(true)}
-        accessibilityLabel={isAuthenticated ? 'Account menu' : 'Sign in'}
+        accessibilityLabel={showSignedInChrome ? 'Account menu' : 'Sign in'}
       >
-        {isAuthenticated ? (
+        {showSignedInChrome ? (
           <YStack
             borderWidth={isFocused ? 2 : 1.5}
             borderColor={isFocused ? (activeColor ?? ui.brand) : 'rgba(143,115,128,0.35)'}
@@ -92,7 +99,7 @@ export function AuthAccountButton({
       </MobileTabBarItem>
     ) : (
       <HeaderTrigger
-        isAuthenticated={isAuthenticated}
+        isAuthenticated={showSignedInChrome}
         displayName={displayName}
         avatarUrl={profile?.avatar_url}
         ui={ui}
@@ -100,11 +107,15 @@ export function AuthAccountButton({
       />
     )
 
-  const menuContent = isAuthenticated ? (
-    <AuthUserMenuContent onClose={() => setMenuOpen(false)} />
-  ) : (
-    <AuthGuestMenuContent onClose={() => setMenuOpen(false)} signInHref={signInHref} />
-  )
+  const menuContent = menuOpen ? (
+    <Suspense fallback={null}>
+      {isAuthenticated ? (
+        <AuthUserMenuContent onClose={() => setMenuOpen(false)} />
+      ) : (
+        <AuthGuestMenuContent onClose={() => setMenuOpen(false)} signInHref={signInHref} />
+      )}
+    </Suspense>
+  ) : null
 
   if (variant === 'header') {
     return (
@@ -115,13 +126,15 @@ export function AuthAccountButton({
           animation="quick"
           onPress={() => setMenuOpen(true)}
           role="button"
-          aria-label={isAuthenticated ? 'Account menu' : 'Sign in'}
+          aria-label={showSignedInChrome ? 'Account menu' : 'Sign in'}
         >
           {trigger}
         </XStack>
-        <AccountSheet open={menuOpen} onOpenChange={setMenuOpen} title="Account">
-          {menuContent}
-        </AccountSheet>
+        {menuOpen ? (
+          <AccountSheet open={menuOpen} onOpenChange={setMenuOpen} title="Account">
+            {menuContent}
+          </AccountSheet>
+        ) : null}
       </>
     )
   }
@@ -129,9 +142,11 @@ export function AuthAccountButton({
   return (
     <YStack flex={1} minWidth={0} width="100%" alignSelf="stretch">
       {trigger}
-      <AccountSheet open={menuOpen} onOpenChange={setMenuOpen} title="Account">
-        {menuContent}
-      </AccountSheet>
+      {menuOpen ? (
+        <AccountSheet open={menuOpen} onOpenChange={setMenuOpen} title="Account">
+          {menuContent}
+        </AccountSheet>
+      ) : null}
     </YStack>
   )
 }
@@ -207,8 +222,10 @@ function AccountSheet({
   children: ReactNode
 }) {
   return (
-    <AppBottomSheet open={open} onOpenChange={onOpenChange} title={title} scrollable>
-      {children}
-    </AppBottomSheet>
+    <Suspense fallback={null}>
+      <AppBottomSheet open={open} onOpenChange={onOpenChange} title={title} scrollable>
+        {children}
+      </AppBottomSheet>
+    </Suspense>
   )
 }

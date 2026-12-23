@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { AppBottomSheet, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useScrollNearEnd } from '~/hooks/useScrollNearEnd'
 import { useAppUi } from '~/lib/theme/useAppUi'

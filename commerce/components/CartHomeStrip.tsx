@@ -1,12 +1,20 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useCart } from '~/commerce/hooks/useCart'
 import { buildCartHomeCards, cartHomeHref } from '~/commerce/lib/cart-home'
 import type { CartHomeCard } from '~/commerce/lib/cart-home'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function CartHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { items, isLoading } = useCart()
@@ -66,10 +74,10 @@ function CartHomeRow({ card }: { card: CartHomeCard }) {
         </YStack>
         <YStack flex={1} minWidth={0} gap="$1">
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
           <Text fontSize={12} color={ui.textSecondary} numberOfLines={1}>
-            {card.shopName} · Qty {card.quantity} · ₹{card.unitPrice.toLocaleString('en-IN')}
+            {toTitleCase(card.shopName)} · Qty {card.quantity} · ₹{card.unitPrice.toLocaleString('en-IN')}
           </Text>
         </YStack>
         <Icons.ChevronRight size={18} color={ui.textMuted} />

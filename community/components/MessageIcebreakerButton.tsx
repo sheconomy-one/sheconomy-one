@@ -2,16 +2,16 @@ import { useState } from 'react'
 
 import { createDirectConversation, sendMessage } from '~/chat/lib/chats'
 import { buildIcebreakers } from '~/community/lib/icebreakers'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { BRAND_BLUE } from '~/community/lib/constants'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { chatRoutes, routes } from '~/lib/routes'

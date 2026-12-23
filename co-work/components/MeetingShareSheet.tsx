@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 
 import { ShareSheet } from '~/components/share/ShareSheet'
 import { ShareActionRow } from '~/components/share/ShareActionRow'
-import { Icons, Separator, Text, useAppToast, YStack } from '~/components/ui'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Icons, Text, YStack } from '~/components/ui/chrome'
 import {
   buildMeetingInvitationText,
   buildMeetingSharePayload,

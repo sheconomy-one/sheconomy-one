@@ -1,7 +1,10 @@
 import type { LoaderProps } from 'one'
 
 import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
-import { isUuid, shopSlugMatches, slugifyTitle } from '~/commerce/lib/seo-urls'
+import { isUuid, slugifyTitle } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+import { escapeIlikePattern } from '~/lib/url/like'
+import { toTitleCase } from '~/lib/text-case'
 import {
   normalizeShopAddress,
   type ShopAddress,
@@ -13,6 +16,19 @@ import { BRAND_NAME } from '~/config/brand'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo, plainSnippet } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+import {
+  COMMERCE_PAGE_SIZE,
+  fetchListingFeedPage,
+  type ListingSummary,
+  type PaginatedResult,
+} from '~/commerce/lib/commerce'
+import { slimStorefrontListingSummary } from '~/lib/listing/listing-storefront-metadata'
+import {
+  readSsrMemoryCache,
+  writeSsrMemoryCache,
+} from '~/lib/ssr/ssr-memory-cache'
 
 export type ShopDetail = Pick<
   Tables<'shops'>,
@@ -79,6 +95,7 @@ function mapShopRow(row: ShopRow): ShopDetail {
   const { shop_addresses, ...shop } = row
   return {
     ...shop,
+    shop_name: toTitleCase(shop.shop_name) || shop.shop_name,
     owner: null,
     address: normalizeShopAddress(shop_addresses),
   }
@@ -87,9 +104,27 @@ function mapShopRow(row: ShopRow): ShopDetail {
 export type ShopLoaderResult = {
   data: ShopDetail | null
   error: string | null
+  listings?: PaginatedResult<ListingSummary> | null
+}
+
+const EMPTY_SHOP_LISTINGS: PaginatedResult<ListingSummary> = {
+  items: [],
+  page: 0,
+  pageSize: COMMERCE_PAGE_SIZE,
+  hasMore: false,
+  error: null,
 }
 
 export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult> {
+  try {
+    return await attachShopOwner(await fetchShopDetailInner(shopRef))
+  } catch (err) {
+    return { data: null, error: toUserFacingError(err, 'This shop could not be loaded.') }
+  }
+}
+
+async function fetchShopDetailInner(shopRef: string): Promise<ShopLoaderResult> {
+  shopRef = safeDecodeURIComponent(shopRef, shopRef)
   let shopResult = isUuid(shopRef)
     ? await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
     : await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('slug', shopRef).maybeSingle()
@@ -99,33 +134,23 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     shopResult = await supabase
       .from('shops')
       .select(SHOP_DETAIL_SELECT)
-      .ilike('shop_name', slugGuess)
+      .ilike('shop_name', escapeIlikePattern(slugGuess))
       .maybeSingle()
-  }
-
-  if (!shopResult.data && !isUuid(shopRef)) {
-    const { data: activeShops } = await supabase
-      .from('shops')
-      .select(SHOP_DETAIL_SELECT)
-      .eq('is_active', true)
-      .limit(250)
-
-    const matched =
-      activeShops?.find((row) => shopSlugMatches(row, shopRef)) ??
-      activeShops?.find((row) => slugifyTitle(row.shop_name) === shopRef.toLowerCase()) ??
-      null
-
-    if (matched) {
-      shopResult = { data: matched, error: null }
+    const matchedName = String(shopResult.data?.shop_name ?? '')
+    const nameMatches =
+      matchedName.trim().toLowerCase() === slugGuess.trim().toLowerCase() ||
+      slugifyTitle(matchedName) === shopRef.toLowerCase()
+    if (shopResult.data && !nameMatches) {
+      shopResult = { data: null, error: null }
     }
   }
 
-  if (!shopResult.data && !isUuid(shopRef)) {
+  if (!shopResult.data && isUuid(shopRef)) {
     shopResult = await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
   }
 
   if (shopResult.error || !shopResult.data) {
-    return { data: null, error: shopResult.error?.message ?? 'Shop not found' }
+    return { data: null, error: 'Shop not found' }
   }
 
   const mappedShop = mapShopRow(shopResult.data as ShopRow)
@@ -139,23 +164,38 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     }
   }
 
-  const owner = await loadShopOwner(mappedShop.user_id)
-
   return {
-    data: {
-      ...mappedShop,
-      owner,
-    },
+    data: mappedShop,
     error: null,
   }
 }
 
-export async function shopLoader({
-  params,
-}: LoaderProps<{ slug?: string }>): Promise<ShopLoaderResult> {
-  const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
-  if (!slug) return { data: null, error: 'Shop not found' }
-  const result = await fetchShopDetail(slug)
+async function attachShopOwner(result: ShopLoaderResult): Promise<ShopLoaderResult> {
+  if (!result.data?.user_id) return result
+  const owner = await loadShopOwner(result.data.user_id)
+  return {
+    ...result,
+    data: {
+      ...result.data,
+      owner,
+    },
+  }
+}
+
+const SHOP_SSR_CACHE_KEY = '__sheconomyShopSsrCache'
+
+type ShopSsrCacheEntry = { at: number; result: ShopLoaderResult }
+const shopSsrRefreshing = new Set<string>()
+
+function shopSsrCache(): Map<string, ShopSsrCacheEntry> {
+  const g = globalThis as typeof globalThis & {
+    [SHOP_SSR_CACHE_KEY]?: Map<string, ShopSsrCacheEntry>
+  }
+  if (!g[SHOP_SSR_CACHE_KEY]) g[SHOP_SSR_CACHE_KEY] = new Map()
+  return g[SHOP_SSR_CACHE_KEY]!
+}
+
+function publishShopSeo(result: ShopLoaderResult, slug: string, path?: string | null) {
   if (result.data) {
     publishSsrPageSeo(
       pageSeo({
@@ -166,9 +206,73 @@ export async function shopLoader({
         image: result.data.logo_url ?? null,
         canonicalPath: String(commerceRoutes.shop(result.data.slug ?? slug)),
       }),
+      path ?? String(commerceRoutes.shop(result.data.slug ?? slug)),
     )
+    return
+  }
+  publishSsrPageSeo(null, path)
+}
+
+async function loadShopFresh(slug: string, path?: string | null): Promise<ShopLoaderResult> {
+  let result: ShopLoaderResult
+  try {
+    const [detail] = await Promise.all([
+      fetchShopDetailInner(slug).catch((err) => ({
+        data: null,
+        error: toUserFacingError(err, 'This shop could not be loaded.'),
+      })),
+      primeSsrCommerceMoney(),
+    ])
+    result = detail
+  } catch (err) {
+    return {
+      data: null,
+      error: toUserFacingError(err, 'This shop could not be loaded.'),
+      listings: EMPTY_SHOP_LISTINGS,
+    }
+  }
+  if (result.data?.id) {
+    try {
+      const [withOwner, listings] = await Promise.all([
+        attachShopOwner(result),
+        fetchListingFeedPage('shop', 0, { shopId: result.data.id }),
+      ])
+      result = {
+        ...withOwner,
+        listings: {
+          ...listings,
+          items: listings.items.map(slimStorefrontListingSummary),
+        },
+      }
+    } catch {
+      result = { ...(await attachShopOwner(result)), listings: EMPTY_SHOP_LISTINGS }
+    }
   } else {
-    publishSsrPageSeo(null)
+    result = { ...(await attachShopOwner(result)), listings: EMPTY_SHOP_LISTINGS }
+  }
+  publishShopSeo(result, slug, path)
+  if (typeof window === 'undefined' && result.data) {
+    shopSsrCache().set(slug, writeSsrMemoryCache(result))
   }
   return result
+}
+
+export async function shopLoader({
+  params,
+  path,
+}: LoaderProps<{ slug?: string }>): Promise<ShopLoaderResult> {
+  const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
+  if (!slug) return { data: null, error: 'Shop not found', listings: EMPTY_SHOP_LISTINGS }
+  if (typeof window === 'undefined') {
+    const hit = readSsrMemoryCache(shopSsrCache().get(slug), (result) => Boolean(result.data))
+    if (hit) {
+      publishShopSeo(hit.result, slug, path)
+      if (hit.stale && !shopSsrRefreshing.has(slug)) {
+        shopSsrRefreshing.add(slug)
+        void loadShopFresh(slug, path).finally(() => shopSsrRefreshing.delete(slug))
+      }
+      return hit.result
+    }
+  }
+  return loadShopFresh(slug, path)
 }

@@ -1,8 +1,7 @@
 import { useCommunityPostSnapshotPrice } from '~/community/hooks/useCommunityPostSnapshotPrice'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { formatMoneyLabel } from '~/lib/format'
-import { Text, XStack } from '~/components/ui'
-
+import { Text, XStack } from '~/components/ui/chrome'
 export function PostedAtPriceChip({
   listingId,
   postId,

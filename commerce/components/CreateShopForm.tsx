@@ -2,16 +2,15 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'one'
 
 import { createSellerShop } from '~/commerce/lib/shops'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
   Spinner,
   Text,
-  ValidatedTextArea,
-  ValidatedTextField,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
+import { ValidatedTextArea, ValidatedTextField } from '~/components/ui/ValidatedField'
 import { useFormValidation } from '~/hooks/useFormValidation'
 import { commerceRoutes } from '~/lib/routes'
 import { minLength, required } from '~/lib/validation'

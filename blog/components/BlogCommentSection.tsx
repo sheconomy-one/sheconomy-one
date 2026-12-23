@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
   Spinner,
   Text,
-  TextArea,
-  useAppToast,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAuth } from '~/hooks/useAuth'
 import {

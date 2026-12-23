@@ -14,9 +14,18 @@ import {
   wishGifSearchQuery,
 } from '~/community/lib/comment-wish-gifs'
 import type { GifResult } from '~/community/lib/giphy'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { draftCommentWithAi, fetchCommentSuggestions } from '~/lib/ai'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { draftCommentWithAi, fetchCommentSuggestions, rankTextSuggestions, recordSherpaLearning } from '~/lib/ai'
+import { fetchAcceptedSuggestionTexts } from '~/lib/ai/learning'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -124,15 +133,17 @@ export function CommentSuggestionChips({
     setLoadingAi(true)
     const timer = setTimeout(() => {
       void withSuggestionTimeout(fetchCommentSuggestions(liveContext), AI_SUGGESTION_TIMEOUT_MS)
-        .then((rows) => {
+        .then(async (rows) => {
           if (cancelled) return
           const next = filterCommentSuggestionChips(
             (rows ?? []).map((row) => row.trim()).filter(Boolean),
             seed,
           ).slice(0, 6)
           if (!next.length) return
-          if (!isReply && !hasDraft) aiSuggestionCache.set(contextKey, next)
-          setSuggestions(next)
+          const ranked = rankTextSuggestions(next, await fetchAcceptedSuggestionTexts('comment'))
+          if (cancelled) return
+          if (!isReply && !hasDraft) aiSuggestionCache.set(contextKey, ranked)
+          setSuggestions(ranked)
         })
         .catch(() => {
           // Keep local starters visible.
@@ -211,6 +222,13 @@ export function CommentSuggestionChips({
         return
       }
       onSelect(content)
+      void recordSherpaLearning({
+        surface: 'comment',
+        signal: 'drafted',
+        suggestionText: content,
+        product: 'community',
+        contextPage: isReply ? 'reply' : 'feed',
+      })
       toast.show(isReply ? 'Reply ready' : 'Comment ready', {
         tone: 'success',
         message: seed
@@ -318,6 +336,13 @@ export function CommentSuggestionChips({
               key={text}
               onPress={() => {
                 if (disabled || drafting) return
+                void recordSherpaLearning({
+                  surface: 'comment',
+                  signal: 'accepted',
+                  suggestionText: text,
+                  product: 'community',
+                  contextPage: isReply ? 'reply' : 'feed',
+                })
                 onSelect(text)
               }}
               fontSize={13}

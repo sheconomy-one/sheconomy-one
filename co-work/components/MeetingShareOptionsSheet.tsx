@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { AppBottomSheet, Icons, Switch, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Switch } from '~/components/ui/Switch'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   loadMeetingMediaPrefs,
   saveMeetingMediaPrefs,

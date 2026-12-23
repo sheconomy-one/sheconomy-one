@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { radius } from '~/config/tokens'
 import { appRoutes } from '~/lib/routes'

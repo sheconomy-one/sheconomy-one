@@ -1,6 +1,12 @@
 import { Platform } from 'react-native'
 
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
 import { CatalogSyncHubContent } from '~/commerce/components/vendor/catalog-sync/CatalogSyncHubContent'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'

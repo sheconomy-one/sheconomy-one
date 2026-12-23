@@ -3,7 +3,12 @@ import { Platform } from 'react-native'
 
 import { fetchLinkPreview, getVideoEmbed, type LinkPreview } from '~/chat/lib/link-preview'
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Icons, Image, Text, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { openExternalUrl } from '~/lib/platform/openUrl'
 
 type LinkPreviewCardProps = {

@@ -10,6 +10,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as saleService from '~/lib/sale-event/sale-event.service'
@@ -42,6 +44,7 @@ import {
   vendorEnrollSchema,
 } from '~/lib/sale-event/sale-event.validation'
 import { formatEnrollments, normalizeOfferPayload } from '~/lib/sale-event/sale-event.utils'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 // ============= STATE =============
 
@@ -197,7 +200,7 @@ export const createEvent = createAsyncThunk<SaleEventWithCounts, unknown, ThunkC
       const { data } = await resolve(saleService.createSaleEvent(validated), rejectWithValue)
       return { ...data, offer_count: 0, enrollment_count: 0, accepted_count: 0 }
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -218,7 +221,7 @@ export const updateEvent = createAsyncThunk<
       accepted_count: existing?.accepted_count ?? 0,
     }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -242,7 +245,7 @@ export const createOffer = createAsyncThunk<EventOffer, unknown, ThunkConfig>(
       const { data } = await resolve(saleService.createEventOffer(validated), rejectWithValue)
       return data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create offer failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create offer failed.'))
     }
   },
 )
@@ -260,7 +263,7 @@ export const attachCategoriesToOffer = createAsyncThunk<
     )
     return data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to attach categories.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to attach categories.'))
   }
 })
 
@@ -277,7 +280,7 @@ export const attachListingsToOffer = createAsyncThunk<
     )
     return data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to attach listings.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to attach listings.'))
   }
 })
 
@@ -339,7 +342,7 @@ export const updateEnrollmentStatus = createAsyncThunk<
     )
     return data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to update enrollment.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to update enrollment.'))
   }
 })
 
@@ -361,7 +364,7 @@ export const joinEvent = createAsyncThunk<
     const { data } = await resolve(saleService.joinEvent(eventId, shopId), rejectWithValue)
     return { enrollment: data, requestId }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to join event.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to join event.'))
   }
 })
 
@@ -415,7 +418,7 @@ export const loadCategories = createAsyncThunk<
     )
     return data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to load categories.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to load categories.'))
   }
 })
 
@@ -450,7 +453,7 @@ export const loadListingsForPicker = createAsyncThunk<
     )
     return { items: data, append: (parsed.offset ?? 0) > 0 }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to load listings.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to load listings.'))
   }
 })
 
@@ -846,3 +849,5 @@ export const {
 } = saleSlice.actions
 
 export const saleReducer = saleSlice.reducer
+
+injectReducer('sale', saleReducer)

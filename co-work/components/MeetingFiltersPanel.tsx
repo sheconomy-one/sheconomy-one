@@ -3,7 +3,13 @@ import { useState } from 'react'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { MeetingSidePanel } from '~/co-work/components/MeetingSidePanel'
-import { Icons, ScrollView, Text, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import type { MeetingVideoEffects } from '~/co-work/lib/meeting-video-effects'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import {

@@ -15,22 +15,23 @@ import {
   type StoryViewer,
 } from '~/community/lib/stories'
 import { useCommunityUi } from '~/community/lib/community-theme'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { chatRoutes, communityRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 const TEXT_IMAGE_SLIDE_MS = 5000
 const VIDEO_MAX_SLIDE_MS = 30000
 const HOLD_MS = 180
@@ -97,19 +98,28 @@ export function StoryViewerScreen() {
   }, [rings, userId])
 
   const load = useCallback(async () => {
-    if (!userId) return
+    if (!userId) {
+      setSlides([])
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
-    const [data, ringData] = await Promise.all([
-      fetchUserStories(userId),
-      user ? fetchStoryRings(user.id) : Promise.resolve([] as StoryRing[]),
-    ])
-    setRings(ringData)
-    setSlides(data)
-    const firstUnseen = data.findIndex((s) => !s.user_viewed)
-    setIndex(firstUnseen >= 0 ? firstUnseen : 0)
-    setProgress(0)
-    setVideoDurationMs(null)
-    setIsLoading(false)
+    try {
+      const [data, ringData] = await Promise.all([
+        fetchUserStories(userId),
+        user ? fetchStoryRings(user.id) : Promise.resolve([] as StoryRing[]),
+      ])
+      setRings(ringData)
+      setSlides(data)
+      const firstUnseen = data.findIndex((s) => !s.user_viewed)
+      setIndex(firstUnseen >= 0 ? firstUnseen : 0)
+      setProgress(0)
+      setVideoDurationMs(null)
+    } catch {
+      setSlides([])
+    } finally {
+      setIsLoading(false)
+    }
   }, [user, userId])
 
   useEffect(() => {
@@ -539,7 +549,7 @@ export function StoryViewerScreen() {
               <Avatar name={viewer.full_name} src={viewer.avatar_url ?? undefined} size="$3" />
               <YStack flex={1} gap={2}>
                 <Text fontWeight="600" color={communityUi.text}>
-                  {viewer.full_name}
+                  {toTitleCase(viewer.full_name)}
                 </Text>
                 <Text fontSize={12} color={communityUi.textMuted}>
                   {formatViewedAt(viewer.viewed_at)}

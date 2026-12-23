@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   getCurrentPosition,
   reverseGeocode,

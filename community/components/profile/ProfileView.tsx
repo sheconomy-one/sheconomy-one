@@ -54,23 +54,21 @@ import {
   fetchProfileNetworkCounts,
   type UserListKind,
 } from '~/community/lib/user-lists'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Badge,
   Button,
-  Field,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-  useMedia,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
+import { useStableMedia } from '~/hooks/useStableMedia'
 import { LocationPickerField } from '~/components/geo'
 import { SearchSelectField } from '~/components/forms/SearchSelectField'
 import { INDUSTRY_OPTIONS } from '~/lib/datasets/industries'
@@ -89,7 +87,9 @@ import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 type ProfileHeaderActions =
   | ReactNode
   | ((helpers: { openUserList: (kind: UserListKind) => void }) => ReactNode)
@@ -107,7 +107,7 @@ export function ProfileView({
   headerActions,
   sidebarFooter,
 }: ProfileViewProps) {
-  const media = useMedia()
+  const media = useStableMedia()
   const isSideBySide = media.gtLg
   const { details, isLoading: detailsLoading, refresh } = useProfileDetails(profile.id)
   const [analytics, setAnalytics] = useState<ProfileAnalytics | null>(null)
@@ -539,7 +539,7 @@ function ProfileHero({
       setLocal(null)
       toast.show('Could not update photo', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)
@@ -736,7 +736,7 @@ function ProfileHero({
         <YStack gap="$2" marginTop="$3">
           <XStack gap="$2" alignItems="center" flexWrap="wrap">
             <Text fontSize={26} fontWeight="700" color={ui.text} letterSpacing={-0.4}>
-              {displayName}
+              {toTitleCase(displayName)}
             </Text>
             {profile.blue_verified ? (
               <VerifiedTick kind="identity" subjectName={displayName} size="md" />
@@ -1473,7 +1473,7 @@ function FounderShopCard({
   isOwnProfile: boolean
 }) {
   const ui = useAppUi()
-  const media = useMedia()
+  const media = useStableMedia()
   const isCompact = !media.gtSm
   const shopHref = shop.slug ? commerceRoutes.shop(shop.slug) : null
   const manageHref = isOwnProfile ? vendorRoutes.myShop : null
@@ -1528,7 +1528,7 @@ function FounderShopCard({
             SHOP
           </Text>
           <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={1}>
-            {shop.shop_name}
+            {toTitleCase(shop.shop_name)}
           </Text>
           <Text fontSize={12} color={ui.textMuted} numberOfLines={2}>
             Storefront for this founder

@@ -5,7 +5,7 @@ import { useCommunityUi } from '~/community/lib/community-theme'
 import { radius } from '~/config/tokens'
 import { motion } from '~/lib/theme/motion'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
-import { YStack, type YStackProps } from '~/components/ui'
+import { YStack, type YStackProps } from 'tamagui'
 
 type CommunityCardProps = YStackProps & {
   children: ReactNode

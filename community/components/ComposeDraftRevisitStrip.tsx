@@ -5,8 +5,13 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useComposeDraftRevisit } from '~/community/hooks/useComposeDraftRevisit'
 import { composeDraftRevisitHref } from '~/community/lib/compose-draft-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function ComposeDraftRevisitStrip() {
   const communityUi = useCommunityUi()
   const { card, hasCard } = useComposeDraftRevisit()

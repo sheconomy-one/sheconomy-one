@@ -1,9 +1,15 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { Platform } from 'react-native'
 
-import { RegionPreferencesSheet } from '~/components/locale/RegionPreferencesSheet'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { useOptionalRegionPreferences } from '~/lib/locale/RegionPreferencesContext'
 import { useAppUi } from '~/lib/theme/useAppUi'
+
+const RegionPreferencesSheet = lazy(() =>
+  import('~/components/locale/RegionPreferencesSheet').then((module) => ({
+    default: module.RegionPreferencesSheet,
+  })),
+)
 
 type RegionPreferencesTriggerProps = {
   /** Compact for footers; `footerBar` is for the dark marketplace footer bar. */
@@ -48,8 +54,14 @@ export function RegionPreferencesTrigger({ variant = 'footer' }: RegionPreferenc
         pressStyle={{ opacity: 0.85 }}
         cursor="pointer"
         onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Change country, language, and currency"
+        role="button"
+        aria-label={`${label}, change country, language, and currency`}
+        {...(Platform.OS === 'web'
+          ? null
+          : {
+              accessibilityRole: 'button' as const,
+              accessibilityLabel: 'Change country, language, and currency',
+            })}
       >
         <Icons.Globe size={variant === 'chip' ? 14 : 16} color={iconColor} />
         <Text
@@ -63,7 +75,11 @@ export function RegionPreferencesTrigger({ variant = 'footer' }: RegionPreferenc
         </Text>
         {variant === 'row' ? <Icons.ChevronRight size={16} color={ui.textMuted} /> : null}
       </XStack>
-      <RegionPreferencesSheet open={open} onOpenChange={setOpen} />
+      {open ? (
+        <Suspense fallback={null}>
+          <RegionPreferencesSheet open={open} onOpenChange={setOpen} />
+        </Suspense>
+      ) : null}
     </>
   )
 }

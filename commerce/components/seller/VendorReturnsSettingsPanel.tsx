@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react'
 
-import { Button, Field, Input, Spinner, Switch, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VendorReturnsSettingsPanelProps = {
   shopId: string
@@ -48,6 +58,10 @@ export function VendorReturnsSettingsPanel({ shopId }: VendorReturnsSettingsPane
         }
         setIsLoading(false)
       })
+      .catch(() => {
+        if (!active) return
+        setIsLoading(false)
+      })
     return () => {
       active = false
     }
@@ -74,7 +88,7 @@ export function VendorReturnsSettingsPanel({ shopId }: VendorReturnsSettingsPane
 
     setIsSaving(false)
     if (error) {
-      toast.show('Could not save returns policy', { tone: 'danger', message: error.message })
+      toast.show('Could not save returns policy', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
       return
     }
     toast.show('Returns policy saved', { tone: 'success' })

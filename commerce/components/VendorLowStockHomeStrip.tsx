@@ -1,12 +1,19 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useVendorLowStockHome } from '~/commerce/hooks/useVendorLowStockHome'
 import type { VendorLowStockHomeCard } from '~/commerce/lib/vendor-low-stock-home'
 import { vendorLowStockProductsHref } from '~/commerce/lib/vendor-low-stock-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function VendorLowStockHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useVendorLowStockHome()
@@ -63,7 +70,7 @@ function VendorLowStockHomeRow({ card }: { card: VendorLowStockHomeCard }) {
             {card.stock <= 0 ? 'Out of stock' : `${card.stock} left`}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
         </YStack>
         <Icons.ChevronRight size={18} color={ui.textMuted} />

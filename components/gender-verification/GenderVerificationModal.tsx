@@ -8,7 +8,16 @@ import {
 import { GenderVerificationErrorBoundary } from '~/components/gender-verification/GenderVerificationErrorBoundary'
 import { GenderVerificationHandoffPanel } from '~/components/gender-verification/GenderVerificationHandoffPanel'
 import { usePhoneHandoffOffer } from '~/components/gender-verification/usePhoneHandoffOffer'
-import { AppBottomSheet, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { BRAND_NAME } from '~/config/brand'
 import { useAppLayout } from '~/hooks/useAppLayout'

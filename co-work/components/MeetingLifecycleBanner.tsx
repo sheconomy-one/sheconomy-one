@@ -1,5 +1,4 @@
-import { Text, YStack } from '~/components/ui'
-
+import { Text, YStack } from '~/components/ui/chrome'
 type MeetingLifecycleBannerProps = {
   notice: string | null
   /** Slightly lower under native status / web header layout. */

@@ -1,7 +1,8 @@
 import { useGroupMembership } from '~/community/hooks/useGroupMembership'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Spinner, Text, XStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Spinner, Text, XStack } from '~/components/ui/chrome'
 import { routes } from '~/lib/routes'
 
 type GroupJoinButtonProps = {

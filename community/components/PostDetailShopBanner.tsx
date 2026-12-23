@@ -6,7 +6,13 @@ import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { communityRoutes } from '~/lib/routes'
 import { getProfileShopShareUrl } from '~/lib/share/urls'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
 /** Banner on post detail linking to the author's shoppable profile shop. */

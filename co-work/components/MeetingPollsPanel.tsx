@@ -1,23 +1,23 @@
 import { useMemo, useState } from 'react'
 
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel, CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { useMeetingPolls } from '~/co-work/hooks/useMeetingPolls'
 import { formatPollExport } from '~/co-work/lib/meeting-studio'
 import type { MeetingPoll } from '~/co-work/lib/meeting-polls'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type MeetingPollsPanelProps = {
   meetingId: string
@@ -196,7 +196,7 @@ export function MeetingPollsPanel({
     } catch (err) {
       toast.show('Could not create poll', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setSaving(false)
@@ -210,7 +210,7 @@ export function MeetingPollsPanel({
     } catch (err) {
       toast.show('Could not submit vote', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setActionPollId(null)
@@ -225,7 +225,7 @@ export function MeetingPollsPanel({
     } catch (err) {
       toast.show('Could not update poll', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setActionPollId(null)

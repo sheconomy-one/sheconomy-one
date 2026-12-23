@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Switch as RNSwitch } from 'react-native'
 
-import { AppBottomSheet, Button, Input, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { formatMeetingCode } from '~/co-work/lib/meetings'
 

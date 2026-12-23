@@ -1,5 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import * as vendorShippingService from '~/lib/vendor-shipping/vendor-shipping.service'
@@ -136,3 +138,5 @@ export const selectCustomShippingPartners = (state: RootState) => state.vendorSh
 export const selectCustomPartnerForm = (state: RootState) => state.vendorShipping.partnerForm
 
 export { toFriendlyVendorShippingError }
+
+injectReducer('vendorShipping', vendorShippingReducer)

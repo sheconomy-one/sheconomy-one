@@ -1,4 +1,4 @@
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { useAppLayout } from '~/hooks/useAppLayout'
 
@@ -18,7 +18,7 @@ export type BlogCoverSize = {
  * - desktop: taller hero still capped
  */
 export function useBlogCoverSize(articleMaxWidth: number): BlogCoverSize {
-  const { width: viewportW } = useWindowDimensions()
+  const { width: viewportW } = useStableWindowDimensions()
   const { isDesktop, isTablet, gutter } = useAppLayout()
 
   const available = Math.max(280, Math.min(articleMaxWidth, viewportW - gutter * 2))

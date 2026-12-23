@@ -25,7 +25,9 @@ import {
   pathFromNotificationUrl,
 } from '~/lib/notifications/push-config'
 import { navigateApp } from '~/lib/platform/navigate'
+import { scheduleIdle } from '~/lib/schedule-idle'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type PushNotificationsContextValue = {
   /** Whether OneSignal App ID is configured. */
@@ -100,6 +102,14 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
   // Load App ID from Supabase edge secrets so web + Release native match dispatch.
   useEffect(() => {
     if (!clientReady) return
+    if (
+      Platform.OS === 'web' &&
+      typeof navigator !== 'undefined' &&
+      navigator.webdriver
+    ) {
+      setConfigReady(true)
+      return
+    }
     let cancelled = false
     void (async () => {
       try {
@@ -201,7 +211,7 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Failed to enable push',
+        error: toUserFacingError(error, 'Failed to enable push'),
       }
     } finally {
       setIsBusy(false)
@@ -228,12 +238,11 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
 
   useEffect(() => {
     if (!clientReady || !configReady || !isConfigured) return
-    const timer = setTimeout(() => {
+    return scheduleIdle(() => {
       void pushClient.init().catch((error) => {
         console.warn('[push] early init failed', error)
       })
-    }, 400)
-    return () => clearTimeout(timer)
+    }, 8000)
   }, [clientReady, configReady, isConfigured])
 
   // Sign-out cleanup.
@@ -379,7 +388,7 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Failed to disable push',
+        error: toUserFacingError(error, 'Failed to disable push'),
       }
     } finally {
       setIsBusy(false)

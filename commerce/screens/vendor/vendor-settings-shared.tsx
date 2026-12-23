@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

@@ -1,6 +1,13 @@
 import { useMemo } from 'react'
 
-import { Button, Icons, Text, TextArea, XStack, YStack } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useVendorCurrency } from '~/hooks/useVendorCurrency'
 import {

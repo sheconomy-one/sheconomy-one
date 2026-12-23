@@ -4,7 +4,13 @@ import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptive
 import { searchGifs, type GifResult } from '~/community/lib/giphy'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { ScreenSearchField } from '~/components/search'
-import { Image, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useScreenSearch } from '~/hooks/useScreenSearch'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -38,11 +44,17 @@ export function GifPicker({ open, onOpenChange, onSelect }: GifPickerProps) {
     let active = true
     setIsLoading(true)
     const searchTerm = debouncedQuery.trim() || 'women supporting women together we can'
-    void searchGifs(searchTerm).then((results) => {
-      if (!active) return
-      setGifs(results)
-      setIsLoading(false)
-    })
+    void searchGifs(searchTerm)
+      .then((results) => {
+        if (!active) return
+        setGifs(results)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setGifs([])
+        setIsLoading(false)
+      })
 
     return () => {
       active = false

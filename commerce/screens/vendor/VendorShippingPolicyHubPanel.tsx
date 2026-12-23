@@ -3,16 +3,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ShippingPolicyErrorBoundary } from '~/commerce/components/ShippingPolicyErrorBoundary'
 import { ShippingPolicyFormDrawer } from '~/commerce/components/vendor/shipping-policy/ShippingPolicyFormDrawer'
 import { ShippingPolicyListItem } from '~/commerce/components/vendor/shipping-policy/ShippingPolicyListItem'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  ConfirmDialog,
   Icons,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { loadAddresses, selectAddresses } from '~/lib/address/address.store'
 import { getDefaultCountryCode, resolveCountryCode } from '~/lib/geo'

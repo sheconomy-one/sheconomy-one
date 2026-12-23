@@ -1,4 +1,4 @@
-import { getDefaultCountryCode, resolveCountryCode } from '~/lib/geo/data'
+import { getDefaultCountryCode, resolveCountryCode } from '~/lib/geo/country-code'
 import { geoPartsFromAddressFields } from '~/lib/geo/format'
 import { validatePostalCode } from '~/lib/geo/postal'
 import type { GeoLocationParts } from '~/lib/geo/types'

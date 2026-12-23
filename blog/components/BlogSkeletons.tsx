@@ -1,4 +1,4 @@
-import { Skeleton, XStack, YStack } from '~/components/ui'
+import { Skeleton, XStack, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'

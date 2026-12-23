@@ -8,7 +8,13 @@ import {
   NativeFaceAnalyzer,
   type NativeFaceAnalyzerHandle,
 } from '~/components/gender-verification/NativeFaceAnalyzer'
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   GENDER_VERIFICATION,
   pickAnalysisPictureSize,

@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { isDigitalListing } from '~/commerce/lib/listing-fulfillment'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

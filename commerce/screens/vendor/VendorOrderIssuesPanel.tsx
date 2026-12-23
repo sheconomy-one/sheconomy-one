@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { Avatar, Button, Icons, Popover, PopoverContent, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {
@@ -63,7 +73,9 @@ import {
   type TrackingFormValues,
 } from '~/commerce/screens/vendor/VendorAddTrackingDrawer'
 import { VendorOrderIssueDetailDrawer } from '~/commerce/screens/vendor/VendorOrderIssueDetailDrawer'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAGE_SIZE = 10
 
 type StatusFilter = IssueStatus | 'all'
@@ -352,7 +364,7 @@ export function VendorOrderIssuesPanel({
     } catch (err) {
       toast.show('Could not update request', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : 'Please try again.',
+        message: toUserFacingError(err, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)
@@ -441,7 +453,7 @@ export function VendorOrderIssuesPanel({
               </Text>
               <Icons.ChevronRight size={13} color={ui.textMuted} />
               <Text fontSize={12} fontWeight="700" color={ui.brand} numberOfLines={1}>
-                {shopName}
+                {toTitleCase(shopName)}
               </Text>
             </XStack>
             <XStack alignItems="center" gap="$2">
@@ -805,7 +817,7 @@ function IssueRow({ ui, issue, submitting, isLast, onOpen, onAction }: RowProps)
         <Avatar size="$2" name={reporter?.full_name ?? 'Customer'} />
         <YStack flex={1} minWidth={0} gap={1}>
           <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
-            {reporter?.full_name ?? 'Customer'}
+            {toTitleCase(reporter?.full_name) || 'Customer'}
           </Text>
           <Text fontSize={11.5} color={ui.textMuted} numberOfLines={1}>
             {reporter?.email ?? '—'}
@@ -934,7 +946,7 @@ function IssueCard({ ui, issue, submitting, onOpen, onAction }: CardProps) {
           <Avatar size="$2" name={reporter?.full_name ?? 'Customer'} />
           <YStack flex={1} minWidth={0}>
             <Text fontSize={12.5} fontWeight="700" color={ui.text} numberOfLines={1}>
-              {reporter?.full_name ?? 'Customer'}
+              {toTitleCase(reporter?.full_name) || 'Customer'}
             </Text>
             <Text fontSize={11} color={ui.textMuted} numberOfLines={1}>
               {formatOrderDate(issue.created_at)}

@@ -1,5 +1,10 @@
 import { formatCurrency } from '~/lib/format'
-import { getAllGeoCountries, getCountryName, getDefaultCountryCode, resolveCountryCode } from '~/lib/geo'
+import {
+  getCountryName,
+  getDefaultCountryCode,
+  listRegionCountries,
+  resolveCountryCode,
+} from '~/lib/geo/country-code'
 
 import {
   DEFAULT_SHIPPING_POLICY_VALUES,
@@ -105,12 +110,10 @@ export function getCountriesByZoneType(
   }
 
   if (zoneType === SHIPPING_ZONE_TYPE.INTERNATIONAL) {
-    return getAllGeoCountries()
-      .filter((country) => country.isoCode.toUpperCase() !== domesticCode)
-      .map((country) => ({ code: country.isoCode, name: country.name }))
+    return listRegionCountries().filter((country) => country.code !== domesticCode)
   }
 
-  return getAllGeoCountries().map((country) => ({ code: country.isoCode, name: country.name }))
+  return listRegionCountries()
 }
 
 export function normalizeShippingZones(raw: ShippingPolicy['shipping_zones']): ShippingZone[] {

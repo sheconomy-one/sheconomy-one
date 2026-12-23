@@ -2,8 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocalSearchParams, useRouter } from 'one'
 
 import { ListingPublishErrorBoundary } from '~/commerce/components/ListingPublishErrorBoundary'
-import { PageCenter } from '~/components/layout'
-import { ScrollView, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  ScrollView,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import { loadAttributes } from '~/lib/listing/listing-attributes.store'
@@ -33,6 +39,7 @@ import {
   validateForm,
 } from '~/lib/listing/listing.store'
 import { toFriendlyListingError } from '~/lib/listing/listing.errors'
+import { validateListingData } from '~/lib/listing/listing.validation'
 import { DEFAULT_SHOP_CURRENCY } from '~/lib/shop/shop.type'
 import { getCurrencySymbol } from '~/lib/shop/shop.utils'
 import { vendorRoutes } from '~/lib/routes'
@@ -57,17 +64,29 @@ import {
   mergeListingMetadata,
   listingUsesVariantPricing,
   newVariationDraft,
+  stepForListingField,
   updateListingMetadataField,
   validateFullPublishForm,
   validatePublishStep,
   withVariantListingPrice,
 } from '~/commerce/components/vendor/listing-publish/listing-publish.utils'
+import type { ListingComposeAiApply } from '~/commerce/components/vendor/listing-publish/ListingComposeAiBar'
 import { BasicInfoStep } from '~/commerce/components/vendor/listing-publish/steps/BasicInfoStep'
 import { CategoriesStep } from '~/commerce/components/vendor/listing-publish/steps/CategoriesStep'
 import { DetailsStep } from '~/commerce/components/vendor/listing-publish/steps/DetailsStep'
 import { ImagesStep } from '~/commerce/components/vendor/listing-publish/steps/ImagesStep'
 import { PricingStep } from '~/commerce/components/vendor/listing-publish/steps/PricingStep'
 import { SeoStep } from '~/commerce/components/vendor/listing-publish/steps/SeoStep'
+
+const PRODUCT_INFO_ERROR_FIELDS = [
+  'brand',
+  'generic_name',
+  'manufacturer_name',
+  'manufacturer_address',
+  'country_of_origin',
+  'key_features',
+  'expiry_date',
+] as const
 
 export function VendorListingPublishScreen() {
   return (
@@ -193,12 +212,30 @@ function VendorListingPublishContent() {
     }
   }, [dispatch])
 
+  const clearFieldErrors = useCallback(
+    (fields: string[]) => {
+      setStepErrors((prev) => {
+        if (!fields.some((field) => field in prev)) return prev
+        const next = { ...prev }
+        for (const field of fields) delete next[field]
+        return next
+      })
+      if (fields.some((field) => field in validation.errors)) {
+        const errors = { ...validation.errors }
+        for (const field of fields) delete errors[field]
+        dispatch(validateForm({ isValid: Object.keys(errors).length === 0, errors }))
+      }
+    },
+    [dispatch, validation.errors],
+  )
+
   const updateField = useCallback(
     <K extends keyof ListingFormData>(field: K, value: ListingFormData[K]) => {
       dispatch(updateListingField({ field, value }))
       setLastSavedAt(new Date().toISOString())
+      clearFieldErrors(field === 'product_info' ? [...PRODUCT_INFO_ERROR_FIELDS] : [String(field)])
     },
-    [dispatch],
+    [clearFieldErrors, dispatch],
   )
 
   const updateMetadata = useCallback(
@@ -210,8 +247,9 @@ function VendorListingPublishContent() {
       )
       dispatch(updateListingField({ field: 'listing_metadata', value: next }))
       setLastSavedAt(new Date().toISOString())
+      clearFieldErrors([key])
     },
-    [dispatch, formData.listing_metadata],
+    [clearFieldErrors, dispatch, formData.listing_metadata],
   )
 
   const handleChangeType = useCallback(
@@ -268,14 +306,64 @@ function VendorListingPublishContent() {
     [updateField],
   )
 
+  const handleApplyAiDraft = useCallback(
+    (draft: ListingComposeAiApply) => {
+      if (draft.title?.trim()) updateField('title', draft.title.trim())
+      if (draft.description?.trim()) updateField('description', draft.description.trim())
+      if (draft.tags?.length) {
+        const next = [...(formData.tags ?? [])]
+        for (const tag of draft.tags) {
+          const normalized = tag.trim()
+          if (normalized && !next.includes(normalized)) next.push(normalized)
+        }
+        updateField('tags', next)
+      }
+      const currentPrice = Number(formData.price)
+      if (
+        draft.suggestedPriceInr &&
+        draft.suggestedPriceInr > 0 &&
+        (!Number.isFinite(currentPrice) || currentPrice <= 0)
+      ) {
+        updateField('price', draft.suggestedPriceInr)
+      }
+      if (draft.metaTitle?.trim() && !formData.meta_title?.trim()) {
+        updateField('meta_title', draft.metaTitle.trim())
+      }
+      if (draft.metaDescription?.trim() && !formData.meta_description?.trim()) {
+        updateField('meta_description', draft.metaDescription.trim())
+      }
+      if (draft.categoryHint?.trim() && !formData.category?.trim()) {
+        updateField('category', draft.categoryHint.trim())
+      }
+    },
+    [formData.category, formData.meta_description, formData.meta_title, formData.price, formData.tags, updateField],
+  )
+
   const runStepValidation = useCallback(
     (stepId: ListingPublishStepId) => {
       const result = validatePublishStep(stepId, formData)
       setStepErrors(result.errors)
-      dispatch(validateForm())
+      dispatch(validateForm(validateListingData(formData)))
       return result.isValid
     },
     [dispatch, formData],
+  )
+
+  /** Shows every error and opens the first step that has one, so nothing fails out of view. */
+  const showInvalidForm = useCallback(
+    (errors: Record<string, string>) => {
+      setStepErrors(errors)
+      const [firstField, firstMessage] = Object.entries(errors)[0] ?? []
+      const step = firstField ? stepForListingField(firstField) : activeStep
+      const stepLabel = LISTING_PUBLISH_STEPS.find((row) => row.id === step)?.label
+      if (step !== activeStep) setActiveStep(step)
+      toast.show(stepLabel ? `Check ${stepLabel}` : 'Finish required fields', {
+        tone: 'danger',
+        message: firstMessage ?? 'Please complete required fields.',
+        duration: 6000,
+      })
+    },
+    [activeStep, toast],
   )
 
   const saveDraft = useCallback(async () => {
@@ -284,18 +372,14 @@ function VendorListingPublishContent() {
       return
     }
 
-    const priced = withVariantListingPrice(formData)
-    const full = validateFullPublishForm(priced)
-    if (!full.isValid) {
-      setStepErrors(full.errors)
-      toast.show('Fix validation errors', {
-        tone: 'danger',
-        message: Object.values(full.errors)[0] ?? 'Please complete required fields.',
-      })
-      return
-    }
-
     try {
+      const priced = withVariantListingPrice(formData)
+      const full = validateFullPublishForm(priced)
+      if (!full.isValid) {
+        showInvalidForm(full.errors)
+        return
+      }
+
       if (isEditMode && editListingId) {
         const payload = formDataToPublishPayload(priced, shop.id)
         await dispatch(
@@ -331,7 +415,7 @@ function VendorListingPublishContent() {
         message: toFriendlyListingError(error),
       })
     }
-  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, toast])
+  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, showInvalidForm, toast])
 
   const publishListingNow = useCallback(async () => {
     if (!shop?.id) {
@@ -339,18 +423,14 @@ function VendorListingPublishContent() {
       return
     }
 
-    const priced = withVariantListingPrice(formData)
-    const full = validateFullPublishForm(priced)
-    if (!full.isValid) {
-      setStepErrors(full.errors)
-      toast.show('Fix validation errors', {
-        tone: 'danger',
-        message: Object.values(full.errors)[0] ?? 'Please complete required fields.',
-      })
-      return
-    }
-
     try {
+      const priced = withVariantListingPrice(formData)
+      const full = validateFullPublishForm(priced)
+      if (!full.isValid) {
+        showInvalidForm(full.errors)
+        return
+      }
+
       if (isEditMode && editListingId) {
         const images = await ensureImageBlobsForPublish(priced.images)
         const payload = formDataToPublishPayload({ ...priced, images }, shop.id)
@@ -390,7 +470,7 @@ function VendorListingPublishContent() {
         message: toFriendlyListingError(error),
       })
     }
-  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, toast])
+  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, showInvalidForm, toast])
 
   const isSaving = isUpdating || publishProgress.isPublishing
 
@@ -500,6 +580,7 @@ function VendorListingPublishContent() {
             onUpdate={updateField}
             onAddTag={handleAddTag}
             onRemoveTag={handleRemoveTag}
+            onApplyAiDraft={handleApplyAiDraft}
           />
         ) : null}
 
@@ -540,6 +621,7 @@ function VendorListingPublishContent() {
             formData={formData}
             errors={displayErrors}
             onChangeImages={handleChangeImages}
+            onApplyAiDraft={handleApplyAiDraft}
           />
         ) : null}
 

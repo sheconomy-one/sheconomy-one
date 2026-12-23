@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Platform, useWindowDimensions } from 'react-native'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { YStack } from '~/components/ui'
+import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
+import { YStack } from '~/components/ui/chrome'
 import { useCoWorkUi } from '~/co-work/lib/theme'
 import {
   closeInstantMeetingSession,
@@ -102,7 +103,7 @@ export function InstantMeetingHost() {
         onDismiss={closeInstantMeetingSession}
       >
         <YStack flex={1} width="100%" height="100%" minHeight={0} collapsable={false}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<SoftLoadFallback /> /* soft shell, no spinner */}>
             <InstantMeetingBody
               key={session.code}
               session={session}

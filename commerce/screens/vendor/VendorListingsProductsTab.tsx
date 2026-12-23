@@ -2,22 +2,21 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { AppLink } from '~/components/navigation'
 import { navigateApp } from '~/lib/platform/navigate'
 
+import { Checkbox } from '~/components/ui/Checkbox'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { Input } from '~/components/ui/Input'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Checkbox,
-  ConfirmDialog,
   Icons,
   Image,
-  Input,
-  Popover,
-  PopoverContent,
-  Separator,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { deleteListing, loadShopListings, setListingStatus } from '~/lib/listing/listing.store'
 import type { ShopListingRow } from '~/lib/listing/listing.service'
@@ -45,7 +44,9 @@ import {
   listingStatusTone,
   listingTypeLabel,
 } from '~/commerce/screens/vendor/vendor-listings-shared'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAGE_SIZE = 10
 
 type TypeFilter = ListingType | 'all'
@@ -118,7 +119,7 @@ export function VendorListingsProductsTab({
     } catch (error) {
       toast.show('Could not load products', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
       setRows([])
       setHasMore(false)
@@ -206,7 +207,7 @@ export function VendorListingsProductsTab({
     } catch (error) {
       toast.show('Could not update status', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }
@@ -227,7 +228,7 @@ export function VendorListingsProductsTab({
     } catch (error) {
       toast.show('Could not delete product', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setDeleting(false)
@@ -767,7 +768,7 @@ function ProductTableRow({
         </YStack>
         <YStack flex={1} minWidth={0} gap={2}>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
-            {row.title}
+            {toTitleCase(row.title)}
           </Text>
           <Text fontSize={11.5} color={ui.textMuted} fontWeight="600">
             SKU: {row.sku?.trim() || listingSkuFallback(row.slug, row.id)}
@@ -899,7 +900,7 @@ function ProductMobileCard({
       <YStack flex={1} minWidth={0} gap="$1.5">
         <XStack alignItems="flex-start" justifyContent="space-between" gap="$2">
           <Text flex={1} fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {row.title}
+            {toTitleCase(row.title)}
           </Text>
           <YStack onPress={(e) => e?.stopPropagation?.()}>
             <ProductListingActionsMenu ui={ui} row={row} actions={actions} />

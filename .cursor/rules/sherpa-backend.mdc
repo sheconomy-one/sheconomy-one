@@ -1,0 +1,16 @@
+---
+description: SHErpa tools must call existing shop, listing, cart, and ticket APIs
+globs:
+  - lib/ai/**
+  - supabase/migrations/**
+---
+
+# SHErpa backend
+
+- Execute through existing services: `createShop`, `updateShop`, `checkShopNameAvailability`,
+  `listingPublishOrchestrator.publishListing` with `publishImmediately: false`,
+  `updateListing`, cart, wishlist, `fetchCustomerOrderHistory`, `getProfile`,
+  `updateProfile`, `fetchAvailableOffers`, `createSupportTicket`.
+- Verify the persisted row after a write.
+- Workflow tables are owner-only RLS on developer first.
+- Do not auto-enable RLS on unrelated tables.

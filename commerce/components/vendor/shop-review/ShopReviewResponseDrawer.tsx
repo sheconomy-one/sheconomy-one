@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
-import { Avatar, Button, Icons, Paragraph, ScrollView, Spinner, Text, TextArea, XStack, YStack } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Paragraph,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { StarRating } from '~/commerce/components/StarRating'
 import { radius } from '~/config/tokens'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'
@@ -19,6 +30,7 @@ import { formatShopReviewDate } from '~/lib/shop-review/shop-review.utils'
 import { parseShopReviewResponseCreate } from '~/lib/shop-review/shop-review.validation'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 const PANEL_WIDTH = 560
 
 type ShopReviewResponseDrawerProps = {
@@ -158,7 +170,7 @@ export function ShopReviewResponseDrawer({
                 <YStack flex={1} gap={4}>
                   <XStack alignItems="center" gap="$2" flexWrap="wrap">
                     <Text fontSize={14} fontWeight="700" color={ui.text}>
-                      {reviewerName}
+                      {toTitleCase(reviewerName)}
                     </Text>
                     {review.is_verified_purchase ? (
                       <XStack alignItems="center" gap={4}>

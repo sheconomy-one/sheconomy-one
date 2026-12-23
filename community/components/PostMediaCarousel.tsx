@@ -5,7 +5,13 @@ import { Platform } from 'react-native'
 import { PostMediaSlide } from '~/community/components/PostMediaSlide'
 import type { PostMediaItem } from '~/community/lib/post-media'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
 type PostMediaCarouselProps = {
@@ -67,6 +73,13 @@ export function PostMediaCarousel({
     <YStack
       width="100%"
       height={height}
+      {...(isWeb
+        ? ({
+            'data-feed-media-frame': slides.some((slide) => slide.kind === 'video')
+              ? 'video'
+              : 'image',
+          } as Record<string, string>)
+        : null)}
       borderRadius={rounded ? radius.card : 0}
       overflow="hidden"
       backgroundColor="#000"
@@ -98,7 +111,7 @@ export function PostMediaCarousel({
                 height={height}
                 fit={fit}
                 posterUrl={slides.find((slide) => slide.kind === 'image')?.url ?? null}
-                autoplayInView={item.kind === 'video'}
+                autoplayInView={false}
               />
             ) : null}
           </YStack>

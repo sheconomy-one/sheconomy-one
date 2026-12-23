@@ -9,11 +9,15 @@ import {
   getProgramThumbnailUrl,
   type Program,
 } from '~/class/lib/programs'
-import { AutoplayVideo } from '~/components/media/AutoplayVideo'
 import { classRoutes } from '~/lib/routes'
-import { Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
-import { isVideoMediaUrl } from '~/community/lib/post-media'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
 
@@ -23,21 +27,15 @@ type ProgramCardProps = {
   width?: number | `${number}%` | '100%'
   /** Override default program detail link (e.g. playlist context). */
   href?: Href
+  /** First visible cards — eager LCP candidate. */
+  priority?: boolean
 }
 
-function canAutoplayProgram(program: Program): boolean {
-  const url = program.video_url?.trim()
-  if (!url) return false
-  // YouTube + direct files — linkedin-style muted autoplay in rails.
-  return Boolean(url.includes('youtu') || isVideoMediaUrl(url))
-}
-
-export function ProgramCard({ program, width = '100%', href }: ProgramCardProps) {
+export function ProgramCard({ program, width = '100%', href, priority = false }: ProgramCardProps) {
   const ui = useAppUi()
   const cardShadow = useThemedShadowStyle('sm')
   const cardShadowMd = useThemedShadowStyle('md')
   const thumbnailUrl = getProgramThumbnailUrl(program)
-  const autoplay = canAutoplayProgram(program)
   const programHref = href ?? classRoutes.program(getProgramSlug(program))
   const isFullWidth = width === '100%' || (typeof width === 'string' && width.endsWith('%'))
 
@@ -52,73 +50,68 @@ export function ProgramCard({ program, width = '100%', href }: ProgramCardProps)
         position="relative"
         borderWidth={1}
         borderColor={ui.borderSubtle}
-        animation="quick"
+        animation={undefined}
         hoverStyle={{ opacity: 0.98, y: -2, ...cardShadowMd }}
         style={cardShadow}
       >
-        {autoplay && program.video_url ? (
-          <AutoplayVideo
-            src={program.video_url}
-            posterUrl={thumbnailUrl}
-            aspectRatio={16 / 9}
-            objectFit="cover"
-            autoplayInView
-            borderRadius={0}
-          />
-        ) : (
-          <AppLink href={programHref} asChild>
-            <YStack
-              width="100%"
-              height="100%"
-              cursor="pointer"
-              pressStyle={{ scale: 0.985 }}
-            >
-              {thumbnailUrl ? (
-                <Image
-                  src={thumbnailUrl}
-                  width="100%"
-                  height="100%"
-                  objectFit="cover"
-                  alt={program.title}
-                />
-              ) : (
+        {/* List/rail cards stay on posters — in-view autoplay pulled full-size
+            class videos onto every Class tab paint and crushed PageSpeed. */}
+        <AppLink href={programHref} asChild>
+          <YStack
+            width="100%"
+            height="100%"
+            cursor="pointer"
+            pressStyle={{ scale: 0.985 }}
+            role="link"
+            aria-label={program.title}
+          >
+            {thumbnailUrl ? (
+              <Image
+                src={thumbnailUrl}
+                width="100%"
+                height="100%"
+                objectFit="cover"
+                alt={program.title}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'low'}
+              />
+            ) : (
+              <YStack
+                flex={1}
+                alignItems="center"
+                justifyContent="center"
+                backgroundColor={ui.roseSurface}
+              >
+                <Icons.Play size={36} color={ui.brand} opacity={0.75} />
+              </YStack>
+            )}
+            {(program.video_url || program.media_type === 'video') && thumbnailUrl ? (
+              <YStack
+                position="absolute"
+                top={0}
+                left={0}
+                right={0}
+                bottom={0}
+                alignItems="center"
+                justifyContent="center"
+                pointerEvents="none"
+              >
                 <YStack
-                  flex={1}
+                  width={44}
+                  height={44}
+                  borderRadius={999}
                   alignItems="center"
                   justifyContent="center"
-                  backgroundColor={ui.roseSurface}
+                  backgroundColor="rgba(0,0,0,0.55)"
+                  borderWidth={1}
+                  borderColor="rgba(255,255,255,0.35)"
                 >
-                  <Icons.Play size={36} color={ui.brand} opacity={0.75} />
+                  <Icons.Play size={20} color="#fff" fill="#fff" />
                 </YStack>
-              )}
-              {(program.video_url || program.media_type === 'video') && thumbnailUrl ? (
-                <YStack
-                  position="absolute"
-                  top={0}
-                  left={0}
-                  right={0}
-                  bottom={0}
-                  alignItems="center"
-                  justifyContent="center"
-                  pointerEvents="none"
-                >
-                  <YStack
-                    width={44}
-                    height={44}
-                    borderRadius={999}
-                    alignItems="center"
-                    justifyContent="center"
-                    backgroundColor="rgba(0,0,0,0.55)"
-                    borderWidth={1}
-                    borderColor="rgba(255,255,255,0.35)"
-                  >
-                    <Icons.Play size={20} color="#fff" fill="#fff" />
-                  </YStack>
-                </YStack>
-              ) : null}
-            </YStack>
-          </AppLink>
-        )}
+              </YStack>
+            ) : null}
+          </YStack>
+        </AppLink>
 
         {program.duration ? (
           <XStack

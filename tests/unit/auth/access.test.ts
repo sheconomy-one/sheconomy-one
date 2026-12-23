@@ -59,11 +59,15 @@ describe('access tiers (skip verification / women-first)', () => {
       '/notifications',
       '/profile',
       '/settings',
-      '/create-my-shop',
     ]) {
       expect(canAccessPath('male', path, false)).toBe(false)
       expect(canAccessPath('female', path, true)).toBe(true)
     }
+
+    expect(canAccessPath('guest', '/create-my-shop')).toBe(true)
+    expect(canAccessPath('male', '/create-my-shop', false)).toBe(true)
+    expect(canAccessPath('guest', '/sellerlanding')).toBe(true)
+    expect(canAccessPath('male', '/sellerlanding', false)).toBe(true)
 
     expect(canAccessPath('male', '/vendor', false)).toBe(true)
     expect(canAccessPath('male', '/vendor/myshop', false)).toBe(true)
@@ -107,10 +111,9 @@ describe('access tiers (skip verification / women-first)', () => {
     expect(decodeURIComponent(path)).toContain('/community')
   })
 
-  it('preserves Create store intent after auth via Human verification open', () => {
-    const path = sanitizeReturnPath('/create-my-shop', 'male', false)
-    expect(path).toMatch(/human=verify/)
-    expect(decodeURIComponent(path)).toContain('/create-my-shop')
+  it('keeps seller landing reachable after auth without a Human verification bounce', () => {
+    expect(sanitizeReturnPath('/sellerlanding', 'male', false)).toBe('/sellerlanding')
+    expect(sanitizeReturnPath('/create-my-shop', 'male', false)).toBe('/create-my-shop')
   })
 })
 

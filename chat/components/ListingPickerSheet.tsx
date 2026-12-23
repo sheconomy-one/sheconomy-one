@@ -12,8 +12,8 @@ import {
 import type { PostProduct } from '~/community/lib/community'
 import { useRecentlyViewed } from '~/commerce/lib/recently-viewed'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
-  AppBottomSheet,
   Icons,
   Image,
   ScrollView,
@@ -21,10 +21,11 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { formatMoneyLabel } from '~/lib/format'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 
+import { toTitleCase } from '~/lib/text-case'
 type ListingPickerSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -78,7 +79,7 @@ function ProductRow({
       </YStack>
       <YStack flex={1} minWidth={0} gap={2}>
         <Text fontSize={15} fontWeight="600" color={theme.text} numberOfLines={2}>
-          {product.title}
+          {toTitleCase(product.title)}
         </Text>
         <XStack gap={8} alignItems="center" flexWrap="wrap">
           <Text fontSize={13} fontWeight="700" color={theme.brand}>
@@ -86,7 +87,7 @@ function ProductRow({
           </Text>
           {product.shopName ? (
             <Text fontSize={12} color={theme.textMuted} numberOfLines={1}>
-              {product.shopName}
+              {toTitleCase(product.shopName)}
             </Text>
           ) : null}
         </XStack>
@@ -131,17 +132,22 @@ export function ListingPickerSheet({
     setLoading(true)
 
     async function load() {
-      if (tab === 'recent') {
-        const rows = await fetchRecentlyViewedAttachProducts(recentIds)
-        if (!cancelled) setProducts(rows)
-      } else if (tab === 'saved') {
-        const rows = await fetchWishlistAttachProducts(currentUserId!)
-        if (!cancelled) setProducts(rows)
-      } else {
-        const rows = query.trim() ? await searchAttachProducts(query.trim()) : []
-        if (!cancelled) setProducts(rows)
+      try {
+        if (tab === 'recent') {
+          const rows = await fetchRecentlyViewedAttachProducts(recentIds)
+          if (!cancelled) setProducts(rows)
+        } else if (tab === 'saved') {
+          const rows = await fetchWishlistAttachProducts(currentUserId!)
+          if (!cancelled) setProducts(rows)
+        } else {
+          const rows = query.trim() ? await searchAttachProducts(query.trim()) : []
+          if (!cancelled) setProducts(rows)
+        }
+      } catch {
+        if (!cancelled) setProducts([])
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      if (!cancelled) setLoading(false)
     }
 
     if (tab === 'search' && !query.trim()) {

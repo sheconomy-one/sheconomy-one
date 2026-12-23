@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Text, XStack } from '~/components/ui'
+import { Text, XStack } from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingElapsedTimerProps = {

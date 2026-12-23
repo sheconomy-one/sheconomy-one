@@ -1,8 +1,12 @@
 import type { PlatformPayuInitiateRequest } from '~/lib/platform-payu'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { usePlatformPayuStore } from '~/lib/platform-payu'
-import { Button, Spinner, Text, XStack } from '~/components/ui'
-
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
 type PlatformPayuPayButtonProps = {
   payload: PlatformPayuInitiateRequest
   label?: string

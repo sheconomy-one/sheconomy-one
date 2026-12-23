@@ -11,19 +11,19 @@ import {
 } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatSummary } from '~/chat/lib/types'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Icons,
   ListSkeleton,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-
+} from '~/components/ui/chrome'
 type ChatListPaneProps = {
   chats: ChatSummary[]
   isLoading: boolean
+  error?: string | null
   activeChatId: string | null
   currentUserId: string
   onSelect: (chat: ChatSummary) => void
@@ -66,6 +66,7 @@ function ActionRow({ icon, label, danger, onPress }: ActionRowProps) {
 export function ChatListPane({
   chats,
   isLoading,
+  error = null,
   activeChatId,
   currentUserId,
   onSelect,
@@ -233,6 +234,30 @@ export function ChatListPane({
       {isLoading ? (
         <YStack flex={1} minHeight={0}>
           <ListSkeleton rows={8} />
+        </YStack>
+      ) : error && chats.length === 0 ? (
+        <YStack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={12}>
+          <Icons.MessagesSquare size={40} color={theme.textMuted} />
+          <Text fontSize={15} fontWeight="700" color={theme.text} textAlign="center">
+            Could not load conversations
+          </Text>
+          <Text fontSize={13} color={theme.textMuted} textAlign="center" lineHeight={19}>
+            Please try again in a moment.
+          </Text>
+          {onChanged ? (
+            <XStack
+              onPress={onChanged}
+              cursor="pointer"
+              paddingHorizontal={16}
+              paddingVertical={10}
+              borderRadius={999}
+              backgroundColor={theme.brand}
+            >
+              <Text fontSize={13} fontWeight="700" color="white">
+                Retry
+              </Text>
+            </XStack>
+          ) : null}
         </YStack>
       ) : chats.length === 0 ? (
         <YStack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={12}>

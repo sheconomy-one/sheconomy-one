@@ -8,9 +8,10 @@ const corsHeaders = {
 
 const BUCKET = 'visual-previews'
 const DEFAULT_IMAGE_MODELS = [
-  'gemini-2.5-flash-image',
-  'gemini-3.1-flash-image-preview',
+  'gemini-3.1-flash-image',
   'gemini-3.1-flash-lite-image',
+  'gemini-3-pro-image',
+  'gemini-2.5-flash-image',
 ]
 const MAX_IMAGE_BYTES = 7 * 1024 * 1024
 const SIGNED_URL_SECONDS = 60 * 60
@@ -74,8 +75,10 @@ function preferredImageModels(): string[] {
   const preferred =
     Deno.env.get('GEMINI_IMAGE_MODEL')?.trim() ||
     Deno.env.get('GOOGLE_AI_IMAGE_MODEL')?.trim() ||
-    DEFAULT_IMAGE_MODELS[0]
-  return [...new Set([preferred, ...DEFAULT_IMAGE_MODELS])]
+    ''
+  const usablePreferred =
+    preferred && !/preview-image|gemini-(1\.5|2\.0)(-|$)/i.test(preferred) ? preferred : ''
+  return [...new Set([DEFAULT_IMAGE_MODELS[0], ...DEFAULT_IMAGE_MODELS, usablePreferred].filter(Boolean))]
 }
 
 function allowRequest(userId: string) {
@@ -483,27 +486,28 @@ Deno.serve(async (req) => {
         : 'jpg'
     const resultPath = `${userId}/${listingId}/${crypto.randomUUID()}.${ext}`
     const bytes = decodeBase64(generated.data)
-
-    const { error: uploadError } = await admin.storage.from(BUCKET).upload(resultPath, bytes, {
-      contentType: generated.mimeType.startsWith('image/') ? generated.mimeType : 'image/jpeg',
-      upsert: true,
-    })
-    if (uploadError) {
-      return jsonResponse({ error: uploadError.message || 'Could not store preview result.' }, 500)
+    const contentType = generated.mimeType.startsWith('image/') ? generated.mimeType : 'image/jpeg'
+    const { cloudFrontUrlForKey, putObjectS3 } = await import('../_shared/aws-s3.ts')
+    try {
+      await putObjectS3(`${BUCKET}/${resultPath}`, bytes, contentType)
+    } catch (uploadError) {
+      return jsonResponse(
+        {
+          error:
+            uploadError instanceof Error
+              ? uploadError.message
+              : 'Could not store preview result.',
+        },
+        500,
+      )
     }
 
-    const { data: signed, error: signError } = await admin.storage
-      .from(BUCKET)
-      .createSignedUrl(resultPath, SIGNED_URL_SECONDS)
-
-    if (signError || !signed?.signedUrl) {
-      return jsonResponse({ error: signError?.message || 'Could not create preview URL.' }, 500)
-    }
+    const resultUrl = cloudFrontUrlForKey(`${BUCKET}/${resultPath}`)
 
     return jsonResponse({
       mode: action,
       placement: action === 'view_in_space' ? placement : null,
-      resultUrl: signed.signedUrl,
+      resultUrl,
       resultPath,
       expiresInSeconds: SIGNED_URL_SECONDS,
       listingId,

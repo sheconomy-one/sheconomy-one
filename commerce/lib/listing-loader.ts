@@ -5,9 +5,21 @@ import type { ListingAttribute, ListingVariation } from '~/commerce/lib/listing-
 import { normalizeListingImageUrl } from '~/commerce/lib/listing-images'
 import { isListingStorefrontVisible, ACTIVE_LISTING_FILTER } from '~/commerce/lib/listing-visibility'
 import { isUuid, listingSlugMatches, slugifyTitle } from '~/commerce/lib/seo-urls'
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+import { escapeIlikePattern } from '~/lib/url/like'
+import { toTitleCase } from '~/lib/text-case'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo, plainSnippet } from '~/lib/seo/seo-helpers'
+import { productJsonLd } from '~/lib/seo/json-ld'
+import { buildAbsoluteUrl } from '~/lib/platform/url'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
+import {
+  readSsrMemoryCache,
+  writeSsrMemoryCache,
+} from '~/lib/ssr/ssr-memory-cache'
 import { supabase } from '~/lib/supabase'
 import type { Json, Tables } from '~/lib/supabase'
 
@@ -169,6 +181,7 @@ async function resolveListingId(listingRef: string): Promise<{
   id: string | null
   error: string | null
 }> {
+  listingRef = safeDecodeURIComponent(listingRef, listingRef)
   if (isUuid(listingRef)) {
     return { id: listingRef, error: null }
   }
@@ -186,22 +199,27 @@ async function resolveListingId(listingRef: string): Promise<{
       .eq('listing_status', ACTIVE_LISTING_FILTER.listing_status)
 
   const bySlug = await active().eq('slug', listingRef).maybeSingle()
-  if (bySlug.error) return { id: null, error: bySlug.error.message }
+  if (bySlug.error) {
+    return { id: null, error: toUserFacingError(bySlug.error, 'This listing could not be loaded.') }
+  }
   if (bySlug.data?.id) return { id: bySlug.data.id, error: null }
 
   const titleGuess = listingRef.replace(/-/g, ' ').trim()
   if (titleGuess) {
-    const byTitle = await active().ilike('title', titleGuess).limit(5)
-    if (byTitle.error) return { id: null, error: byTitle.error.message }
+    const escapedTitle = escapeIlikePattern(titleGuess)
+    const byTitle = await active().ilike('title', escapedTitle).limit(5)
+    if (byTitle.error) {
+      return { id: null, error: toUserFacingError(byTitle.error, 'This listing could not be loaded.') }
+    }
     const matched =
       byTitle.data?.find((row) => listingSlugMatches(row, listingRef)) ??
       byTitle.data?.find((row) => slugifyTitle(row.title ?? '') === listingRef.toLowerCase()) ??
-      byTitle.data?.[0] ??
       null
     if (matched?.id) return { id: matched.id, error: null }
 
-    // Broader title contains — still light columns only
-    const byContains = await active().ilike('title', `%${titleGuess}%`).limit(25)
+    // Broader title contains — still light columns only. Always require a slug match
+    // so wildcard route params like `%` cannot open a random product.
+    const byContains = await active().ilike('title', `%${escapedTitle}%`).limit(25)
     const containsMatch =
       byContains.data?.find((row) => listingSlugMatches(row as ListingIdRow, listingRef)) ??
       byContains.data?.find(
@@ -231,23 +249,47 @@ async function fetchShopShippingEnrichment(shopId: string): Promise<Partial<List
 }
 
 async function fetchListingCoreById(id: string): Promise<ListingLoaderResult> {
+  return fetchListingCore({ column: 'id', value: id })
+}
+
+async function fetchListingCoreBySlug(slug: string): Promise<ListingLoaderResult> {
+  return fetchListingCore({ column: 'slug', value: slug })
+}
+
+async function fetchListingCore(filter: {
+  column: 'id' | 'slug'
+  value: string
+}): Promise<ListingLoaderResult> {
   const { data, error } = await supabase
     .from('listings')
     .select(LISTING_CORE_SELECT)
-    .eq('id', id)
+    .eq(filter.column, filter.value)
     .eq('is_active', ACTIVE_LISTING_FILTER.is_active)
     .eq('listing_status', ACTIVE_LISTING_FILTER.listing_status)
     .maybeSingle()
 
   if (error || !data) {
-    return { data: null, error: error?.message ?? 'Listing not found' }
+    return {
+      data: null,
+      error: error ? toUserFacingError(error, 'This listing could not be loaded.') : 'Listing not found',
+    }
   }
 
   if (!isListingStorefrontVisible(data)) {
     return { data: null, error: 'Listing not found' }
   }
 
-  return { data: data as unknown as ListingRow, error: null }
+  return { data: withDisplayCase(data as unknown as ListingRow), error: null }
+}
+
+function withDisplayCase(listing: ListingRow): ListingRow {
+  return {
+    ...listing,
+    title: toTitleCase(listing.title) || listing.title,
+    shops: listing.shops
+      ? { ...listing.shops, shop_name: toTitleCase(listing.shops.shop_name) || listing.shops.shop_name }
+      : listing.shops,
+  }
 }
 
 /** Attach shop shipping rails after first paint (separate from core PDP query). */
@@ -275,10 +317,26 @@ export async function enrichListingShopShipping(listing: ListingRow): Promise<Li
  * Never runs the nested detail select against unresolved slug/title scans.
  */
 export async function fetchListingDetail(listingRef: string): Promise<ListingLoaderResult> {
-  const resolved = await resolveListingId(listingRef)
-  if (resolved.error) return { data: null, error: resolved.error }
-  if (!resolved.id) return { data: null, error: 'Listing not found' }
-  return fetchListingCoreById(resolved.id)
+  try {
+    const decoded = safeDecodeURIComponent(listingRef, listingRef)
+    if (isUuid(decoded)) return fetchListingCoreById(decoded)
+
+    const idPrefix = decoded.split('-')[0]
+    if (isUuid(idPrefix)) return fetchListingCoreById(idPrefix)
+
+    // Canonical slug path: one round trip instead of resolve-id then core fetch.
+    const bySlug = await fetchListingCoreBySlug(decoded)
+    if (bySlug.data || bySlug.error !== 'Listing not found') return bySlug
+
+    const resolved = await resolveListingId(decoded)
+    if (resolved.error) {
+      return { data: null, error: toUserFacingError(resolved.error, 'This listing could not be loaded.') }
+    }
+    if (!resolved.id) return { data: null, error: 'Listing not found' }
+    return fetchListingCoreById(resolved.id)
+  } catch (err) {
+    return { data: null, error: toUserFacingError(err, 'This listing could not be loaded.') }
+  }
 }
 
 /** Fast path when the caller already has a listing UUID (cards, prefetch). */
@@ -347,7 +405,7 @@ export function listingRowFromSummary(listing: {
   return {
     id: listing.id,
     slug: listing.slug ?? null,
-    title: listing.title,
+    title: toTitleCase(listing.title) || listing.title,
     description: null,
     price: listing.price,
     listing_type: listing.listing_type,
@@ -388,7 +446,7 @@ export function listingRowFromSummary(listing: {
     shops: listing.shop_id
       ? {
           id: listing.shop_id,
-          shop_name: listing.shop_name ?? 'Shop',
+          shop_name: toTitleCase(listing.shop_name) || 'Shop',
           logo_url: null,
           shop_currency: listing.currency ?? 'INR',
           verified: listing.shop_verified ?? null,
@@ -408,34 +466,89 @@ export function listingLoaderResultFromSummary(
   return { data: listingRowFromSummary(listing), error: null }
 }
 
+const LISTING_SSR_CACHE_KEY = '__sheconomyListingSsrCache'
+
+type ListingSsrCacheEntry = { at: number; result: ListingLoaderResult }
+const listingSsrRefreshing = new Set<string>()
+
+function listingSsrCache(): Map<string, ListingSsrCacheEntry> {
+  const g = globalThis as Record<string, unknown>
+  const existing = g[LISTING_SSR_CACHE_KEY]
+  if (existing instanceof Map) return existing as Map<string, ListingSsrCacheEntry>
+  const created = new Map<string, ListingSsrCacheEntry>()
+  g[LISTING_SSR_CACHE_KEY] = created
+  return created
+}
+
 export async function listingLoader({
   params,
+  path,
 }: LoaderProps<{ slug?: string }>): Promise<ListingLoaderResult> {
   const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
   if (!slug) return { data: null, error: 'Listing not found' }
-  const result = await fetchListingDetail(slug)
-  publishListingSeo(result, slug)
-  return result
+  try {
+    if (typeof window === 'undefined') {
+      const hit = readSsrMemoryCache(listingSsrCache().get(slug), (result) => Boolean(result.data))
+      if (hit) {
+        publishListingSeo(hit.result, slug, path)
+        if (hit.stale && !listingSsrRefreshing.has(slug)) {
+          listingSsrRefreshing.add(slug)
+          void Promise.all([fetchListingDetail(slug), primeSsrCommerceMoney()])
+            .then(([result]) => {
+              if (result.data) listingSsrCache().set(slug, writeSsrMemoryCache(result))
+            })
+            .finally(() => listingSsrRefreshing.delete(slug))
+        }
+        return hit.result
+      }
+    }
+    const [result] = await Promise.all([fetchListingDetail(slug), primeSsrCommerceMoney()])
+    if (typeof window === 'undefined' && result.data) {
+      listingSsrCache().set(slug, writeSsrMemoryCache(result))
+    }
+    publishListingSeo(result, slug, path)
+    return result
+  } catch (err) {
+    return { data: null, error: toUserFacingError(err, 'This listing could not be loaded.') }
+  }
 }
 
-function publishListingSeo(result: ListingLoaderResult, slug: string) {
+function publishListingSeo(result: ListingLoaderResult, slug: string, path?: string | null) {
   if (!result.data) {
-    publishSsrPageSeo(null)
+    publishSsrPageSeo(null, path)
     return
   }
   const images = mapListingImages(result.data)
   const primaryImage =
     images.find((image) => image.is_primary)?.image_url ?? images[0]?.image_url ?? null
+  const canonicalPath = String(
+    commerceRoutes.listing(result.data.slug ?? slug ?? result.data.id),
+  )
+  const description = plainSnippet(result.data.description) || undefined
+  const stock = result.data.stock
+  const quantity = result.data.quantity
+  const inStock =
+    result.data.listing_status === 'active' &&
+    (stock == null || stock > 0) &&
+    (quantity == null || quantity > 0)
   publishSsrPageSeo(
     pageSeo({
       title: result.data.title,
-      description: plainSnippet(result.data.description) || undefined,
+      description,
       image: primaryImage,
       type: 'product',
-      canonicalPath: String(
-        commerceRoutes.listing(result.data.slug ?? slug ?? result.data.id),
-      ),
+      canonicalPath,
+      jsonLd: productJsonLd({
+        name: result.data.title,
+        description: description ?? '',
+        image: primaryImage,
+        url: buildAbsoluteUrl(canonicalPath),
+        price: listingSellingPrice(result.data) ?? result.data.price,
+        currency: result.data.shops?.shop_currency,
+        inStock,
+      }),
     }),
+    path ?? canonicalPath,
   )
 }
 

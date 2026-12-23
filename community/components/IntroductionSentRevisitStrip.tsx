@@ -7,9 +7,14 @@ import { useIntroductionSentRevisit } from '~/community/hooks/useIntroductionSen
 import type { IntroductionSentRevisitCard } from '~/community/lib/introductions'
 import { introductionSentRevisitSeeAllHref } from '~/community/lib/introductions'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function IntroductionSentRevisitStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips } = useCommunityFeedHeader()

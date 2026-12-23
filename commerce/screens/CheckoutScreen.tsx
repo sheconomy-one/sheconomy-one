@@ -5,39 +5,41 @@ import { AppLink } from '~/components/navigation/AppLink'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
   Image,
-  Input,
   Paragraph,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection, StickyRail } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { StickyRail } from '~/components/layout/StickyRail'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useStorefrontCartItems } from '~/commerce/hooks/useStorefrontCartItems'
 import { useShopPartners } from '~/commerce/hooks/useShopPartners'
 import { useShopHeaders } from '~/commerce/hooks/useShopHeaders'
+import { CartCoupon } from '~/commerce/components/CartCoupon'
 import {
-  CartCoupon,
-  CheckoutContactSection,
   CommerceButton,
   CommerceLink,
+  CommerceRadio,
+  useCommercePalette,
+} from '~/commerce/components/commerce-ui'
+import {
   CommerceMobileCheckoutBar,
   COMMERCE_MOBILE_CHECKOUT_BAR_HEIGHT,
-  CommerceRadio,
-  ListingQuantityStepper,
-  ShopPartnerChips,
-  ShopRatingBadge,
-  useCommercePalette,
-} from '~/commerce/components'
+} from '~/commerce/components/CommerceMobileCheckoutBar'
+import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
+import { ShopPartnerChips } from '~/commerce/components/OrderShopPartners'
+import { ShopRatingBadge } from '~/commerce/components/ShopRatingBadge'
+import { CheckoutContactSection } from '~/commerce/components/CheckoutContactSection'
 import { CheckoutPayuPanel, type CheckoutPayuSession } from '~/commerce/components/CheckoutPayuPanel'
 import {
   checkCartStock,
@@ -88,7 +90,7 @@ import {
 import type { Address, AddressFormData } from '~/lib/address/address.type'
 import { ADDRESS_TYPE } from '~/lib/address/address.type'
 import { createEmptyAddressFormData } from '~/lib/address/address.utils'
-import { DeliveryPinCheck } from '~/components/location'
+import { DeliveryPinCheck } from '~/components/location/DeliveryPinCheck'
 import {
   readRecentAddresses,
   rememberRecentAddress,
@@ -96,6 +98,7 @@ import {
 } from '~/lib/location'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { resolveCheckoutContact } from '~/features/auth/services/account-contact'
 import { trackCommerceEvent } from '~/lib/analytics'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
@@ -108,6 +111,7 @@ import {
   settleCheckoutWithWallet,
 } from '~/lib/wallet/platform-wallet'
 
+import { toTitleCase } from '~/lib/text-case'
 const SUMMARY_WIDTH = 320
 
 export function CheckoutScreen() {
@@ -173,10 +177,15 @@ export function CheckoutScreen() {
       return
     }
     let active = true
-    void fetchPlatformWalletStatus('user', user.id).then((status) => {
-      if (!active) return
-      setWalletBalance(status?.balance ?? 0)
-    })
+    void fetchPlatformWalletStatus('user', user.id)
+      .then((status) => {
+        if (!active) return
+        setWalletBalance(status?.balance ?? 0)
+      })
+      .catch(() => {
+        if (!active) return
+        setWalletBalance(0)
+      })
     return () => {
       active = false
     }
@@ -384,12 +393,18 @@ export function CheckoutScreen() {
       setListingStock(new Map())
       return
     }
-    void fetchListingTypesByIds(ids).then(setListingTypes)
-    void fetchListingStockByIds(ids).then(setListingStock)
+    void fetchListingTypesByIds(ids)
+      .then(setListingTypes)
+      .catch(() => setListingTypes(new Map()))
+    void fetchListingStockByIds(ids)
+      .then(setListingStock)
+      .catch(() => setListingStock(new Map()))
   }, [items])
 
   useEffect(() => {
-    void readRecentAddresses().then(setRecentAddresses)
+    void readRecentAddresses()
+      .then(setRecentAddresses)
+      .catch(() => setRecentAddresses([]))
   }, [])
 
   const userId = user?.id ?? null
@@ -764,7 +779,9 @@ export function CheckoutScreen() {
 
         const usedAddressEarly = addresses.find((row) => row.id === shippingAddressId)
         if (usedAddressEarly) {
-          void rememberRecentAddress(usedAddressEarly).then(setRecentAddresses)
+          void rememberRecentAddress(usedAddressEarly)
+            .then(setRecentAddresses)
+            .catch(() => undefined)
         }
 
         const walletApply = useWallet
@@ -832,7 +849,7 @@ export function CheckoutScreen() {
       } catch (err) {
         toast.show('Checkout failed', {
           tone: 'danger',
-          message: err instanceof Error ? err.message : 'Please try again.',
+          message: toUserFacingError(err, 'Please try again.'),
         })
         return null
       }
@@ -992,7 +1009,9 @@ export function CheckoutScreen() {
 
       const usedAddress = addresses.find((row) => row.id === shippingAddressId)
       if (usedAddress) {
-        void rememberRecentAddress(usedAddress).then(setRecentAddresses)
+        void rememberRecentAddress(usedAddress)
+          .then(setRecentAddresses)
+          .catch(() => undefined)
       }
 
       const next = resolvePostCheckoutNext({
@@ -1645,7 +1664,7 @@ export function CheckoutScreen() {
                       <XStack alignItems="center" gap="$2">
                         <SafeIcon icon={Icons.Store} size={14} color={c.secondary} />
                         <Text fontSize={13} color={c.text} fontWeight="600">
-                          {shop.shopName}
+                          {toTitleCase(shop.shopName)}
                         </Text>
                       </XStack>
                       <ShopRatingBadge info={shopHeaders.get(shop.shopId)} />
@@ -1685,7 +1704,7 @@ export function CheckoutScreen() {
                               </YStack>
                               <YStack flex={1} minWidth={0}>
                                 <Text fontSize={13} color={c.text} numberOfLines={2}>
-                                  {item.title}
+                                  {toTitleCase(item.title)}
                                 </Text>
                                 <Text fontSize={12} color={c.secondary}>
                                   Qty: {item.quantity}

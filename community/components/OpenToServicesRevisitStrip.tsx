@@ -5,8 +5,12 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useOpenToServicesRevisit } from '~/community/hooks/useOpenToServicesRevisit'
 import { openToServicesPeopleHref } from '~/community/lib/open-to-services-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function OpenToServicesRevisitStrip() {
   const communityUi = useCommunityUi()
   const { card, hasCard } = useOpenToServicesRevisit()

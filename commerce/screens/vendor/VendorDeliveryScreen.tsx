@@ -1,11 +1,18 @@
 import { useEffect } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useRouter } from 'one'
 
 import { DeliveryErrorBoundary } from '~/commerce/components/DeliveryErrorBoundary'
 import { VendorNoShopState } from '~/commerce/components/vendor/VendorShopGate'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { GETTING_STARTED_STEPS } from '~/lib/vendor-shipping/vendor-shipping.constants'
@@ -20,7 +27,7 @@ export function VendorDeliveryScreen() {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const { isDesktop, safeBottom } = useAppLayout()
-  const { width } = useWindowDimensions()
+  const { width } = useStableWindowDimensions()
   const compact = width < 380
 
   const shop = useAppSelector((state) => state.shop.currentShop)

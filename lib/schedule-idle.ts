@@ -3,13 +3,17 @@ import { Platform } from 'react-native'
 /** Run work after first paint / idle — keeps secondary widgets off the critical path. */
 export function scheduleIdle(run: () => void, timeoutMs = 2500): () => void {
   let cancelled = false
+  let ran = false
   const safeRun = () => {
-    if (!cancelled) run()
+    if (cancelled || ran) return
+    ran = true
+    run()
   }
 
   let rafId: number | null = null
   let idleId: number | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
+  let fallback: ReturnType<typeof setTimeout> | null = null
 
   const clear = () => {
     cancelled = true
@@ -21,6 +25,7 @@ export function scheduleIdle(run: () => void, timeoutMs = 2500): () => void {
       w.cancelIdleCallback?.(idleId)
     }
     if (timer != null) clearTimeout(timer)
+    if (fallback != null) clearTimeout(fallback)
   }
 
   // Honor short timeouts immediately after the next frame (infinite-scroll prefetch).
@@ -29,20 +34,61 @@ export function scheduleIdle(run: () => void, timeoutMs = 2500): () => void {
   if (typeof requestAnimationFrame === 'function') {
     rafId = requestAnimationFrame(() => {
       if (cancelled) return
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && delayMs >= 500) {
-        const w = window as Window & {
-          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-        }
-        if (typeof w.requestIdleCallback === 'function') {
-          idleId = w.requestIdleCallback(safeRun, { timeout: delayMs })
-          return
-        }
+      // `timeoutMs` is a minimum wait on web. requestIdleCallback's timeout is a
+      // deadline, so idle pages were mounting home grids ~1–2s in and competing
+      // with LCP. Hold secondary work until the delay has actually elapsed.
+      if (Platform.OS === 'web' && delayMs >= 500) {
+        timer = setTimeout(safeRun, delayMs)
+        return
       }
       timer = setTimeout(safeRun, Math.min(delayMs, 300))
     })
+    // Keep home rails/grids from staying unmounted when rAF is stalled.
+    fallback = setTimeout(safeRun, delayMs + 48)
     return clear
   }
 
   timer = setTimeout(safeRun, Math.min(delayMs, 300))
+  return clear
+}
+
+/**
+ * Run work after the next paint so click handlers can update the UI first.
+ * Double rAF waits until the browser has committed the current frame.
+ * A short timeout still runs the work if animation frames are stalled.
+ */
+export function afterNextPaint(run: () => void): () => void {
+  let cancelled = false
+  let ran = false
+  let raf1: number | null = null
+  let raf2: number | null = null
+  let timer: ReturnType<typeof setTimeout> | null = null
+
+  const clear = () => {
+    cancelled = true
+    if (raf1 != null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(raf1)
+    }
+    if (raf2 != null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(raf2)
+    }
+    if (timer != null) clearTimeout(timer)
+  }
+
+  const safeRun = () => {
+    if (cancelled || ran) return
+    ran = true
+    run()
+  }
+
+  if (typeof requestAnimationFrame === 'function') {
+    raf1 = requestAnimationFrame(() => {
+      if (cancelled) return
+      raf2 = requestAnimationFrame(safeRun)
+    })
+  }
+
+  // Keep tab presses from hanging when rAF is delayed or paused.
+  timer = setTimeout(safeRun, 48)
   return clear
 }

@@ -14,7 +14,7 @@ export default function ProgramPage() {
   usePageSeo(data?.seo ?? null)
   return (
     <AppErrorBoundary scope="Program">
-      <ProgramScreen />
+      <ProgramScreen initialProgram={data?.program ?? null} />
     </AppErrorBoundary>
   )
 }

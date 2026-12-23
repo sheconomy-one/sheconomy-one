@@ -2,7 +2,16 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Share } from 'react-native'
 import { useRouter } from 'one'
 
-import { Button, Icons, Input, Spinner, Text, TextArea, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   canBulkAcknowledgeInboxRows,
   type VendorSlaFilter,
@@ -55,6 +64,7 @@ import {
   isExchangeIssueType,
   isReturnIssueType,
 } from '~/lib/orders/order-issue.utils'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VendorSlaInboxPanelProps = {
   ui: AppUiTokens
@@ -149,7 +159,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not load orders to ship', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setLoading(false)
@@ -233,7 +243,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not apply notes and tags', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)
@@ -330,7 +340,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not open order', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
       setDetailOpen(false)
       setDetailItem(null)
@@ -423,7 +433,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not update request', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)
@@ -465,7 +475,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not save tracking', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setTrackingSubmitting(false)
@@ -493,7 +503,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not acknowledge selected rows', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)

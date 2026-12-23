@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { ShareSheet } from '~/components/share'
-import { Button, Icons, ScrollView, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel, CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import {
@@ -66,14 +75,18 @@ export function MeetingRecordingsPanel({
       return
     }
     setLoading(true)
-    const result = await listMeetingRecordings(meetingId)
-    if (!result.ok) {
-      toast.show(result.error || 'Could not load recordings', { tone: 'danger' })
+    try {
+      const result = await listMeetingRecordings(meetingId)
+      if (!result.ok) {
+        toast.show(result.error || 'Could not load recordings', { tone: 'danger' })
+        return
+      }
+      setRecordings(result.recordings ?? [])
+    } catch {
+      toast.show('Could not load recordings', { tone: 'danger' })
+    } finally {
       setLoading(false)
-      return
     }
-    setRecordings(result.recordings ?? [])
-    setLoading(false)
   }, [isHost, meetingId, toast])
 
   useEffect(() => {

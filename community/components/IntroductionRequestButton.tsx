@@ -7,24 +7,25 @@ import {
   type MutualIntroducer,
 } from '~/community/lib/introductions'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { routes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type IntroductionRequestButtonProps = {
   targetUserId: string
   targetUsername?: string | null
@@ -80,12 +81,19 @@ export function IntroductionRequestButton({
     if (!open || !user?.id) return
     let active = true
     setLoading(true)
-    void fetchMutualIntroducers(user.id, targetUserId).then((rows) => {
-      if (!active) return
-      setIntroducers(rows)
-      setSelectedId(rows[0]?.user_id ?? null)
-      setLoading(false)
-    })
+    void fetchMutualIntroducers(user.id, targetUserId)
+      .then((rows) => {
+        if (!active) return
+        setIntroducers(rows)
+        setSelectedId(rows[0]?.user_id ?? null)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setIntroducers([])
+        setSelectedId(null)
+        setLoading(false)
+      })
     return () => {
       active = false
     }
@@ -164,7 +172,7 @@ export function IntroductionRequestButton({
                       />
                       <YStack flex={1} minWidth={0} gap={2}>
                         <Text fontWeight="700" color={ui.text} numberOfLines={1}>
-                          {person.full_name}
+                          {toTitleCase(person.full_name)}
                         </Text>
                         {person.headline ? (
                           <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>

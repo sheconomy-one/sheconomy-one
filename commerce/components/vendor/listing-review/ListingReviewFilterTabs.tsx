@@ -1,4 +1,10 @@
-import { ScrollView, Text, XStack, YStack, Icons } from '~/components/ui'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+  Icons,
+} from '~/components/ui/chrome'
 import type { ListingReviewHubTab, ListingReviewHubTabDef } from '~/lib/listing-reviews/listing-reviews-ui.utils'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

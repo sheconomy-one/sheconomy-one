@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
+import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import {
+  Button,
+  Icons,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   authenticateWithBiometrics,
   getBiometricCapability,
@@ -62,11 +68,7 @@ export function BiometricUnlockGate({ children }: { children: React.ReactNode })
 
   if (Platform.OS === 'web') return <>{children}</>
   if (locked && (checking || busy)) {
-    return (
-      <PageCenter>
-        <Spinner size="large" />
-      </PageCenter>
-    )
+    return <SoftLoadFallback />
   }
   if (!locked) return <>{children}</>
 

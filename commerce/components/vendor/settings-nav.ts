@@ -1,5 +1,4 @@
-import { Icons } from '~/components/ui'
-
+import { Icons } from '~/components/ui/chrome'
 type IconType = (typeof Icons)[keyof typeof Icons]
 
 /** Stable identifiers for each shop-settings section. */

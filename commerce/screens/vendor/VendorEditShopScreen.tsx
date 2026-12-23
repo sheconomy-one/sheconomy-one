@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'one'
 
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -33,9 +31,10 @@ import {
 } from '~/lib/shop/shop.type'
 import { useShopCategoryOptions } from '~/lib/shop/useShopCategoryOptions'
 import { shopToFormData } from '~/lib/shop/shop.utils'
-import { validateShopData, validateShopField } from '~/lib/shop/shop.validation'
+import { validateShopData, validateShopField } from '~/lib/shop/shop.phone-validation'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function VendorEditShopScreen() {
   const ui = useAppUi()
@@ -100,8 +99,8 @@ export function VendorEditShopScreen() {
   async function handleSave() {
     if (!shop) return
 
-    dispatch(validateForm())
     const result = validateShopData(form)
+    dispatch(validateForm(result))
     if (!result.isValid) {
       const firstError = Object.values(result.errors)[0]
       toast.show('Please fix the highlighted fields', {
@@ -129,7 +128,7 @@ export function VendorEditShopScreen() {
     } catch (error) {
       toast.show('Could not save changes', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

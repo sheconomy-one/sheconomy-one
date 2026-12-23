@@ -258,6 +258,83 @@ export function localAiSuggestionChips(
   product: AiProduct,
   contextPage = 'home',
 ): Array<{ id: string; suggestion_text: string; suggestion_action: string }> {
+  if (product === 'community' && contextPage === 'compose') {
+    return [
+      {
+        id: 'local-community-write-post',
+        suggestion_text: 'Write a post',
+        suggestion_action: 'Help me write a community post',
+      },
+      {
+        id: 'local-community-photo-caption',
+        suggestion_text: 'Photo caption',
+        suggestion_action: 'Write a post for the photos I attached',
+      },
+      {
+        id: 'local-community-generate-image',
+        suggestion_text: 'Generate image',
+        suggestion_action: 'Generate a professional image I can attach to my post',
+      },
+      {
+        id: 'local-community-hashtags',
+        suggestion_text: 'Hashtag ideas',
+        suggestion_action: 'Suggest a few relevant hashtags for my post',
+      },
+    ]
+  }
+  if (product === 'community' && contextPage === 'feed') {
+    return [
+      {
+        id: 'local-community-comment',
+        suggestion_text: 'Comment ideas',
+        suggestion_action: 'Suggest a thoughtful comment for this post',
+      },
+      ...productQuickTools(product)
+        .filter((tool) => tool.prompt)
+        .slice(0, 3)
+        .map((tool) => ({
+          id: `local-${product}-${tool.id}`,
+          suggestion_text: tool.label,
+          suggestion_action: tool.prompt!,
+        })),
+    ]
+  }
+  if (product === 'shop' && contextPage === 'listings') {
+    return [
+      {
+        id: 'local-shop-photo-draft',
+        suggestion_text: 'Draft from photo',
+        suggestion_action: 'Draft this listing from a product photo',
+      },
+      {
+        id: 'local-shop-title',
+        suggestion_text: 'Title ideas',
+        suggestion_action: 'Suggest stronger listing titles for my product',
+      },
+      {
+        id: 'local-shop-price',
+        suggestion_text: 'Price hint',
+        suggestion_action: 'Suggest a fair listing price without inventing materials',
+      },
+    ]
+  }
+  if (product === 'cowork' && contextPage === 'schedule') {
+    return [
+      {
+        id: 'local-cowork-draft',
+        suggestion_text: 'Draft meeting',
+        suggestion_action: 'Help me draft a professional meeting agenda',
+      },
+      ...productQuickTools(product)
+        .filter((tool) => tool.prompt)
+        .slice(0, 3)
+        .map((tool) => ({
+          id: `local-${product}-${tool.id}`,
+          suggestion_text: tool.label,
+          suggestion_action: tool.prompt!,
+        })),
+    ]
+  }
   return productQuickTools(product)
     .filter((tool) => tool.prompt)
     .slice(0, contextPage === 'home' ? 6 : 4)

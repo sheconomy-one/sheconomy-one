@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { appRoutes } from '~/lib/routes'

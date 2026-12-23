@@ -1,6 +1,11 @@
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 

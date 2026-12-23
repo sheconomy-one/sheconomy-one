@@ -1,5 +1,5 @@
 import type { ShopSummary } from '~/commerce/lib/commerce'
-import { getCountryName } from '~/lib/geo'
+import { getCountryName } from '~/lib/geo/country-code'
 
 export type ShopSortOption =
   | 'name_asc'

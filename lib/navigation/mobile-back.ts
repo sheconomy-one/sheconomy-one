@@ -60,7 +60,11 @@ export function getMobileBackFallback(pathname: string): Href {
   if (pathname.startsWith('/cart') || pathname.startsWith('/checkout')) {
     return commerceRoutes.home
   }
-  if (pathname.startsWith('/vendor') || pathname.startsWith('/create-my-shop')) {
+  if (
+    pathname.startsWith('/vendor') ||
+    pathname.startsWith('/create-my-shop') ||
+    pathname.startsWith('/sellerlanding')
+  ) {
     return commerceRoutes.home
   }
   if (pathname.startsWith('/settings/')) {

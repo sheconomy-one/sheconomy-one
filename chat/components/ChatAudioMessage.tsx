@@ -2,8 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useAudioPlayback } from '~/chat/hooks/useAudioPlayback'
 import { getChatMediaUrl } from '~/chat/lib/chats'
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type ChatAudioMessageProps = {
   /** Storage path in `chat-files`, an absolute URL, or a local preview URI. */
   path: string

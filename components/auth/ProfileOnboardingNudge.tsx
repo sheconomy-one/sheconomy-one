@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'one'
 import { useDispatch, useSelector } from 'react-redux'
 
-import { Button, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { needsProfileOnboarding } from '~/features/auth/services/onboarding'
 import {
   enrichProfileFromAuth,

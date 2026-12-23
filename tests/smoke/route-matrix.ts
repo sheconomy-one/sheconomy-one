@@ -117,7 +117,6 @@ export const authRequiredRoutes = [
 export const genderGatedRoutes = [
   '/community',
   '/chat',
-  '/create-my-shop',
   '/notifications',
   '/settings',
   '/profile',

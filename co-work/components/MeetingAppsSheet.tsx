@@ -1,6 +1,12 @@
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { AppBottomSheet, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 export type MeetingAppsSheetAction = {

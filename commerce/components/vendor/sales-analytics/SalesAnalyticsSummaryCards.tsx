@@ -1,6 +1,12 @@
 import { Platform } from 'react-native'
 
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { SALES_ANALYTICS_UI_COPY } from '~/lib/sales-analytics/sales-analytics-ui.copy'
 import type { SalesAnalyticsSummaryCard } from '~/lib/sales-analytics/sales-analytics-ui.utils'

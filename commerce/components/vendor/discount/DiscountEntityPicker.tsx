@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { Checkbox, Icons, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { loadCategories, searchCategories } from '~/lib/listing/listing-categories.store'
 import type { Category } from '~/lib/listing/listing-categories.type'
 import { loadShopListings } from '~/lib/listing/listing.store'

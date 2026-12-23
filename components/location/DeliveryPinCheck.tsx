@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Input, SafeIcon, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  SafeIcon,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getPostalCodeLabel, getPostalCodePlaceholder } from '~/lib/geo'
 import { checkDeliveryAvailability, useOptionalUserLocation } from '~/lib/location'
 import { useAppUi } from '~/lib/theme/useAppUi'

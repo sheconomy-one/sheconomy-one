@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import {
-  CommercePageHeader,
-  CommercePanel,
   MarketplaceEmptyState,
   MarketplacePage,
   MarketplacePrimaryButton,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
 import { OrderStatusBadge } from '~/commerce/components/vendor/OrderStatusBadge'
 import {
   fetchCustomerOrderHistory,
@@ -22,8 +22,17 @@ import {
 import { resumeOrderOnlinePayment } from '~/commerce/lib/resume-order-payment'
 import { cancelCustomerOrder } from '~/commerce/lib/customer-orders'
 import { getCustomerOrderActionEligibility } from '~/commerce/lib/customer-order-lifecycle'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { FullWidthLayout, HorizontalScrollRow, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'
@@ -34,6 +43,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { getOrderStatusDisplay } from '~/lib/orders/order.utils'
 import { navigateApp } from '~/lib/platform/navigate'
 
+import { toTitleCase } from '~/lib/text-case'
 type OrderStatusFilter = 'all' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
 
 const ORDER_FILTERS: Array<{ id: OrderStatusFilter; label: string }> = [
@@ -172,20 +182,27 @@ export function OrderHistoryScreen() {
     }
 
     setIsLoading(true)
-    const [groupResult, historyResult] = await Promise.all([
-      fetchBuyerCheckoutGroupList(user.id),
-      fetchCustomerOrderHistory(user.id),
-    ])
+    try {
+      const [groupResult, historyResult] = await Promise.all([
+        fetchBuyerCheckoutGroupList(user.id),
+        fetchCustomerOrderHistory(user.id),
+      ])
 
-    const groupedOrderIds = new Set(
-      groupResult.groups.flatMap((g) => g.order_ids).filter(Boolean),
-    )
-    const orphans = historyResult.orders.filter((o) => !groupedOrderIds.has(o.order_id))
+      const groupedOrderIds = new Set(
+        groupResult.groups.flatMap((g) => g.order_ids).filter(Boolean),
+      )
+      const orphans = historyResult.orders.filter((o) => !groupedOrderIds.has(o.order_id))
 
-    setGroups(groupResult.groups)
-    setOrphanOrders(orphans)
-    setError(groupResult.error ?? historyResult.error)
-    setIsLoading(false)
+      setGroups(groupResult.groups)
+      setOrphanOrders(orphans)
+      setError(groupResult.error ?? historyResult.error)
+    } catch {
+      setGroups([])
+      setOrphanOrders([])
+      setError('Could not load purchases. Try again.')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {
@@ -325,7 +342,7 @@ export function OrderHistoryScreen() {
                         {order.order_number ? `Order #${order.order_number}` : 'Order'}
                       </Text>
                       <Text fontSize={13} color={ui.textSecondary} numberOfLines={2}>
-                        {order.shop_names ?? 'Sheconomy shop'}
+                        {toTitleCase(order.shop_names) || 'Sheconomy shop'}
                         {order.item_count ? ` · ${order.item_count} items` : ''}
                       </Text>
                       {order.tracking_numbers ? (

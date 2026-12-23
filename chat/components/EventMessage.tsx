@@ -8,8 +8,14 @@ import {
   fetchEventRegistrationState,
   registerForEvent,
 } from '~/community/lib/events'
-import { Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type EventMessageProps = {
   event: ChatEventPayload
   isOwn: boolean
@@ -49,12 +55,17 @@ export function EventMessage({ event, isOwn, currentUserId }: EventMessageProps)
         ? fetchEventRegistrationState(event.eventId, currentUserId)
         : Promise.resolve({ isRegistered: false }),
       fetchEventAttendeeCount(event.eventId),
-    ]).then(([state, count]) => {
-      if (cancelled) return
-      setIsRegistered(state.isRegistered)
-      setAttendees(count)
-      setLoading(false)
-    })
+    ])
+      .then(([state, count]) => {
+        if (cancelled) return
+        setIsRegistered(state.isRegistered)
+        setAttendees(count)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

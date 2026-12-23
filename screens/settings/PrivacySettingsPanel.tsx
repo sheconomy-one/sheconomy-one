@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Platform } from 'react-native'
 
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
-  ConfirmDialog,
   Icons,
-  Separator,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { AppLink } from '~/components/navigation/AppLink'
 import { PreferenceRow, SettingsPanel } from '~/components/settings/SettingsPanel'
 import { communityRoutes } from '~/lib/routes'
@@ -79,13 +79,20 @@ export function PrivacySettingsPanel() {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const cap = await getBiometricCapability()
-      const on = await isBiometricUnlockEnabled()
-      if (cancelled) return
-      setSupported(cap.supported && cap.enrolled)
-      setLabel(`${cap.label} unlock`)
-      setEnabled(on)
-      setLoading(false)
+      try {
+        const cap = await getBiometricCapability()
+        const on = await isBiometricUnlockEnabled()
+        if (cancelled) return
+        setSupported(cap.supported && cap.enrolled)
+        setLabel(`${cap.label} unlock`)
+        setEnabled(on)
+      } catch {
+        if (cancelled) return
+        setSupported(false)
+        setEnabled(false)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
     return () => {
       cancelled = true

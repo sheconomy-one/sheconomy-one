@@ -1,8 +1,9 @@
 import type { Href } from 'one'
 import { Platform } from 'react-native'
 
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import { vendorRoutes } from '~/lib/routes'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 type IconType = (typeof Icons)[keyof typeof Icons]
 
@@ -382,7 +383,7 @@ function subIdFromHref(href: Href | string): string | null {
   const match = raw.match(/[?&]section=([^&]+)/)
   const section = normalizeSectionFor(
     route,
-    match?.[1] ? decodeURIComponent(match[1]) : null,
+    match?.[1] ? safeDecodeURIComponent(match[1], match[1]) : null,
   )
   return getVendorSectionSubId(route.navItemId, section)
 }
@@ -464,7 +465,7 @@ function hrefMatchScore(href: Href | string, pathname: string): number {
   const wanted = raw.match(/[?&]section=([^&]+)/)?.[1]
   if (!wanted) return 1
   const current = readSectionFromPathname(pathname) ?? readSectionFromLocation()
-  return current === decodeURIComponent(wanted) ? 3 : 0
+  return current === safeDecodeURIComponent(wanted, wanted) ? 3 : 0
 }
 
 function bestVendorNavItem(pathname: string): VendorNavItem | null {

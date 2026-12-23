@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react'
 import { useFonts } from 'expo-font'
+import {
+  Figtree_400Regular,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+} from '@expo-google-fonts/figtree'
 
+/** Native: load core weights only — Tamagui falls back until faces resolve. */
 export function useAppFonts(): [boolean] {
   useFonts({
-    Inter: require('@tamagui/font-inter/otf/Inter-Medium.otf'),
-    InterBold: require('@tamagui/font-inter/otf/Inter-Bold.otf'),
+    Figtree_400Regular,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
   })
 
-  // Never block the shell on font bytes — Tamagui falls back to system fonts until ready.
+  // Never block the shell on font bytes.
   return [true]
 }

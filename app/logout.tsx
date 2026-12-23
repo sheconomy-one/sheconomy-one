@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-import { PageCenter } from '~/components/layout'
-import { Spinner, Text, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 import { useAuth } from '~/hooks/useAuth'
 import { navigateApp } from '~/lib/platform/navigate'
 import { routes } from '~/lib/routes'

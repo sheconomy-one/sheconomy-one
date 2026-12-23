@@ -1,16 +1,15 @@
 import type { Href } from 'one'
 import { useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import { Separator } from '~/components/ui/Separator'
 import {
-  AppBottomSheet,
   Icons,
-  Popover,
-  PopoverContent,
-  Separator,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { useProfile } from '~/hooks/useProfile'
 import { navigateApp } from '~/lib/platform/navigate'
@@ -147,7 +146,7 @@ export function AppMenuButton({ mode, size = 40 }: AppMenuButtonProps) {
     return (
       <Popover placement="bottom-end" open={open} onOpenChange={setOpen} offset={10} allowFlip>
         <Popover.Trigger asChild>
-          <XStack {...chipStyle} aria-label="Menu">
+          <XStack {...chipStyle} role="button" aria-label="Menu">
             <Icons.Grid2x2 size={20} color={colors.text} />
           </XStack>
         </Popover.Trigger>
@@ -160,7 +159,7 @@ export function AppMenuButton({ mode, size = 40 }: AppMenuButtonProps) {
 
   return (
     <>
-      <XStack {...chipStyle} aria-label="Menu" onPress={() => setOpen(true)}>
+      <XStack {...chipStyle} role="button" aria-label="Menu" onPress={() => setOpen(true)}>
         <Icons.Grid2x2 size={20} color={colors.text} />
       </XStack>
       <AppBottomSheet open={open} onOpenChange={setOpen} title="Menu" scrollable>

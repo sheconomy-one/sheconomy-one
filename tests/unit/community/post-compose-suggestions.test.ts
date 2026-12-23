@@ -8,6 +8,7 @@ import {
   isGenericFallbackDraft,
   isLeakedComposePrompt,
   isThinOrEchoPostDraft,
+  localPhotoPostSuggestions,
 } from '~/community/lib/post-compose-suggestions'
 
 describe('post compose AI helpers', () => {
@@ -66,6 +67,21 @@ describe('post compose AI helpers', () => {
     expect(prompt).toBe('About wef.org.in #missionmillion #womenlead')
     expect(prompt).not.toMatch(/you are sherpa/i)
     expect(prompt).not.toMatch(/member notes/i)
+  })
+
+  it('grounds an empty seed in the attached photo caption', () => {
+    const prompt = buildPostDraftPrompt({
+      photoCount: 1,
+      imageCaption: 'two women presenting a handmade textile stall',
+    })
+    expect(prompt).toMatch(/handmade textile stall/)
+    expect(prompt).not.toMatch(/1 attached photo/)
+  })
+
+  it('offers photo chips grounded in the caption', () => {
+    const chips = localPhotoPostSuggestions('a ceramic mug on a wooden table')
+    expect(chips).toHaveLength(3)
+    expect(chips[0]?.draft).toMatch(/ceramic mug/)
   })
 
   it('detects leaked drafting instructions in model output', () => {

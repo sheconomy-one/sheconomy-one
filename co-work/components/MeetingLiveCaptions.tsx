@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import { captionLooksLikeTargetLang } from '~/co-work/lib/caption-translate'
 import { type LiveCaptionLine } from '~/co-work/lib/live-captions'
 import {

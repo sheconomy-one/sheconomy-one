@@ -9,15 +9,15 @@ import {
   type BlueVerificationCategory,
   type BlueVerificationRequest,
 } from '~/community/lib/blue-verification'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
-  Input,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const CATEGORY_LABELS: Record<BlueVerificationCategory, string> = {
@@ -59,15 +59,21 @@ export function BlueVerificationApplySheet({
     if (!open) return
     let cancelled = false
     setLoading(true)
-    void fetchLatestBlueVerificationRequest(userId).then(({ data, error }) => {
-      if (cancelled) return
-      setLoading(false)
-      if (error) {
-        toast.show('Could not load verification status', { tone: 'danger', message: error })
-        return
-      }
-      setLatest(data)
-    })
+    void fetchLatestBlueVerificationRequest(userId)
+      .then(({ data, error }) => {
+        if (cancelled) return
+        setLoading(false)
+        if (error) {
+          toast.show('Could not load verification status', { tone: 'danger', message: error })
+          return
+        }
+        setLatest(data)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoading(false)
+        toast.show('Could not load verification status', { tone: 'danger' })
+      })
     return () => {
       cancelled = true
     }

@@ -3,7 +3,13 @@ import { developerErrorText } from '~/lib/errors/user-facing'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { useState, type ReactNode } from 'react'
 
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import {
   BLUR_BACKGROUND,

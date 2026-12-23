@@ -6,6 +6,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import * as shopReviewService from '~/lib/shop-review/shop-review.service'
@@ -802,3 +804,5 @@ export const selectShopReviewById =
 export const selectUserShopReviewByShopId =
   (shopId: string | null | undefined) => (state: RootState) =>
     shopId ? state.shopReview.userReviewByShopId[shopId] ?? null : null
+
+injectReducer('shopReview', shopReviewReducer)

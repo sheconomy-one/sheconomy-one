@@ -27,17 +27,32 @@ a staging- or production-shaped smoke.
    URLs, SQL seeds, storage ops, Preview/Development Vercel envs, development OTAs.
 2. **Verify on develop.** Auth, shops, cart, and the changed flow against
    developer data only.
-3. **Promote to staging.** PR `develop` → `staging`. Apply the same backend
-   change to `sheconomy-staging`. Verify Vercel staging Preview + EAS preview.
-4. **Promote to production.** Only after staging is green (or the user
-   explicitly waives verification): PR `staging` → `main` (Sanjeev merge),
-   production Supabase, then **manual** Vercel Promote + **manual** production
-   OTA (`workflow_dispatch`). Merging `main` alone must not go live.
+3. **Promote to staging (automatic).** Every push to `develop` runs unit +
+ security checks, then `.github/workflows/promote-develop-to-staging.yml`
+ merges it into `staging` and publishes the staging OTA. Apply the same backend
+ change to `sheconomy-staging` yourself. Verify Vercel staging Preview + EAS preview.
+4. **Promote to production.** Only after staging is green: PR `staging` → `main`
+   (Sanjeev merge). GitHub requires **Release gate** + **Production checks /
+   unit** + **Production checks / security** — no ruleset bypass, even for
+   Sanjeev. Then production Supabase, **manual** Vercel Promote + **manual**
+   production OTA. `develop`/`staging` are Vercel Preview only; only `main`
+   creates Production builds. After a merge into `main`,
+ `.github/workflows/sync-main-back.yml` merges `main` back into `develop` (and
+ on to `staging`) so the branches never drift apart. Only these three
+ long-lived branches exist; delete feature branches once merged.
 5. **Never** start with production when a develop/staging path exists.
 6. **Never** open a PR into `main` except from `staging`. Do not `vercel --prod`
    from a laptop to skip the gate.
 
 ## Hard bans
+
+- **`develop` never merges directly into `main`.** Every change reaches `main`
+ only through `staging`: `develop` → `staging` → `main`. Do not open, merge,
+ or suggest a `develop` → `main` (or feature → `main`) PR, and do not push,
+ cherry-pick, or fast-forward commits onto `main`. GitHub enforces this: the
+ `main` ruleset requires a PR plus the `require-staging-to-main` check, which
+ fails for any head branch other than `staging`, with no bypass.
+- Nothing merges into `staging` except from `develop` (`require-develop-to-staging`).
 
 - Do not run destructive SQL, `reset`, seed wipes, or experimental migrations
   against production.

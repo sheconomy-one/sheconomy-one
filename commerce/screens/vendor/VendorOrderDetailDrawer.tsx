@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
   Image,
-  Input,
   ScrollView,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'
@@ -66,7 +66,9 @@ import {
   canAffordEasyshipShip,
   fetchOrderEasyshipFreight,
 } from '~/lib/vendor-shipping/easyship-shipping-credit'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 const PANEL_WIDTH = 460
 
 type VendorOrderDetailDrawerProps = {
@@ -414,7 +416,7 @@ function DrawerBody({
     } catch (err) {
       toast.show('Could not update request', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : 'Please try again.',
+        message: toUserFacingError(err, 'Please try again.'),
       })
     } finally {
       setActingIssueId(null)
@@ -497,7 +499,7 @@ function DrawerBody({
             <Avatar size="$4" name={customer?.full_name ?? 'Customer'} />
             <YStack flex={1} minWidth={0} gap={2}>
               <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
-                {customer?.full_name ?? 'Customer'}
+                {toTitleCase(customer?.full_name) || 'Customer'}
               </Text>
               {customer?.email ? (
                 <ContactLine ui={ui} icon={Icons.Mail} value={customer.email} />

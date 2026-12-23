@@ -6,12 +6,11 @@ import {
   commerceRoutes,
   isChatPath,
   isCommunityPath,
-  isCreateShopPath,
 } from '~/lib/routes'
 
-/** Community, Chat, and Create store — open Human verification on intent. */
+/** Community and Chat — open Human verification on intent. */
 export function isHumanVerificationIntentPath(pathname: string): boolean {
-  return isCommunityPath(pathname) || isChatPath(pathname) || isCreateShopPath(pathname)
+  return isCommunityPath(pathname) || isChatPath(pathname)
 }
 
 function resolveSafeBrowseTarget(preferredPath?: string): string {
@@ -19,7 +18,6 @@ function resolveSafeBrowseTarget(preferredPath?: string): string {
   if (
     !target ||
     requiresGenderVerification(target) ||
-    isCreateShopPath(target) ||
     isHumanVerificationIntentPath(target)
   ) {
     target = String(commerceRoutes.home)

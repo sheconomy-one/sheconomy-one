@@ -8,7 +8,12 @@ import {
 } from '~/class/lib/recently-viewed-programs'
 import { fetchProgramsByIds, type Program } from '~/class/lib/programs'
 import type { MediaTab } from '~/class/lib/media-tab'
-import { Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { classRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'

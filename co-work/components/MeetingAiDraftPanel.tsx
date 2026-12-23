@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { Button, Field, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { draftMeetingWithAi } from '~/lib/ai'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { draftMeetingWithAi, recordSherpaLearning } from '~/lib/ai'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type MeetingAiDraftApply = {
   title: string
@@ -77,7 +87,7 @@ export function MeetingAiDraftPanel({ timeZone, onApply, initialPrompt }: Meetin
     } catch (err) {
       toast.show('Could not draft meeting', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setLoading(false)
@@ -125,7 +135,16 @@ export function MeetingAiDraftPanel({ timeZone, onApply, initialPrompt }: Meetin
             borderWidth={1}
             borderColor={coworkUi.borderSoft}
             cursor="pointer"
-            onPress={() => void generate(item)}
+            onPress={() => {
+              void recordSherpaLearning({
+                surface: 'meeting',
+                signal: 'accepted',
+                suggestionText: item,
+                product: 'cowork',
+                contextPage: 'schedule',
+              })
+              void generate(item)
+            }}
             opacity={loading ? 0.5 : 1}
           >
             {item}

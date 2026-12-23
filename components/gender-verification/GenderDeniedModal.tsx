@@ -1,4 +1,11 @@
-import { AppBottomSheet, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { BRAND_NAME } from '~/config/brand'
 import { HUMAN_VERIFICATION_DISCLAIMER } from '~/lib/gender-verification'

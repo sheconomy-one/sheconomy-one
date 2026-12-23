@@ -10,18 +10,16 @@ import {
 import Svg, { Circle, Defs, Mask, Rect as SvgRect } from 'react-native-svg'
 
 import { CropStage } from '~/components/media/CropStage'
+import { Sheet, SheetFrame, SheetOverlay } from '~/components/ui/Sheet'
+import { Slider } from '~/components/ui/Slider'
 import {
   Button,
   Icons,
-  Sheet,
-  SheetFrame,
-  SheetOverlay,
-  Slider,
   Spinner,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { aspectLabel, type AspectRatioTuple } from '~/lib/media/aspect'
 import {
@@ -33,6 +31,7 @@ import {
 import type { CropShape } from '~/lib/media/crop-session'
 import type { CropStageHandle, CropTransform } from '~/lib/media/crop-stage'
 import type { PickedImage } from '~/lib/media/pick-image'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ImageCropSheetProps = {
   open: boolean
@@ -239,7 +238,7 @@ export function ImageCropSheet({
       // The host closes this sheet and ImageUploadField then receives the new preview.
       onConfirm(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not crop this image.')
+      setError(toUserFacingError(err, 'Could not crop this image.'))
       setBusy(false)
     }
   }, [aspect, busy, fitted, frame.height, frame.width, image, onConfirm, prepared, sourceSize])

@@ -5,8 +5,7 @@ import { fetchPostById } from '~/community/lib/community'
 import type { PostProduct } from '~/community/lib/community'
 import { trackCommunityPostSiblingImpression } from '~/community/lib/community-commerce-analytics'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Spinner, Text, YStack } from '~/components/ui'
-
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 export function PostSiblingProductsRail({
   postId,
   listingId,
@@ -21,16 +20,22 @@ export function PostSiblingProductsRail({
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    void fetchPostById(postId).then((result) => {
-      if (cancelled) return
-      const all = result.data?.products?.length
-        ? result.data.products
-        : result.data?.product
-          ? [result.data.product]
-          : []
-      setProducts(all.filter((product) => product.listingId && product.listingId !== listingId))
-      setLoading(false)
-    })
+    void fetchPostById(postId)
+      .then((result) => {
+        if (cancelled) return
+        const all = result.data?.products?.length
+          ? result.data.products
+          : result.data?.product
+            ? [result.data.product]
+            : []
+        setProducts(all.filter((product) => product.listingId && product.listingId !== listingId))
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setProducts([])
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

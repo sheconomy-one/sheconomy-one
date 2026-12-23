@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Share } from 'react-native'
 
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatOrderAmount, formatOrderDate } from '~/lib/orders/order.utils'
@@ -18,6 +18,7 @@ import {
   ensureReferralCode,
   getInviteShareUrl,
 } from '~/lib/referral/invite'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -63,10 +64,15 @@ export function BuyerWalletScreen() {
       const codeResult = await ensureReferralCode(user.id)
       setInviteCode(codeResult.code)
       setRewards(await fetchReferralRewards(20))
+    } catch (err) {
+      toast.show('Could not load wallet', {
+        tone: 'danger',
+        message: toUserFacingError(err, 'Try refreshing in a moment.'),
+      })
     } finally {
       setLoading(false)
     }
-  }, [user?.id])
+  }, [toast, user?.id])
 
   useEffect(() => {
     void load()

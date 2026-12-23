@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, type ElementRef } from 'react'
 import { Platform } from 'react-native'
 import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native'
 
-import { ScrollView, YStack } from '~/components/ui'
+import { ScrollView, YStack } from '~/components/ui/chrome'
+import { setSellerLandingPageScrollController } from '~/components/seller-landing/seller-application-form'
 import { scrollHostTransformReset } from '~/lib/layout/styles'
 import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
 import { usePullToRefresh } from '~/hooks/usePullToRefresh'
@@ -35,6 +36,25 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
     onRefresh,
     refreshing,
   })
+  const scrollRef = useRef<ElementRef<typeof ScrollView> | null>(null)
+
+  useEffect(() => {
+    setSellerLandingPageScrollController({
+      scrollToEnd: () => {
+        const node = scrollRef.current as {
+          scrollToEnd?: (opts?: { animated?: boolean }) => void
+        } | null
+        node?.scrollToEnd?.({ animated: false })
+      },
+      scrollToOffset: (y: number) => {
+        const node = scrollRef.current as {
+          scrollTo?: (opts: { y: number; animated?: boolean }) => void
+        } | null
+        node?.scrollTo?.({ y, animated: false })
+      },
+    })
+    return () => setSellerLandingPageScrollController(null)
+  }, [])
 
   useEffect(() => {
     return () => setScrollY(0)
@@ -80,6 +100,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
 
   return (
     <ScrollView
+      ref={scrollRef}
       flex={1}
       width="100%"
       maxWidth="100%"

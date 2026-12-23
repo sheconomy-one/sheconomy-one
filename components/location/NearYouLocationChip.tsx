@@ -1,12 +1,20 @@
-import { Icons, Spinner, Text, XStack } from '~/components/ui'
-import { buildLocationLabel, useOptionalUserLocation } from '~/lib/location'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
+import { useOptionalUserLocation } from '~/lib/location/UserLocationContext'
+import { buildLocationLabel } from '~/lib/location/user-location-utils'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 /** Compact “Near you” chip for commerce home / browse headers. */
 export function NearYouLocationChip() {
   const ui = useAppUi()
   const location = useOptionalUserLocation()
-  if (!location) return null
+  if (!location) {
+    return <XStack minHeight={24} paddingHorizontal="$4" paddingTop="$1" />
+  }
 
   const placeLabel =
     buildLocationLabel({
@@ -21,7 +29,7 @@ export function NearYouLocationChip() {
 
   if (location.status === 'loading' && !placeLabel && !location.coords) {
     return (
-      <XStack alignItems="center" gap="$2" paddingHorizontal="$4" paddingTop="$1">
+      <XStack alignItems="center" gap="$2" paddingHorizontal="$4" paddingTop="$1" minHeight={24}>
         <Spinner size="small" />
         <Text fontSize={12} color={ui.textMuted}>
           Finding your location…
@@ -45,7 +53,9 @@ export function NearYouLocationChip() {
           gap="$2"
           paddingHorizontal="$4"
           paddingTop="$1"
+          minHeight={24}
           cursor="pointer"
+          role="button"
           onPress={() => void location.requestPermission()}
         >
           <Icons.MapPin size={14} color={ui.textMuted} />
@@ -67,6 +77,7 @@ export function NearYouLocationChip() {
       gap="$3"
       paddingHorizontal="$4"
       paddingTop="$1"
+      minHeight={24}
     >
       <XStack alignItems="center" gap="$2" flex={1} minWidth={0}>
         <Icons.MapPin size={14} color={ui.brand} />

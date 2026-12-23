@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 
-import { ListingBrowseView } from '~/commerce/components'
+import { ListingBrowseView } from '~/commerce/components/ListingBrowseView'
 import { resolveSharedWishlist } from '~/commerce/lib/wishlist'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { fetchListingsByIds, type ListingSummary } from '~/lib/supabase/commerce'
 import { commerceRoutes } from '~/lib/routes'
@@ -27,27 +33,33 @@ export function SharedWishlistScreen({ token }: SharedWishlistScreenProps) {
     async function load() {
       setLoading(true)
       setError(null)
-      const resolved = await resolveSharedWishlist(token)
-      if (cancelled) return
-      if (resolved.error || !resolved.payload) {
-        setError(
-          resolved.error === 'not_found' || resolved.error === 'invalid_token'
-            ? 'This wishlist link is invalid or no longer shared.'
-            : resolved.error || 'Could not open this wishlist.',
-        )
-        setItems([])
-        setLoading(false)
-        return
-      }
+      try {
+        const resolved = await resolveSharedWishlist(token)
+        if (cancelled) return
+        if (resolved.error || !resolved.payload) {
+          setError(
+            resolved.error === 'not_found' || resolved.error === 'invalid_token'
+              ? 'This wishlist link is invalid or no longer shared.'
+              : resolved.error || 'Could not open this wishlist.',
+          )
+          setItems([])
+          return
+        }
 
-      setTitle(resolved.payload.name)
-      setOwnerName(resolved.payload.ownerName)
-      const listings = await fetchListingsByIds(resolved.payload.listingIds)
-      if (cancelled) return
-      const order = new Map(resolved.payload.listingIds.map((id, index) => [id, index]))
-      const sorted = [...listings].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
-      setItems(sorted)
-      setLoading(false)
+        setTitle(resolved.payload.name)
+        setOwnerName(resolved.payload.ownerName)
+        const listings = await fetchListingsByIds(resolved.payload.listingIds)
+        if (cancelled) return
+        const order = new Map(resolved.payload.listingIds.map((id, index) => [id, index]))
+        const sorted = [...listings].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+        setItems(sorted)
+      } catch {
+        if (cancelled) return
+        setError('Could not open this wishlist.')
+        setItems([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
     void load()

@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
-import { Button, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   buildQrLoginUrl,
   createQrLoginChallenge,

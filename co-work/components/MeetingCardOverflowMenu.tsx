@@ -17,18 +17,19 @@ import {
 import { openInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { Meeting } from '~/co-work/lib/types'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { navigateApp } from '~/lib/platform/navigate'
 import { coWorkRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type MeetingCardOverflowMenuProps = {
   meeting: Meeting
@@ -116,7 +117,7 @@ export function MeetingCardOverflowMenu({
           toast.show('Meeting deleted', { tone: 'success' })
           onChanged?.()
         } catch (error) {
-          toast.show(error instanceof Error ? error.message : 'Could not delete meeting', {
+          toast.show(toUserFacingError(error, 'Could not delete meeting'), {
             tone: 'error',
           })
         }

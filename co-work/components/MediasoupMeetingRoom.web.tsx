@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useKeepAwake } from 'expo-keep-awake'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
-import { ScreenFill } from '~/components/layout'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { ScreenFill } from '~/components/layout/ScreenFill'
 import { getMeetingStageCss } from '~/co-work/components/meeting-stage-css'
 import { MeetingLifecycleBanner } from '~/co-work/components/MeetingLifecycleBanner'
 import { MediasoupVideoStage } from '~/co-work/components/MediasoupVideoStage.web'

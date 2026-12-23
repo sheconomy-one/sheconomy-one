@@ -1,4 +1,5 @@
-import { getDefaultCountryCode, resolveCountryCode, validatePostalCode } from '~/lib/geo'
+import { getDefaultCountryCode, resolveCountryCode } from '~/lib/geo/country-code'
+import { validatePostalCode } from '~/lib/geo/postal'
 import {
   compose,
   maxLength,

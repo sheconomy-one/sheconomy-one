@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import type { ComponentType } from 'react'
+import { Platform } from 'react-native'
 import type { GetProps, ThemeName } from 'tamagui'
 import { Button as TButton } from 'tamagui'
 import { brandColors } from '~/config/brand-colors'
@@ -48,11 +49,12 @@ const TONE_STYLE: Record<ButtonTone, Record<string, unknown>> = {
     pressStyle: { backgroundColor: '$color4', color: '$color12', scale: 0.97 },
   },
   destructive: {
-    backgroundColor: '$color9',
-    color: '$color1',
+    // Tamagui red $color9 / $color1 is ~3.8:1. Keep a dark fill so 14px labels pass AA.
+    backgroundColor: '#b91c1c',
+    color: '#FFFFFF',
     borderWidth: 0,
-    hoverStyle: { backgroundColor: '$color10' },
-    pressStyle: { backgroundColor: '$color10', scale: 0.97 },
+    hoverStyle: { backgroundColor: '#991b1b' },
+    pressStyle: { backgroundColor: '#991b1b', scale: 0.97 },
   },
 }
 
@@ -77,7 +79,7 @@ const TONE_THEME: Partial<Record<ButtonTone, ThemeName>> = {
  * need to reach for raw colors.
  */
 export const Button = forwardRef<any, ButtonProps>(function Button(
-  { tone = 'primary', ...props },
+  { tone = 'primary', accessibilityLabel, accessibilityRole, ...props },
   ref
 ) {
   // Tone fills are explicit props, so they would override Tamagui's chromeless variant.
@@ -88,6 +90,17 @@ export const Button = forwardRef<any, ButtonProps>(function Button(
   const theme = forcedScheme
     ? ((toneTheme ? `${forcedScheme}_${toneTheme}` : forcedScheme) as ThemeName)
     : toneTheme
+  const webA11y =
+    Platform.OS === 'web'
+      ? {
+          ...(accessibilityLabel
+            ? { 'aria-label': (props as { 'aria-label'?: string })['aria-label'] ?? accessibilityLabel }
+            : null),
+        }
+      : {
+          ...(accessibilityLabel ? { accessibilityLabel } : null),
+          ...(accessibilityRole ? { accessibilityRole } : null),
+        }
   return (
     <AnyButton
       ref={ref}
@@ -101,6 +114,7 @@ export const Button = forwardRef<any, ButtonProps>(function Button(
       {...({ type: 'button' } as object)}
       {...(chromeless ? CHROMELESS_STYLE : TONE_STYLE[tone])}
       {...props}
+      {...webA11y}
     />
   )
 })

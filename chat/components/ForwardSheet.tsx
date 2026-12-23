@@ -4,7 +4,16 @@ import { useUserChats } from '~/chat/hooks/useUserChats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatSummary } from '~/chat/lib/types'
 import { ScreenSearchField } from '~/components/search'
-import { AppBottomSheet, Avatar, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Avatar,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 
 type ForwardSheetProps = {

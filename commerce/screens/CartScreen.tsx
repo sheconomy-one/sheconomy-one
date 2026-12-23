@@ -2,23 +2,36 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Platform, Share } from 'react-native'
 
-import { Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection, StickyRail } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { StickyRail } from '~/components/layout/StickyRail'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useEmailCommerceActions } from '~/commerce/hooks/useEmailCommerceActions'
 import { useStorefrontCartItems } from '~/commerce/hooks/useStorefrontCartItems'
 import { useShopPartners } from '~/commerce/hooks/useShopPartners'
 import { useShopHeaders } from '~/commerce/hooks/useShopHeaders'
+import { CartCoupon } from '~/commerce/components/CartCoupon'
 import {
-  CartCoupon,
   CommerceCheckbox,
   CommerceLink,
+  useCommercePalette,
+} from '~/commerce/components/commerce-ui'
+import {
   CommerceMobileCheckoutBar,
   COMMERCE_MOBILE_CHECKOUT_BAR_HEIGHT,
-  CartRecoveryNudge,
-  CartShopOffers,
-  CartFreeShippingBar,
+} from '~/commerce/components/CommerceMobileCheckoutBar'
+import { CartRecoveryNudge } from '~/commerce/components/CartRecoveryNudge'
+import { CartShopOffers } from '~/commerce/components/CartShopOffers'
+import { CartFreeShippingBar } from '~/commerce/components/CartFreeShippingBar'
+import {
   MarketplaceCard,
   MarketplacePage,
   MarketplacePageTitle,
@@ -26,15 +39,14 @@ import {
   MarketplaceShopHeader,
   MarketplaceSummaryCard,
   MarketplaceTrustNote,
-  ListingQuantityStepper,
-  ListingRecommendationsSections,
-  RecentlyViewedRail,
-  ShipsToYouWidget,
-  ShopPartnerChips,
-  ShopRatingBadge,
-  StockNotifyButton,
-  useCommercePalette,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
+import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
+import { ListingRecommendationsSections } from '~/commerce/components/ListingRecommendationsSections'
+import { RecentlyViewedRail } from '~/commerce/components/RecentlyViewedRail'
+import { ShipsToYouWidget } from '~/commerce/components/ShipsToYouWidget'
+import { ShopPartnerChips } from '~/commerce/components/OrderShopPartners'
+import { ShopRatingBadge } from '~/commerce/components/ShopRatingBadge'
+import { StockNotifyButton } from '~/commerce/components/StockNotifyButton'
 import { groupCartItemsBySeller } from '~/commerce/lib/cart-sellers'
 import { QA } from '~/lib/qa/test-ids'
 import {
@@ -56,7 +68,7 @@ import {
   shopCurrencyFor,
 } from '~/commerce/lib/checkout-display-pricing'
 import { useFormatCurrency } from '~/hooks/useFormatCurrency'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -64,6 +76,7 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 const SUMMARY_WIDTH = 340
 
 export function CartScreen() {
@@ -74,7 +87,6 @@ export function CartScreen() {
     cart,
     items: cartItems,
     savedItems,
-    isLoading,
     error,
     updateQuantity,
     removeItem,
@@ -84,7 +96,7 @@ export function CartScreen() {
     removeSavedItem,
   } = useCart()
   useEmailCommerceActions()
-  const { items, isChecking, hasInactiveItems } = useStorefrontCartItems(cartItems)
+  const { items, hasInactiveItems } = useStorefrontCartItems(cartItems)
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites()
   const toast = useAppToast()
   const { formatMoney, convertMoney, preferredCurrency } = useFormatCurrency()
@@ -110,14 +122,18 @@ export function CartScreen() {
       fetchListingSlugMap(ids),
       fetchListingTypesByIds(ids),
       fetchListingStockByIds(ids),
-    ]).then(([slugs, types, stock]) => {
-      setListingSlugs(slugs)
-      setListingTypes(types)
-      setListingStock(stock)
-    })
+    ])
+      .then(([slugs, types, stock]) => {
+        setListingSlugs(slugs)
+        setListingTypes(types)
+        setListingStock(stock)
+      })
+      .catch(() => undefined)
   }, [items, savedItems])
 
-  const displayError = developerErrorText(error)
+  const displayError = error
+    ? toUserFacingError(error, 'Could not load your cart. Please try again.')
+    : null
 
   const sellerGroups = useMemo(() => groupCartItemsBySeller(items), [items])
 
@@ -328,15 +344,8 @@ export function CartScreen() {
     })
   }
 
-  if ((isLoading || isChecking) && cartItems.length === 0 && savedItems.length === 0) {
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10" alignItems="center">
-          <Spinner size="large" />
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
+  // Paint the empty cart on first HTML. A blocking spinner delayed LCP until
+  // the client cart fetch finished (~15s in lab audits).
 
   const showMobileBar = !hasSideRails && items.length > 0
 
@@ -618,14 +627,18 @@ export function CartScreen() {
                 <YStack alignItems="center" gap="$4" width="100%">
                   <Icons.ShoppingCart size={48} color={c.brand} />
                   <Text fontSize={22} fontWeight="800" color={c.text} textAlign="center">
-                    {savedItems.length > 0
-                      ? 'No items ready for checkout'
-                      : 'Your cart is empty'}
+                    {displayError
+                      ? 'Could not load your cart'
+                      : savedItems.length > 0
+                        ? 'No items ready for checkout'
+                        : 'Your cart is empty'}
                   </Text>
                   <Text fontSize={14} color={c.secondary} textAlign="center" maxWidth={420}>
-                    {savedItems.length > 0
-                      ? 'Move items from Saved for later into your cart when you’re ready.'
-                      : `Discover unique finds from ${BRAND_NAME} makers and shops.`}
+                    {displayError
+                      ? displayError
+                      : savedItems.length > 0
+                        ? 'Move items from Saved for later into your cart when you’re ready.'
+                        : `Discover unique finds from ${BRAND_NAME} makers and shops.`}
                   </Text>
                   <YStack width={hasSideRails ? 280 : '100%'}>
                     <MarketplacePrimaryButton onPress={() => navigateApp(commerceRoutes.home)}>
@@ -799,7 +812,7 @@ function SavedForLaterRow({
               cursor="pointer"
               hoverStyle={{ color: c.linkHover }}
             >
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           </AppLink>
           {item.variant_name ? (
@@ -913,7 +926,7 @@ function CartRow({
               cursor="pointer"
               hoverStyle={{ color: c.linkHover }}
             >
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           </AppLink>
 

@@ -1,5 +1,5 @@
 import type { ListingBrowseFilters } from '~/commerce/lib/filters'
-import { UnifiedSearchScreen } from '~/components/search'
+import { UnifiedSearchScreen } from '~/components/search/UnifiedSearchScreen'
 
 type SearchScreenProps = {
   query?: string

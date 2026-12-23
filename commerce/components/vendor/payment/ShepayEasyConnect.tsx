@@ -2,17 +2,16 @@ import { useEffect, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 
 import { PhoneInput } from '~/components/forms/PhoneInput'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { PAYMENT_UI_COPY } from '~/lib/payment/payment-ui.copy'
 import { toFriendlyPaymentError } from '~/lib/payment/payment.errors'

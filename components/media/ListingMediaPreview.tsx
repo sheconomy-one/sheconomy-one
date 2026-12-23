@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Image, YStack } from '~/components/ui'
+import { Icons, Image, YStack } from '~/components/ui/chrome'
 import type { ListingMediaKind } from '~/commerce/lib/listing-media'
 import {
   getListingImageUrl,
@@ -22,8 +22,11 @@ type ListingMediaPreviewProps = {
   placeholderIconSize?: number
   muted?: boolean
   controls?: boolean
-  /** When set, Supabase images are resized via the render API (faster cards). */
+  /** When set, CloudFront images are requested at display size. */
   displaySize?: ListingImageDisplaySize | null
+  /** LCP / above-the-fold — load immediately at high priority. */
+  priority?: boolean
+  onLoad?: () => void
 }
 
 /** Listing gallery tile — photo or inline video preview. */
@@ -38,6 +41,8 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
   muted = true,
   controls = false,
   displaySize = null,
+  priority = false,
+  onLoad,
 }: ListingMediaPreviewProps) {
   const ui = useAppUi()
 
@@ -113,9 +118,11 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
         width={width}
         height={height}
         objectFit={objectFit}
-        loading="lazy"
-        decoding="async"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'low'}
+        decoding={priority ? 'sync' : 'async'}
         onError={handleImageError}
+        onLoad={onLoad}
       />
     )
   }
@@ -128,7 +135,10 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
       height={height}
       objectFit={objectFit}
       recyclingKey={currentSrc}
+      fetchPriority={priority ? 'high' : 'auto'}
+      loading={priority ? 'eager' : 'lazy'}
       onError={handleImageError}
+      onLoad={onLoad}
     />
   )
 })

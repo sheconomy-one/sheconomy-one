@@ -9,8 +9,16 @@ import {
   FaceCaptureOverlay,
   VerificationSteps,
 } from '~/components/gender-verification/GenderVerificationPanel'
-import { ScreenFill } from '~/components/layout'
-import { Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { ScreenFill } from '~/components/layout/ScreenFill'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { BRAND_NAME } from '~/config/brand'
 import { useAccess } from '~/hooks/useAccess'

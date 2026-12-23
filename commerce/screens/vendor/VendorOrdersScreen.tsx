@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'one'
 
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
-  Popover,
-  PopoverContent,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { ScreenSearchField } from '~/components/search'
 import { getShadowStyle, radius } from '~/config/tokens'
@@ -68,6 +67,7 @@ import { VendorActionButton } from '~/commerce/components/vendor/VendorActionBut
 import { useVendorSectionId } from '~/commerce/components/vendor/useVendorActiveSubId'
 
 
+import { toTitleCase } from '~/lib/text-case'
 const PAGE_SIZE = 10
 
 type StatusFilter = OrderStatus | 'all'
@@ -551,7 +551,7 @@ export function VendorOrdersScreen() {
               </Text>
               <Icons.ChevronRight size={13} color={ui.textMuted} />
               <Text fontSize={12} fontWeight="700" color={ui.brand} numberOfLines={1}>
-                {shop.shop_name}
+                {toTitleCase(shop.shop_name)}
               </Text>
             </XStack>
             <XStack alignItems="center" gap="$2">
@@ -881,7 +881,7 @@ function OrderRow({ ui, item, role, updating, isLast, onOpen, onAdvance }: RowPr
         <Avatar size="$2" name={customer?.full_name ?? 'Customer'} />
         <YStack flex={1} minWidth={0} gap={1}>
           <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
-            {customer?.full_name ?? 'Customer'}
+            {toTitleCase(customer?.full_name) || 'Customer'}
           </Text>
           <Text fontSize={11.5} color={ui.textMuted} numberOfLines={1}>
             {customer?.email ?? customer?.phone ?? '—'}
@@ -999,7 +999,7 @@ function OrderCard({ ui, item, role, updating, onOpen, onAdvance }: CardProps) {
           <Avatar size="$2" name={customer?.full_name ?? 'Customer'} />
           <YStack flex={1} minWidth={0}>
             <Text fontSize={12.5} fontWeight="700" color={ui.text} numberOfLines={1}>
-              {customer?.full_name ?? 'Customer'}
+              {toTitleCase(customer?.full_name) || 'Customer'}
             </Text>
             <Text fontSize={11} color={ui.textMuted} numberOfLines={1}>
               {formatOrderDate(item.created_at)}

@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 import { WebView } from 'react-native-webview'
 
-import { AppBottomSheet, Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   getCurrentPosition,
   reverseGeocode,

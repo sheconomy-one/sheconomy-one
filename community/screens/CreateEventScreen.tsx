@@ -5,19 +5,17 @@ import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { createEventAndFeedPost } from '~/community/lib/events'
 import { useCommunityUi } from '~/community/lib/community-theme'
+import { DateTimeField } from '~/components/ui/DateTimeField'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  DateTimeField,
-  Field,
-  Input,
   Spinner,
   Text,
-  ValidatedTextArea,
-  ValidatedTextField,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
+import { ValidatedTextArea, ValidatedTextField } from '~/components/ui/ValidatedField'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import type { PickedImage } from '~/lib/media/pick-image'
 import { uploadEventCoverImage } from '~/lib/supabase/storage-upload'

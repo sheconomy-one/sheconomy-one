@@ -2,8 +2,14 @@ import { useState } from 'react'
 
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatPollPayload } from '~/chat/lib/types'
-import { AppBottomSheet, Icons, Input, Text, XStack, YStack } from '~/components/ui'
-
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type PollComposerSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void

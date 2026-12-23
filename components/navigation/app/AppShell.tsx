@@ -2,9 +2,11 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
+import { InteractionMount } from '~/components/InteractionMount'
 import { AppAccessGate } from '~/components/auth/AppAccessGate'
-import { ScreenFill, NativeSafeArea } from '~/components/layout'
+import { ScreenFill } from '~/components/layout/ScreenFill'
+import { NativeSafeArea } from '~/components/layout/NativeSafeArea'
 import { AppBarScrollProvider } from '~/components/navigation/AppBarScrollContext'
 import { DesktopScrollTracker } from '~/components/navigation/DesktopScrollTracker'
 import { CommerceDesktopFooter } from '~/commerce/navigation/CommerceDesktopFooter'
@@ -18,41 +20,98 @@ import {
   isCommercePath,
   isCommunityPath,
   isCreateShopPath,
+  isSellerLandingPath,
   isVendorPath,
 } from '~/lib/routes'
 import { authViewportStyle } from '~/components/auth/auth-layout'
 import { appShellStyle, lockedAppShellStyle, meetingViewportStyle } from '~/lib/platform/viewport'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-import { ChatActionsHost } from '~/chat/components/ChatActionsHost'
-import { IncomingCallHost } from '~/chat/components/IncomingCallHost'
-import { CommunityComposerHost } from '~/community/components/CommunityComposerHost'
-import { ImageCropHost } from '~/components/media/ImageCropHost'
-import { InstantMeetingHost } from '~/co-work/components/InstantMeetingHost'
 import { ProfileOnboardingNudge } from '~/components/auth/ProfileOnboardingNudge'
-import { GenderVerificationHost } from '~/components/gender-verification/GenderVerificationHost'
-import { GlobalSessionHost } from '~/components/session/GlobalSessionHost'
-import { BindRecentMeetingCodes } from '~/components/session/BindRecentMeetingCodes'
 import { useInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import { useGlobalSession, shouldUseChromelessShell } from '~/lib/session/global-session'
+import { useSupabase } from '~/providers/SupabaseProvider'
+
+const AiAssistFab = lazy(() =>
+  import('~/components/ai/AiAssistFab').then((module) => ({ default: module.AiAssistFab })),
+)
+const ChatActionsHost = lazy(() =>
+  import('~/chat/components/ChatActionsHost').then((module) => ({
+    default: module.ChatActionsHost,
+  })),
+)
+const IncomingCallHost = lazy(() =>
+  import('~/chat/components/IncomingCallHost').then((module) => ({
+    default: module.IncomingCallHost,
+  })),
+)
+const CommunityComposerHost = lazy(() =>
+  import('~/community/components/CommunityComposerHost').then((module) => ({
+    default: module.CommunityComposerHost,
+  })),
+)
+const ImageCropHost = lazy(() =>
+  import('~/components/media/ImageCropHost').then((module) => ({
+    default: module.ImageCropHost,
+  })),
+)
+const InstantMeetingHost = lazy(() =>
+  import('~/co-work/components/InstantMeetingHost').then((module) => ({
+    default: module.InstantMeetingHost,
+  })),
+)
+const GenderVerificationHost = lazy(() =>
+  import('~/components/gender-verification/GenderVerificationHost').then((module) => ({
+    default: module.GenderVerificationHost,
+  })),
+)
+const GlobalSessionHost = lazy(() =>
+  import('~/components/session/GlobalSessionHost').then((module) => ({
+    default: module.GlobalSessionHost,
+  })),
+)
+const BindRecentMeetingCodes = lazy(() =>
+  import('~/components/session/BindRecentMeetingCodes').then((module) => ({
+    default: module.BindRecentMeetingCodes,
+  })),
+)
 
 import { WarmTopTabRoutes } from '~/components/navigation/app/WarmTopTabRoutes'
+import { AppDesktopHeader } from '~/components/navigation/app/AppDesktopHeader'
+import { AppMobileBottomTabs } from '~/components/navigation/app/AppMobileBottomTabs'
+import { AppMobileHeader } from '~/components/navigation/app/AppMobileHeader'
 
-const AppDesktopHeader = lazy(() =>
-  import('~/components/navigation/app/AppDesktopHeader').then((module) => ({
-    default: module.AppDesktopHeader,
-  })),
-)
-const AppMobileBottomTabs = lazy(() =>
-  import('~/components/navigation/app/AppMobileBottomTabs').then((module) => ({
-    default: module.AppMobileBottomTabs,
-  })),
-)
-const AppMobileHeader = lazy(() =>
-  import('~/components/navigation/app/AppMobileHeader').then((module) => ({
-    default: module.AppMobileHeader,
-  })),
-)
+function DeferredShellHosts({
+  community,
+  chat,
+}: {
+  community: boolean
+  chat: boolean
+}) {
+  const hosts = (
+    <Suspense fallback={null}>
+      {community ? <CommunityComposerHost /> : null}
+      {chat ? <ChatActionsHost /> : null}
+    </Suspense>
+  )
+  if (Platform.OS !== 'web') {
+    return (
+      <Suspense fallback={null}>
+        <CommunityComposerHost />
+        <ChatActionsHost />
+      </Suspense>
+    )
+  }
+  if (community || chat) return hosts
+  return (
+    <InteractionMount>
+      <Suspense fallback={null}>
+        <CommunityComposerHost />
+        <ChatActionsHost />
+      </Suspense>
+    </InteractionMount>
+  )
+}
 
 type AppShellProps = {
   children: ReactNode
@@ -121,11 +180,12 @@ function useCompactMobileTopBar() {
 /** Global app chrome — header, footer, and bottom tabs on every section. */
 export function AppShell({ children }: AppShellProps) {
   const ui = useAppUi()
+  const { user } = useSupabase()
   const { isDesktop, isDesktopWeb } = useAppLayout()
   const pathname = usePathname()
   const chromeless = useChromelessRoute()
   const authScreen = useAuthScreen()
-  const isSellerLanding = pathname === '/sellerlanding' || pathname.startsWith('/sellerlanding/')
+  const isSellerLanding = isSellerLandingPath(pathname)
   const compactMobileTopBar = useCompactMobileTopBar()
   const showCommerceFooter =
     isDesktopWeb &&
@@ -157,6 +217,25 @@ export function AppShell({ children }: AppShellProps) {
   // shell in top+bottom SafeArea left white/black letterbox rails on phones.
   const meetingEdgeToEdge = chromeless && !authScreen.chromeless
   const showMobileBottomTabs = !isDesktop && !chatConversationMobile && !isSellerLanding
+  const liveMediaRoute =
+    pathname.startsWith('/co-work') ||
+    pathname.startsWith('/cowork') ||
+    pathname.startsWith('/chat')
+  const deferGlobalHosts = Platform.OS === 'web' && !liveMediaRoute
+  const globalHosts = (
+    <>
+      {user ? (
+        <>
+          <IncomingCallHost />
+          <BindRecentMeetingCodes />
+          <InstantMeetingHost />
+          <GlobalSessionHost />
+        </>
+      ) : null}
+      <AiAssistFab />
+      <ImageCropHost />
+    </>
+  )
   const safeEdges = meetingEdgeToEdge
     ? ([] as const)
     : isKeyboardOpen
@@ -210,7 +289,16 @@ export function AppShell({ children }: AppShellProps) {
                   : meetingViewportStyle()
               }
             >
-              {children}
+              {Platform.OS === 'web' ? (
+                <div
+                  role="main"
+                  style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}
+                >
+                  {children}
+                </div>
+              ) : (
+                children
+              )}
             </ScreenFill>
           ) : documentDesktop ? (
             // Plain DOM column — Tamagui/Yoga flex shells can under-measure wrapped
@@ -233,19 +321,16 @@ export function AppShell({ children }: AppShellProps) {
                   backgroundColor: ui.background,
                 }}
               >
-                {isDesktop ? (
-                  <Suspense fallback={null}>
-                    <AppDesktopHeader />
-                  </Suspense>
-                ) : null}
+                {isDesktop || Platform.OS === 'web' ? <AppDesktopHeader /> : null}
                 <ProfileOnboardingNudge />
                 <div
                   data-app-shell-main="true"
+                  role="main"
                   style={{
                     flex: '1 0 auto',
                     width: '100%',
                     maxWidth: '100%',
-                    minHeight: 'auto',
+                    minHeight: '60vh',
                     height: 'auto',
                     maxHeight: 'none',
                     overflow: 'visible',
@@ -257,8 +342,10 @@ export function AppShell({ children }: AppShellProps) {
                 </div>
                 <WarmTopTabRoutes />
                 {showCommerceFooter ? <CommerceDesktopFooter /> : null}
-                <CommunityComposerHost />
-                <ChatActionsHost />
+                <DeferredShellHosts
+                  community={isCommunityPath(pathname)}
+                  chat={isChatPath(pathname)}
+                />
               </div>
             </AppBarScrollProvider>
           ) : (
@@ -275,51 +362,78 @@ export function AppShell({ children }: AppShellProps) {
                   lockViewport ? lockedAppShellStyle() : appShellStyle(isDesktopWeb)
                 }
               >
-                {isDesktop ? (
-                  <Suspense fallback={null}>
-                    <AppDesktopHeader />
-                  </Suspense>
-                ) : null}
-                {!isDesktop && !hideMobileHeader ? (
-                  <Suspense fallback={null}>
-                    <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
-                  </Suspense>
+                {isDesktop || Platform.OS === 'web' ? <AppDesktopHeader /> : null}
+                {(!isDesktop || Platform.OS === 'web') && !hideMobileHeader ? (
+                  <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
                 ) : null}
                 <ProfileOnboardingNudge />
-                <YStack
-                  flexGrow={1}
-                  flexShrink={0}
-                  flex={stretchMainContent ? 1 : undefined}
-                  width="100%"
-                  maxWidth="100%"
-                  minHeight={stretchMainContent ? 0 : undefined}
-                  position="relative"
-                  zIndex={0}
-                >
-                  {children}
-                </YStack>
+                {Platform.OS === 'web' ? (
+                  <div
+                    role="main"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      flexGrow: 1,
+                      flexShrink: 1,
+                      flex: stretchMainContent ? 1 : undefined,
+                      width: '100%',
+                      maxWidth: '100%',
+                      minHeight: stretchMainContent ? 0 : '60vh',
+                      position: 'relative',
+                      zIndex: 0,
+                    }}
+                  >
+                    {children}
+                  </div>
+                ) : (
+                  <YStack
+                    flexGrow={1}
+                    flexShrink={0}
+                    flex={stretchMainContent ? 1 : undefined}
+                    width="100%"
+                    maxWidth="100%"
+                    minHeight={stretchMainContent ? 0 : undefined}
+                    position="relative"
+                    zIndex={0}
+                    role="main"
+                  >
+                    {children}
+                  </YStack>
+                )}
                 <WarmTopTabRoutes />
-                {!isDesktop && !chatConversationMobile && !isSellerLanding ? (
-                  <Suspense fallback={null}>
-                    <AppMobileBottomTabs />
-                  </Suspense>
+                {(!isDesktop || Platform.OS === 'web') && !chatConversationMobile && !isSellerLanding ? (
+                  <AppMobileBottomTabs />
                 ) : null}
-                <CommunityComposerHost />
-                <ChatActionsHost />
+                {showCommerceFooter ? <CommerceDesktopFooter /> : null}
+                <DeferredShellHosts
+                  community={isCommunityPath(pathname)}
+                  chat={isChatPath(pathname)}
+                />
               </ScreenFill>
             </AppBarScrollProvider>
           )}
 
-          <IncomingCallHost />
-          <BindRecentMeetingCodes />
-          <InstantMeetingHost />
-          <GlobalSessionHost />
-          {/* Mount last so crop sits above InstantMeetingHost (z 96k) during live meetings. */}
-          <ImageCropHost />
+          {deferGlobalHosts ? (
+            <InteractionMount>
+              <Suspense fallback={null}>{globalHosts}</Suspense>
+            </InteractionMount>
+          ) : (
+            <Suspense fallback={null}>{globalHosts}</Suspense>
+          )}
         </YStack>
       </AppAccessGate>
       {/* Outside the gate so an intent redirect can still open the modal. */}
-      <GenderVerificationHost suspended={meetingEdgeToEdge} />
+      {user && deferGlobalHosts ? (
+        <InteractionMount>
+          <Suspense fallback={null}>
+            <GenderVerificationHost suspended={meetingEdgeToEdge} />
+          </Suspense>
+        </InteractionMount>
+      ) : user ? (
+        <Suspense fallback={null}>
+          <GenderVerificationHost suspended={meetingEdgeToEdge} />
+        </Suspense>
+      ) : null}
     </NativeSafeArea>
   )
 }

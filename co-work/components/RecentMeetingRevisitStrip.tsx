@@ -5,8 +5,14 @@ import { useRecentMeetingRevisit } from '~/co-work/hooks/useRecentMeetingRevisit
 import type { RecentMeetingRevisitCard } from '~/co-work/lib/recent-meeting-revisit'
 import { recentMeetingsSeeAllHref } from '~/co-work/lib/recent-meeting-revisit'
 import { coworkGlassStyle, useCoWorkTheme } from '~/co-work/lib/theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { coworkBoxShadow } from '~/lib/platform/crossStyles'
 
 export function RecentMeetingRevisitStrip() {

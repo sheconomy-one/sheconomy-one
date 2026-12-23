@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 type CatalogSyncInstructionsProps = {

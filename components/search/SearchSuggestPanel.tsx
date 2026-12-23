@@ -1,4 +1,4 @@
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui/chrome'
 import { AI_NAME } from '~/config/brand'
 import { AdaptiveTypeaheadPanel } from '~/components/search/AdaptiveTypeaheadPanel'
 import { SearchHitRow } from '~/components/search/SearchHitRow'

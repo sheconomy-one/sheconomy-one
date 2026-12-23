@@ -1,5 +1,4 @@
-import { Text, YStack } from '~/components/ui'
-
+import { Text, YStack } from '~/components/ui/chrome'
 type BackHeaderProps = {
   title: string
   subtitle?: string

@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
 
 import { AppLink } from '~/components/navigation'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import type { Shop } from '~/lib/shop/shop.type'
 import { useAppSelector } from '~/lib/store/hooks'

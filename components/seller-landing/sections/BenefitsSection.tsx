@@ -1,7 +1,13 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { sellerLandingBenefitCardWidth } from '~/components/seller-landing/seller-landing-layout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const BENEFITS = [
@@ -57,16 +63,17 @@ const BENEFITS = [
 
 export function BenefitsSection() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout, columns, gutter, width, sectionPadY, titleSize, bodySize } =
+    useSellerLandingLayout()
+  const cardWidth = sellerLandingBenefitCardWidth(width, columns, gutter)
 
   return (
     <YStack
-      paddingVertical={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingVertical={sectionPadY}
+      paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
-      <YStack maxWidth={1100} alignSelf="center" width="100%" gap="$8">
-        {/* Heading */}
+      <YStack maxWidth={1100} alignSelf="center" width="100%" gap={isWideLayout ? '$8' : '$5'}>
         <YStack gap="$3" alignItems="center">
           <XStack
             alignItems="center"
@@ -76,21 +83,16 @@ export function BenefitsSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Sparkles size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Sparkles size={14} color={ui.brandText} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandText}>
               Why Choose {BRAND_NAME}
             </Text>
           </XStack>
-          <Text
-            fontSize={isDesktop ? 36 : 26}
-            fontWeight="900"
-            color={ui.text}
-            textAlign="center"
-          >
+          <Text fontSize={titleSize} fontWeight="900" color={ui.text} textAlign="center">
             Everything You Need to Succeed
           </Text>
           <Text
-            fontSize={isDesktop ? 17 : 14}
+            fontSize={bodySize}
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
@@ -100,43 +102,84 @@ export function BenefitsSection() {
           </Text>
         </YStack>
 
-        {/* Benefits grid */}
-        <XStack flexWrap="wrap" gap="$4" justifyContent="center">
-          {BENEFITS.map((b) => {
-            const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[b.icon]
-            return (
-              <YStack
-                key={b.title}
-                width={isDesktop ? 'calc(33% - 12px)' as never : '100%'}
-                minWidth={isDesktop ? 300 : undefined}
-                flex={isDesktop ? undefined : 1}
-                backgroundColor={ui.surface}
-                borderRadius={radius.card}
-                padding="$5"
-                gap="$3"
-                borderWidth={1}
-                borderColor={ui.borderSubtle}
-              >
-                <YStack
-                  width={48}
-                  height={48}
-                  borderRadius={12}
-                  backgroundColor={b.bg}
-                  alignItems="center"
-                  justifyContent="center"
+        {columns === 1 ? (
+          <YStack gap="$3" width="100%">
+            {BENEFITS.map((b) => {
+              const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[b.icon]
+              return (
+                <XStack
+                  key={b.title}
+                  gap="$3"
+                  alignItems="flex-start"
+                  backgroundColor={ui.surface}
+                  borderRadius={radius.card}
+                  padding="$4"
+                  borderWidth={1}
+                  borderColor={ui.borderSubtle}
+                  width="100%"
                 >
-                  {IconComp && <IconComp size={22} color={b.color} />}
+                  <YStack
+                    width={44}
+                    height={44}
+                    borderRadius={12}
+                    backgroundColor={b.bg}
+                    alignItems="center"
+                    justifyContent="center"
+                    flexShrink={0}
+                  >
+                    {IconComp && <IconComp size={22} color={b.color} />}
+                  </YStack>
+                  <YStack flex={1} gap="$1">
+                    <Text fontSize={16} fontWeight="800" color={ui.text}>
+                      {b.title}
+                    </Text>
+                    <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
+                      {b.description}
+                    </Text>
+                  </YStack>
+                </XStack>
+              )
+            })}
+          </YStack>
+        ) : (
+          <XStack flexWrap="wrap" gap={16} justifyContent="center" width="100%">
+            {BENEFITS.map((b) => {
+              const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[b.icon]
+              return (
+                <YStack
+                  key={b.title}
+                  width={cardWidth as never}
+                  maxWidth="100%"
+                  flexGrow={0}
+                  flexShrink={0}
+                  backgroundColor={ui.surface}
+                  borderRadius={radius.card}
+                  padding={isWideLayout ? '$5' : '$4'}
+                  gap="$3"
+                  borderWidth={1}
+                  borderColor={ui.borderSubtle}
+                >
+                  <YStack
+                    width={48}
+                    height={48}
+                    borderRadius={12}
+                    backgroundColor={b.bg}
+                    alignItems="center"
+                    justifyContent="center"
+                  >
+                    {IconComp && <IconComp size={22} color={b.color} />}
+                  </YStack>
+                  <Text fontSize={16} fontWeight="800" color={ui.text}>
+                    {b.title}
+                  </Text>
+                  <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
+                    {b.description}
+                  </Text>
                 </YStack>
-                <Text fontSize={16} fontWeight="800" color={ui.text}>
-                  {b.title}
-                </Text>
-                <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
-                  {b.description}
-                </Text>
-              </YStack>
-            )
-          })}
-        </XStack>
+              )
+            })}
+          </XStack>
+        )}
       </YStack>
     </YStack>
   )

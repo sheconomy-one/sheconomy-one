@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { ScrollView, YStack } from '~/components/ui'
+import { ScrollView, YStack } from '~/components/ui/chrome'
 import type { GetProps } from 'tamagui'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { STICKY_RAIL_TOP, stickyRailStyle } from '~/components/layout/sticky'

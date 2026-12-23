@@ -6,8 +6,12 @@ import type { UserListMember } from '~/community/lib/user-lists'
 import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { ScreenSearchField } from '~/components/search'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
-import { Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type UserListProps = {
   items: UserListMember[]
   isLoading?: boolean

@@ -1,15 +1,22 @@
 import { useState } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { ProfileFollowButton } from '~/community/components/ProfileFollowButton'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { UserListMember } from '~/community/lib/user-lists'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { radius } from '~/config/tokens'
 
+import { toTitleCase } from '~/lib/text-case'
 /** Phone rows cannot fit avatar + name + Follow + Connected (or Ignore + Accept). */
 const STACK_ACTIONS_BELOW_WIDTH = 520
 
@@ -28,7 +35,7 @@ export function UserListItem({
 }: UserListItemProps) {
   const communityUi = useCommunityUi()
   const subtitle = member.headline || member.industry || member.location
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const [rowWidth, setRowWidth] = useState(0)
   const showActions = showConnect || showFollow
   // Prefer the window on phones. A row can report a width wider than the
@@ -95,7 +102,7 @@ export function UserListItem({
                 cursor="pointer"
                 hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
               >
-                {member.full_name}
+                {toTitleCase(member.full_name)}
               </Text>
               {member.blue_verified ? (
                 <VerifiedTick kind="identity" subjectName={member.full_name} size="sm" />

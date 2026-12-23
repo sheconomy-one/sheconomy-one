@@ -3,14 +3,18 @@ import { usePathname } from 'one'
 
 import { AI_NAME } from '~/config/brand'
 import { useComposerState } from '~/community/lib/composer-store'
-import { Icons, YStack } from '~/components/ui'
+import { Icons, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {
+  isAdminPath,
+  isCartPath,
   isChatConversationPath,
   isChatPath,
   isCoWorkMeetingRoomPath,
   isCreatePostPath,
+  isListingPath,
+  isShopPath,
 } from '~/lib/routes'
 import { useInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import { useGlobalSession } from '~/lib/session/global-session'
@@ -44,6 +48,10 @@ export function AiAssistFab() {
     assist.open ||
     composerOpen ||
     isCreatePostPath(pathname ?? '') ||
+    isCartPath(pathname ?? '') ||
+    isListingPath(pathname ?? '') ||
+    isShopPath(pathname ?? '') ||
+    isAdminPath(pathname ?? '') ||
     isCoWorkMeetingRoomPath(pathname ?? '') ||
     instantFullscreen
   ) {

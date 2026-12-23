@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 
-import { Image } from '~/components/ui'
+import { Image } from '~/components/ui/chrome'
 import {
   clampCropTransform,
   type CropStageHandle,

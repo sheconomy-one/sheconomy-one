@@ -8,7 +8,8 @@
  * Mirrors `shop.errors` so the two modules stay symmetric.
  */
 
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 /** Stable, translatable error keys for known listing failure modes. */
 export const LISTING_ERROR_CODES = {
   NOT_AUTHENTICATED: 'listing/not-authenticated',
@@ -113,7 +114,12 @@ export function classifyListingError(error: unknown): ListingErrorCode {
     if (message.includes('nsfw') || message.includes('inappropriate')) {
       return LISTING_ERROR_CODES.NSFW_CONTENT
     }
-    if (message.includes('not authenticated') || message.includes('jwt')) {
+    if (
+      message.includes('not authenticated') ||
+      message.includes('not_authenticated') ||
+      message.includes('user not authenticated') ||
+      message.includes('jwt')
+    ) {
       return LISTING_ERROR_CODES.NOT_AUTHENTICATED
     }
     if (message.includes('permission') || message.includes('row-level security')) {
@@ -134,6 +140,18 @@ export function classifyListingError(error: unknown): ListingErrorCode {
     }
   }
 
+  if (typeof error === 'string') {
+    const message = error.toLowerCase()
+    if (
+      message.includes('not authenticated') ||
+      message.includes('not_authenticated') ||
+      message.includes('user not authenticated') ||
+      message.includes('jwt')
+    ) {
+      return LISTING_ERROR_CODES.NOT_AUTHENTICATED
+    }
+  }
+
   return LISTING_ERROR_CODES.UNKNOWN
 }
 
@@ -142,16 +160,12 @@ export function classifyListingError(error: unknown): ListingErrorCode {
  * Prefers a caller-supplied context prefix when the underlying error is generic.
  */
 export function toFriendlyListingError(error: unknown, fallback?: string): string {
-  if (!isDeveloperErrorVisible()) return ''
-
   if (error instanceof ListingError) return error.message
 
   const code = classifyListingError(error)
 
   if (code === LISTING_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? LISTING_ERROR_MESSAGES[LISTING_ERROR_CODES.UNKNOWN]
+    return toUserFacingError(error, fallback ?? LISTING_ERROR_MESSAGES[LISTING_ERROR_CODES.UNKNOWN])
   }
 
   return LISTING_ERROR_MESSAGES[code]

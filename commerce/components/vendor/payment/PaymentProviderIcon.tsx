@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 
-import { Icons, Text, YStack } from '~/components/ui'
+import { Icons, Text, YStack } from '~/components/ui/chrome'
 import { PAYMENT_PROVIDERS } from '~/lib/payment/payment.constants'
 import type { PaymentProviderConfig } from '~/lib/payment/payment.type'
 

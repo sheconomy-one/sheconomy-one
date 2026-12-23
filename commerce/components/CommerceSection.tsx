@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Href } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type CommerceSectionProps = {
@@ -49,7 +49,7 @@ export function CommerceSection({
         {action ? (
           action
         ) : actionLabel && actionHref ? (
-          <AppLink href={actionHref} asChild>
+          <AppLink href={actionHref} aria-label={`${actionLabel} ${title}`}>
             <Text
               color={ui.link}
               fontWeight="700"
@@ -57,7 +57,7 @@ export function CommerceSection({
               cursor="pointer"
               hoverStyle={{ color: ui.brand }}
             >
-              {actionLabel}
+              {actionLabel} {title}
             </Text>
           </AppLink>
         ) : null}

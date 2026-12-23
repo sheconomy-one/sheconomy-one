@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 
-import { AppSearchField } from '~/components/search'
-import { Text, YStack } from '~/components/ui'
+import { AppSearchField } from '~/components/search/AppSearchField'
+import { Text, YStack } from '~/components/ui/chrome'
 import { getShadowStyle } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'

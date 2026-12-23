@@ -18,7 +18,7 @@ import {
   YStack,
   useAppToast,
 } from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { fetchShopAddressDetails, type ShopAddressDetails } from '~/commerce/lib/shop-address'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { getCountryName } from '~/lib/geo'
@@ -38,7 +38,9 @@ import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { AI_NAME } from '~/config/brand'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 type IconType = (typeof Icons)[keyof typeof Icons]
 
 const SOCIAL_ICONS: Record<string, IconType> = {
@@ -215,7 +217,7 @@ export function VendorMyShopScreen() {
     } catch (error) {
       toast.show('Could not update visibility', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }
@@ -237,7 +239,7 @@ export function VendorMyShopScreen() {
       .catch((error) => {
         toast.show('Could not get AI advice', {
           tone: 'danger',
-          message: error instanceof Error ? error.message : undefined,
+          message: toUserFacingError(error),
         })
       })
       .finally(() => setAdviceLoading(false))
@@ -252,7 +254,7 @@ export function VendorMyShopScreen() {
     } catch (error) {
       toast.show('Could not delete shop', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }
@@ -380,7 +382,7 @@ function ShopHeaderBar({ ui, shop, isDesktop, previewHref, isDeleting, onDelete 
           Dashboard
         </Text>
         <Text fontSize={13} color={ui.textMuted} numberOfLines={1}>
-          {shop.shop_name}
+          {toTitleCase(shop.shop_name)}
         </Text>
       </YStack>
       <XStack gap="$2" flexWrap="wrap" alignItems="center">
@@ -612,7 +614,7 @@ function MainColumn({
             <YStack flex={1} minWidth={200} paddingBottom="$2" gap="$1.5" position="relative" zIndex={2}>
               <XStack alignItems="center" gap="$2" flexWrap="wrap">
                 <Text fontSize={isDesktop ? 22 : 19} fontWeight="800" color={ui.text} letterSpacing={-0.4}>
-                  {shop.shop_name}
+                  {toTitleCase(shop.shop_name)}
                 </Text>
                 {shop.verified ? (
                   <XStack
@@ -692,7 +694,7 @@ function MainColumn({
             {lowStock.slice(0, 4).map((item) => (
               <XStack key={item.id} justifyContent="space-between" gap="$2" alignItems="center">
                 <Text flex={1} fontSize={13} color={ui.textSecondary} numberOfLines={1}>
-                  {item.title}
+                  {toTitleCase(item.title)}
                 </Text>
                 <Text fontSize={12} fontWeight="700" color="#C27803">
                   {item.stock} left

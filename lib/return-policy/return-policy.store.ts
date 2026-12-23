@@ -7,6 +7,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import * as returnPolicyService from '~/lib/return-policy/return-policy.service'
@@ -520,3 +522,5 @@ export function selectListingReturnPolicies(
 export function selectSortedReturnPolicies(state: RootState): ReturnPolicy[] {
   return sortReturnPolicies(state.returnPolicy.returnPolicies)
 }
+
+injectReducer('returnPolicy', returnPolicyReducer)

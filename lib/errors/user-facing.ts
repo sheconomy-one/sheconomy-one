@@ -14,6 +14,8 @@ const TECHNICAL_PATTERNS: RegExp[] = [
   /timeout/i,
   /ECONN|ENOTFOUND|ETIMEDOUT/i,
   /JWT|PGRST|postgres|supabase/i,
+  /invalid input syntax/i,
+  /violates|constraint|relation ["']|duplicate key|schema cache|sqlstate|pl\/pgsql|new row for/i,
   /^Error:\s*/i,
 ]
 
@@ -26,13 +28,14 @@ export function isDeveloperErrorVisible(): boolean {
 
 /**
  * Inline / banner error string for UI.
- * Production: `null` (callers should keep Retry buttons, omit the text).
+ * Production: friendly fallback so screens never go blank.
  * Development: trimmed raw string when present.
  */
 export function developerErrorText(error: unknown): string | null {
-  if (!isDeveloperErrorVisible()) return null
   const raw = extractRawMessage(error)
-  return raw || null
+  if (!raw) return null
+  if (!isDeveloperErrorVisible()) return DEFAULT_FALLBACK
+  return raw
 }
 
 function extractRawMessage(error: unknown): string {
@@ -57,6 +60,8 @@ function looksTechnical(message: string): boolean {
   if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(message)) {
     return true
   }
+  // Postgres / RPC codes such as not_authenticated or invalid_shop_name.
+  if (/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(message)) return true
   return false
 }
 

@@ -4,7 +4,12 @@ import {
   getProgramAuthorDisplay,
   type Program,
 } from '~/class/lib/programs'
-import { Avatar, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ProgramAuthorProfileProps = {

@@ -1,4 +1,5 @@
-import { Icons, Input, XStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { Icons, XStack } from '~/components/ui/chrome'
 import { recordAppSearchTerm } from '~/lib/search/history'
 import type { SearchScope } from '~/lib/search/types'
 import { appRoutes } from '~/lib/routes'

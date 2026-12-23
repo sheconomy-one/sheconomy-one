@@ -1,4 +1,5 @@
-import { AppBottomSheet, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { MEETING_KEYBOARD_SHORTCUTS } from '~/co-work/lib/meeting-keyboard-shortcuts'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 

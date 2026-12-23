@@ -1,4 +1,4 @@
-import { Text, XStack } from '~/components/ui'
+import { Text, XStack } from '~/components/ui/chrome'
 import type { ListingBadge as ListingBadgeModel } from '~/commerce/lib/marketplace-personalization'
 import { type AppUiTokens } from '~/lib/theme/app-ui'
 import { useAppUi } from '~/lib/theme/useAppUi'

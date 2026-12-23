@@ -8,6 +8,7 @@ import type { CustomerTimelineEvent } from '~/commerce/lib/customer-order-lifecy
 import { supabase } from '~/lib/supabase/client'
 import type { Tables } from '~/lib/supabase'
 
+import { toTitleCase } from '~/lib/text-case'
 export type BuyerCheckoutGroupListRow = {
   id: string
   status: string
@@ -256,7 +257,7 @@ export async function fetchBuyerCheckoutGroupList(userId: string): Promise<{
       created_at: g.created_at,
       paid_at: g.paid_at,
       shop_count: shopNames.length || ids.length,
-      shop_names: shopNames.join(', ') || `${ids.length} shop${ids.length === 1 ? '' : 's'}`,
+      shop_names: shopNames.map(toTitleCase).join(', ') || `${ids.length} shop${ids.length === 1 ? '' : 's'}`,
       overall_status: deriveBuyerGroupOverallStatus(statuses),
       item_count: itemCount,
     }
@@ -430,7 +431,7 @@ export async function fetchBuyerCheckoutGroupDetail(
         order_number: order.order_number,
         order_status: status,
         shop_id: shop?.id ?? (shopKey !== 'unknown' ? shopKey : null),
-        shop_name: shop?.shop_name ?? 'Shop',
+        shop_name: toTitleCase(shop?.shop_name) || 'Shop',
         shop_slug: shop?.slug ?? null,
         shop_logo_url: shop?.logo_url ?? null,
         currency: order.customer_currency ?? order.currency ?? group.currency,
@@ -440,7 +441,7 @@ export async function fetchBuyerCheckoutGroupDetail(
         item_count: shopItems.length,
         items: shopItems.map((i) => ({
           id: i.id,
-          title: i.product_title ?? 'Item',
+          title: toTitleCase(i.product_title) || 'Item',
           quantity: i.quantity,
           unit_price: Number(i.unit_price ?? 0),
           item_status: i.item_status,

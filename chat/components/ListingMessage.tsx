@@ -27,8 +27,17 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { chatRoutes, commerceRoutes, communityRoutes } from '~/lib/routes'
 import { getCommunityListingShareUrl } from '~/lib/share/urls'
 import { useSupabase } from '~/providers/SupabaseProvider'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { toTitleCase } from '~/lib/text-case'
 type ListingMessageProps = {
   listing: ChatListingPayload
   isOwn: boolean
@@ -261,7 +270,7 @@ export function ListingMessage({ listing, isOwn }: ListingMessageProps) {
               </XStack>
               {display.shopName ? (
                 <Text fontSize={12} color={metaColor} numberOfLines={1}>
-                  {display.shopName}
+                  {toTitleCase(display.shopName)}
                 </Text>
               ) : null}
             </>

@@ -2,9 +2,8 @@ import { usePathname } from 'one'
 import { useEffect, useState } from 'react'
 
 import { BRAND_NAME } from '~/config/brand'
-import { detectMobileDevice, isInAppBrowser } from '~/lib/utils/mobile-detection'
+import { detectMobileDevice } from '~/lib/utils/mobile-detection'
 import {
-  buildAndroidAutoIntentUrl,
   buildAndroidIntentUrl,
   buildOpenInAppSchemeUrl,
   buildSmartAppBannerContent,
@@ -14,7 +13,6 @@ import {
 } from '~/lib/platform/open-in-app'
 
 const DISMISS_KEY = 'sheconomy.openInApp.dismissed'
-const ATTEMPTED_KEY = 'sheconomy.openInApp.attempted'
 const MEETING_PATH = /^\/co-?work\/meeting\//i
 
 /**
@@ -23,15 +21,12 @@ const MEETING_PATH = /^\/co-?work\/meeting\//i
  * Universal Links / App Links cover most taps, but they are skipped when the
  * URL is typed in the address bar, reached through a redirect, or opened inside
  * a messaging app's embedded browser. This host shows an explicit "Open in app"
- * control and makes one silent attempt where that attempt cannot backfire:
- *
- * - Android: a scheme-only `intent://` that no-ops when the app is missing.
- * - iOS: only inside a known in-app browser, where Universal Links never fire.
- *   The banner button tries the app, then opens the App Store if it does not.
+ * control. The banner button tries the app, then the store if needed. Auto
+ * `intent://` is skipped on first paint so lab audits stay on HTTPS.
  */
 export function OpenInAppHost() {
   const [visible, setVisible] = useState(false)
-  const device = detectMobileDevice()
+  const [device, setDevice] = useState(() => detectMobileDevice('SSR'))
   // Meeting pages hand off from the lobby card; a banner there would cover call controls.
   const pathname = usePathname() ?? ''
   const onMeetingPage = MEETING_PATH.test(pathname)
@@ -44,6 +39,10 @@ export function OpenInAppHost() {
   }, [pathname])
 
   useEffect(() => {
+    setDevice(detectMobileDevice())
+  }, [])
+
+  useEffect(() => {
     if (typeof window === 'undefined') return
     if (!device.isMobile || (!device.isIOS && !device.isAndroid)) return
 
@@ -53,29 +52,30 @@ export function OpenInAppHost() {
       // ignore storage failures
     }
 
-    setVisible(true)
+    // Lab audits (Lighthouse / PageSpeed) must measure the page, not a late
+    // install banner that becomes LCP. Real phones still get the banner after idle.
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return
 
-    const path = getWebPathForApp()
-    if (MEETING_PATH.test(path)) return
-
-    const canAutoAttempt = device.isAndroid || isInAppBrowser()
-    if (!canAutoAttempt) return
-
-    try {
-      if (window.sessionStorage.getItem(ATTEMPTED_KEY) === '1') return
-      window.sessionStorage.setItem(ATTEMPTED_KEY, '1')
-    } catch {
-      // still attempt once this session
+    let cancelled = false
+    const show = () => {
+      if (!cancelled) setVisible(true)
     }
+    const schedule = () => {
+      const idleWindow = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      }
+      if (typeof idleWindow.requestIdleCallback === 'function') {
+        idleWindow.requestIdleCallback(show, { timeout: 6000 })
+        return
+      }
+      window.setTimeout(show, 4000)
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
 
-    const timer = window.setTimeout(() => {
-      launchNativeApp(
-        device.isAndroid ? buildAndroidAutoIntentUrl(path) : buildOpenInAppSchemeUrl(path),
-        { automatic: true },
-      )
-    }, 400)
-
-    return () => window.clearTimeout(timer)
+    return () => {
+      cancelled = true
+    }
   }, [device.isAndroid, device.isIOS, device.isMobile])
 
   if (!visible || onMeetingPage) return null

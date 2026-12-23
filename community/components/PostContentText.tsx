@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import {
@@ -9,7 +10,7 @@ import {
   type PostTextSegment,
 } from '~/community/lib/post-text'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -35,7 +36,7 @@ function stopPress(event?: PressEvent) {
 export function PostContentText({
   content,
   fontSize = 15,
-  lineHeight = 24,
+  lineHeight = 25,
   collapsible = true,
   onPressContent,
 }: PostContentTextProps) {
@@ -57,7 +58,17 @@ export function PostContentText({
         onPress={onPressContent}
         pressStyle={onPressContent ? { opacity: 0.92 } : undefined}
       >
-        <Text fontSize={fontSize} color={ui.text} lineHeight={lineHeight} whiteSpace="pre-wrap">
+        <Text
+          fontSize={fontSize}
+          color={ui.text}
+          lineHeight={lineHeight}
+          letterSpacing={-0.15}
+          fontWeight="400"
+          whiteSpace="pre-wrap"
+          textAlign="justify"
+          width="100%"
+          maxWidth="100%"
+        >
           <PostTextSegments segments={segments} />
         </Text>
       </YStack>
@@ -67,8 +78,9 @@ export function PostContentText({
           alignSelf="flex-start"
           cursor="pointer"
           role="button"
-          accessibilityRole="button"
-          accessibilityLabel="See more"
+          {...(Platform.OS === 'web'
+            ? { 'aria-label': 'See more' }
+            : { accessibilityRole: 'button' as const, accessibilityLabel: 'See more' })}
           hitSlop={8}
           onPress={(event: PressEvent) => {
             // Parent feed/article cards often wrap this block in a link — don't navigate.
@@ -94,8 +106,9 @@ export function PostContentText({
           alignSelf="flex-start"
           cursor="pointer"
           role="button"
-          accessibilityRole="button"
-          accessibilityLabel="See less"
+          {...(Platform.OS === 'web'
+            ? { 'aria-label': 'See less' }
+            : { accessibilityRole: 'button' as const, accessibilityLabel: 'See less' })}
           hitSlop={8}
           onPress={(event: PressEvent) => {
             stopPress(event)

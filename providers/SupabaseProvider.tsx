@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { AppState, Platform, type AppStateStatus } from 'react-native'
 import type { Session, User } from '@supabase/supabase-js'
 
@@ -6,6 +6,7 @@ import { heartbeatLoginSession, recordLoginSession } from '~/features/auth/servi
 import { completeStrayOAuthRedirect } from '~/features/auth/services/oauth'
 import { enrichProfileFromAuth } from '~/features/auth/services/profile-enrichment'
 import { applyPendingReferralForUser } from '~/lib/referral/invite'
+import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase'
 
 type SupabaseContextValue = {
@@ -14,11 +15,29 @@ type SupabaseContextValue = {
   isLoading: boolean
 }
 
-const SupabaseContext = createContext<SupabaseContextValue | null>(null)
+const GUEST_SUPABASE: SupabaseContextValue = {
+  session: null,
+  user: null,
+  isLoading: false,
+}
+
+const SupabaseContext = createSharedContext<SupabaseContextValue | null>(
+  '__sheconomySupabaseContext',
+  null,
+)
 
 export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  // Stay loading until the first getSession() so signed-in chrome does not
+  // flash guest Sign in / Create shop on the first paint.
+  const [isLoading, setIsLoading] = useState(true)
+  // SSR never finishes getSession(), so the first web client render must keep
+  // the same loading chrome or React #418 fires when session resolves first.
+  const [hasHydrated, setHasHydrated] = useState(Platform.OS !== 'web')
+
+  useEffect(() => {
+    setHasHydrated(true)
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -110,9 +129,9 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
     () => ({
       session,
       user: session?.user ?? null,
-      isLoading,
+      isLoading: isLoading || !hasHydrated,
     }),
-    [session, isLoading],
+    [session, isLoading, hasHydrated],
   )
 
   return (
@@ -122,10 +141,6 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
 
 export function useSupabase() {
   const context = useContext(SupabaseContext)
-
-  if (!context) {
-    throw new Error('useSupabase must be used within a SupabaseProvider')
-  }
-
-  return context
+  // Never take down the whole app if HMR or a split chunk briefly loses the provider.
+  return context ?? GUEST_SUPABASE
 }

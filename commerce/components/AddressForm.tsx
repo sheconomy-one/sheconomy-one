@@ -8,7 +8,14 @@ import {
   addressGeoFromInput,
   patchAddressFromGeo,
 } from '~/components/geo'
-import { Button, Field, Input, Switch, Text, XStack, YStack } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { createDefaultGeoLocation } from '~/lib/geo'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

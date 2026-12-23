@@ -6,17 +6,17 @@ import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatEventPayload } from '~/chat/lib/types'
 import { createEvent, fetchUpcomingEvents, type CommunityEvent } from '~/community/lib/events'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { pickImages, pickedImageToBlob, type PickedImage } from '~/lib/media/pick-image'
 import { uploadEventCoverImage } from '~/lib/supabase/storage-upload'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
@@ -82,10 +82,15 @@ export function EventPickerSheet({ open, onOpenChange, currentUserId, onPick }: 
     setMode('pick')
     setQuery('')
     setLoading(true)
-    fetchUpcomingEvents(0).then((result) => {
-      setEvents(result.items)
-      setLoading(false)
-    })
+    fetchUpcomingEvents(0)
+      .then((result) => {
+        setEvents(result.items)
+        setLoading(false)
+      })
+      .catch(() => {
+        setEvents([])
+        setLoading(false)
+      })
   }, [open])
 
   function resetCreate() {

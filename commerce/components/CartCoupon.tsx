@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Keyboard } from 'react-native'
 
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { getShadowStyle, radius, touchSlop } from '~/config/tokens'
 import { useCart } from '~/commerce/hooks/useCart'

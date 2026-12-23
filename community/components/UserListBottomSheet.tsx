@@ -1,7 +1,8 @@
 import { useUserList } from '~/community/hooks/useUserList'
 import { UserList } from '~/community/components/UserList'
 import { USER_LIST_META, type UserListKind } from '~/community/lib/user-lists'
-import { AppBottomSheet, Text, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Text, YStack } from '~/components/ui/chrome'
 import { useCommunityUi } from '~/community/lib/community-theme'
 
 type UserListBottomSheetProps = {

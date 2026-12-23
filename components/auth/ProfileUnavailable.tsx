@@ -1,5 +1,5 @@
-import { PageCenter } from '~/components/layout'
-import { Button, Text, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { retryFailedProfileFetch } from '~/lib/profile/profile-store'
 
 /**

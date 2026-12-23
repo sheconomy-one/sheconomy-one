@@ -7,6 +7,8 @@
 
 import { createAsyncThunk, createSlice, current } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as materialsService from '~/lib/listing/listing-materials.service'
@@ -169,3 +171,5 @@ const materialsSlice = createSlice({
 
 export const { resetMaterials } = materialsSlice.actions
 export const listingMaterialsReducer = materialsSlice.reducer
+
+injectReducer('listingMaterials', listingMaterialsReducer)
