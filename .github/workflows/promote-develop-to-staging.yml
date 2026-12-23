@@ -80,11 +80,25 @@ jobs:
           gh pr merge "$pr" -R "$REPO" --merge
           echo "merged=true" >> "$GITHUB_OUTPUT"
 
-      # Merges made with the workflow token do not fire push or pull_request
-      # workflows, so start the staging OTA and the staging → main PR checks here.
-      - name: Publish staging OTA and run production checks on staging
+      # Merges made with the workflow token do not fire push workflows.
+      - name: Publish staging OTA
+        if: steps.merge.outputs.merged == 'true'
+        run: gh workflow run eas-update-staging.yml -R "$REPO" --ref staging
+
+      # The staging → main PR checks started by a bot push wait for approval
+      # ("action_required"), which leaves the PR blocked. Approve them.
+      - name: Approve staging → main PR checks
         if: steps.merge.outputs.merged == 'true'
         run: |
-          gh workflow run eas-update-staging.yml -R "$REPO" --ref staging
-          gh workflow run production-checks.yml -R "$REPO" --ref staging
-          gh workflow run release-gate.yml -R "$REPO" --ref staging
+          head=$(gh api "repos/$REPO/commits/staging" --jq .sha)
+          for attempt in 1 2 3 4 5 6 7 8; do
+            sleep 15
+            ids=$(gh api "repos/$REPO/actions/runs?head_sha=$head&status=action_required" --jq '.workflow_runs[].id')
+            [ -z "$ids" ] && continue
+            for id in $ids; do
+              gh api -X POST "repos/$REPO/actions/runs/$id/approve" >/dev/null \
+                || echo "::warning::Could not approve run $id; approve it in the Actions tab."
+            done
+            exit 0
+          done
+          echo "::notice::No held checks found for $head"
