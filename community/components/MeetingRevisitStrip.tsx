@@ -5,8 +5,14 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useMeetingRevisit } from '~/community/hooks/useMeetingRevisit'
 import type { MeetingRevisitCard } from '~/co-work/lib/meeting-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { coWorkRoutes } from '~/lib/routes'
 
 export function MeetingRevisitStrip() {

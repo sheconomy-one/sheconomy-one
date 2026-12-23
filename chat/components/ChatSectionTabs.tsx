@@ -1,8 +1,9 @@
+import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
 import { openNewChat } from '~/chat/lib/chat-actions-store'
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import {
   chatRoutes,
   isChatCallsPath,
@@ -39,6 +40,9 @@ export function ChatSectionTabs() {
       borderBottomWidth={1}
       borderBottomColor={theme.divider}
       backgroundColor={theme.listBg}
+      {...(Platform.OS === 'web'
+        ? { role: 'tablist' as const, 'aria-label': 'Chat sections' }
+        : { accessibilityRole: 'tablist' as const })}
     >
       {SECTIONS.map((section) => {
         const isActive = active === section.key
@@ -50,8 +54,16 @@ export function ChatSectionTabs() {
               if (!isActive) replaceApp(section.href)
             }}
             cursor="pointer"
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
+            {...(Platform.OS === 'web'
+              ? {
+                  role: 'tab' as const,
+                  'aria-selected': isActive,
+                  'aria-label': section.label,
+                }
+              : {
+                  accessibilityRole: 'tab' as const,
+                  accessibilityState: { selected: isActive },
+                })}
             alignItems="center"
             gap={6}
             paddingHorizontal={12}

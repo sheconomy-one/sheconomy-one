@@ -4,7 +4,12 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { ProgramCardGrid } from '~/class/components/ProgramCardGrid'
 import { fetchEnrolledPrograms, type Program } from '~/class/lib/programs'
 import type { MediaTab } from '~/class/lib/media-tab'
-import { Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { classRoutes } from '~/lib/routes'
@@ -29,12 +34,17 @@ export function EnrolledProgramsRevisitRail({ mediaType }: EnrolledProgramsRevis
       return
     }
     setLoading(true)
-    const { programs: rows } = await fetchEnrolledPrograms(user.id)
-    const filtered = mediaType
-      ? rows.filter((program) => program.media_type === mediaType)
-      : rows
-    setPrograms(filtered.slice(0, 8))
-    setLoading(false)
+    try {
+      const { programs: rows } = await fetchEnrolledPrograms(user.id)
+      const filtered = mediaType
+        ? rows.filter((program) => program.media_type === mediaType)
+        : rows
+      setPrograms(filtered.slice(0, 8))
+    } catch {
+      setPrograms([])
+    } finally {
+      setLoading(false)
+    }
   }, [mediaType, user?.id])
 
   useEffect(() => {

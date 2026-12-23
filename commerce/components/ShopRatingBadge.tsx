@@ -1,4 +1,4 @@
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import type { ShopHeaderInfo } from '~/commerce/hooks/useShopHeaders'
 import { formatRating } from '~/lib/format'

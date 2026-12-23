@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { SHIPPING_POLICY_DISPLAY } from '~/lib/shipping-policy/shipping-policy.constants'
 import type { ShippingPolicy } from '~/lib/shipping-policy/shipping-policy.type'

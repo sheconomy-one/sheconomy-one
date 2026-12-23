@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 
 import {
   DEFAULT_SHOP_BROWSE_FILTERS,
@@ -7,18 +7,25 @@ import {
   type ShopBrowseFilters,
   type ShopSortOption,
 } from '~/commerce/lib/shop-filters'
-import { GeoSearchSheet } from '~/components/geo/GeoSearchSheet'
-import { OptionSearchSheet } from '~/components/search/OptionSearchSheet'
-import { getCountryName } from '~/lib/geo'
-import type { GeoOption } from '~/lib/geo'
+import { getCountryName } from '~/lib/geo/country-code'
+import type { GeoOption } from '~/lib/geo/types'
 import {
   Button,
   Icons,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
+
+const GeoSearchSheet = lazy(() =>
+  import('~/components/geo/GeoSearchSheet').then((module) => ({ default: module.GeoSearchSheet })),
+)
+const OptionSearchSheet = lazy(() =>
+  import('~/components/search/OptionSearchSheet').then((module) => ({
+    default: module.OptionSearchSheet,
+  })),
+)
 
 type ShopFiltersBarProps = {
   filters: ShopBrowseFilters
@@ -101,15 +108,19 @@ export function ShopFiltersBar({ filters, countries, resultCount, onChange }: Sh
             </Text>
             <Icons.ChevronDown size={16} color={ui.textMuted} />
           </XStack>
-          <OptionSearchSheet
-            open={sortOpen}
-            onOpenChange={setSortOpen}
-            title="Sort shops"
-            options={SHOP_SORT_OPTIONS}
-            value={filters.sort}
-            onSelect={(value) => patch({ sort: value as ShopSortOption })}
-            searchPlaceholder="Search sort options"
-          />
+          {sortOpen ? (
+            <Suspense fallback={null}>
+              <OptionSearchSheet
+                open={sortOpen}
+                onOpenChange={setSortOpen}
+                title="Sort shops"
+                options={SHOP_SORT_OPTIONS}
+                value={filters.sort}
+                onSelect={(value) => patch({ sort: value as ShopSortOption })}
+                searchPlaceholder="Search sort options"
+              />
+            </Suspense>
+          ) : null}
         </FilterField>
 
         <FilterField label="Country" flex={1} minWidth={200}>
@@ -133,15 +144,19 @@ export function ShopFiltersBar({ filters, countries, resultCount, onChange }: Sh
             </Text>
             <Icons.ChevronDown size={16} color={ui.textMuted} />
           </XStack>
-          <GeoSearchSheet
-            open={countryOpen}
-            onOpenChange={setCountryOpen}
-            title="Country"
-            options={countryOptions}
-            value={filters.country}
-            onSelect={(option) => patch({ country: option.value })}
-            searchPlaceholder="Search countries"
-          />
+          {countryOpen ? (
+            <Suspense fallback={null}>
+              <GeoSearchSheet
+                open={countryOpen}
+                onOpenChange={setCountryOpen}
+                title="Country"
+                options={countryOptions}
+                value={filters.country}
+                onSelect={(option) => patch({ country: option.value })}
+                searchPlaceholder="Search countries"
+              />
+            </Suspense>
+          ) : null}
         </FilterField>
 
         <Button

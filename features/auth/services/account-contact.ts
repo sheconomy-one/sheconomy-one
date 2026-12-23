@@ -1,11 +1,9 @@
 import type { User } from '@supabase/supabase-js'
 
 import { mapAuthErrorMessage } from '~/features/auth/validation'
-import { canonicalE164Phone } from '~/lib/phone/phone'
+import { canonicalE164Phone, formatPhoneForDisplay, isValidPhone } from '~/lib/phone/phone'
+import { isValidEmail } from '~/lib/supabase/auth-session'
 import {
-  formatPhoneForDisplay,
-  isValidEmail,
-  isValidPhone,
   sendAuthenticatedEmailChangeOtp,
   verifyAuthenticatedEmailChange,
 } from '~/lib/supabase/auth'

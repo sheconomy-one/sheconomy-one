@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -14,7 +13,8 @@ import {
   type ForYouSlotId,
   type ForYouSlotState,
 } from '~/community/lib/for-you-density'
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
+import { createSharedContext } from '~/lib/react/shared-context'
 
 type SlotMap = Partial<Record<ForYouSlotId, boolean>>
 
@@ -27,8 +27,14 @@ type ForYouSlotsContextValue = {
   overflowCount: number
 }
 
-const ForYouSlotsContext = createContext<ForYouSlotsContextValue | null>(null)
-const ForYouSlotIdContext = createContext<ForYouSlotId | null>(null)
+const ForYouSlotsContext = createSharedContext<ForYouSlotsContextValue | null>(
+  '__sheconomyForYouSlotsContext',
+  null,
+)
+const ForYouSlotIdContext = createSharedContext<ForYouSlotId | null>(
+  '__sheconomyForYouSlotIdContext',
+  null,
+)
 
 export function ForYouSlotsProvider({
   children,

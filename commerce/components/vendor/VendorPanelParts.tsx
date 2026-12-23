@@ -10,11 +10,19 @@
 import { useState, type ReactNode } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { Button, Icons, Popover, PopoverContent, Text, XStack, YStack } from '~/components/ui'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { commerceRoutes } from '~/lib/routes'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 type IconType = (typeof Icons)[keyof typeof Icons]
 
 // ============================================================================
@@ -113,7 +121,7 @@ export function VendorPanelHeader({
             <>
               <Icons.ChevronRight size={13} color={ui.textMuted} />
               <Text fontSize={12} fontWeight="700" color={ui.brand} numberOfLines={1}>
-                {shopName}
+                {toTitleCase(shopName)}
               </Text>
             </>
           ) : null}

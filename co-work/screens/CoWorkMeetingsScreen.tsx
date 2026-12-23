@@ -1,10 +1,22 @@
 import { useRouter } from 'one'
 import { AppState, Linking, Platform, type AppStateStatus } from 'react-native'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
-import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
-import { AppPage, LAYOUT_STRETCH } from '~/components/layout'
-import { Button, Icons, ScreenState, Text, XStack, YStack, useAppToast } from '~/components/ui'
+const AuthSignInFlow = lazy(() =>
+  import('~/components/auth/AuthSignInFlow').then((module) => ({
+    default: module.AuthSignInFlow,
+  })),
+)
+import { AppPage, LAYOUT_STRETCH } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScreenState,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { CalendarConnectionsPanel } from '~/co-work/components/CalendarConnectionsPanel'
 import { MeetingCalendarOnboardingSheet } from '~/co-work/components/MeetingCalendarOnboardingSheet'
@@ -14,6 +26,7 @@ import {
   type CalendarOnboardingProvider,
 } from '~/co-work/lib/meeting-calendar-onboarding'
 import { meetingFeatureFlags } from '~/co-work/lib/meeting-feature-flags'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { connectCalendarProvider } from '~/lib/calendar/connections'
 import { MeetingCardOverflowMenu } from '~/co-work/components/MeetingCardOverflowMenu'
 import {
@@ -133,7 +146,7 @@ export function CoWorkMeetingsScreen() {
       setMeetings(rows.filter((meeting) => isUpcomingMeeting(meeting, now)))
     } catch (loadError) {
       if (!opts?.silent) {
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load meetings')
+        setError(toUserFacingError(loadError, 'Failed to load meetings'))
       }
     } finally {
       if (!opts?.silent) setLoading(false)
@@ -153,7 +166,11 @@ export function CoWorkMeetingsScreen() {
   }, [load])
 
   if (!isAuthenticated || !user) {
-    return <AuthSignInFlow returnTo={String(coWorkRoutes.meetings)} />
+    return (
+      <Suspense fallback={null}>
+        <AuthSignInFlow returnTo={String(coWorkRoutes.meetings)} />
+      </Suspense>
+    )
   }
 
   const handleCopyPmi = async () => {

@@ -1,5 +1,6 @@
 import { createElement, useState } from 'react'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import type { PostMediaItem } from '~/community/lib/post-media'
 import { isVideoMediaUrl } from '~/community/lib/post-media'
@@ -7,12 +8,8 @@ import { isGifUrl } from '~/community/lib/giphy'
 import { AutoplayVideo } from '~/components/media/AutoplayVideo'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { parseVideoProvider } from '~/lib/link-preview'
-import {
-  extractYoutubeId,
-  getVideoPosterUrl,
-  videoSrcWithFirstFrame,
-} from '~/lib/media/video-thumbnail'
-import { Icons, Image, YStack } from '~/components/ui'
+import { getVideoPosterUrl, videoSrcWithFirstFrame } from '~/lib/media/video-thumbnail'
+import { Icons, Image, YStack } from '~/components/ui/chrome'
 import { rewriteSupabasePublicUrlToCdn } from '~/lib/media/cdn-url'
 
 type PostMediaSlideProps = {
@@ -35,6 +32,8 @@ type PostMediaSlideProps = {
    * media aspect ratio within [minHeight, height] so photos aren't cropped.
    */
   responsive?: boolean
+  /** Above-the-fold / first visible slide — eager + high fetch priority. */
+  priority?: boolean
 }
 
 function aspectFromLoadEvent(event: unknown): number | null {
@@ -60,12 +59,13 @@ export function PostMediaSlide({
   fit = 'contain',
   fill = false,
   posterUrl = null,
-  autoplayInView = true,
+  autoplayInView = false,
   responsive,
+  priority = false,
 }: PostMediaSlideProps) {
   const frameWidth = fill || !width ? '100%' : width
   const [manualPlay, setManualPlay] = useState(false)
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const [layoutWidth, setLayoutWidth] = useState(width > 0 ? width : windowWidth)
   const [aspect, setAspect] = useState<number | null>(null)
   const useResponsive =
@@ -91,8 +91,8 @@ export function PostMediaSlide({
     // Prefer watch/page URL so AutoplayVideo can derive YouTube id + poster.
     const playSrc = mediaUrl
 
-    // Embed hosts (YouTube/Vimeo) always use the in-view autoplay player.
-    if (provider || extractYoutubeId(mediaUrl) || autoplayInView) {
+    // Feed/list paints stay on posters. Autoplay is opt-in (stories / watch).
+    if (autoplayInView) {
       return (
         <YStack width={frameWidth} height={frameHeight} backgroundColor="#000" overflow="hidden">
           <AutoplayVideo
@@ -111,6 +111,7 @@ export function PostMediaSlide({
         <YStack
           width={frameWidth}
           height={frameHeight}
+          position="relative"
           alignItems="center"
           justifyContent="center"
           backgroundColor="#000"
@@ -191,8 +192,8 @@ export function PostMediaSlide({
       height={useResponsive ? '100%' : frameHeight}
       objectFit={fit}
       alt=""
-      loading="eager"
-      fetchPriority="high"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       onLoad={(event) => {
         const next = aspectFromLoadEvent(event)
         if (next && next !== aspect) setAspect(next)
@@ -205,6 +206,7 @@ export function PostMediaSlide({
       <YStack
         width={frameWidth}
         height={frameHeight}
+        position="relative"
         alignItems="center"
         justifyContent="center"
         overflow="hidden"

@@ -1,9 +1,15 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useBuyerRtoHomeStrip } from '~/commerce/hooks/useBuyerRtoHomeStrip'
 import type { BuyerRtoHomeCard } from '~/commerce/lib/buyer-rto-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { navigateApp } from '~/lib/platform/navigate'

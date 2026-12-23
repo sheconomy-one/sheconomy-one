@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { Icons, Image, Text, XStack, YStack } from '~/components/ui'
-import { PageSection } from '~/components/layout'
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageSection } from '~/components/layout/FullWidthLayout'
 import { fetchActiveSaleEvents, type SaleEventSummary } from '~/commerce/lib/sale-events'
 import { radius } from '~/config/tokens'
 import { commerceRoutes } from '~/lib/routes'

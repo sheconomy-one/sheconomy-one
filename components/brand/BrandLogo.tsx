@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Image } from '~/components/ui'
+import { Image } from '~/components/ui/chrome'
 import { getBrandLogoSource } from '~/lib/brand/logo-assets'
 import type { SheconomyLogoVariant } from '~/lib/supabase/brand'
 
@@ -40,6 +40,8 @@ export function BrandLogo({
       width={w}
       height={h}
       objectFit="contain"
+      loading="eager"
+      fetchPriority="low"
       alt={label}
       accessibilityLabel={label}
       onError={() => {

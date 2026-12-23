@@ -1,18 +1,30 @@
+import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Avatar, Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import { SellerTrustStrip } from '~/commerce/components/SellerTrustStrip'
 import { StarRating } from '~/commerce/components/StarRating'
 import type { ReviewSummary } from '~/commerce/lib/reviews'
 import { AppLink } from '~/components/navigation/AppLink'
-import { ShareButton, WhatsAppShareButton } from '~/components/share'
+import { ShareButton } from '~/components/share/ShareButton'
+import { WhatsAppShareButton } from '~/components/share/WhatsAppShareButton'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { getShopShareUrl } from '~/lib/share'
 import { commerceRoutes } from '~/lib/routes'
+import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopHeroProps = {
   shopId: string
   shopName: string
@@ -23,7 +35,7 @@ type ShopHeroProps = {
   ownerBlueVerified?: boolean | null
   reviewSummary?: ReviewSummary
   hasReviews: boolean
-  listingsCount: number
+  listingsCount: number | null
   country?: string | null
   websiteUrl?: string | null
   ownerUserId?: string | null
@@ -58,6 +70,22 @@ export function ShopHero({
   const logoOverlap = Math.round(logoSize / 2)
   const rating = Number(reviewSummary?.averageRating ?? 0)
   const reviewCount = reviewSummary?.totalReviews ?? 0
+  const [logoFailed, setLogoFailed] = useState(false)
+  const [logoLoaded, setLogoLoaded] = useState(false)
+  const showLogo = Boolean(logoUrl) && !logoFailed && !isGoogleDriveMediaUrl(logoUrl)
+
+  useEffect(() => {
+    setLogoFailed(false)
+    setLogoLoaded(false)
+    if (!logoUrl) return
+    const timer = setTimeout(() => {
+      setLogoLoaded((loaded) => {
+        if (!loaded) setLogoFailed(true)
+        return loaded
+      })
+    }, 3500)
+    return () => clearTimeout(timer)
+  }, [logoUrl])
 
   return (
     <YStack
@@ -81,7 +109,7 @@ export function ShopHero({
         <Crumb href={commerceRoutes.shops} label="Shops" />
         <Icons.ChevronRight size={12} color={ui.textMuted} />
         <Text fontSize={13} color={ui.text} fontWeight="600" numberOfLines={1} flexShrink={1}>
-          {shopName}
+          {toTitleCase(shopName)}
         </Text>
       </XStack>
 
@@ -92,8 +120,15 @@ export function ShopHero({
         backgroundColor={ui.imagePlaceholder}
         position="relative"
       >
-        {logoUrl ? (
-          <Image src={logoUrl} width="100%" height="100%" objectFit="cover" />
+        {showLogo ? (
+          <Image
+            src={logoUrl}
+            width="100%"
+            height="100%"
+            objectFit="cover"
+            onError={() => setLogoFailed(true)}
+            onLoad={() => setLogoLoaded(true)}
+          />
         ) : (
           <YStack
             width="100%"
@@ -148,8 +183,15 @@ export function ShopHero({
               : undefined
           }
         >
-          {logoUrl ? (
-            <Image src={logoUrl} width="100%" height="100%" objectFit="cover" />
+          {showLogo ? (
+            <Image
+              src={logoUrl}
+              width="100%"
+              height="100%"
+              objectFit="cover"
+              onError={() => setLogoFailed(true)}
+              onLoad={() => setLogoLoaded(true)}
+            />
           ) : (
             <YStack flex={1} alignItems="center" justifyContent="center" backgroundColor={ui.surfaceMuted}>
               <Avatar name={shopName} size={isDesktop ? '$5' : '$4'} />
@@ -173,7 +215,7 @@ export function ShopHero({
               lineHeight={isDesktop ? 34 : 30}
               flexShrink={1}
             >
-              {shopName}
+              {toTitleCase(shopName)}
             </Text>
             {verified ? <VerifiedTick kind="shop" subjectName={shopName} size="md" /> : null}
           </XStack>
@@ -196,8 +238,9 @@ export function ShopHero({
             )}
             <MetaDot />
             <Text fontSize={13} color={ui.textSecondary} fontWeight="500">
-              {listingsCount}
-              {listingsCount === 1 ? ' product' : ' products'}
+              {listingsCount == null
+                ? 'Loading products'
+                : `${listingsCount}${listingsCount === 1 ? ' product' : ' products'}`}
             </Text>
             {country ? (
               <>

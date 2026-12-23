@@ -1,10 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useVendorIssuesHome } from '~/commerce/hooks/useVendorIssuesHome'
 import type { VendorIssuesHomeCard } from '~/commerce/lib/vendor-issues-home'
 import { vendorIssuesHomeHref } from '~/commerce/lib/vendor-issues-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 function severityColor(ui: ReturnType<typeof useAppUi>, severity: VendorIssuesHomeCard['severity']) {

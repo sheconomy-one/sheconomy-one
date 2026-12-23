@@ -3,7 +3,15 @@ import { Platform } from 'react-native'
 
 import { ShippingPolicyFormFields } from '~/commerce/components/vendor/shipping-policy/ShippingPolicyFormFields'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
-import { Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'
 import { overlayBackdropStyle, overlayPanelStyle } from '~/lib/layout/styles'
 import { SHIPPING_POLICY_DISPLAY } from '~/lib/shipping-policy/shipping-policy.constants'

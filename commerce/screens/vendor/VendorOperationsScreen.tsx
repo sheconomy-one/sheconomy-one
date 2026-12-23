@@ -2,22 +2,23 @@ import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Share } from 'react-native'
 
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { VendorNoShopState } from '~/commerce/components/vendor/VendorShopGate'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
   fetchVendorInquiries,
   fetchVendorReviews,
@@ -57,7 +58,7 @@ export function VendorOperationsScreen({ kind }: { kind: VendorOperationsKind })
     } catch (error) {
       toast.show('Could not load seller data', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setLoading(false)

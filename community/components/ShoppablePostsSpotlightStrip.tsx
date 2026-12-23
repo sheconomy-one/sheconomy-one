@@ -12,9 +12,18 @@ import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { communityRoutes } from '~/lib/routes'
 import { getShoppableFeedShareUrl } from '~/lib/share/urls'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { toTitleCase } from '~/lib/text-case'
 export function ShoppablePostsSpotlightStrip() {
   const communityUi = useCommunityUi()
   const [cards, setCards] = useState<ShoppableSpotlightCard[]>([])
@@ -116,7 +125,7 @@ function ShoppableSpotlightCardItem({ card }: { card: ShoppableSpotlightCard }) 
           <Avatar name={card.authorName} src={card.authorAvatar ?? undefined} size="$2" />
           <YStack flex={1} minWidth={0} gap={2}>
             <Text fontSize={13} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-              {card.authorName}
+              {toTitleCase(card.authorName)}
             </Text>
             <Text fontSize={11} color={communityUi.textMuted} numberOfLines={1}>
               {card.productCount} product{card.productCount === 1 ? '' : 's'}

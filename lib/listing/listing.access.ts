@@ -23,9 +23,8 @@ export function fail<T>(error: unknown, fallback?: string): ListingServiceRespon
   return { data: null, error: toFriendlyListingError(error, fallback), success: false }
 }
 
-/** Resolve the acting user id, falling back to the authenticated session. */
-export async function resolveUserId(userId?: string | null): Promise<string | null> {
-  if (userId) return userId
+/** Resolve the acting user from the authenticated session. Client IDs are ignored. */
+export async function resolveUserId(_userId?: string | null): Promise<string | null> {
   const { data } = await supabase.auth.getUser()
   return data.user?.id ?? null
 }

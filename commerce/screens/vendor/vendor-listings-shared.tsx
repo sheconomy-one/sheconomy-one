@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { Icons, Popover, PopoverContent, Text, XStack, YStack } from '~/components/ui'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { ListingStatus, ListingType } from '~/lib/listing/listing.type'
 import {

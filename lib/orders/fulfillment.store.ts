@@ -9,6 +9,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import {
@@ -454,3 +456,5 @@ export const selectFulfillmentStats = (state: RootState): FulfillmentStats => {
 
   return stats
 }
+
+injectReducer('fulfillment', fulfillmentReducer)

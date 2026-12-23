@@ -1,5 +1,12 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type {
   PostPurchaseNudgeItem,
@@ -8,6 +15,7 @@ import type {
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type PostPurchaseNudgesSectionProps = {
   section: PostPurchaseNudgeSection
   onReorder: (item: PostPurchaseNudgeItem) => void
@@ -109,12 +117,12 @@ function NudgeRow({
           {item.listingSlug ? (
             <AppLink href={commerceRoutes.listing(item.listingSlug)} asChild>
               <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-                {item.title}
+                {toTitleCase(item.title)}
               </Text>
             </AppLink>
           ) : (
             <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           )}
           <Text fontSize={12.5} color={ui.textSecondary} lineHeight={18}>

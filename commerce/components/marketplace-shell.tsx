@@ -5,12 +5,18 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { getShadowStyle } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useCommercePalette } from '~/commerce/components/commerce-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 export function useMarketplaceShellPalette() {
   const c = useCommercePalette()
   const ui = useAppUi()
@@ -178,7 +184,7 @@ export function MarketplaceShopHeader({
           <SafeIcon icon={Icons.Store} size={14} color={e.brand} />
         </YStack>
         <Text fontSize={15} color={e.text} fontWeight="700" numberOfLines={1} flex={1}>
-          {shopName}
+          {toTitleCase(shopName)}
         </Text>
       </XStack>
       {deliveryLabel ? (
@@ -468,7 +474,7 @@ export function MarketplacePdpShopLink({
         textDecorationLine="underline"
         textDecorationColor={ui.brand}
       >
-        {shopName}
+        {toTitleCase(shopName)}
       </Text>
     </XStack>
   )

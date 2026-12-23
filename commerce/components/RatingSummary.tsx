@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatRating } from '~/lib/format'
 import type { ReviewSummary } from '~/commerce/lib/reviews'
 import { hasVisibleReviews } from '~/commerce/lib/reviews'

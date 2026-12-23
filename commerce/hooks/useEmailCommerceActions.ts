@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useLocalSearchParams, useRouter } from 'one'
 
 import { useCart } from '~/commerce/hooks/useCart'
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { navigateApp } from '~/lib/platform/navigate'
 import { commerceRoutes } from '~/lib/routes'
 import { supabase } from '~/lib/supabase/client'

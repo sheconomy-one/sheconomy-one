@@ -16,8 +16,8 @@ import {
   isCoWorkPath,
   isCommercePath,
   isCommunityPath,
-  isCreateShopPath,
   isNotificationsPath,
+  isSellerLandingPath,
   isVendorPath,
 } from '~/lib/routes'
 
@@ -96,7 +96,8 @@ function isHelpPath(pathname: string) {
 export function getPathFeature(pathname: string): AppFeature | 'auth' | 'public' {
   if (pathname.startsWith('/auth/')) return 'auth'
   if (pathname === '/ui-kit' || pathname.startsWith('/ui-kit/')) return 'public'
-  if (pathname === '/sellerlanding' || pathname.startsWith('/sellerlanding/')) return 'public'
+  if (isSellerLandingPath(pathname)) return 'public'
+  if (pathname === '/create-my-shop' || pathname.startsWith('/create-my-shop/')) return 'public'
   if (isHelpPath(pathname)) return 'public'
   if (isPublicProfilePath(pathname)) return 'public'
   if (isClassPath(pathname)) return 'class'
@@ -113,7 +114,7 @@ export function canAccessPath(
   pathname: string,
   _isVerified?: boolean | null,
 ): boolean {
-  if ((isCreateShopPath(pathname) || isVendorPath(pathname)) && !canManageShops(tier)) return false
+  if (isVendorPath(pathname) && !canManageShops(tier)) return false
 
   const area = getPathFeature(pathname)
   if (area === 'auth' || area === 'public') return true
@@ -123,9 +124,6 @@ export function canAccessPath(
   if (requiresGenderVerification(pathname)) {
     return tier === 'female'
   }
-
-  // Create shop is path-reachable for signed-in members only after Human verification.
-  if (isCreateShopPath(pathname) && tier === 'male') return false
 
   return canAccessFeature(tier, area)
 }
@@ -144,10 +142,9 @@ export function sanitizeReturnPath(
     return getDefaultHomeForTier(tier, isVerified)
   }
 
-  // After auth, preserve Community / Chat / Create store intent → Human verification.
-  // Create store is path-allowed for limited members but still requires verification.
+  // After auth, preserve Community / Chat intent → Human verification.
   if (tier === 'male' && isHumanVerificationIntentPath(path!)) {
-    if (!canAccessPath(tier, path!, isVerified) || isCreateShopPath(path!)) {
+    if (!canAccessPath(tier, path!, isVerified)) {
       return buildHumanVerificationOpenRedirect({ returnTo: path! })
     }
   }
@@ -166,7 +163,7 @@ export function getAccessDeniedRedirect(
 ): Href {
   const feature = getPathFeature(pathname)
 
-  if (isCreateShopPath(pathname) || isVendorPath(pathname)) {
+  if (isVendorPath(pathname)) {
     if (tier === 'guest') return buildSignInUrl(pathname)
   }
 
@@ -200,7 +197,7 @@ export function getAccessDeniedRedirect(
 export function getGuestSignInReturnTo(tier: AccessTier, pathname: string): string | null {
   if (tier !== 'guest' || canAccessPath(tier, pathname)) return null
 
-  if (isCreateShopPath(pathname) || isVendorPath(pathname)) return pathname
+  if (isVendorPath(pathname)) return pathname
 
   const feature = getPathFeature(pathname)
   if (feature === 'account' || feature === 'chat' || feature === 'community') {

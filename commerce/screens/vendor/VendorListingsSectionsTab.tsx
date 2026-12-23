@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -42,8 +41,13 @@ export function VendorListingsSectionsTab({
 
   const load = useCallback(async () => {
     setLoading(true)
-    setSections(await fetchVendorShopSections(shopId))
-    setLoading(false)
+    try {
+      setSections(await fetchVendorShopSections(shopId))
+    } catch {
+      setSections([])
+    } finally {
+      setLoading(false)
+    }
   }, [shopId])
 
   useEffect(() => {

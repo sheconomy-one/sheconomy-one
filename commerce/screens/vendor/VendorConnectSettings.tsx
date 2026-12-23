@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { Field, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { LocationFields } from '~/components/geo'
 import { radius } from '~/config/tokens'
@@ -14,7 +22,7 @@ import {
 import { updateShop } from '~/lib/shop/shop.store'
 import type { Shop, ShopUpdate, SocialPlatform } from '~/lib/shop/shop.type'
 import { validateSocialLinks } from '~/lib/shop/shop.utils'
-import { validateShopField } from '~/lib/shop/shop.validation'
+import { validateShopField } from '~/lib/shop/shop.phone-validation'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -30,6 +38,7 @@ import {
   SettingsSectionTitle,
   type IconType,
 } from '~/commerce/screens/vendor/vendor-settings-shared'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /** Social platforms editable on the Connect page, with display metadata. */
 const SOCIAL_PLATFORM_FIELDS: readonly {
@@ -255,7 +264,7 @@ export function VendorConnectSettings({ ui, shop, isDesktop, safeBottom }: Vendo
     } catch (error) {
       toast.show('Could not save changes', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

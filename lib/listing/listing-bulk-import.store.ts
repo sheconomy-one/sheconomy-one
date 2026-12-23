@@ -8,6 +8,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import { BULK_IMPORT_CONFIG } from '~/lib/listing/listing-bulk-import.constants'
@@ -399,3 +401,5 @@ export const BULK_IMPORT_STEP_LABELS: Record<Exclude<PublishStep, 'completed'>, 
 export const BULK_IMPORT_PUBLISH_STEP_KEYS = Object.keys(
   BULK_IMPORT_STEP_LABELS,
 ) as (keyof typeof BULK_IMPORT_STEP_LABELS)[]
+
+injectReducer('listingBulkImport', listingBulkImportReducer)

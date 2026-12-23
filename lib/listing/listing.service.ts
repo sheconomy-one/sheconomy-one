@@ -22,7 +22,6 @@ import type { Database } from '~/lib/supabase'
 import { fail, isAdminUser, ok, resolveUserId, verifyListingManageAccess, verifyShopManageAccess } from '~/lib/listing/listing.access'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
 import { prepareListingDataForSubmission } from '~/lib/listing/listing.utils'
-import { validateCategoryData } from '~/lib/listing/listing.validation'
 import { addImage, deleteImage, getImages, updateImage, uploadAndAttachImage } from '~/lib/listing/listing-images.service'
 import { replaceAttributes } from '~/lib/listing/listing-attributes.service'
 import { replaceMaterials } from '~/lib/listing/listing-materials.service'
@@ -588,6 +587,7 @@ export async function assignCategories(
   const id = await resolveUserId(userId)
   if (!id) return fail('User not authenticated')
 
+  const { validateCategoryData } = await import('~/lib/listing/listing.validation')
   const normalized = validateCategoryData(categories)
   if (!normalized.isValid) return fail(normalized.error ?? 'Invalid categories.')
 

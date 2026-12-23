@@ -1,8 +1,3 @@
-import { DEFAULT_COUNTRY } from '~/lib/phone/countries'
-import {
-  parseE164Phone,
-  validateNationalPhone,
-} from '~/lib/phone/phone'
 import {
   compose,
   email as emailValidator,
@@ -36,22 +31,21 @@ function isSupportedCurrency(code: string): boolean {
   return SUPPORTED_CURRENCY_CODES.includes(code as (typeof SUPPORTED_CURRENCY_CODES)[number])
 }
 
-/** Country-aware phone validation — matches auth sign-in rules (E.164 in storage). */
+/** Length check used by the global shop store. Strict E.164 lives in shop.phone-validation. */
 export function validateShopPhoneNumber(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null
-
+  const digits = trimmed.replace(/\D/g, '')
   if (trimmed.startsWith('+')) {
-    const parsed = parseE164Phone(trimmed)
-    if (!parsed) {
+    if (digits.length < 8 || digits.length > 15) {
       return 'Please enter a valid phone number with country code.'
     }
-    const result = validateNationalPhone(parsed.nationalNumber, parsed.country)
-    return result.ok ? null : result.error
+    return null
   }
-
-  const result = validateNationalPhone(trimmed, DEFAULT_COUNTRY)
-  return result.ok ? null : result.error
+  if (digits.length < 8 || digits.length > 15) {
+    return 'Please enter a valid phone number.'
+  }
+  return null
 }
 
 /** Validate GST Number format. */

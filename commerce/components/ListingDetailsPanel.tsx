@@ -1,4 +1,4 @@
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import type { ListingSpecification } from '~/lib/listing-detail'
 
 import { HtmlContent } from '~/commerce/components/HtmlContent'

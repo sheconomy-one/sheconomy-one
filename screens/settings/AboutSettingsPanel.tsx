@@ -1,10 +1,19 @@
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { BRAND_BLUE } from '~/community/lib/constants'
 import { AppLink } from '~/components/navigation/AppLink'
 import { usePwaInstall } from '~/components/pwa/PwaBootstrap'
-import { Icons, ListItem, Separator, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import { ListItem } from '~/components/ui/ListItem'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { SettingsPanel } from '~/components/settings/SettingsPanel'
 import { AI_NAME, BRAND_NAME, LEGAL_ENTITY_NAME, TECHNICAL_PARTNER_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
@@ -45,7 +54,7 @@ export function AboutSettingsPanel() {
   const toast = useAppToast()
   const ai = useAiAssistOptional()
   const { canInstall, isInstalled, promptInstall } = usePwaInstall()
-  const { width, height } = useWindowDimensions()
+  const { width, height } = useStableWindowDimensions()
   const { hasSideRails, hasDualSideRails } = useAppLayout()
   const appName = getAppDisplayName()
   const version = getNativeAppVersion()

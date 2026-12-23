@@ -1,6 +1,14 @@
 import { useState } from 'react'
 
-import { Button, Icons, Popover, Text, useAppToast, XStack, YStack } from '~/components/ui'
+import { Popover } from '~/components/ui/Popover'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { blogRoutes } from '~/lib/routes'
 import { buildAbsoluteUrl } from '~/lib/platform/url'

@@ -5,8 +5,14 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useGroupsRevisit } from '~/community/hooks/useGroupsRevisit'
 import type { GroupsRevisitCard } from '~/community/lib/groups-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 export function GroupsRevisitStrip() {

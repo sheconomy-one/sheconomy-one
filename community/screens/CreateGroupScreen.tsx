@@ -5,7 +5,15 @@ import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { createGroup } from '~/community/lib/groups'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Spinner, Text, ValidatedTextArea, ValidatedTextField, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { ValidatedTextArea, ValidatedTextField } from '~/components/ui/ValidatedField'
 import { clearFormDraft } from '~/lib/drafts/form-draft'
 import { useFormDraft } from '~/hooks/useFormDraft'
 import { useFormValidation } from '~/hooks/useFormValidation'

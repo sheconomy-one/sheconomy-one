@@ -5,8 +5,15 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useSavedNotesRevisit } from '~/community/hooks/useSavedNotesRevisit'
 import type { SavedNotesRevisitCard } from '~/community/lib/saved-posts'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 export function SavedNotesRevisitStrip() {

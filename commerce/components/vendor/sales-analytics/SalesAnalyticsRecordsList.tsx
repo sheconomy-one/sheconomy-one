@@ -1,4 +1,10 @@
-import { Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { SALES_ANALYTICS_UI_COPY } from '~/lib/sales-analytics/sales-analytics-ui.copy'
 import {
@@ -9,6 +15,7 @@ import {
 import type { SalesAnalyticsPagination, SalesAnalyticsRecord } from '~/lib/sales-analytics/sales-analytics.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 type SalesAnalyticsRecordsListProps = {
   ui: AppUiTokens
   records: SalesAnalyticsRecord[]
@@ -78,7 +85,7 @@ export function SalesAnalyticsRecordsList({
             <XStack alignItems="flex-start" justifyContent="space-between" gap="$3">
               <YStack flex={1} minWidth={0} gap="$1">
                 <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-                  {record.product_title}
+                  {toTitleCase(record.product_title)}
                 </Text>
                 <Text fontSize={12} color={ui.textMuted}>
                   {summarizeSalesRecord(record)}

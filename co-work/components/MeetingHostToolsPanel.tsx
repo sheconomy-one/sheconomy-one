@@ -12,7 +12,17 @@ import { MEETING_INTERPRETER_CHANNELS, interpretationChannelLabel } from '~/co-w
 import { updateMeetingLiveSettings } from '~/co-work/lib/meetings'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { Meeting, MeetingParticipantChatWith, MeetingRole } from '~/co-work/lib/types'
-import { Button, Field, Icons, Input, ScrollView, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type HostToolsPage = 'root' | 'security' | 'participants' | 'general' | 'chat_with' | 'notes'
 
@@ -182,7 +192,7 @@ export function MeetingHostToolsPanel({
       toast.show('Meeting settings updated', { tone: 'success' })
       return true
     } catch (error) {
-      toast.show(error instanceof Error ? error.message : 'Could not update settings', {
+      toast.show(toUserFacingError(error, 'Could not update settings'), {
         tone: 'danger',
       })
       return false

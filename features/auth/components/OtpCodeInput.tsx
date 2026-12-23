@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { Platform, Pressable, StyleSheet, TextInput } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { isCompleteOtp, normalizeOtpDigits } from '~/features/auth/validation'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

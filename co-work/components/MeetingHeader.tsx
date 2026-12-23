@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkUi, useMeetingControlPalette } from '~/co-work/lib/theme'
 
 export type MeetingHeaderProps = {

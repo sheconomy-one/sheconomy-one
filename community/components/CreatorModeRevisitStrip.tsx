@@ -5,8 +5,12 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useCreatorModeRevisit } from '~/community/hooks/useCreatorModeRevisit'
 import { creatorModeComposeHref } from '~/community/lib/creator-mode-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function CreatorModeRevisitStrip() {
   const communityUi = useCommunityUi()
   const { card, hasCard } = useCreatorModeRevisit()

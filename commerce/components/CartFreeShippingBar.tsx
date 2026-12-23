@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { formatCurrency } from '~/lib/format'
 import { supabase } from '~/lib/supabase/client'

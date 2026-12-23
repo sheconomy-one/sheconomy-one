@@ -41,9 +41,6 @@ export {
   MarketplaceBuyBox,
   MarketplacePdpSection,
 } from '~/commerce/components/marketplace-shell'
-export { CheckoutContactSection } from '~/commerce/components/CheckoutContactSection'
-export { CheckoutPayuPanel } from '~/commerce/components/CheckoutPayuPanel'
-export { CheckoutPayuMethodPicker } from '~/commerce/components/CheckoutPayuMethodPicker'
 export { CartCoupon } from '~/commerce/components/CartCoupon'
 export {
   CommerceMobileCheckoutBar,
@@ -86,12 +83,6 @@ export { ShopFiltersBar } from '~/commerce/components/ShopFiltersBar'
 export { ShopManagePanel } from '~/commerce/components/ShopManagePanel'
 export { ShopOwnerPanel } from '~/commerce/components/ShopOwnerPanel'
 export { ShopSellerBuyBox } from '~/commerce/components/ShopSellerBuyBox'
-export { CreateShopForm } from '~/commerce/components/CreateShopForm'
-export { SellerOverviewPanel } from '~/commerce/components/seller/SellerOverviewPanel'
-export { SellerListingsPanel } from '~/commerce/components/seller/SellerListingsPanel'
-export { CreateListingForm } from '~/commerce/components/seller/CreateListingForm'
-export { ShopSettingsPanel } from '~/commerce/components/seller/ShopSettingsPanel'
-export { AddressForm, EMPTY_ADDRESS_INPUT, addressInputFromUserAddress } from '~/commerce/components/AddressForm'
 export { ListingBrowseView } from '~/commerce/components/ListingBrowseView'
 export { ListingCarouselRow } from '~/commerce/components/ListingCarouselRow'
 export { ListingRecommendationsSections } from '~/commerce/components/ListingRecommendationsSections'

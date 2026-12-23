@@ -1,7 +1,11 @@
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatPollPayload, PollResult } from '~/chat/lib/types'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type PollMessageProps = {
   poll: ChatPollPayload
   result?: PollResult

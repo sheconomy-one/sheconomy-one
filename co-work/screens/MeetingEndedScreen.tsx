@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { useRouter } from 'one'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-import { ScreenFill } from '~/components/layout'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { ScreenFill } from '~/components/layout/ScreenFill'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { controlGradientStyle } from '~/lib/platform/crossStyles'
 import { coWorkRoutes } from '~/lib/routes'

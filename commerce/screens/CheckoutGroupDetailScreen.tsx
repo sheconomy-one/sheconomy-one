@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { OrderSupportSheet } from '~/commerce/components/OrderActionSheets'
 import { OrderTimeline } from '~/commerce/components/OrderTimeline'
 import { OrderStatusBadge } from '~/commerce/components/vendor/OrderStatusBadge'
@@ -13,8 +14,17 @@ import {
   type BuyerCheckoutGroupDetail,
   type BuyerShopOrderCard,
 } from '~/commerce/lib/buyer-checkout-groups'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { PageContent } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageContent } from '~/components/layout/FullWidthLayout'
 import { formatCurrency } from '~/lib/format'
 import { getOrderStatusDisplay } from '~/lib/orders/order.utils'
 import { commerceRoutes } from '~/lib/routes'
@@ -23,6 +33,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { navigateApp } from '~/lib/platform/navigate'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 
+import { toTitleCase } from '~/lib/text-case'
 type Props = { groupId: string }
 
 function formatDate(value: string | null) {
@@ -70,7 +81,7 @@ function ShopOrderCard({
           )}
           <YStack flex={1} gap={2} minWidth={0}>
             <Text fontWeight="800" fontSize={15} color={ui.text} numberOfLines={1}>
-              {shop.shop_name}
+              {toTitleCase(shop.shop_name)}
             </Text>
             <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
               Order #{shop.order_number}
@@ -100,7 +111,7 @@ function ShopOrderCard({
         {shop.items.map((item) => (
           <XStack key={item.id} justifyContent="space-between" gap="$2">
             <Text fontSize={13} color={ui.text} flex={1} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
               <Text color={ui.textMuted}> × {item.quantity}</Text>
             </Text>
             <Text fontSize={13} fontWeight="600" color={ui.text}>
@@ -218,10 +229,16 @@ export function CheckoutGroupDetailScreen({ groupId }: Props) {
         return
       }
       if (!opts?.soft) setIsLoading(true)
-      const result = await fetchBuyerCheckoutGroupDetail(groupId, user.id)
-      setDetail(result.detail)
-      setError(result.error)
-      setIsLoading(false)
+      try {
+        const result = await fetchBuyerCheckoutGroupDetail(groupId, user.id)
+        setDetail(result.detail)
+        setError(result.error)
+      } catch {
+        setDetail(null)
+        setError('Could not load this checkout. Try again.')
+      } finally {
+        setIsLoading(false)
+      }
     },
     [groupId, user?.id],
   )

@@ -1,6 +1,11 @@
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
-import { HorizontalScrollRow } from '~/components/layout'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { radius } from '~/config/tokens'
 import { aiProductLabel, type AiProduct } from '~/lib/ai'
 import { productQuickTools } from '~/lib/ai/product-quick-tools'

@@ -10,7 +10,7 @@ import {
 import { getDefaultHomeForTier } from '~/lib/auth/access'
 import { navigateApp } from '~/lib/platform/navigate'
 import { useAccess } from '~/hooks/useAccess'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type AuthBackButtonProps = {

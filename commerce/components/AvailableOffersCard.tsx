@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, ScrollView, Text, XStack, YStack, useAppToast, useMedia } from '~/components/ui'
-import { PageSection } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { useStableMedia } from '~/hooks/useStableMedia'
+import { PageSection } from '~/components/layout/FullWidthLayout'
 import { getShadowStyle, radius } from '~/config/tokens'
 import {
   fetchAvailableOffers,
@@ -43,15 +51,19 @@ export function AvailableOffersCard({
   inset = false,
 }: AvailableOffersCardProps) {
   const ui = useAppUi()
-  const media = useMedia()
+  const media = useStableMedia()
   const toast = useAppToast()
   const [offers, setOffers] = useState<AvailableOffer[]>([])
 
   useEffect(() => {
     let active = true
-    void fetchAvailableOffers({ shopId }).then((rows) => {
-      if (active) setOffers(rows)
-    })
+    void fetchAvailableOffers({ shopId })
+      .then((rows) => {
+        if (active) setOffers(rows)
+      })
+      .catch(() => {
+        if (active) setOffers([])
+      })
     return () => {
       active = false
     }

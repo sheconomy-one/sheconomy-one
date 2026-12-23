@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { Alert, Platform } from 'react-native'
 
 import { AppleSignInButton } from '~/features/auth/components/AppleSignInButton'
-import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   isAppleSignInAvailable,
   startOAuthSignIn,

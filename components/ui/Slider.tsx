@@ -21,6 +21,11 @@ export const Slider = forwardRef<any, GetProps<typeof TSlider>>(function Slider(
         borderColor="$color9"
         animation="quick"
         elevation="$1"
+        aria-label={
+          (props as { 'aria-label'?: string; accessibilityLabel?: string })['aria-label'] ??
+          (props as { accessibilityLabel?: string }).accessibilityLabel ??
+          'Slider'
+        }
       />
     </TSlider>
   )

@@ -1,5 +1,12 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { OrderIssueCommentsThread } from '~/commerce/components/OrderIssueCommentsThread'
 import {
@@ -12,6 +19,7 @@ import { commerceRoutes } from '~/lib/routes'
 import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type BuyerReturnHubProps = {
   entries: BuyerReturnHubEntry[]
   refundSummary?: BuyerRefundSummary | null
@@ -161,12 +169,12 @@ export function BuyerReturnHub({
                     {item.listing_slug ? (
                       <AppLink href={commerceRoutes.listing(item.listing_slug)} asChild>
                         <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={2}>
-                          {item.product_title}
+                          {toTitleCase(item.product_title)}
                         </Text>
                       </AppLink>
                     ) : (
                       <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={2}>
-                        {item.product_title}
+                        {toTitleCase(item.product_title)}
                       </Text>
                     )}
                   </YStack>

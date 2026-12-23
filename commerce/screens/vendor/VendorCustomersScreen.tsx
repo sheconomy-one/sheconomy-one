@@ -21,22 +21,23 @@ import {
   type ShopCustomerNote,
   type ShopCustomerPurchase,
 } from '~/commerce/lib/shop-customer-crm'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Input,
   Spinner,
-  Switch,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useVendorCurrency } from '~/hooks/useVendorCurrency'
 import { useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 const FILTERS = [
   { id: 'all' as const, label: 'All' },
   { id: 'champion' as const, label: 'Champions' },
@@ -93,7 +94,12 @@ export function VendorCustomersScreen() {
       return
     }
     setLoading(true)
-    void reload().finally(() => setLoading(false))
+    void reload()
+      .catch(() => {
+        setRows([])
+        setJourneys([])
+      })
+      .finally(() => setLoading(false))
   }, [shop?.id])
 
   useEffect(() => {
@@ -192,7 +198,7 @@ export function VendorCustomersScreen() {
                 >
                   <XStack justifyContent="space-between" gap="$2">
                     <Text fontWeight="800" color={ui.text} flex={1}>
-                      {row.display_name}
+                      {toTitleCase(row.display_name)}
                     </Text>
                     <Text fontSize={12} color={ui.textSecondary}>
                       {rfmSegmentLabel(row.rfm_segment)}
@@ -219,7 +225,7 @@ export function VendorCustomersScreen() {
             borderRadius={16}
           >
             <Text fontSize={20} fontWeight="800" color={ui.text}>
-              {selected.display_name}
+              {toTitleCase(selected.display_name)}
             </Text>
             <Text fontSize={13} color={ui.textSecondary}>
               {selected.username ? `@${selected.username}` : 'No handle'} ·{' '}

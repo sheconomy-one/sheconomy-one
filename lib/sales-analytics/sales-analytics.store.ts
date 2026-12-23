@@ -6,6 +6,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import {
@@ -867,3 +869,5 @@ export const selectSalesAnalyticsPagination = (state: RootState) => state.salesA
 export const selectSalesAnalyticsLoading = (state: RootState) => state.salesAnalytics.loading
 export const selectSalesAnalyticsError = (state: RootState) => state.salesAnalytics.error
 export const selectSalesExportHistory = (state: RootState) => state.salesAnalytics.exportHistory
+
+injectReducer('salesAnalytics', salesAnalyticsReducer)

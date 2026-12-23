@@ -58,6 +58,11 @@ export const Switch = forwardRef<any, AppSwitchProps>(function Switch(
       onCheckedChange={onCheckedChange}
       cursor={disabled ? 'not-allowed' : 'pointer'}
       {...props}
+      aria-label={
+        (props as { 'aria-label'?: string; accessibilityLabel?: string })['aria-label'] ??
+        (props as { accessibilityLabel?: string }).accessibilityLabel ??
+        'Toggle'
+      }
     >
       <AnySwitch.Thumb
         animation="quick"

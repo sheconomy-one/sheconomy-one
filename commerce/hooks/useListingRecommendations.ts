@@ -10,6 +10,7 @@ import {
   listingCardsFromHomeCache,
   type RelatedListingContext,
 } from '~/commerce/lib/listing-recommendations'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import type { ListingSummary } from '~/lib/supabase/commerce'
 
 type UseListingRecommendationsOptions = {
@@ -48,7 +49,10 @@ export function useListingRecommendations(
   const category = options?.category ?? null
   const listingType = options?.listingType ?? null
 
-  const seed = listingId ? listingCardsFromHomeCache(listingId, limit) : []
+  // Home-feed cache is process-local. Seeding it during web SSR hydrates against
+  // an empty browser cache and throws React #418, which also delays LCP.
+  const seed =
+    Platform.OS !== 'web' && listingId ? listingCardsFromHomeCache(listingId, limit) : []
   const [related, setRelated] = useState<ListingSummary[]>(seed)
   const [personalized, setPersonalized] = useState<ListingSummary[]>([])
   const [fromShop, setFromShop] = useState<ListingSummary[]>([])
@@ -68,7 +72,8 @@ export function useListingRecommendations(
     let active = true
     setError(null)
 
-    // Instant seed from home feeds so the bottom of PDP is never empty/spinner.
+    // Instant seed from home feeds after mount so the bottom of PDP fills in
+    // without changing the hydration tree.
     const homeSeed = listingCardsFromHomeCache(listingId, limit)
     if (homeSeed.length) {
       setRelated(homeSeed)
@@ -93,7 +98,7 @@ export function useListingRecommendations(
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Could not load recommendations')
+          setError(toUserFacingError(err, 'Could not load recommendations'))
         }
       })
 

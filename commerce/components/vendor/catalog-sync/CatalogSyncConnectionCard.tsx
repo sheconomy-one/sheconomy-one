@@ -1,4 +1,11 @@
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import type { CatalogSyncConnection, CatalogSyncRun } from '~/lib/catalog-sync/catalog-sync.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

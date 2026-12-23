@@ -231,6 +231,7 @@ export function buildPostDraftPrompt(input: {
   seed?: string | null
   photoCount?: number
   videoCount?: number
+  imageCaption?: string | null
   link?: { url: string; title?: string | null; description?: string | null } | null
 }): string {
   const seed = input.seed?.trim() ?? ''
@@ -238,8 +239,13 @@ export function buildPostDraftPrompt(input: {
 
   const parts: string[] = []
   const photos = input.photoCount ?? 0
+  const caption = input.imageCaption?.trim() ?? ''
   if (photos > 0) {
-    parts.push(`Share a community post about the ${photos} attached photo${photos === 1 ? '' : 's'}.`)
+    parts.push(
+      caption
+        ? `Share a community post about this photo: ${caption}`
+        : `Share a community post about the ${photos} attached photo${photos === 1 ? '' : 's'}.`,
+    )
   }
   const videos = input.videoCount ?? 0
   if (videos > 0) {
@@ -289,6 +295,44 @@ export function composeExpansionChips(seed: string): Array<{ label: string; seed
     { label: 'Expand into a post', seed: topic },
     { label: 'Make it professional', seed: `Rewrite this as a polished professional post:\n${topic}` },
     { label: 'Add a call to action', seed: `Turn this into a post with a clear call to action:\n${topic}` },
+  ]
+}
+
+/** Instant chips when create-post already has a photo SHErpa can see. */
+export function localPhotoPostSuggestions(caption?: string | null): PostComposeChip[] {
+  const scene = caption?.trim()
+  if (scene) {
+    return [
+      {
+        id: 'photo-scene',
+        label: 'From this photo',
+        draft: `This photo shows ${scene}. I’m sharing what stood out and how it connects to the work I’m doing right now.\n\nWhat does this scene bring up for you?`,
+      },
+      {
+        id: 'photo-story',
+        label: 'Tell the story',
+        draft: `Behind this photo: ${scene}. Here’s the short story of why I captured it and what I hope others take from it.\n\nHave you had a similar moment?`,
+      },
+      {
+        id: 'photo-ask',
+        label: 'Ask the community',
+        draft: `Sharing this photo of ${scene}. I’d love this community’s take on what it represents and how we can support each other around it.\n\nWhat would you add?`,
+      },
+    ]
+  }
+  return [
+    {
+      id: 'photo-share',
+      label: 'Share this photo',
+      draft:
+        'Sharing a photo from my work this week. Here’s what it captures and why it matters to me.\n\nWhat stood out for you in a similar moment?',
+    },
+    {
+      id: 'photo-behind',
+      label: 'Behind the photo',
+      draft:
+        'A quick behind-the-scenes look at this photo. I’ll share the context, one lesson, and a question for this community.',
+    },
   ]
 }
 

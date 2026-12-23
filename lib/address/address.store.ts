@@ -25,7 +25,6 @@ import {
   type AddressValidationResult,
 } from '~/lib/address/address.type'
 import { sortAddressesByPriority } from '~/lib/address/address.utils'
-import { validateAddressData } from '~/lib/address/address.validation'
 
 // ============= STATE =============
 
@@ -257,8 +256,8 @@ const addressSlice = createSlice({
       state.formData = { ...EMPTY_ADDRESS_FORM_DATA }
       state.validation = { isValid: true, errors: {} }
     },
-    validateAddressForm: (state) => {
-      state.validation = validateAddressData(state.formData)
+    validateAddressForm: (state, action: PayloadAction<AddressValidationResult | undefined>) => {
+      if (action.payload) state.validation = action.payload
     },
     selectAddress: (state, action: PayloadAction<string | null>) => {
       state.selectedAddressId = action.payload

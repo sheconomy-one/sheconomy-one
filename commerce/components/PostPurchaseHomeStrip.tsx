@@ -1,12 +1,20 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { usePostPurchaseHomeNudges } from '~/commerce/hooks/usePostPurchaseHomeNudges'
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type { PostPurchaseNudgeItem } from '~/commerce/lib/post-purchase-nudges'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function PostPurchaseHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { items, hasItems } = usePostPurchaseHomeNudges()
@@ -69,7 +77,7 @@ function PostPurchaseHomeRow({ item }: { item: PostPurchaseNudgeItem }) {
             {item.label}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {item.title}
+            {toTitleCase(item.title)}
           </Text>
           <Text fontSize={12} color={ui.textSecondary} numberOfLines={2}>
             {item.detail}

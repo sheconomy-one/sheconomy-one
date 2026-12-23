@@ -1,7 +1,17 @@
 import { useState } from 'react'
 
 import { MeetingShareSheet } from '~/co-work/components/MeetingShareSheet'
-import { Button, Icons, Input, ScrollView, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel } from '~/co-work/components/CoWorkUi'
 import { MeetingInvitePicker } from '~/co-work/components/MeetingInvitePicker'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'

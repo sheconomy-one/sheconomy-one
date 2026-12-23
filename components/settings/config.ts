@@ -1,7 +1,7 @@
 import type { Href } from 'one'
 import type { ComponentType } from 'react'
 
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import { appRoutes } from '~/lib/routes'
 
 export type SettingsSectionId =

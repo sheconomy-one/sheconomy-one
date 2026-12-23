@@ -1,0 +1,12 @@
+---
+description: SHErpa workflow tables stay owner-scoped and start on developer
+globs:
+  - supabase/migrations/**
+  - lib/ai/persist.ts
+---
+
+# SHErpa database
+
+- Reuse existing commerce tables. Add SHErpa tables only when needed.
+- Workflow rows are owner-only. Never trust client user IDs.
+- Apply schema on developer Supabase first. Do not write production.

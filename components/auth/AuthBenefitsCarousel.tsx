@@ -4,8 +4,12 @@ import { Platform } from 'react-native'
 
 import { AUTH_BENEFIT_SLIDES } from '~/components/auth/auth-benefits'
 import { useAuthLayout } from '~/components/auth/auth-layout'
-import { ScrollView, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 const AUTO_ADVANCE_MS = 5500
 
 /** Desktop marketing panel carousel — glass benefit cards on brand gradient. */
@@ -153,6 +157,7 @@ export function AuthBenefitsCarousel() {
                 cursor="pointer"
                 animation="quick"
                 onPress={() => goTo(index)}
+                role="button"
                 aria-label={`Go to slide ${index + 1}`}
               />
             )

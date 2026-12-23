@@ -7,8 +7,16 @@ import {
   setBundleActive,
   type ListingBundle,
 } from '~/commerce/lib/listing-bundles'
-import { PageCenter } from '~/components/layout'
-import { Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -36,7 +44,9 @@ export function VendorBundlesScreen() {
       return
     }
     setLoading(true)
-    void reload().finally(() => setLoading(false))
+    void reload()
+      .catch(() => setBundles([]))
+      .finally(() => setLoading(false))
   }, [shop?.id])
 
   if (!shop) {

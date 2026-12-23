@@ -6,16 +6,15 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { createJob } from '~/community/lib/jobs'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { LocationPickerField } from '~/components/geo'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Spinner,
   Text,
-  ValidatedTextArea,
-  ValidatedTextField,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
+import { ValidatedTextArea, ValidatedTextField } from '~/components/ui/ValidatedField'
 import { clearFormDraft } from '~/lib/drafts/form-draft'
 import { useFormDraft } from '~/hooks/useFormDraft'
 import { useFormValidation } from '~/hooks/useFormValidation'

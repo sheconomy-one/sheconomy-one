@@ -7,6 +7,7 @@ import {
   type PublicReview,
   type ReviewSummary,
 } from '~/commerce/lib/reviews'
+import { scheduleIdle } from '~/lib/schedule-idle'
 
 export function useListingReviews(
   listingId?: string,
@@ -14,13 +15,15 @@ export function useListingReviews(
 ) {
   const [reviews, setReviews] = useState<PublicReview[]>([])
   const [computed, setComputed] = useState<ReviewSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  // Start true so SSR and the first client paint both wait for reviews.
+  const [isLoading, setIsLoading] = useState(Boolean(listingId))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!listingId) {
       setReviews([])
       setComputed(null)
+      setIsLoading(false)
       return
     }
 
@@ -29,16 +32,29 @@ export function useListingReviews(
     setError(null)
 
     const limit = Platform.OS === 'web' ? 12 : 6
-    fetchListingReviews(listingId, limit).then((result) => {
-      if (!active) return
-      setReviews(result.reviews)
-      setComputed(result.summary)
-      setError(result.error)
-      setIsLoading(false)
-    })
+    const load = () => {
+      fetchListingReviews(listingId, limit)
+        .then((result) => {
+          if (!active) return
+          setReviews(result.reviews)
+          setComputed(result.summary)
+          setError(result.error)
+          setIsLoading(false)
+        })
+        .catch(() => {
+          if (!active) return
+          setReviews([])
+          setComputed(null)
+          setError('Could not load reviews')
+          setIsLoading(false)
+        })
+    }
+
+    const cancelIdle = Platform.OS === 'web' ? scheduleIdle(load, 2200) : (load(), () => {})
 
     return () => {
       active = false
+      cancelIdle()
     }
   }, [listingId])
 

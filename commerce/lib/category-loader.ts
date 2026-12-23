@@ -17,6 +17,10 @@ import { writeAppCache } from '~/lib/cache/app-cache'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+import { slimStorefrontListingSummary } from '~/lib/listing/listing-storefront-metadata'
+import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
 export type CategoryLoaderResult = {
   category: CategorySummary | null
@@ -30,11 +34,41 @@ export function categoryListingsCacheKey(categoryId: string, filters: ListingBro
   return `${CACHE_KEYS.categoryListings(categoryId)}:${JSON.stringify(filters)}`
 }
 
+const CATEGORY_SSR_CACHE_KEY = '__sheconomyCategorySsrCache'
+const categorySsrRefreshing = new Set<string>()
+
+function categorySsrCache(): Map<string, { at: number; result: CategoryLoaderResult }> {
+  const g = globalThis as Record<string, unknown>
+  const existing = g[CATEGORY_SSR_CACHE_KEY]
+  if (existing instanceof Map) {
+    return existing as Map<string, { at: number; result: CategoryLoaderResult }>
+  }
+  const created = new Map<string, { at: number; result: CategoryLoaderResult }>()
+  g[CATEGORY_SSR_CACHE_KEY] = created
+  return created
+}
+
+function categorySsrKey(slug: string, filters: ListingBrowseFilters) {
+  return `${slug}:${JSON.stringify(filters)}`
+}
+
 export async function fetchCategoryPageData(
   slug: string,
   filters: ListingBrowseFilters = {},
 ): Promise<CategoryLoaderResult> {
-  const { data: category, error } = await fetchCategoryBySlug(slug)
+  let category: CategorySummary | null = null
+  let error: string | null = null
+  try {
+    ;({ data: category, error } = await fetchCategoryBySlug(slug))
+  } catch (err) {
+    return {
+      category: null,
+      listings: [],
+      hasMore: false,
+      filters,
+      error: toUserFacingError(err, 'This category could not be loaded.'),
+    }
+  }
   if (error) {
     return { category: null, listings: [], hasMore: false, filters, error }
   }
@@ -52,19 +86,19 @@ export async function fetchCategoryPageData(
   }
   return {
     category,
-    listings: page.items,
+    listings: page.items.map(slimStorefrontListingSummary),
     hasMore: page.hasMore,
     filters,
     error: page.error,
   }
 }
 
-function publishCategorySeo(result: CategoryLoaderResult, slug: string) {
+function publishCategorySeo(result: CategoryLoaderResult, slug: string, path?: string | null) {
   if (!result.category) {
-    publishSsrPageSeo(null)
+    publishSsrPageSeo(null, path)
     return
   }
-  const name = result.category.seo_name || result.category.category
+  const name = result.category.category || result.category.seo_name
   publishSsrPageSeo(
     pageSeo({
       title: name,
@@ -72,6 +106,7 @@ function publishCategorySeo(result: CategoryLoaderResult, slug: string) {
       image: result.category.category_image_url,
       canonicalPath: String(commerceRoutes.category(slug)),
     }),
+    path ?? String(commerceRoutes.category(slug)),
   )
 }
 
@@ -91,7 +126,39 @@ export async function categoryLoader({
     filters = listingBrowseFiltersFromRouteParams(Object.fromEntries(new URLSearchParams(query)))
   }
 
-  const result = await fetchCategoryPageData(slug, filters)
-  publishCategorySeo(result, slug)
-  return result
+  try {
+    const cacheKey = categorySsrKey(slug, filters)
+    if (typeof window === 'undefined') {
+      const hit = readSsrMemoryCache(
+        categorySsrCache().get(cacheKey),
+        (result) => Boolean(result.category),
+      )
+      if (hit) {
+        publishCategorySeo(hit.result, slug, path)
+        if (hit.stale && !categorySsrRefreshing.has(cacheKey)) {
+          categorySsrRefreshing.add(cacheKey)
+          void fetchCategoryPageData(slug, filters)
+            .then((result) => {
+              if (result.category) categorySsrCache().set(cacheKey, writeSsrMemoryCache(result))
+            })
+            .finally(() => categorySsrRefreshing.delete(cacheKey))
+        }
+        return hit.result
+      }
+    }
+    const [result] = await Promise.all([fetchCategoryPageData(slug, filters), primeSsrCommerceMoney()])
+    if (typeof window === 'undefined' && result.category) {
+      categorySsrCache().set(cacheKey, writeSsrMemoryCache(result))
+    }
+    publishCategorySeo(result, slug, path)
+    return result
+  } catch (err) {
+    return {
+      category: null,
+      listings: [],
+      hasMore: false,
+      filters,
+      error: toUserFacingError(err, 'This category could not be loaded.'),
+    }
+  }
 }

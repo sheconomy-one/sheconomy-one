@@ -1,7 +1,12 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const CRITERIA = [
@@ -25,12 +30,12 @@ const CATEGORIES = [
 
 export function EligibilitySection() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, sectionPadY, titleSize, bodySize } = useSellerLandingLayout()
 
   return (
     <YStack
-      paddingVertical={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingVertical={sectionPadY}
+      paddingHorizontal={gutter}
       backgroundColor={ui.surfaceMuted}
     >
       <YStack maxWidth={900} alignSelf="center" width="100%" gap="$8">
@@ -44,13 +49,13 @@ export function EligibilitySection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Shield size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Shield size={14} color={ui.brandText} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandText}>
               Who Can Join
             </Text>
           </XStack>
           <Text
-            fontSize={isDesktop ? 36 : 26}
+            fontSize={titleSize}
             fontWeight="900"
             color={ui.text}
             textAlign="center"
@@ -58,7 +63,7 @@ export function EligibilitySection() {
             Are You Eligible?
           </Text>
           <Text
-            fontSize={isDesktop ? 17 : 14}
+            fontSize={bodySize}
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
@@ -115,7 +120,9 @@ export function EligibilitySection() {
                 gap="$1"
                 borderWidth={1}
                 borderColor={ui.borderSubtle}
-                minWidth={80}
+                minWidth={isDesktop ? 80 : 72}
+                flexBasis={isDesktop ? undefined : '22%'}
+                flexGrow={isDesktop ? 0 : 1}
               >
                 <Text fontSize={22}>{cat.emoji}</Text>
                 <Text fontSize={11} fontWeight="600" color={ui.textSecondary}>

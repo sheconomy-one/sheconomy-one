@@ -1,4 +1,11 @@
-import { Button, Icons, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type { CustomerOrderPackage } from '~/commerce/lib/customer-orders'
 import {

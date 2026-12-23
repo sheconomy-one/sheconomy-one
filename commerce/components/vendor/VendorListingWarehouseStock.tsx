@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppLink } from '~/components/navigation'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import {
   fetchListingWarehouseStock,
   saveListingWarehouseStock,
@@ -42,22 +42,27 @@ export function VendorListingWarehouseStock({
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { stock: next, error } = await fetchListingWarehouseStock({
-      shopId,
-      listingId,
-      listingQuantity,
-    })
-    setLoading(false)
-    if (error) {
-      toast.show('Could not load warehouse stock', { tone: 'danger', message: error })
-      return
+    try {
+      const { stock: next, error } = await fetchListingWarehouseStock({
+        shopId,
+        listingId,
+        listingQuantity,
+      })
+      if (error) {
+        toast.show('Could not load warehouse stock', { tone: 'danger', message: error })
+        return
+      }
+      setStock(next)
+      const draft: Record<string, string> = {}
+      for (const row of next?.warehouses ?? []) {
+        draft[row.warehouseId] = String(row.availableQuantity)
+      }
+      setDraftQty(draft)
+    } catch {
+      toast.show('Could not load warehouse stock', { tone: 'danger', message: 'Please try again.' })
+    } finally {
+      setLoading(false)
     }
-    setStock(next)
-    const draft: Record<string, string> = {}
-    for (const row of next?.warehouses ?? []) {
-      draft[row.warehouseId] = String(row.availableQuantity)
-    }
-    setDraftQty(draft)
   }, [listingId, listingQuantity, shopId, toast])
 
   useEffect(() => {

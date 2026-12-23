@@ -1,5 +1,6 @@
 import type { Json } from '~/lib/supabase'
 import { formatCurrency } from '~/lib/format'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 
 import {
   resolveTransitDaysForShop,
@@ -93,10 +94,15 @@ function addBusinessDays(start: Date, days: number) {
 
 function formatDateRange(start: Date, end: Date) {
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
-  const startFmt = start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+  const startFmt = start.toLocaleDateString('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  })
   const endFmt = end.toLocaleDateString('en-IN', {
     month: sameMonth ? undefined : 'short',
     day: 'numeric',
+    timeZone: 'Asia/Kolkata',
   })
   return sameMonth ? `${startFmt}–${endFmt}` : `${startFmt} – ${endFmt}`
 }
@@ -271,7 +277,7 @@ export function buildListingFulfillmentInputFromSummary(listing: {
 }): ListingFulfillmentInput {
   return {
     listingType: listing.listing_type ?? 'physical',
-    price: listing.price ?? 0,
+    price: listingShopperPrice(listing),
     currency: listing.currency ?? undefined,
     shippingRequired: listing.shipping_required,
     listingMetadata: (listing.listing_metadata ?? null) as Json | null,

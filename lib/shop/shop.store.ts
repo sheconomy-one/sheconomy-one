@@ -31,7 +31,6 @@ import {
   type ShopUpdate,
   type ShopValidationResult,
 } from '~/lib/shop/shop.type'
-import { validateShopData } from '~/lib/shop/shop.validation'
 
 // ============= STATE =============
 
@@ -475,8 +474,8 @@ const shopSlice = createSlice({
       state.formData = { ...EMPTY_SHOP_FORM_DATA }
       state.validation = { isValid: true, errors: {} }
     },
-    validateForm: (state) => {
-      state.validation = validateShopData(state.formData)
+    validateForm: (state, action: PayloadAction<ShopValidationResult | undefined>) => {
+      if (action.payload) state.validation = action.payload
     },
     setCurrentShop: (state, action: PayloadAction<Shop | null>) => {
       state.currentShop = action.payload

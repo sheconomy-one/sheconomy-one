@@ -11,15 +11,16 @@ import {
   markUpdateApplied,
   readUpdateMetadata,
   runUpdateCheck,
+  shouldApplyDownloadedUpdateNow,
   shouldPromptForDownloadedUpdate,
   type UpdateStatus,
 } from '~/lib/updates'
 import { UPDATE_CHECK_STARTUP_DELAY_MS } from '~/lib/updates/constants'
 
 /**
- * Native (iOS / Android) OTA manager — checks on launch and resume,
- * downloads silently, then reloads immediately so production pushes go live
- * without a manual "Restart" tap. Keeps running while ForceUpdateGate blocks
+ * Native (iOS / Android) OTA manager — checks on launch and resume and
+ * downloads silently. Optional updates go live on the next app open; only
+ * critical updates restart the running app. Keeps running while ForceUpdateGate blocks
  * the app, so fixes still reach installs below the minimum store version.
  */
 export function AutomaticUpdateManager() {
@@ -59,8 +60,9 @@ export function AutomaticUpdateManager() {
         setStatus('downloaded')
         setPendingUpdateId(result.updateId)
         setCritical(result.critical)
-        // Apply immediately so store users get JS/asset OTA without waiting
-        // for a manual "Restart" tap. Critical and optional both reload.
+        // Restarting mid-session looks like the app opening twice. Optional
+        // updates stay downloaded and expo-updates launches them next cold start.
+        if (!shouldApplyDownloadedUpdateNow(result)) break
         setBusy(true)
         setStatus('restarting')
         const outcome = await applyDownloadedUpdate(deps, result.updateId)

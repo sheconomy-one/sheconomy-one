@@ -1,6 +1,3 @@
-import { validateNationalPhone } from '~/lib/phone/phone'
-import type { Country } from '~/lib/phone/countries'
-
 export function isValidEmailFormat(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim().toLowerCase())
 }
@@ -17,12 +14,6 @@ export function validateEmailAddress(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return 'Enter your email address.'
   return isValidEmailFormat(trimmed) ? null : 'Enter a valid email address.'
-}
-
-export function validateMobileNumber(national: string, country: Country): string | null {
-  if (!national.trim()) return 'Enter your mobile number.'
-  const result = validateNationalPhone(national, country)
-  return result.ok ? null : result.error
 }
 
 export function normalizeOtpDigits(value: string, length = 6): string {

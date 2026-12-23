@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { ProgramCardGrid } from '~/class/components/ProgramCardGrid'
 import { fetchPublishedPrograms, type Program } from '~/class/lib/programs'
-import { Spinner, Text, YStack } from '~/components/ui'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type RelatedProgramsRailProps = {

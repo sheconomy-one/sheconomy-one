@@ -8,7 +8,7 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'

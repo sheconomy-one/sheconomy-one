@@ -6,6 +6,7 @@ import {
   fetchListingFeedPage,
   type ListingFeedKind,
   type ListingSummary,
+  type PaginatedResult,
 } from '~/lib/supabase/commerce'
 
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
@@ -17,6 +18,7 @@ type UseListingFeedOptions = {
   enabled?: boolean
   /** Prefetch page N+1 after a successful load (disable on home first-page rails). */
   prefetchNext?: boolean
+  initialData?: PaginatedResult<ListingSummary> | null
 }
 
 export function useListingFeed({
@@ -25,6 +27,7 @@ export function useListingFeed({
   pageSize = COMMERCE_PAGE_SIZE,
   enabled = true,
   prefetchNext = true,
+  initialData,
 }: UseListingFeedOptions) {
   const fetchPage = useCallback(
     (page: number) => fetchListingFeedPage(kind, page, { pageSize, shopId }),
@@ -34,5 +37,11 @@ export function useListingFeed({
   // Shop-scoped feeds are unique per shop; only share the home section keys.
   const cacheKey = shopId ? undefined : CACHE_KEYS.listingFeed(kind)
 
-  return usePaginatedFeed<ListingSummary>({ fetchPage, enabled, cacheKey, prefetchNext })
+  return usePaginatedFeed<ListingSummary>({
+    fetchPage,
+    enabled,
+    cacheKey,
+    prefetchNext,
+    initialData: initialData && !initialData.error ? initialData : undefined,
+  })
 }

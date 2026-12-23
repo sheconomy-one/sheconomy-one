@@ -22,6 +22,7 @@ import {
   type PostProduct,
 } from '~/community/lib/community'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { createEventAndFeedPost } from '~/community/lib/events'
 import {
   clearComposeDraft,
@@ -48,22 +49,21 @@ import { useRecentlyViewed } from '~/commerce/lib/recently-viewed'
 import { feedback } from '~/lib/platform/feedback'
 import { isGifUrl } from '~/community/lib/giphy'
 import { useCommunityUi } from '~/community/lib/community-theme'
+import { DateTimeField } from '~/components/ui/DateTimeField'
+import { Field, Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
-  DateTimeField,
-  Field,
   Icons,
   Image,
-  Input,
   ScrollView,
   Spinner,
-  Switch,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
@@ -80,7 +80,9 @@ import { QA } from '~/lib/qa/test-ids'
 import { uploadEventCoverImage, uploadPostImages, uploadPostVideos } from '~/lib/supabase/storage-upload'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { maxLength, optionalUrl } from '~/lib/validation'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 const MAX_POST_LENGTH = 3000
 const MAX_ARTICLE_LENGTH = 12000
 const MAX_POLL_OPTIONS = 4
@@ -357,7 +359,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not add photo', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -376,7 +378,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not add video', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -400,7 +402,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not add media', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -414,7 +416,7 @@ export function CreatePostForm({
   const qaSeedParam = useQueryParam('qaSeed')
 
   useEffect(() => {
-    if (gifParam) form.fields.imageUrl.setValue(decodeURIComponent(gifParam))
+    if (gifParam) form.fields.imageUrl.setValue(safeDecodeURIComponent(gifParam, gifParam))
     if (groupParam) {
       setGroupId(groupParam)
       setPostContext('group')
@@ -426,7 +428,7 @@ export function CreatePostForm({
     if (composeParam === 'poll' || composeParam === 'event') setComposeMode(composeParam)
     if (composeParam === 'media') void pickPostMedia()
     if (qaSeedParam && !form.fields.content.value) {
-      form.fields.content.onChange(decodeURIComponent(qaSeedParam))
+      form.fields.content.onChange(safeDecodeURIComponent(qaSeedParam, qaSeedParam))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyParam, composeParam, gifParam, groupParam, qaSeedParam])
@@ -1021,7 +1023,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not post', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again shortly.',
+        message: toUserFacingError(error, 'Try again shortly.'),
       })
     } finally {
       setIsPosting(false)
@@ -1072,7 +1074,7 @@ export function CreatePostForm({
           <Avatar name={displayName} src={profile?.avatar_url ?? undefined} size="$5" />
           <YStack gap={4} flex={1}>
             <Text fontSize={16} fontWeight="700" color={communityUi.text}>
-              {displayName}
+              {toTitleCase(displayName)}
             </Text>
             <XStack
               alignSelf="flex-start"
@@ -1168,7 +1170,8 @@ export function CreatePostForm({
           <PostComposeAiBar
             mode={composeMode}
             seedPrompt={content || articleTitle || celebrationTitle || eventTitle}
-            photoCount={photos.length}
+            photos={composeMode === 'article' ? articleCover : photos}
+            photoCount={(composeMode === 'article' ? articleCover : photos).length}
             videoCount={videos.length}
             link={
               linkPreview
@@ -1179,6 +1182,20 @@ export function CreatePostForm({
                   }
                 : null
             }
+            onAttachGeneratedImage={(photo) => {
+              if (composeMode === 'article') {
+                setArticleCover([photo])
+                return
+              }
+              if (photos.length >= MAX_PHOTOS) {
+                toast.show('Photo limit reached', {
+                  tone: 'info',
+                  message: `You can attach up to ${MAX_PHOTOS} photos.`,
+                })
+                return
+              }
+              setPhotos((current) => [...current, photo].slice(0, MAX_PHOTOS))
+            }}
             onApplyDraft={(draft) => {
               const next = draft.content.slice(0, contentLimit + 50)
               form.fields.content.onChange(next)
@@ -2241,7 +2258,7 @@ function AttachedProductRow({
       </YStack>
       <YStack flex={1} gap={2} minWidth={0}>
         <Text fontSize={14} fontWeight="600" color={communityUi.text} numberOfLines={1}>
-          {product.title}
+          {toTitleCase(product.title)}
         </Text>
         <Text fontSize={12} color={communityUi.textMuted} numberOfLines={1}>
           {[formatListingPrice(product.price, product.currency), product.shopName].filter(Boolean).join(' · ')}

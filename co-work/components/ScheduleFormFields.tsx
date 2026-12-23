@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type ScheduleToggleRowProps = {

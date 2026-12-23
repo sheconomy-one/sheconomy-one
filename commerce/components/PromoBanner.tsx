@@ -1,7 +1,7 @@
 import type { Href } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type PromoBannerProps = {

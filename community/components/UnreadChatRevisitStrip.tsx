@@ -5,8 +5,14 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useUnreadChatRevisit } from '~/community/hooks/useUnreadChatRevisit'
 import type { UnreadChatRevisitCard } from '~/chat/lib/unread-chats-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { chatRoutes } from '~/lib/routes'
 
 export function UnreadChatRevisitStrip() {

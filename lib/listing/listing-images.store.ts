@@ -9,6 +9,8 @@
 
 import { createAsyncThunk, createSlice, current } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as imagesService from '~/lib/listing/listing-images.service'
@@ -246,3 +248,5 @@ const imagesSlice = createSlice({
 
 export const { resetImages } = imagesSlice.actions
 export const listingImagesReducer = imagesSlice.reducer
+
+injectReducer('listingImages', listingImagesReducer)

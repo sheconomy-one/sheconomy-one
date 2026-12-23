@@ -3,8 +3,12 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { CommunityWidget } from '~/community/components/CommunityWidget'
 import { useCommunitySuggestions } from '~/community/hooks/useCommunitySuggestions'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 type CommunitySuggestionsSectionsProps = {

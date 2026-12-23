@@ -6,10 +6,18 @@ import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityFeedHeader } from '~/community/hooks/useCommunityFeedHeader'
 import { useProfessionalSpotlight } from '~/community/hooks/useProfessionalSpotlight'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
+import { toTitleCase } from '~/lib/text-case'
 export function ProfessionalSpotlightStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips, isAuthenticated } = useCommunityFeedHeader()
@@ -56,7 +64,7 @@ export function ProfessionalSpotlightStrip() {
               <YStack flex={1} minWidth={0} gap={2}>
                 <ProfileLink userId={card.userId} username={card.username}>
                   <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-                    {card.fullName}
+                    {toTitleCase(card.fullName)}
                   </Text>
                 </ProfileLink>
                 {card.headline ? (

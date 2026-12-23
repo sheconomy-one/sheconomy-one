@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
@@ -5,12 +6,20 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useProfileViewersNudge } from '~/community/hooks/useProfileViewersNudge'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
-function formatViewedAt(value: string) {
-  const diff = Date.now() - new Date(value).getTime()
+import { toTitleCase } from '~/lib/text-case'
+function formatViewedAt(value: string, nowMs: number | null) {
+  if (nowMs == null) return ''
+  const diff = nowMs - new Date(value).getTime()
   const minutes = Math.floor(diff / (1000 * 60))
   if (minutes < 60) return `${Math.max(minutes, 1)}m ago`
   const hours = Math.floor(minutes / 60)
@@ -22,6 +31,10 @@ function formatViewedAt(value: string) {
 export function ProfileViewersStrip() {
   const communityUi = useCommunityUi()
   const { viewers, hasViewers } = useProfileViewersNudge()
+  const [nowMs, setNowMs] = useState<number | null>(null)
+  useEffect(() => {
+    setNowMs(Date.now())
+  }, [])
 
   const hasContent = hasViewers
   useReportForYouContent(hasContent)
@@ -70,7 +83,7 @@ export function ProfileViewersStrip() {
                 <Avatar name={viewer.fullName} src={viewer.avatarUrl ?? undefined} size="$4" />
                 <YStack flex={1} minWidth={0} gap={2}>
                   <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-                    {viewer.fullName}
+                    {toTitleCase(viewer.fullName)}
                   </Text>
                   {viewer.headline ? (
                     <Text fontSize={12} color={communityUi.textMuted} numberOfLines={2}>
@@ -80,7 +93,7 @@ export function ProfileViewersStrip() {
                 </YStack>
               </XStack>
               <Text fontSize={11} color={communityUi.textMuted}>
-                Viewed {formatViewedAt(viewer.viewedAt)}
+                Viewed {formatViewedAt(viewer.viewedAt, nowMs)}
               </Text>
             </YStack>
           </AppLink>

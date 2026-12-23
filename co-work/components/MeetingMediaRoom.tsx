@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Spinner, Text, YStack } from '~/components/ui'
-import { ScreenCenter, ScreenFill, ViewportOverlay } from '~/components/layout'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
+import { ScreenCenter, ScreenFill } from '~/components/layout/ScreenFill'
+import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
 import { MediasoupMeetingRoom } from '~/co-work/components/MediasoupMeetingRoom'
 import type { MeetingRoomProps } from '~/co-work/lib/meeting-media-controls'
 import {

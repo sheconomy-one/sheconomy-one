@@ -3,7 +3,12 @@ import { Image, Linking, Platform, StyleSheet, View } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
 
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   MEETING_CONTENT_PAUSED_DRIFT_SEC,
   MEETING_CONTENT_VIDEO_DRIFT_SEC,

@@ -1,9 +1,15 @@
 import type { PostLinkPreview } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { AutoplayVideo } from '~/components/media/AutoplayVideo'
 import { getVideoEmbed } from '~/lib/link-preview'
 import { getVideoPosterUrl } from '~/lib/media/video-thumbnail'
-import { Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { openExternalUrl } from '~/lib/platform/openUrl'
 
 type PostLinkPreviewCardProps = {
@@ -58,8 +64,6 @@ export function PostLinkPreviewCard({ preview, loading, onRemove }: PostLinkPrev
   }
 
   if (embed) {
-    // Prefer the original page URL so YouTube id / poster derivation stays reliable.
-    const videoSrc = preview.url || embed.src
     return (
       <YStack
         position="relative"
@@ -69,13 +73,17 @@ export function PostLinkPreviewCard({ preview, loading, onRemove }: PostLinkPrev
         overflow="hidden"
         backgroundColor={ui.cardBg}
       >
-        <AutoplayVideo
-          src={videoSrc}
-          posterUrl={coverImage}
-          height={MEDIA_HEIGHT}
-          objectFit="contain"
-          autoplayInView
-        />
+        {coverImage ? (
+          <YStack cursor="pointer" pressStyle={{ opacity: 0.92 }} onPress={openLink}>
+            <Image
+              src={coverImage}
+              width="100%"
+              height={MEDIA_HEIGHT}
+              objectFit="cover"
+              alt={preview.title ?? 'Link preview'}
+            />
+          </YStack>
+        ) : null}
         <YStack
           paddingVertical={10}
           paddingHorizontal={12}

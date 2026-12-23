@@ -1,4 +1,5 @@
-import { Button, Icons, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Button, Icons } from '~/components/ui/chrome'
 import { useAuth } from '~/hooks/useAuth'
 import { blogRoutes } from '~/lib/routes'
 import { toggleLike } from '~/lib/cms'
@@ -16,8 +17,8 @@ export function BlogLikeButton({
   const dispatch = useAppDispatch()
   const toast = useAppToast()
   const { isAuthenticated, signIn } = useAuth()
-  const liked = useAppSelector((s) => !!s.cms.likedContentIds[contentId])
-  const count = useAppSelector((s) => s.cms.likeCounts[contentId] ?? initialCount)
+  const liked = useAppSelector((s) => !!s.cms?.likedContentIds[contentId])
+  const count = useAppSelector((s) => s.cms?.likeCounts[contentId] ?? initialCount)
 
   async function handleLike() {
     if (!isAuthenticated) {

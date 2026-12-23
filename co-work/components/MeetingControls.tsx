@@ -3,7 +3,15 @@ import { Platform, useWindowDimensions } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { AppBottomSheet, Button, Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { MeetingReactionTray } from '~/co-work/components/MeetingReactionTray'
 import { useMeetingLiveSignals } from '~/co-work/components/MeetingLiveSignalsContext'
 import { useAppLayout } from '~/hooks/useAppLayout'

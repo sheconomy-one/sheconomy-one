@@ -11,8 +11,14 @@ import {
 } from '~/community/navigation/config'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { COMMUNITY_LAYOUT } from '~/community/lib/layout'
-import { StickyRail } from '~/components/layout'
-import { Icons, Separator, Text, XStack, YStack } from '~/components/ui'
+import { StickyRail } from '~/components/layout/StickyRail'
+import { Separator } from '~/components/ui/Separator'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'
 import { communityRoutes, routes } from '~/lib/routes'

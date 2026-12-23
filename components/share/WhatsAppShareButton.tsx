@@ -1,4 +1,4 @@
-import { Button, Icons } from '~/components/ui'
+import { Button, Icons } from '~/components/ui/chrome'
 import { openShareTarget, type SharePayload } from '~/lib/share'
 
 type WhatsAppShareButtonProps = {

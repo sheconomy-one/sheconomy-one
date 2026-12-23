@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { MeetingAudioTestModal } from '~/co-work/components/MeetingAudioTestModal'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 

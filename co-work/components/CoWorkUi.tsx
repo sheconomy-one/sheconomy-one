@@ -2,7 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { AppBottomSheet, Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   SHECONOMY_MEETING_COLORS,
   coworkGlassStyle,
@@ -73,8 +81,9 @@ export function MeetingActionTile({
           }}
           role="button"
           aria-label={label}
-          accessibilityRole="button"
-          accessibilityLabel={label}
+          {...(Platform.OS === 'web'
+            ? null
+            : { accessibilityRole: 'button' as const, accessibilityLabel: label })}
         >
           {busy ? (
             <Spinner size="small" color="#FFFFFF" />
@@ -105,8 +114,12 @@ export function MeetingActionTile({
             }}
             role="button"
             aria-label={`${label} options`}
-            accessibilityRole="button"
-            accessibilityLabel={`${label} options`}
+            {...(Platform.OS === 'web'
+              ? null
+              : {
+                  accessibilityRole: 'button' as const,
+                  accessibilityLabel: `${label} options`,
+                })}
           >
             <Icons.ChevronDown size={14} color={ui.text} />
           </YStack>
@@ -153,27 +166,34 @@ export const SheconomyActionTile = MeetingActionTile
  */
 export function MeetingDigitalClock() {
   const { ui } = useCoWorkTheme()
-  const [time, setTime] = useState(() => new Date())
+  // Start empty so SSR and the first client paint match. Fill the live clock
+  // after mount — a server timestamp would hydrate as React #418.
+  const [time, setTime] = useState<Date | null>(null)
 
   useEffect(() => {
+    setTime(new Date())
     const timer = setInterval(() => {
       setTime(new Date())
     }, 1000)
     return () => clearInterval(timer)
   }, [])
 
-  const timeString = time.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  })
+  const timeString = time
+    ? time.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : '--:--'
 
-  const dateString = time.toLocaleDateString([], {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const dateString = time
+    ? time.toLocaleDateString('en-IN', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : ' '
 
   return (
     <YStack gap="$1">
@@ -396,8 +416,14 @@ export function MeetingShieldButton({ onPress }: { onPress: () => void }) {
       hoverStyle={{ backgroundColor: 'rgba(16, 185, 129, 0.25)', scale: 1.05 }}
       pressStyle={{ scale: 0.95 }}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Meeting information"
+      role="button"
+      aria-label="Meeting information"
+      {...(Platform.OS === 'web'
+        ? null
+        : {
+            accessibilityRole: 'button' as const,
+            accessibilityLabel: 'Meeting information',
+          })}
     >
       <Icons.ShieldCheck size={16} color={SHECONOMY_MEETING_COLORS.green} />
     </XStack>

@@ -4,7 +4,15 @@ import type { Href } from 'one'
 import { PaymentErrorBoundary } from '~/commerce/components/PaymentErrorBoundary'
 import { VendorPayuKycForm } from '~/commerce/components/vendor/payment/VendorPayuKycForm'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { PayuKycStatus, ShopPayuKycRow } from '~/lib/payment/payu-kyc'
 import { toFriendlyPaymentError } from '~/lib/payment/payment.errors'
@@ -84,22 +92,27 @@ export function VendorVerificationPanel({ ui, shopId, isDesktop }: VendorVerific
 
   const loadKyc = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('shop_payu_kyc')
-      .select('*')
-      .eq('shop_id', shopId)
-      .maybeSingle()
-    setLoading(false)
-    if (error) {
-      toast.show('Could not load verification', {
-        tone: 'danger',
-        message: toFriendlyPaymentError(error),
-      })
-      return
+    try {
+      const { data, error } = await supabase
+        .from('shop_payu_kyc')
+        .select('*')
+        .eq('shop_id', shopId)
+        .maybeSingle()
+      if (error) {
+        toast.show('Could not load verification', {
+          tone: 'danger',
+          message: toFriendlyPaymentError(error),
+        })
+        return
+      }
+      const row = (data as ShopPayuKycRow | null) ?? null
+      setKycRow(row)
+      setShowForm(!row || row.status !== 'payu_verified')
+    } catch {
+      toast.show('Could not load verification', { tone: 'danger' })
+    } finally {
+      setLoading(false)
     }
-    const row = (data as ShopPayuKycRow | null) ?? null
-    setKycRow(row)
-    setShowForm(!row || row.status !== 'payu_verified')
   }, [shopId, toast])
 
   useEffect(() => {

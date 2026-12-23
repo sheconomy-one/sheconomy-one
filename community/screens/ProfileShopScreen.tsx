@@ -7,8 +7,15 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { fetchPublicProfile } from '~/community/lib/network'
 import { fetchProfileShoppableProducts } from '~/community/lib/profile-shoppable-products'
 import type { PostProduct } from '~/community/lib/community'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { getProfileShopShareUrl } from '~/lib/share/urls'
@@ -16,6 +23,7 @@ import { communityRoutes, commerceRoutes } from '~/lib/routes'
 import { trackCommunityCommerceShare } from '~/community/lib/community-commerce-analytics'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function ProfileShopScreen() {
   const ui = useAppUi()
@@ -37,24 +45,42 @@ export function ProfileShopScreen() {
   )
 
   useEffect(() => {
-    if (!handle) return
+    if (!handle) {
+      setDisplayName(null)
+      setProfileUserId(null)
+      setProducts([])
+      setError('Profile not found')
+      setLoading(false)
+      return
+    }
     let cancelled = false
     setLoading(true)
-    void fetchPublicProfile(handle).then(async ({ data, error: profileError }) => {
-      if (cancelled) return
-      if (!data || profileError) {
-        setError(profileError ?? 'Profile not found')
+    void fetchPublicProfile(handle)
+      .then(async ({ data, error: profileError }) => {
+        if (cancelled) return
+        if (!data || profileError) {
+          setError(
+            profileError
+              ? toUserFacingError(profileError, 'Profile not found')
+              : 'Profile not found',
+          )
+          setLoading(false)
+          return
+        }
+        setDisplayName(data.full_name || data.username || handle)
+        setProfileUserId(data.id)
+        const rows = await fetchProfileShoppableProducts(data.id, 24)
+        if (cancelled) return
+        setProducts(rows)
+        setError(null)
         setLoading(false)
-        return
-      }
-      setDisplayName(data.full_name || data.username || handle)
-      setProfileUserId(data.id)
-      const rows = await fetchProfileShoppableProducts(data.id, 24)
-      if (cancelled) return
-      setProducts(rows)
-      setError(null)
-      setLoading(false)
-    })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setError('Could not load this profile shop')
+        setProducts([])
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

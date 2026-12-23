@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { AddressStats } from '~/lib/address/address.type'
 import { getAddressTypeLabel } from '~/lib/address/address.utils'

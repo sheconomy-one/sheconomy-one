@@ -16,7 +16,13 @@ import {
   type UserListKind,
 } from '~/community/lib/user-lists'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes, routes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -78,11 +84,17 @@ export function PeopleScreen({ initialTab, profileHandle }: PeopleScreenProps) {
   useEffect(() => {
     if (profileHandle) {
       setIsResolving(true)
-      fetchPublicProfile(profileHandle).then(({ data }) => {
-        setSubjectId(data?.id ?? null)
-        setSubjectName(data?.full_name || data?.username || 'Member')
-        setIsResolving(false)
-      })
+      fetchPublicProfile(profileHandle)
+        .then(({ data }) => {
+          setSubjectId(data?.id ?? null)
+          setSubjectName(data?.full_name || data?.username || 'Member')
+          setIsResolving(false)
+        })
+        .catch(() => {
+          setSubjectId(null)
+          setSubjectName('Member')
+          setIsResolving(false)
+        })
       return
     }
 

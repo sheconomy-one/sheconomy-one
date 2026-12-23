@@ -9,7 +9,16 @@ import {
 import type { Program } from '~/class/lib/programs'
 import { ScreenSearchField } from '~/components/search'
 import { useAuth } from '~/hooks/useAuth'
-import { AppBottomSheet, Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -52,9 +61,14 @@ export function SaveToPlaylistSheet({ open, onOpenChange, program }: SaveToPlayl
       return
     }
     setLoading(true)
-    const result = await fetchMyPlaylists(mediaType)
-    setPlaylists(result.playlists)
-    setLoading(false)
+    try {
+      const result = await fetchMyPlaylists(mediaType)
+      setPlaylists(result.playlists)
+    } catch {
+      setPlaylists([])
+    } finally {
+      setLoading(false)
+    }
   }, [isAuthenticated, mediaType])
 
   useEffect(() => {

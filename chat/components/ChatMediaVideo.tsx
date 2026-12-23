@@ -2,7 +2,7 @@ import { Platform } from 'react-native'
 
 import { getChatMediaUrl } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Icons, Spinner, YStack } from '~/components/ui'
+import { Icons, Spinner, YStack } from '~/components/ui/chrome'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { useEffect, useState } from 'react'
 

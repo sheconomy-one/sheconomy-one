@@ -97,6 +97,9 @@ export const LISTING_METADATA_KEYS = {
   PACKAGE_LENGTH_CM: 'package_length_cm',
   PACKAGE_WIDTH_CM: 'package_width_cm',
   PACKAGE_HEIGHT_CM: 'package_height_cm',
+  SALE_PRICE: 'sale_price',
+  SALE_START_AT: 'sale_start_at',
+  SALE_END_AT: 'sale_end_at',
 } as const
 
 export const LISTING_PUBLISH_DEFAULT_METADATA = {
@@ -124,7 +127,7 @@ export const LISTING_PUBLISH_COPY = {
   CLEAR_ALL: 'Clear All',
   LAST_SAVED_PREFIX: 'Last saved:',
   LAST_SAVED_NEVER: 'Not saved yet',
-  IMAGES_REQUIRED_BANNER: 'Images Required: Please upload at least 3 high-quality product images to proceed with listing.',
+  IMAGES_REQUIRED_BANNER: '1 photo is enough to publish. Add 3 or more (front, detail, in use) to help buyers decide.',
   IMAGE_GUIDELINES: [
     'Use clean, neutral backgrounds.',
     'Upload at least 2000px on the longest side.',

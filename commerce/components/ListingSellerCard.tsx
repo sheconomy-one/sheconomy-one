@@ -6,14 +6,23 @@ import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import { SellerTrustStrip } from '~/commerce/components/SellerTrustStrip'
 import { RatingSummary } from '~/commerce/components/RatingSummary'
 import { hasVisibleReviews, type ReviewSummary } from '~/commerce/lib/reviews'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
-import { createDirectConversation } from '~/chat/lib/chats'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { commerceRoutes, chatRoutes, appRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type ListingSellerCardProps = {
   shopId: string
   shopName: string
@@ -65,6 +74,7 @@ export function ListingSellerCard({
     if (user.id === ownerUserId) return
 
     setMessaging(true)
+    const { createDirectConversation } = await import('~/chat/lib/chats')
     const { conversationId, error } = await createDirectConversation(ownerUserId)
     setMessaging(false)
     if (error || !conversationId) {
@@ -98,7 +108,7 @@ export function ListingSellerCard({
           <YStack flex={1} minWidth={0} gap={3}>
             <XStack alignItems="center" gap="$1.5" flexWrap="wrap">
               <Text fontWeight="700" fontSize={16} color={ui.text} numberOfLines={1}>
-                {shopName}
+                {toTitleCase(shopName)}
               </Text>
               {verified ? <VerifiedTick kind="shop" subjectName={shopName} size="md" /> : null}
             </XStack>

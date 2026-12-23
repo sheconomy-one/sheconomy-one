@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { ScreenSearchField } from '~/components/search'
-import { Field, Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { Field } from '~/components/ui/Input'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { filterBySearchQuery } from '~/lib/search/filter'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

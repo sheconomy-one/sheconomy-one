@@ -1,5 +1,11 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Avatar, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import type { SearchHit } from '~/lib/search'
 import { SEARCH_HIT_KIND_LABELS } from '~/lib/search'

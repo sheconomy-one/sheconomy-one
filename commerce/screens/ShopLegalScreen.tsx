@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { FullWidthLayout, PageSection } from '~/components/layout'
-import { HtmlContent } from '~/commerce/components'
-import { Spinner, Text, YStack } from '~/components/ui'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
+import { HtmlContent } from '~/commerce/components/HtmlContent'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 import { useShop } from '~/commerce/hooks/useShop'
+import type { ShopLegalLoaderResult } from '~/commerce/lib/shop-legal-loader'
 import { commerceRoutes } from '~/lib/routes'
 import {
   defaultShopLegalTitle,
@@ -17,17 +18,20 @@ import { usePageSeo } from '~/components/seo/RouteSeo'
 
 type ShopLegalScreenProps = {
   docType: ShopLegalDocType
+  initial?: ShopLegalLoaderResult | null
 }
 
 /** Public shop mini-app legal page (privacy / terms / refunds). */
-export function ShopLegalScreen({ docType }: ShopLegalScreenProps) {
+export function ShopLegalScreen({ docType, initial = null }: ShopLegalScreenProps) {
   const ui = useAppUi()
   const { slug } = useParams<{ slug?: string }>()
   const shopSlug = slug?.trim() ?? ''
-  const { shop, isLoading: shopLoading } = useShop(shopSlug)
-  const [body, setBody] = useState<string | null>(null)
-  const [title, setTitle] = useState(defaultShopLegalTitle(docType))
-  const [loading, setLoading] = useState(true)
+  const { shop, isLoading: shopLoading } = useShop(shopSlug, initial?.shop ?? null)
+  const [body, setBody] = useState<string | null>(initial?.document?.body_markdown ?? null)
+  const [title, setTitle] = useState(
+    initial?.document?.title || defaultShopLegalTitle(docType),
+  )
+  const [loading, setLoading] = useState(!initial)
 
   usePageSeo({
     title: shop ? `${title} · ${shop.shop_name}` : title,
@@ -41,23 +45,34 @@ export function ShopLegalScreen({ docType }: ShopLegalScreenProps) {
       setLoading(shopLoading)
       return
     }
+    if (initial?.shop.data?.id === shop.id && initial.docType === docType) {
+      setLoading(false)
+      return
+    }
     let cancelled = false
     setLoading(true)
-    void fetchShopLegalDocument(shop.id, docType).then((result) => {
-      if (cancelled) return
-      if (result.data) {
-        setTitle(result.data.title || defaultShopLegalTitle(docType))
-        setBody(result.data.body_markdown)
-      } else {
+    void fetchShopLegalDocument(shop.id, docType)
+      .then((result) => {
+        if (cancelled) return
+        if (result.data) {
+          setTitle(result.data.title || defaultShopLegalTitle(docType))
+          setBody(result.data.body_markdown)
+        } else {
+          setTitle(defaultShopLegalTitle(docType))
+          setBody(null)
+        }
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
         setTitle(defaultShopLegalTitle(docType))
         setBody(null)
-      }
-      setLoading(false)
-    })
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }
-  }, [shop?.id, docType, shopLoading])
+  }, [shop?.id, docType, shopLoading, initial])
 
   if (shopLoading || loading) {
     return (

@@ -1,9 +1,10 @@
 import { useGlobalSearchParams, usePathname } from 'one'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { SearchSuggestPanel } from '~/components/search/SearchSuggestPanel'
-import { Icons, Input, Spinner, XStack, YStack, useAppToast } from '~/components/ui'
+import { AppTextField } from '~/components/forms/AppTextField'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Icons, Spinner, XStack, YStack } from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useVoiceSearch } from '~/hooks/useVoiceSearch'
@@ -13,22 +14,25 @@ import {
   clearAppSearchHistory,
   recordAppSearchTerm,
   removeAppSearchTerm,
-  SEARCH_SCOPE_LABELS,
-  searchQueryFromImage,
-  searchScopeFromPath,
-  searchScopeFromRouteParams,
-  searchSuggest,
   useAppSearchHistory,
-  type SearchHit,
-  type SearchScope,
-} from '~/lib/search'
-import { buildAiSearchHref } from '~/lib/search/ai-search'
+} from '~/lib/search/history'
+import { SEARCH_SCOPE_LABELS, type SearchHit, type SearchScope } from '~/lib/search/types'
+import { searchScopeFromPath, searchScopeFromRouteParams } from '~/lib/search/scope-from-path'
+import { searchSuggest } from '~/lib/search/suggest'
+import { buildAiSearchHref } from '~/lib/search/ai-href'
 import { isShopSetupQuestion } from '~/lib/search/suggest-intent'
 import { appRoutes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
 import { AI_NAME } from '~/config/brand'
 import { QA } from '~/lib/qa/test-ids'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
+const SearchSuggestPanel = lazy(() =>
+  import('~/components/search/SearchSuggestPanel').then((module) => ({
+    default: module.SearchSuggestPanel,
+  })),
+)
 
 type AppSearchFieldProps = {
   compact?: boolean
@@ -159,10 +163,16 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
         latitude: userGeo.latitude,
         longitude: userGeo.longitude,
         memberLocation: profile?.location,
-      }).then((result) => {
-        setHits(result.hits)
-        setLoading(false)
       })
+        .then((result) => {
+          setHits(result.hits)
+        })
+        .catch(() => {
+          setHits([])
+        })
+        .finally(() => {
+          setLoading(false)
+        })
     }, 250)
 
     return () => {
@@ -224,6 +234,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
     setImageBusy(true)
     setOpen(false)
     try {
+      const { searchQueryFromImage } = await import('~/lib/search/image-search')
       const result = await searchQueryFromImage()
       if (!result) return
       setQuery(result.query)
@@ -232,7 +243,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
     } catch (error) {
       toast.show('Image search', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Could not search from that photo.',
+        message: toUserFacingError(error, 'Could not search from that photo.'),
       })
     } finally {
       setImageBusy(false)
@@ -276,10 +287,8 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
       >
         <Icons.Search size={compact ? 16 : 18} color={ui.textMuted} flexShrink={0} />
 
-        <Input
-          flex={1}
-          minWidth={0}
-          unstyled
+        <AppTextField
+          embedded
           value={query}
           testID={QA.searchInput}
           accessibilityLabel={`Search ${SEARCH_SCOPE_LABELS[activeScope]}`}
@@ -295,11 +304,9 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
             voice.listening ? 'Listening…' : imageBusy ? 'Identifying product…' : placeholder
           }
           fontSize={compact ? 14 : 15}
-          fontWeight="500"
           color={ui.text}
           placeholderTextColor={ui.textMuted}
-          borderWidth={0}
-          backgroundColor="transparent"
+          containerStyle={{ flex: 1, minWidth: 0, height: '100%' }}
           {...(Platform.OS === 'web'
             ? ({
                 onClick: handleFocus,
@@ -353,32 +360,36 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
         ) : null}
       </XStack>
 
-      <SearchSuggestPanel
-        open={open}
-        onOpenChange={setOpen}
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value)
-          if (!open) setOpen(true)
-        }}
-        recent={history}
-        hits={hits}
-        loading={loading}
-        onSelectRecent={(term) => {
-          setQuery(term)
-          submitSearch(term)
-        }}
-        onClearRecent={() => clearAppSearchHistory()}
-        onRemoveRecent={(term) => removeAppSearchTerm(term)}
-        onHitPress={() => setOpen(false)}
-        onAskAi={
-          query.trim()
-            ? () => {
-                submitSearch(undefined, 'ai')
-              }
-            : undefined
-        }
-      />
+      {open ? (
+        <Suspense fallback={null}>
+          <SearchSuggestPanel
+            open={open}
+            onOpenChange={setOpen}
+            query={query}
+            onQueryChange={(value) => {
+              setQuery(value)
+              if (!open) setOpen(true)
+            }}
+            recent={history}
+            hits={hits}
+            loading={loading}
+            onSelectRecent={(term) => {
+              setQuery(term)
+              submitSearch(term)
+            }}
+            onClearRecent={() => clearAppSearchHistory()}
+            onRemoveRecent={(term) => removeAppSearchTerm(term)}
+            onHitPress={() => setOpen(false)}
+            onAskAi={
+              query.trim()
+                ? () => {
+                    submitSearch(undefined, 'ai')
+                  }
+                : undefined
+            }
+          />
+        </Suspense>
+      ) : null}
     </YStack>
   )
 }

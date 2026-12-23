@@ -1,7 +1,15 @@
 import { useMemo, useState } from 'react'
 import { ScrollView } from 'react-native'
 
-import { AppBottomSheet, Button, Field, Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, Input } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import {
   coerceIanaTimeZone,

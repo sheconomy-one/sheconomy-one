@@ -1,4 +1,11 @@
-import { Button, Field, Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { formatCurrency } from '~/lib/format'
 import { SHIPPING_POLICY_UI_COPY } from '~/lib/shipping-policy/shipping-policy-ui.copy'

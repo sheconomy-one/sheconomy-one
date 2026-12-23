@@ -1,56 +1,22 @@
 import { supabase } from '~/lib/supabase/client'
+import { isValidEmail } from '~/lib/supabase/auth-session'
 import { requestGoTrueOtp, withAuthTimeout } from '~/lib/supabase/gotrue-otp'
+import type { PhoneAuthInput } from '~/lib/supabase/auth-phone'
 
 /**
  * Passwordless auth only — no separate sign-up flow.
  * `signInWithOtp` uses `shouldCreateUser: true` so Supabase auto-registers
  * new users on first successful OTP verification.
+ *
+ * Phone OTP lives in `~/lib/supabase/auth-phone` so email sign-in does not
+ * download the country/phone catalog on first paint.
  */
-
-import { DEFAULT_COUNTRY, type Country } from '~/lib/phone/countries'
-import {
-  canonicalE164Phone,
-  formatPhoneForDisplay as formatPhoneDisplay,
-  isValidPhone as isValidNationalPhone,
-  normalizePhoneNumber as normalizeE164,
-  toE164Phone,
-  validateNationalPhone,
-} from '~/lib/phone/phone'
 
 export type OtpChannel = 'email' | 'phone'
 
-export type PhoneAuthInput = {
-  country: Country
-  nationalNumber: string
-}
-
-export type SignOutScope = 'local' | 'global' | 'others'
-
-export async function signOut(options?: { scope?: SignOutScope }) {
-  return supabase.auth.signOut({ scope: options?.scope ?? 'local' })
-}
-
-export async function getSession() {
-  return supabase.auth.getSession()
-}
-
-export { validateNationalPhone, toE164Phone, formatPhoneDisplay as formatPhoneForDisplay }
-
-export function normalizePhoneNumber(value: string, country: Country = DEFAULT_COUNTRY) {
-  return normalizeE164(value, country)
-}
-
-export function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-}
-
-export function isValidPhone(nationalNumber: string, country: Country = DEFAULT_COUNTRY) {
-  return isValidNationalPhone(nationalNumber, country)
-}
-
-export function buildPhoneIdentifier(input: PhoneAuthInput) {
-  return validateNationalPhone(input.nationalNumber, input.country)
-}
+export type { PhoneAuthInput }
+export type { SignOutScope } from '~/lib/supabase/auth-session'
+export { getSession, isValidEmail, signOut } from '~/lib/supabase/auth-session'
 
 /** Sends email OTP. Creates a new Supabase user on first successful verification. */
 export async function sendEmailOtp(email: string, metadata?: { fullName?: string }) {
@@ -72,53 +38,6 @@ export async function verifyEmailOtp(email: string, token: string) {
   )
 }
 
-/** Sends SMS OTP. Pass E.164 phone or country + national number. */
-export async function sendPhoneOtp(
-  phone: string | PhoneAuthInput,
-  metadata?: { fullName?: string },
-) {
-  const normalized =
-    typeof phone === 'string'
-      ? normalizeE164(phone)
-      : (() => {
-          const result = validateNationalPhone(phone.nationalNumber, phone.country)
-          return result.ok ? result.e164 : ''
-        })()
-
-  if (!normalized) {
-    return {
-      data: { user: null, session: null },
-      error: { message: 'Invalid phone number.', name: 'AuthApiError', status: 400 } as never,
-    }
-  }
-
-  return requestGoTrueOtp({
-    phone: normalized,
-    create_user: true,
-    data: metadata?.fullName ? { full_name: metadata.fullName.trim() } : undefined,
-    channel: 'sms',
-  })
-}
-
-export async function verifyPhoneOtp(phone: string | PhoneAuthInput, token: string) {
-  const normalized =
-    typeof phone === 'string'
-      ? normalizeE164(phone)
-      : (() => {
-          const result = validateNationalPhone(phone.nationalNumber, phone.country)
-          return result.ok ? result.e164 : ''
-        })()
-
-  return withAuthTimeout(
-    supabase.auth.verifyOtp({
-      phone: normalized,
-      token: token.trim(),
-      type: 'sms',
-    }),
-    'Verifying the code is taking too long. Please try again.',
-  )
-}
-
 export async function sendOtp(
   channel: OtpChannel,
   identifier: string | PhoneAuthInput,
@@ -127,6 +46,7 @@ export async function sendOtp(
   if (channel === 'email') {
     return sendEmailOtp(identifier as string, metadata)
   }
+  const { sendPhoneOtp } = await import('~/lib/supabase/auth-phone')
   return sendPhoneOtp(identifier as string | PhoneAuthInput, metadata)
 }
 
@@ -138,55 +58,8 @@ export async function verifyOtp(
   if (channel === 'email') {
     return verifyEmailOtp(identifier as string, token)
   }
+  const { verifyPhoneOtp } = await import('~/lib/supabase/auth-phone')
   return verifyPhoneOtp(identifier as string | PhoneAuthInput, token)
-}
-
-function resolveE164Phone(phone: string | PhoneAuthInput): string {
-  if (typeof phone === 'string') return canonicalE164Phone(phone)
-  const result = validateNationalPhone(phone.nationalNumber, phone.country)
-  return result.ok ? result.e164 : ''
-}
-
-/**
- * Link or change phone on the **current** session (checkout / profile).
- * Uses `updateUser` + `phone_change` OTP — does not call `signInWithOtp`.
- */
-export async function sendAuthenticatedPhoneChangeOtp(phone: string | PhoneAuthInput) {
-  const normalized = resolveE164Phone(phone)
-  if (!normalized) {
-    return {
-      data: { user: null },
-      error: { message: 'Invalid phone number.', name: 'AuthApiError', status: 400 } as never,
-    }
-  }
-  return supabase.auth.updateUser({ phone: normalized })
-}
-
-/** Verify phone OTP for the logged-in user without replacing the session. */
-export async function verifyAuthenticatedPhoneChange(phone: string | PhoneAuthInput, token: string) {
-  const normalized = resolveE164Phone(phone)
-  if (!normalized) {
-    return {
-      data: { user: null, session: null },
-      error: { message: 'Invalid phone number.', name: 'AuthApiError', status: 400 } as never,
-    }
-  }
-
-  let result = await supabase.auth.verifyOtp({
-    phone: normalized,
-    token: token.trim(),
-    type: 'phone_change',
-  })
-
-  if (result.error) {
-    result = await supabase.auth.verifyOtp({
-      phone: normalized,
-      token: token.trim(),
-      type: 'sms',
-    })
-  }
-
-  return result
 }
 
 /** Send email-change OTP to the current session (does not sign the user out). */

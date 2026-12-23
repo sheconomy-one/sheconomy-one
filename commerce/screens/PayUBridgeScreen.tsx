@@ -11,8 +11,13 @@ import {
   payuReturnHref,
   payuReturnStatusFromUrl,
 } from '~/commerce/lib/payu-bridge'
-import { Button, Spinner, Text, YStack } from '~/components/ui'
-import { FullWidthLayout } from '~/components/layout'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout } from '~/components/layout/FullWidthLayout'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

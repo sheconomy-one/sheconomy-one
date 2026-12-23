@@ -1,12 +1,19 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useWishlistPriceDropHome } from '~/commerce/hooks/useWishlistPriceDropHome'
 import type { WishlistPriceDropCard } from '~/commerce/lib/wishlist-price-drops-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function WishlistPriceDropHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useWishlistPriceDropHome()
@@ -54,7 +61,7 @@ function WishlistPriceDropRow({ card }: { card: WishlistPriceDropCard }) {
             Save ₹{card.discountAmount.toLocaleString('en-IN')}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
           <Text fontSize={13} color={ui.textSecondary}>
             Now ₹{card.price.toLocaleString('en-IN')}

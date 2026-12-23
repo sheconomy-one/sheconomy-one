@@ -11,19 +11,18 @@ import {
   type ProfileRecommendation,
   type RecommendationRequest,
 } from '~/community/lib/recommendations'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
-  Field,
   Icons,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -54,15 +53,21 @@ export function RecommendationsSection({
 
   async function reload() {
     setLoading(true)
-    const [{ items: next }, incomingNext] = await Promise.all([
-      fetchProfileRecommendations(profileUserId),
-      isOwnProfile && user?.id
-        ? fetchIncomingRecommendationRequests(user.id)
-        : Promise.resolve({ items: [] as RecommendationRequest[], error: null }),
-    ])
-    setItems(next)
-    setIncoming(incomingNext.items)
-    setLoading(false)
+    try {
+      const [{ items: next }, incomingNext] = await Promise.all([
+        fetchProfileRecommendations(profileUserId),
+        isOwnProfile && user?.id
+          ? fetchIncomingRecommendationRequests(user.id)
+          : Promise.resolve({ items: [] as RecommendationRequest[], error: null }),
+      ])
+      setItems(next)
+      setIncoming(incomingNext.items)
+    } catch {
+      setItems([])
+      setIncoming([])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {

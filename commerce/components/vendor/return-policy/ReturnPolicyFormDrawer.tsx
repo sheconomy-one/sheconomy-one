@@ -4,7 +4,15 @@ import { Platform } from 'react-native'
 import { ReturnPolicyFormFields } from '~/commerce/components/vendor/return-policy/ReturnPolicyFormFields'
 import { ReturnPolicyLivePreview } from '~/commerce/components/vendor/return-policy/ReturnPolicyLivePreview'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
-import { Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'
 import { overlayBackdropStyle, overlayPanelStyle } from '~/lib/layout/styles'
 import { toFriendlyReturnPolicyError } from '~/lib/return-policy/return-policy.errors'

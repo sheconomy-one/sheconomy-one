@@ -12,7 +12,16 @@ import {
   type ProgramPlaylist,
 } from '~/class/lib/playlists'
 import { getProgramSlug } from '~/class/lib/programs'
-import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAuth } from '~/hooks/useAuth'
 import { classRoutes, isClassAudioPath } from '~/lib/routes'
@@ -24,9 +33,10 @@ export function PlaylistsScreen() {
   const router = useRouter()
   const pathname = usePathname()
   const mediaType = isClassAudioPath(pathname) ? 'audio' : 'video'
-  const { isAuthenticated, isLoading: authLoading, signIn } = useAuth()
+  const { isAuthenticated, signIn } = useAuth()
   const [playlists, setPlaylists] = useState<ProgramPlaylist[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [creating, setCreating] = useState(false)
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -39,9 +49,17 @@ export function PlaylistsScreen() {
       return
     }
     setLoading(true)
-    const result = await fetchMyPlaylists()
-    setPlaylists(result.playlists)
-    setLoading(false)
+    setError(null)
+    try {
+      const result = await fetchMyPlaylists()
+      setPlaylists(result.playlists)
+      if (result.error) setError('Could not load playlists')
+    } catch {
+      setPlaylists([])
+      setError('Could not load playlists')
+    } finally {
+      setLoading(false)
+    }
   }, [isAuthenticated])
 
   useEffect(() => {
@@ -107,11 +125,7 @@ export function PlaylistsScreen() {
           </AppLink>
         </XStack>
 
-        {authLoading || loading ? (
-          <YStack paddingVertical="$10" alignItems="center">
-            <Spinner size="large" />
-          </YStack>
-        ) : !isAuthenticated ? (
+        {!isAuthenticated ? (
           <YStack
             gap="$3"
             padding="$5"
@@ -128,6 +142,10 @@ export function PlaylistsScreen() {
               Sign in
             </Button>
           </YStack>
+        ) : loading ? (
+          <YStack paddingVertical="$10" alignItems="center">
+            <Spinner size="large" />
+          </YStack>
         ) : (
           <>
             <XStack gap="$2" alignItems="center" width="100%">
@@ -142,7 +160,16 @@ export function PlaylistsScreen() {
               </Button>
             </XStack>
 
-            {playlists.length === 0 ? (
+            {error ? (
+              <YStack gap="$3" alignItems="flex-start">
+                <Text fontSize={14} color={ui.textMuted}>
+                  {error}
+                </Text>
+                <Button size="$3" tone="outline" onPress={() => void load()}>
+                  Try again
+                </Button>
+              </YStack>
+            ) : playlists.length === 0 ? (
               <Text fontSize={14} color={ui.textMuted}>
                 No playlists yet. Create one, then save programs from any program page.
               </Text>

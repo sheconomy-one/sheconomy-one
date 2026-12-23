@@ -18,7 +18,15 @@ import {
   type SponsoredCallToAction,
   type SponsoredObjective,
 } from '~/community/lib/sponsored-ads'
-import { Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import { communityRoutes } from '~/lib/routes'
 import { useAppSelector } from '~/lib/store/hooks'
@@ -69,14 +77,20 @@ export function BoostPostScreen({
 
   useEffect(() => {
     let active = true
-    void fetchPostById(postId).then((result) => {
-      if (!active) return
-      setPost(result.data)
-      if (result.data?.content) {
-        setName(result.data.content.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Boosted post')
-      }
-      setLoadingPost(false)
-    })
+    void fetchPostById(postId)
+      .then((result) => {
+        if (!active) return
+        setPost(result.data)
+        if (result.data?.content) {
+          setName(result.data.content.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Boosted post')
+        }
+        setLoadingPost(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setPost(null)
+        setLoadingPost(false)
+      })
     return () => {
       active = false
     }

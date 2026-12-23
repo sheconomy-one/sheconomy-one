@@ -9,7 +9,13 @@ import {
   type AccountMenuSection,
   type AccountQuickAction,
 } from '~/components/auth/accountMenu'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
 import { isAdminRole, normalizeRole } from '~/lib/auth/route-protection'
@@ -27,6 +33,7 @@ import { QA } from '~/lib/qa/test-ids'
 
 import { BRAND_NAME } from '~/config/brand'
 
+import { toTitleCase } from '~/lib/text-case'
 type AuthUserMenuContentProps = {
   onClose: () => void
 }
@@ -174,7 +181,7 @@ function ProfileHeaderCard({
       <Avatar name={displayName} src={avatarUrl ?? undefined} size="$5" />
       <YStack flex={1} minWidth={0} gap={3}>
         <Text fontSize={16} fontWeight="800" color={ui.text} numberOfLines={1} letterSpacing={-0.2}>
-          {displayName}
+          {toTitleCase(displayName)}
         </Text>
         {username ? (
           <Text fontSize={13} color={ui.textMuted} numberOfLines={1}>

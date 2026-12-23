@@ -9,6 +9,8 @@
 
 import { createAsyncThunk, createSlice, current } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import * as deliveryService from '~/lib/orders/delivery.service'
@@ -359,3 +361,5 @@ export const selectTrackingInfo = (state: RootState) => state.delivery.trackingI
 export const selectDeliveryAnalytics = (state: RootState) => state.delivery.deliveryAnalytics
 export const selectDeliveryLoading = (state: RootState) => state.delivery.loading
 export const selectDeliveryError = (state: RootState) => state.delivery.error
+
+injectReducer('delivery', deliveryReducer)

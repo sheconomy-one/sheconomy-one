@@ -9,7 +9,8 @@ describe('seller console access', () => {
     expect(requiresGenderVerification('/vendor')).toBe(false)
     expect(requiresGenderVerification('/vendor/myshop')).toBe(false)
     expect(requiresGenderVerification('/vendor/orders')).toBe(false)
-    expect(requiresGenderVerification('/create-my-shop')).toBe(true)
+    expect(requiresGenderVerification('/create-my-shop')).toBe(false)
+    expect(requiresGenderVerification('/sellerlanding')).toBe(false)
   })
 
   it('allows an unverified vendor on /vendor when gender is not required', () => {
@@ -38,7 +39,7 @@ describe('seller console access', () => {
     expect(decision.status).toBe('allow')
   })
 
-  it('does not auto-open human verification on direct create-shop routes', () => {
+  it('lets create-shop aliases reach the seller landing redirect', () => {
     const decision = resolveRouteAccess({
       pathname: '/create-my-shop',
       isAuthenticated: true,
@@ -47,9 +48,6 @@ describe('seller console access', () => {
       isVerified: false,
     })
 
-    expect(decision.status).toBe('denied')
-    if (decision.status !== 'denied') throw new Error('Expected denied for /create-my-shop')
-    expect(String(decision.href)).not.toMatch(/human=verify/)
-    expect(String(decision.href)).not.toMatch(/gender=restricted/)
+    expect(decision.status).toBe('allow')
   })
 })

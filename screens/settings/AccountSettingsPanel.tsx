@@ -2,8 +2,17 @@ import { useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 import { Share } from 'react-native'
 
-import { Button, ConfirmDialog, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { radius } from '~/config/tokens'
 import { SettingsPanel } from '~/components/settings/SettingsPanel'
 import { confirmSensitiveAction } from '~/features/auth/services/confirm-sensitive-action'

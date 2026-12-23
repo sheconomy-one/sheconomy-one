@@ -9,7 +9,15 @@ import { ListingReviewResponseDrawer } from '~/commerce/components/vendor/listin
 import { ListingReviewSearchField } from '~/commerce/components/vendor/listing-review/ListingReviewSearchField'
 import { ListingReviewSummaryCards } from '~/commerce/components/vendor/listing-review/ListingReviewSummaryCards'
 import { rowsToCsv } from '~/commerce/lib/vendor-operations'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAuth } from '~/hooks/useAuth'
 import { LISTING_REVIEW_STATUS, LISTING_REVIEW_VALIDATION } from '~/lib/listing-reviews/listing-reviews.constants'
 import { toFriendlyListingReviewError } from '~/lib/listing-reviews/listing-reviews.errors'
@@ -35,6 +43,7 @@ import {
 } from '~/lib/listing-reviews/listing-reviews.store'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VendorListingReviewsHubPanelProps = {
   ui: AppUiTokens
@@ -159,7 +168,7 @@ export function VendorListingReviewsHubPanel({
     } catch (error) {
       toast.show(LISTING_REVIEW_UI_COPY.exportFailed, {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

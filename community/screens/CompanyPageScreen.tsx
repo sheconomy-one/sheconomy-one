@@ -26,17 +26,17 @@ import {
 import { searchJobsByCompany, type JobListing } from '~/community/lib/jobs'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { CommunityPost } from '~/community/lib/community'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { LocationPickerField } from '~/components/geo'
 import { communityRoutes } from '~/lib/routes'
@@ -46,6 +46,7 @@ import { usePageSeo } from '~/components/seo/RouteSeo'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 
+import { toTitleCase } from '~/lib/text-case'
 const BASE_TABS = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
@@ -70,6 +71,7 @@ export function CompanyPageScreen() {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -102,10 +104,18 @@ export function CompanyPageScreen() {
   )
 
   const reload = useCallback(async () => {
-    if (!slug) return
+    if (!slug) {
+      setCompany(null)
+      setLoadError('Page not found')
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
-    const { data } = await fetchCompanyBySlug(slug)
+    setLoadError(null)
+    try {
+    const { data, error } = await fetchCompanyBySlug(slug)
     setCompany(data)
+    if (error && !data) setLoadError('Could not load this page')
     if (data) {
       const [count, jobResult, postResult, followerList, membership, members] = await Promise.all([
         fetchCompanyFollowerCount(data.id),
@@ -146,7 +156,12 @@ export function CompanyPageScreen() {
       setIsManager(false)
       setAdminPeople([])
     }
-    setIsLoading(false)
+    } catch {
+      setCompany(null)
+      setLoadError('Could not load this page')
+    } finally {
+      setIsLoading(false)
+    }
   }, [slug, user])
 
   useEffect(() => {
@@ -156,12 +171,17 @@ export function CompanyPageScreen() {
   const loadMore = useCallback(async () => {
     if (!company || isLoadingMore || !hasMore) return
     setIsLoadingMore(true)
-    const next = page + 1
-    const result = await fetchCompanyPostsPage(company.id, next)
-    setPosts((current) => [...current, ...result.items])
-    setPage(next)
-    setHasMore(result.hasMore)
-    setIsLoadingMore(false)
+    try {
+      const next = page + 1
+      const result = await fetchCompanyPostsPage(company.id, next)
+      setPosts((current) => [...current, ...result.items])
+      setPage(next)
+      setHasMore(result.hasMore)
+    } catch {
+      setHasMore(false)
+    } finally {
+      setIsLoadingMore(false)
+    }
   }, [company, hasMore, isLoadingMore, page])
 
   const meta = useMemo(() => {
@@ -228,8 +248,15 @@ export function CompanyPageScreen() {
   if (!company) {
     return (
       <CommunityShell wide>
-        <CommunityCard padding={24}>
-          <Text color={communityUi.textMuted}>Page not found.</Text>
+        <CommunityCard padding={24} gap={12}>
+          <Text color={communityUi.textMuted}>
+            {loadError && loadError !== 'Page not found' ? loadError : 'Page not found.'}
+          </Text>
+          {loadError && loadError !== 'Page not found' ? (
+            <Button tone="outline" onPress={() => void reload()}>
+              Try again
+            </Button>
+          ) : null}
         </CommunityCard>
       </CommunityShell>
     )
@@ -398,7 +425,7 @@ export function CompanyPageScreen() {
                     </ProfileLink>
                     <YStack flex={1} gap={2} minWidth={0}>
                       <Text fontSize={15} fontWeight="600" color={communityUi.text}>
-                        {follower.full_name}
+                        {toTitleCase(follower.full_name)}
                       </Text>
                       <Text fontSize={13} color={communityUi.textMuted} numberOfLines={1}>
                         {follower.headline || BRAND_MEMBER_LABEL}

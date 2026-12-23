@@ -6,6 +6,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 import type { Json } from '~/lib/supabase'
 
@@ -998,3 +1000,5 @@ export const selectCurrentDiscount = (state: RootState): DiscountProfile | null 
 export const selectDiscountStats = (state: RootState) => computeDiscountStats(state.discount.discounts)
 
 export const selectActiveDiscounts = (state: RootState) => filterActiveDiscounts(state.discount.discounts)
+
+injectReducer('discount', discountReducer)

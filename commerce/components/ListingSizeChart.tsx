@@ -1,14 +1,14 @@
 import { useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Separator } from '~/components/ui/Separator'
 import {
-  AppBottomSheet,
   Icons,
   ScrollView,
-  Separator,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import type { FashionSizeChart } from '~/commerce/lib/fashion-size-chart'
 import { radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'

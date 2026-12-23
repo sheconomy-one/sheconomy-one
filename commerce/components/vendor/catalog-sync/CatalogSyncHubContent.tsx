@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Field, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BulkImportContent } from '~/commerce/components/vendor/bulk-import/BulkImportContent'
 import { CatalogSyncConnectionCard } from '~/commerce/components/vendor/catalog-sync/CatalogSyncConnectionCard'
 import { CatalogSyncInstructions } from '~/commerce/components/vendor/catalog-sync/CatalogSyncInstructions'
@@ -96,12 +105,20 @@ export function CatalogSyncHubContent({
 
   if (Platform.OS !== 'web') {
     return (
-      <YStack padding="$4" gap="$3" alignItems="center">
-        <Icons.Upload size={32} color={ui.textMuted} />
-        <Text fontSize={14} color={ui.textSecondary} textAlign="center">
-          Catalog migrate and sync is available on web. Open the vendor console in your browser to
-          connect Shopify, WooCommerce, Magento, Amazon, Flipkart, and other stores.
-        </Text>
+      <YStack gap="$4">
+        <YStack padding="$4" gap="$3" alignItems="center">
+          <Icons.Upload size={32} color={ui.textMuted} />
+          <Text fontSize={14} color={ui.textSecondary} textAlign="center">
+            Marketplace catalog sync is available on web. You can still import listings from a CSV
+            spreadsheet in the app.
+          </Text>
+        </YStack>
+        <BulkImportContent
+          ui={ui}
+          shopId={shopId}
+          isDesktop={isDesktop}
+          onImportComplete={onImportComplete}
+        />
       </YStack>
     )
   }

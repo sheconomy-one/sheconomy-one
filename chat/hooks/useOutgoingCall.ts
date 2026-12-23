@@ -14,7 +14,7 @@ import {
 } from '~/chat/lib/calls'
 import { fetchConversationParticipants } from '~/chat/lib/chats'
 import type { ChatSummary } from '~/chat/lib/types'
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { chatRoutes } from '~/lib/routes'
 import { supabase } from '~/lib/supabase/client'
 

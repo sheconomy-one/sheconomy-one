@@ -7,9 +7,18 @@ import {
   upsertReorderSchedule,
   type ReorderCadence,
 } from '~/commerce/lib/reorder-schedules'
-import { Button, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
-import { readMetadataBoolean, readMetadataString } from '~/commerce/components/vendor/listing-publish/listing-publish.utils'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import {
+  LISTING_STOREFRONT_METADATA_KEYS as LISTING_METADATA_KEYS,
+  readMetadataBoolean,
+  readMetadataString,
+} from '~/lib/listing/listing-storefront-metadata'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 

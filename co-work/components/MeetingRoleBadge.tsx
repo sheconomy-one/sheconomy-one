@@ -1,4 +1,4 @@
-import { Badge } from '~/components/ui'
+import { Badge } from '~/components/ui/chrome'
 import type { MeetingRole } from '~/co-work/lib/types'
 import { meetingRoleBadgeLabel } from '~/co-work/lib/meeting-role-permissions'
 

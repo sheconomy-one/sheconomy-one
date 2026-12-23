@@ -3,14 +3,14 @@ import { AppLink } from '~/components/navigation/AppLink'
 
 import { Share } from 'react-native'
 
+import { ListingBrowseView } from '~/commerce/components/ListingBrowseView'
 import {
-  ListingBrowseView,
   MarketplaceEmptyState,
   MarketplacePage,
   MarketplacePageTitle,
   MarketplacePrimaryButton,
-  RecentlyViewedRail,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
+import { RecentlyViewedRail } from '~/commerce/components/RecentlyViewedRail'
 import { WishlistReactivationSection } from '~/commerce/components/WishlistReactivationSection'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
@@ -37,10 +37,19 @@ import {
   type StockAlertSection,
 } from '~/commerce/lib/stock-alerts'
 import { WishlistMoveSheet } from '~/commerce/components/WishlistMoveSheet'
-import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import { BRAND_NAME } from '~/config/brand'
 import { formatCurrency } from '~/lib/format'
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { fetchListingsByIds, type ListingSummary } from '~/lib/supabase/commerce'
 import { commerceRoutes } from '~/lib/routes'
@@ -49,15 +58,16 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 export function FavoritesScreen() {
   const ui = useAppUi()
   const { hasSideRails } = useAppLayout()
   const toast = useAppToast()
   const { user } = useSupabase()
-  const { favoriteIds, isLoading: isFavoritesLoading, toggleFavorite } = useFavorites()
+  const { favoriteIds, isLoading: isFavoritesLoading, error: favoritesError, toggleFavorite } = useFavorites()
   const { addToCart } = useCart()
   const [items, setItems] = useState<ListingSummary[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [collections, setCollections] = useState<WishlistCollection[]>([])
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null)
@@ -119,9 +129,10 @@ export function FavoritesScreen() {
     }
 
     const lines = targetItems.slice(0, 12).map((item) => {
+      const sellingPrice = listingSellingPrice(item)
       const price =
-        typeof item.price === 'number'
-          ? ` — ${formatCurrency(item.price, item.currency ?? 'INR')}`
+        sellingPrice != null
+          ? ` — ${formatCurrency(sellingPrice, item.currency ?? 'INR')}`
           : ''
       return `• ${item.title}${price}`
     })
@@ -155,7 +166,7 @@ export function FavoritesScreen() {
   }, [user?.id])
 
   const loadFavorites = useCallback(async () => {
-    setIsLoading(true)
+    if (user?.id || favoriteIds.length > 0) setIsLoading(true)
     try {
       let ids = favoriteIds
       if (user?.id && activeCollectionId) {
@@ -165,7 +176,7 @@ export function FavoritesScreen() {
 
       if (!ids.length) {
         setItems([])
-        setError(null)
+        setError(favoritesError)
         setIsLoading(false)
         return
       }
@@ -174,13 +185,13 @@ export function FavoritesScreen() {
       const order = new Map(ids.map((id, index) => [id, index]))
       const sorted = [...listings].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
       setItems(sorted)
-      setError(null)
+      setError(favoritesError)
     } catch {
       setError('Could not load your favorites.')
     } finally {
       setIsLoading(false)
     }
-  }, [activeCollectionId, favoriteIds, user?.id])
+  }, [activeCollectionId, favoriteIds, favoritesError, user?.id])
 
   useEffect(() => {
     void loadCollections()
@@ -299,16 +310,6 @@ export function FavoritesScreen() {
 
   const moreSavedSection = reactivation.sections.find((section) => section.key === 'more_saved') ?? null
   const topSections = reactivation.sections.filter((section) => section.key !== 'more_saved')
-
-  if (isFavoritesLoading) {
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10" alignItems="center">
-          <Spinner size="large" />
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
 
   return (
     <FullWidthLayout scroll>
@@ -457,7 +458,7 @@ export function FavoritesScreen() {
             {items.slice(0, 20).map((item) => (
               <XStack key={item.id} alignItems="center" gap="$2" justifyContent="space-between">
                 <Text flex={1} fontSize={13} color={ui.textSecondary} numberOfLines={1}>
-                  {item.title}
+                  {toTitleCase(item.title)}
                 </Text>
                 <Button
                   size="$2"
@@ -559,10 +560,10 @@ function RestockAlertSection({
         >
           <YStack flex={1} minWidth={220} gap="$1.5">
             <Text fontSize={14} fontWeight="800" color={ui.text}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
             <Text fontSize={12.5} color={ui.textSecondary}>
-              {item.shopName ?? 'Shop'} ·{' '}
+              {toTitleCase(item.shopName) || 'Shop'} ·{' '}
               {item.state === 'back_in_stock'
                 ? `Back in stock${item.stock ? ` · ${item.stock} available` : ''}`
                 : item.state === 'inactive'

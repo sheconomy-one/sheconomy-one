@@ -1,4 +1,4 @@
-import { Button, Icons } from '~/components/ui'
+import { Button, Icons } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { getAppColors } from '~/components/navigation/app/config'
 import { useAppBackNavigation } from '~/hooks/useAppBackNavigation'

@@ -6,16 +6,16 @@ import { ReturnPolicyHubSidebar } from '~/commerce/components/vendor/return-poli
 import { ReturnPolicyListItem } from '~/commerce/components/vendor/return-policy/ReturnPolicyListItem'
 import { ReturnPolicySearchField } from '~/commerce/components/vendor/return-policy/ReturnPolicySearchField'
 import { ReturnPolicySummaryCards } from '~/commerce/components/vendor/return-policy/ReturnPolicySummaryCards'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  ConfirmDialog,
   Icons,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { toFriendlyReturnPolicyError } from '~/lib/return-policy/return-policy.errors'
 import { RETURN_POLICY_UI_COPY } from '~/lib/return-policy/return-policy-ui.copy'

@@ -1,4 +1,12 @@
-import { Avatar, Button, Icons, Paragraph, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Paragraph,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { StarRating } from '~/commerce/components/StarRating'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { LISTING_REVIEW_STATUS } from '~/lib/listing-reviews/listing-reviews.constants'
@@ -15,6 +23,7 @@ import type { ListingReviewWithRelations } from '~/lib/listing-reviews/listing-r
 import { formatListingReviewDate } from '~/lib/listing-reviews/listing-reviews.utils'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 type ListingReviewListItemProps = {
   ui: AppUiTokens
   review: ListingReviewWithRelations
@@ -97,7 +106,7 @@ export function ListingReviewListItem({
           <YStack flex={1} minWidth={0} gap={4}>
             <XStack alignItems="center" gap="$2" flexWrap="wrap">
               <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
-                {reviewerName}
+                {toTitleCase(reviewerName)}
               </Text>
               {review.is_verified_purchase ? (
                 <XStack
@@ -139,7 +148,7 @@ export function ListingReviewListItem({
           {LISTING_REVIEW_UI_COPY.listingLabel}:
         </Text>
         <Text fontSize={12} fontWeight="600" color={ui.text} flex={1} numberOfLines={2}>
-          {productTitle}
+          {toTitleCase(productTitle)}
         </Text>
       </XStack>
 

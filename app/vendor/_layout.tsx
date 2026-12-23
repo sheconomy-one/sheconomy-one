@@ -3,7 +3,13 @@ import { Platform } from 'react-native'
 import { Slot, useGlobalSearchParams, usePathname, useRouter } from 'one'
 
 import { RequireVendorRole } from '~/components/auth/RouteGuard'
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { APP_LAYOUT } from '~/lib/layout/constants'

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { useOnReconnect } from '~/providers/ConnectivityProvider'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type UseCachedQueryOptions<T> = {
   cacheKey: string | null
@@ -31,7 +33,9 @@ export function useCachedQuery<T>({
   watchKeys,
 }: UseCachedQueryOptions<T>): CachedQueryResult<T> {
   // Prefer in-memory; disk hydrate happens via warmCriticalAppCaches on boot.
-  const initial = cacheKey ? peekAppCache<T>(cacheKey) : null
+  // Web SSR cannot see the browser cache, so the first paint must stay empty.
+  const initial =
+    Platform.OS !== 'web' && cacheKey ? peekAppCache<T>(cacheKey) : null
   const [data, setData] = useState<T | null>(initial)
   const [isLoading, setIsLoading] = useState(enabled && !initial)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -66,7 +70,7 @@ export function useCachedQuery<T>({
       } catch (err) {
         if (fetchGen.current !== gen) return
         // Keep cached content visible; surface a soft error only when needed.
-        const message = err instanceof Error ? err.message : String(err)
+        const message = toUserFacingError(err, 'Please try again.')
         if (!silent || !hasDataRef.current) {
           setError(message)
         }

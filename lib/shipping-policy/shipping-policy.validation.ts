@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { getAllGeoCountries, resolveCountryCode } from '~/lib/geo'
+import { listRegionCountries, resolveCountryCode } from '~/lib/geo/country-code'
 
 import {
   DEFAULT_SHIPPING_POLICY_VALUES,
@@ -153,7 +153,7 @@ export const assignShippingPolicySchema = z.object({
 // ============= ZONE VALIDATION (ported from shippingZoneUtils) =============
 
 function getValidCountryCodes(): string[] {
-  return getAllGeoCountries().map((country) => country.isoCode.toUpperCase())
+  return listRegionCountries().map((country) => country.code)
 }
 
 export function validateShippingRate(rate: ShippingRate): ShippingPolicyValidationResult {

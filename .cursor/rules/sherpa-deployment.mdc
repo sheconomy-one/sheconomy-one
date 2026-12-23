@@ -1,0 +1,10 @@
+---
+description: SHErpa follows develop then staging then production
+alwaysApply: false
+---
+
+# SHErpa deployment
+
+- Implement and verify on `develop` and developer Supabase.
+- Do not deploy AWS, staging, or production unless separately approved.
+- Production OTA stays manual.

@@ -8,19 +8,19 @@ import {
 } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-
+} from '~/components/ui/chrome'
+import { toTitleCase } from '~/lib/text-case'
 type NewChatSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -59,11 +59,17 @@ export function NewChatSheet({
     let cancelled = false
     setLoading(true)
     const handle = setTimeout(() => {
-      fetchChatCandidates(currentUserId, search).then((result) => {
-        if (cancelled) return
-        setCandidates(result.items)
-        setLoading(false)
-      })
+      fetchChatCandidates(currentUserId, search)
+        .then((result) => {
+          if (cancelled) return
+          setCandidates(result.items)
+          setLoading(false)
+        })
+        .catch(() => {
+          if (cancelled) return
+          setCandidates([])
+          setLoading(false)
+        })
     }, 220)
     return () => {
       cancelled = true
@@ -207,7 +213,7 @@ export function NewChatSheet({
                   </YStack>
                   <YStack flex={1} minWidth={0}>
                     <Text fontSize={15} fontWeight="600" color={theme.text} numberOfLines={1}>
-                      {candidate.fullName}
+                      {toTitleCase(candidate.fullName)}
                     </Text>
                     {candidate.headline || candidate.username ? (
                       <Text fontSize={13} color={theme.textMuted} numberOfLines={1}>

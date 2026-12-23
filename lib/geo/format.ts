@@ -1,4 +1,4 @@
-import { getCountryName, getStateByName, resolveCountryCode } from '~/lib/geo/data'
+import { getCountryName, resolveCountryCode } from '~/lib/geo/country-code'
 import type { GeoLocationParts } from '~/lib/geo/types'
 
 export function formatGeoLocation(parts: Partial<GeoLocationParts>): string {
@@ -38,10 +38,6 @@ export function parseGeoLocationText(value: string | null | undefined): Partial<
       // "X, Country" is ambiguous — X may be a lone city OR a lone state (when
       // no city has been chosen yet). Prefer state when X is a known state of
       // the country, otherwise treat it as a city.
-      const stateMatch = getStateByName(countryCode, segments[0])
-      if (stateMatch) {
-        return { stateName: stateMatch.name, countryCode }
-      }
       return { city: segments[0], countryCode }
     }
     return { city: segments[0], stateName: segments[1] }
@@ -73,6 +69,5 @@ export function geoPartsFromAddressFields(input: {
 export function matchStateName(countryCode: string, stateName: string): string {
   const trimmed = stateName.trim()
   if (!trimmed) return ''
-  const match = getStateByName(countryCode, trimmed)
-  return match?.name ?? trimmed
+  return trimmed
 }

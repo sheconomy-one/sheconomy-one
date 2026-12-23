@@ -43,6 +43,7 @@ export {
   markUpdateApplied,
   resetUpdateCheckLock,
   runUpdateCheck,
+  shouldApplyDownloadedUpdateNow,
   shouldPromptForDownloadedUpdate,
 } from '~/lib/updates/update-service'
 export { compareVersions, isVersionLessThan, parseVersion } from '~/lib/updates/version'

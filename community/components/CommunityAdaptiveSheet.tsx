@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { AppBottomSheet } from '~/components/ui'
-
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 type CommunityAdaptiveSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void

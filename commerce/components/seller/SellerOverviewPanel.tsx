@@ -2,10 +2,16 @@ import { SellerStatCard } from '~/commerce/components/seller/SellerStatCard'
 import { AppLink } from '~/components/navigation/AppLink'
 import { SellerDraftsCard } from '~/commerce/components/seller/SellerDraftsCard'
 import { SellerLowStockCard } from '~/commerce/components/seller/SellerLowStockCard'
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type { ShopDashboardData } from '~/commerce/lib/seller-dashboard'
 import { ShareButton, WhatsAppShareButton } from '~/components/share'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { formatCurrency } from '~/lib/format'
 import { commerceRoutes, vendorRoutes } from '~/lib/routes'

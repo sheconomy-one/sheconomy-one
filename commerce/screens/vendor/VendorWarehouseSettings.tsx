@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { Field, Icons, Input, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { LocationFields } from '~/components/geo'
 import { radius } from '~/config/tokens'
@@ -55,17 +62,22 @@ export function VendorWarehouseSettings({
 
   const load = useCallback(async () => {
     setIsLoading(true)
-    const { form: next, error } = await loadWarehouseFormState({
-      shopId: shop.id,
-      shopName: shop.shop_name,
-      shopPhone: shop.shop_phone_number,
-      contactName: profile?.full_name,
-    })
-    setForm(next)
-    if (error) {
-      toast.show('Could not load warehouse', { tone: 'danger', message: error })
+    try {
+      const { form: next, error } = await loadWarehouseFormState({
+        shopId: shop.id,
+        shopName: shop.shop_name,
+        shopPhone: shop.shop_phone_number,
+        contactName: profile?.full_name,
+      })
+      setForm(next)
+      if (error) {
+        toast.show('Could not load warehouse', { tone: 'danger', message: error })
+      }
+    } catch {
+      toast.show('Could not load warehouse', { tone: 'danger', message: 'Please try again.' })
+    } finally {
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }, [
     profile?.full_name,
     shop.id,

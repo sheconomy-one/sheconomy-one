@@ -1,23 +1,23 @@
 import { useMemo, useState } from 'react'
 
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel, CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { useMeetingBreakouts } from '~/co-work/hooks/useMeetingBreakouts'
 import { assignParticipantsToTopics } from '~/co-work/lib/meeting-studio'
 import type { MeetingBreakoutRoom } from '~/co-work/lib/meeting-breakouts'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type BreakoutParticipant = {
   user_id: string
@@ -125,7 +125,7 @@ export function MeetingBreakoutPanel({
     } catch (err) {
       toast.show('Could not create breakouts', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)
@@ -166,7 +166,7 @@ export function MeetingBreakoutPanel({
     } catch (err) {
       toast.show('Could not assign by topic', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)
@@ -189,7 +189,7 @@ export function MeetingBreakoutPanel({
     } catch (err) {
       toast.show('Could not open breakouts', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)
@@ -213,7 +213,7 @@ export function MeetingBreakoutPanel({
     } catch (err) {
       toast.show('Could not move participant', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)
@@ -247,7 +247,7 @@ export function MeetingBreakoutPanel({
     } catch (err) {
       toast.show('Could not close breakouts', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)

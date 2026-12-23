@@ -2,8 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Text, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import {
+  Button,
+  Icons,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   authenticateWithBiometrics,
   getBiometricCapability,

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Slot } from 'one'
 
-import { Text, XStack, YStack } from '~/components/ui'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { BRAND_NAME } from '~/config/brand'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'

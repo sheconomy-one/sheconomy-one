@@ -1,20 +1,19 @@
 import { useMemo, useState } from 'react'
 
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
 import {
-  Checkbox,
-  Field,
   Icons,
-  Input,
-  Switch,
   Text,
-  TextArea,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { LISTING_TYPE_OPTIONS, LISTING_VALIDATION } from '~/lib/listing/listing.type'
 import type { ListingFormData, ListingType } from '~/lib/listing/listing.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { ListingComposeAiBar, type ListingComposeAiApply } from '../ListingComposeAiBar'
 import { ListingPublishCard, ListingPublishFieldError } from '../ListingPublishCard'
 import { countWords } from '../listing-publish.utils'
 
@@ -27,6 +26,7 @@ type BasicInfoStepProps = {
   onUpdate: <K extends keyof ListingFormData>(field: K, value: ListingFormData[K]) => void
   onAddTag: (tag: string) => void
   onRemoveTag: (tag: string) => void
+  onApplyAiDraft?: (draft: ListingComposeAiApply) => void
 }
 
 function typeIcon(icon: string, color: string) {
@@ -51,6 +51,7 @@ export function BasicInfoStep({
   onUpdate,
   onAddTag,
   onRemoveTag,
+  onApplyAiDraft,
 }: BasicInfoStepProps) {
   const titleLength = formData.title?.length ?? 0
   const wordCount = useMemo(() => countWords(formData.description ?? ''), [formData.description])
@@ -98,6 +99,17 @@ export function BasicInfoStep({
           )
         })}
       </XStack>
+
+      {onApplyAiDraft ? (
+        <ListingComposeAiBar
+          title={formData.title}
+          description={formData.description}
+          tags={formData.tags}
+          price={formData.price}
+          images={formData.images}
+          onApply={onApplyAiDraft}
+        />
+      ) : null}
 
       <ListingPublishCard
         ui={ui}

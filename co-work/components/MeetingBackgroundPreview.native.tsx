@@ -1,5 +1,6 @@
 // Keep first: react-native-webrtc extends DOMException while it evaluates.
 import '~/lib/polyfills/install-dom-exception'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { NativeModules, Platform } from 'react-native'
@@ -33,7 +34,8 @@ import {
   type VirtualBackgroundSelection,
 } from '~/co-work/lib/virtual-backgrounds'
 import { ensureWebRTCGlobals } from '~/lib/webrtc/ensure-globals'
-import { Icons, useAppToast, YStack } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Icons, YStack } from '~/components/ui/chrome'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { getPresetThumbnailSource } from '~/co-work/lib/virtual-background-presets'
 
@@ -326,7 +328,7 @@ export function MeetingBackgroundPreview({
         }
       } catch (cause) {
         if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : 'Could not start camera preview.')
+          setError(toUserFacingError(cause, 'Could not start camera preview.'))
           setBusy(false)
         }
       }

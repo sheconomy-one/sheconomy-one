@@ -6,7 +6,14 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { createCompanyPage } from '~/community/lib/companies'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { LocationPickerField } from '~/components/geo'
-import { Button, Spinner, Text, ValidatedTextField, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
+import { ValidatedTextField } from '~/components/ui/ValidatedField'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import type { PickedImage } from '~/lib/media/pick-image'
 import { uploadPostImages } from '~/lib/supabase/storage-upload'

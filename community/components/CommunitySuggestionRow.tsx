@@ -4,7 +4,13 @@ import type { CommunitySuggestion, SuggestionKind } from '~/community/lib/commun
 import { AppLink } from '~/components/navigation/AppLink'
 import { suggestionKindLabel } from '~/community/lib/community-personalization'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { brandColors } from '~/config/brand-colors'
 
 const AVATAR_SIZE = 28

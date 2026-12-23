@@ -4,6 +4,7 @@ import { Theme, XStack } from 'tamagui'
 import { SizableText } from '~/components/ui/Text'
 
 import { BRAND_THEME, radius } from '~/config/tokens'
+import { useAppUi } from '~/lib/theme/useAppUi'
 
 export type BadgeTone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -40,6 +41,7 @@ export function Badge({
   children,
   ...props
 }: BadgeProps) {
+  const ui = useAppUi()
   const themeName = TONE_THEME[tone]
   const frame = (
     <XStack
@@ -55,7 +57,7 @@ export function Badge({
       <SizableText
         size={size === 'sm' ? '$1' : '$2'}
         fontWeight="600"
-        color="$color11"
+        color={tone === 'neutral' ? ui.textSecondary : '$color11'}
         textTransform="capitalize"
         letterSpacing={0.2}
       >

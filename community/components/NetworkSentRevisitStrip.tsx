@@ -7,9 +7,15 @@ import { useNetworkSentRevisit } from '~/community/hooks/useNetworkSentRevisit'
 import type { NetworkSentRevisitCard } from '~/community/lib/network-sent-revisit'
 import { networkSentRevisitSeeAllHref } from '~/community/lib/network-sent-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { toTitleCase } from '~/lib/text-case'
 export function NetworkSentRevisitStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips, isAuthenticated } = useCommunityFeedHeader()
@@ -77,7 +83,7 @@ function NetworkSentRevisitCardItem({ card }: { card: NetworkSentRevisitCard }) 
             </Text>
           </XStack>
           <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={2} textAlign="center">
-            {card.fullName}
+            {toTitleCase(card.fullName)}
           </Text>
           {card.headline ? (
             <Text fontSize={12} color={communityUi.textMuted} numberOfLines={2} textAlign="center">

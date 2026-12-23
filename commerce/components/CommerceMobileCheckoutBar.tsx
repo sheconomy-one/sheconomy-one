@@ -1,6 +1,13 @@
 import { Platform } from 'react-native'
 
-import { Button, Spinner, Text, Theme, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  Theme,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_THEME, getShadowStyle } from '~/config/tokens'
 import { bottomBarPositionStyle } from '~/lib/layout/styles'
 import { chromeSurfaceStyle } from '~/lib/theme/surfaces'

@@ -7,6 +7,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import {
@@ -612,3 +614,5 @@ export const selectVendorPaymentError = (state: RootState) => state.vendorPaymen
 export function selectIsVendorPaymentFullySetup(state: RootState): boolean {
   return state.vendorPayment.paymentSetupStatus.isFullySetup
 }
+
+injectReducer('vendorPayment', vendorPaymentReducer)

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -9,8 +10,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { importSelectedContacts } from '~/features/contacts/services/import-contacts'
 import type { ContactPermissionStatus, SelectedContact } from '~/features/contacts/types'
 import { useAuth } from '~/hooks/useAuth'

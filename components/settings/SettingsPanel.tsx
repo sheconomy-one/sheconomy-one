@@ -1,6 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
 
-import { Switch, Text, XStack, YStack } from '~/components/ui'
+import { Switch } from '~/components/ui/Switch'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

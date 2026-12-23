@@ -1,8 +1,15 @@
 import { useState } from 'react'
 
 import { AppLink } from '~/components/navigation'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useVendorCurrency } from '~/hooks/useVendorCurrency'
 import { commerceRoutes, vendorRoutes } from '~/lib/routes'

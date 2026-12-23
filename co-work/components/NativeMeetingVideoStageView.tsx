@@ -8,7 +8,7 @@ import {
   type ViewToken,
 } from 'react-native'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { useMeetingLiveSignals } from '~/co-work/components/MeetingLiveSignalsContext'
 import { useMeetingMachine } from '~/co-work/components/MeetingProvider'

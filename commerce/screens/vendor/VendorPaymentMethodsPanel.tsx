@@ -3,7 +3,15 @@ import type { Href } from 'one'
 
 import { PaymentErrorBoundary } from '~/commerce/components/PaymentErrorBoundary'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { PayuKycStatus, ShopPayuKycRow } from '~/lib/payment/payu-kyc'
 import { PAYMENT_UI_COPY } from '~/lib/payment/payment-ui.copy'

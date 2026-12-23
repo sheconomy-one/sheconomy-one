@@ -1,8 +1,13 @@
 import { Platform } from 'react-native'
 
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { AppBottomSheet, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type AttachmentSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void

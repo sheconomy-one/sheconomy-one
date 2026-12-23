@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'one'
 
-import { Avatar, Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
@@ -14,6 +21,7 @@ import {
 } from '~/commerce/components/vendor/vendor-nav'
 import { useVendorActiveSubId } from '~/commerce/components/vendor/useVendorActiveSubId'
 
+import { toTitleCase } from '~/lib/text-case'
 const TOPBAR_HEIGHT = 60
 
 type VendorSidebarProps = {
@@ -74,7 +82,7 @@ export function VendorSidebar({
           {!collapsed ? (
             <YStack minWidth={0}>
               <Text fontSize={15} fontWeight="800" color={ui.text} letterSpacing={-0.3} numberOfLines={1}>
-                {shopName || 'My Shop'}
+                {toTitleCase(shopName) || 'My Shop'}
               </Text>
               <Text fontSize={11} color={ui.textMuted} fontWeight="600" numberOfLines={1}>
                 Vendor console

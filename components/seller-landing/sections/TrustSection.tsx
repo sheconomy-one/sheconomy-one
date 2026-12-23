@@ -1,7 +1,12 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const TRUST_POINTS = [
@@ -33,12 +38,12 @@ const TRUST_POINTS = [
 
 export function TrustSection() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, sectionPadY, titleSize } = useSellerLandingLayout()
 
   return (
     <YStack
-      paddingVertical={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingVertical={sectionPadY}
+      paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
       <YStack maxWidth={1000} alignSelf="center" width="100%" gap="$8">
@@ -52,13 +57,13 @@ export function TrustSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Award size={14} color={ui.brand} />
-            <Text fontSize={12} fontWeight="700" color={ui.brand}>
+            <Icons.Award size={14} color={ui.brandText} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandText}>
               Our Promise
             </Text>
           </XStack>
           <Text
-            fontSize={isDesktop ? 36 : 26}
+            fontSize={titleSize}
             fontWeight="900"
             color={ui.text}
             textAlign="center"
@@ -68,16 +73,14 @@ export function TrustSection() {
         </YStack>
 
         {/* Trust points */}
-        <XStack
-          gap="$4"
-          flexDirection={isDesktop ? 'row' : 'column'}
-        >
+        {isDesktop ? (
+        <XStack gap="$4" flexDirection="row">
           {TRUST_POINTS.map((t) => {
             const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[t.icon]
             return (
               <YStack
                 key={t.title}
-                flex={isDesktop ? 1 : undefined}
+                flex={1}
                 backgroundColor={ui.surface}
                 borderRadius={radius.card}
                 padding="$5"
@@ -106,6 +109,45 @@ export function TrustSection() {
             )
           })}
         </XStack>
+        ) : (
+          <YStack gap="$3" width="100%">
+            {TRUST_POINTS.map((t) => {
+              const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[t.icon]
+              return (
+                <XStack
+                  key={t.title}
+                  gap="$3"
+                  alignItems="flex-start"
+                  backgroundColor={ui.surface}
+                  borderRadius={radius.card}
+                  padding="$4"
+                  borderWidth={1}
+                  borderColor={ui.borderSubtle}
+                >
+                  <YStack
+                    width={44}
+                    height={44}
+                    borderRadius={12}
+                    backgroundColor={t.bg}
+                    alignItems="center"
+                    justifyContent="center"
+                    flexShrink={0}
+                  >
+                    {IconComp && <IconComp size={22} color={t.color} />}
+                  </YStack>
+                  <YStack flex={1} gap="$1">
+                    <Text fontSize={16} fontWeight="800" color={ui.text}>
+                      {t.title}
+                    </Text>
+                    <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
+                      {t.description}
+                    </Text>
+                  </YStack>
+                </XStack>
+              )
+            })}
+          </YStack>
+        )}
       </YStack>
     </YStack>
   )

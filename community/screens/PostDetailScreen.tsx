@@ -12,7 +12,14 @@ import { useCommunityUi } from '~/community/lib/community-theme'
 import { mentionsToPlainText } from '~/community/lib/mentions'
 import { collectPostMedia } from '~/community/lib/post-media'
 import { ShareSheet } from '~/components/share'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
@@ -20,6 +27,7 @@ import { chatRoutes, communityRoutes } from '~/lib/routes'
 import { getPostShareUrl } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 function readRouteParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? ''
@@ -70,17 +78,24 @@ export function PostDetailScreen() {
     }
     let cancelled = false
     setIsLoading(true)
-    void fetchPostById(id).then((result) => {
-      if (cancelled) return
-      if (result.ok) {
-        setPost(result.data)
-        setError(null)
-      } else {
+    void fetchPostById(id)
+      .then((result) => {
+        if (cancelled) return
+        if (result.ok) {
+          setPost(result.data)
+          setError(null)
+        } else {
+          setPost(null)
+          setError(toUserFacingError(result.error, 'This post may have been removed.'))
+        }
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
         setPost(null)
-        setError(result.error)
-      }
-      setIsLoading(false)
-    })
+        setError('Could not load this post')
+        setIsLoading(false)
+      })
     return () => {
       cancelled = true
     }
@@ -103,12 +118,14 @@ export function PostDetailScreen() {
   // Edits made from other screens refresh this detail view in place.
   useAutoRefresh(INVALIDATION_TOPICS.communityPosts, () => {
     if (!id) return
-    void fetchPostById(id).then((result) => {
-      if (result.ok) {
-        setPost(result.data)
-        setError(null)
-      }
-    })
+    void fetchPostById(id)
+      .then((result) => {
+        if (result.ok) {
+          setPost(result.data)
+          setError(null)
+        }
+      })
+      .catch(() => undefined)
   })
 
   if (isLoading) {
@@ -129,6 +146,31 @@ export function PostDetailScreen() {
             Post unavailable
           </Text>
           <Text color={communityUi.textMuted}>{error ?? 'This post may have been removed.'}</Text>
+          <Button
+            tone="outline"
+            alignSelf="flex-start"
+            onPress={() => {
+              if (!id) return
+              setIsLoading(true)
+              void fetchPostById(id)
+                .then((result) => {
+                  if (result.ok) {
+                    setPost(result.data)
+                    setError(null)
+                  } else {
+                    setPost(null)
+                    setError(toUserFacingError(result.error, 'This post may have been removed.'))
+                  }
+                })
+                .catch(() => {
+                  setPost(null)
+                  setError('Could not load this post')
+                })
+                .finally(() => setIsLoading(false))
+            }}
+          >
+            Try again
+          </Button>
           <AppLink href={communityRoutes.home} asChild>
             <Button
               backgroundColor={communityUi.brand}

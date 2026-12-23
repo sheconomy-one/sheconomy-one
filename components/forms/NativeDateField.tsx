@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Field, Text, YStack } from '~/components/ui'
+import { Field } from '~/components/ui/Input'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type NativeDateFieldProps = {

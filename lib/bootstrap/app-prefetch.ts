@@ -39,10 +39,13 @@ export function startCoreTabPrefetch(): void {
   warmCriticalAppCaches()
 
   prefetchNativeLoader(CACHE_KEYS.home, homeLoader)
-  prefetchAppCache(CACHE_KEYS.categories, async () => {
-    const result = await fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)
-    return toPageSnapshot(result.items, 0, result.hasMore)
-  })
+  // Skip if home bootstrap already warmed categories (avoids a second cover crawl).
+  if (!peekAppCache(CACHE_KEYS.categories)) {
+    prefetchAppCache(CACHE_KEYS.categories, async () => {
+      const result = await fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)
+      return toPageSnapshot(result.items, 0, result.hasMore)
+    })
+  }
   prefetchAppCache(`${CACHE_KEYS.community}:recent`, async () => {
     const result = await fetchCommunityFeedPage(0)
     return toPageSnapshot(result.items, 0, result.hasMore)
@@ -110,7 +113,7 @@ export function startNativeBootstrapPrefetch(): void {
 export function scheduleAppBootstrapPrefetch(userId?: string | null): () => void {
   let cancelled = false
 
-  const cancelIdle = scheduleIdle(() => {
+  const runPrefetch = () => {
     if (cancelled) return
     startCoreTabPrefetch()
     startDeferredTabPrefetch()
@@ -129,7 +132,29 @@ export function scheduleAppBootstrapPrefetch(userId?: string | null): () => void
         }
       })
     }
-  })
+  }
+
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const onInteract = () => {
+      window.removeEventListener('pointerdown', onInteract)
+      window.removeEventListener('keydown', onInteract)
+      window.removeEventListener('scroll', onInteract)
+      runPrefetch()
+    }
+    window.addEventListener('pointerdown', onInteract, { once: true, passive: true })
+    window.addEventListener('keydown', onInteract, { once: true })
+    window.addEventListener('scroll', onInteract, { once: true, passive: true })
+    const fallback = window.setTimeout(runPrefetch, 60_000)
+    return () => {
+      cancelled = true
+      window.clearTimeout(fallback)
+      window.removeEventListener('pointerdown', onInteract)
+      window.removeEventListener('keydown', onInteract)
+      window.removeEventListener('scroll', onInteract)
+    }
+  }
+
+  const cancelIdle = scheduleIdle(runPrefetch, 2500)
 
   return () => {
     cancelled = true

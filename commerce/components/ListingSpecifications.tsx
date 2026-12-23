@@ -1,4 +1,5 @@
-import { Separator, Text, XStack, YStack } from '~/components/ui'
+import { Separator } from '~/components/ui/Separator'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { ListingSpecification } from '~/lib/listing-detail'
 import { radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'

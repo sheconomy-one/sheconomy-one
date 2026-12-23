@@ -62,8 +62,7 @@ function fail<T>(error: unknown, fallback?: string): ShopServiceResponse<T> {
   return { data: null, error: toFriendlyShopError(error, fallback), success: false }
 }
 
-async function resolveUserId(userId?: string | null): Promise<string | null> {
-  if (userId) return userId
+async function resolveUserId(_userId?: string | null): Promise<string | null> {
   const { data } = await supabase.auth.getUser()
   return data.user?.id ?? null
 }
@@ -335,6 +334,17 @@ export async function createShop(
 ): Promise<ShopServiceResponse<Shop | null>> {
   const id = await resolveUserId(userId)
   if (!id) return fail('User not authenticated')
+
+  const existingShops = await getMyShops(id)
+  if (!existingShops.success) {
+    return fail<Shop | null>(
+      existingShops.error,
+      'Could not check your existing shop. Please try again.',
+    )
+  }
+  if ((existingShops.data?.length ?? 0) > 0) {
+    return ok<Shop | null>(existingShops.data![0] ?? null)
+  }
 
   const shopName = formData.shop_name?.trim() ?? ''
   if (shopName.length < 2) return fail('Shop name must be at least 2 characters.')

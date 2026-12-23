@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import type { ShopSummary } from '~/commerce/lib/commerce'
-import { ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { getFollowedShops } from '~/lib/shop/shop.service'
 import type { Shop } from '~/lib/shop/shop.type'
@@ -79,9 +84,14 @@ export function useFollowedShopsList() {
       return
     }
     setIsLoading(true)
-    const result = await getFollowedShops(user.id)
-    setShops(result.data ?? [])
-    setIsLoading(false)
+    try {
+      const result = await getFollowedShops(user.id)
+      setShops(result.data ?? [])
+    } catch {
+      setShops([])
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

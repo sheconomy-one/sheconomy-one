@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GetProps } from 'tamagui'
 
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { screenFillStyle } from '~/lib/platform/viewport'
 
 type ScreenFillProps = {

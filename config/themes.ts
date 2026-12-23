@@ -18,7 +18,6 @@ import {
 } from '@tamagui/colors/legacy'
 import { createThemeBuilder } from '@tamagui/theme-builder'
 import {
-  defaultComponentThemes,
   defaultPalettes,
   defaultSubThemes,
   defaultTemplates,
@@ -136,8 +135,19 @@ const nonInherited = {
   dark: { ...darkColors, ...shadows.dark },
 }
 
+// Keep only palettes the UI actually names. Unused v3 color families each
+// emit ~160KB of theme CSS and stall first paint on every route.
 const palettes = {
-  ...defaultPalettes,
+  light: defaultPalettes.light,
+  dark: defaultPalettes.dark,
+  light_blue: defaultPalettes.light_blue,
+  light_green: defaultPalettes.light_green,
+  light_red: defaultPalettes.light_red,
+  light_yellow: defaultPalettes.light_yellow,
+  dark_blue: defaultPalettes.dark_blue,
+  dark_green: defaultPalettes.dark_green,
+  dark_red: defaultPalettes.dark_red,
+  dark_yellow: defaultPalettes.dark_yellow,
   light_sheconomy: sheconomyLightPalette,
   dark_sheconomy: sheconomyDarkPalette,
 }
@@ -158,20 +168,17 @@ const themeBuilder = createThemeBuilder()
     },
   })
   .addChildThemes({
-    orange: { palette: 'orange', template: 'base' },
     yellow: { palette: 'yellow', template: 'base' },
     green: { palette: 'green', template: 'base' },
     blue: { palette: 'blue', template: 'base' },
-    purple: { palette: 'purple', template: 'base' },
-    pink: { palette: 'pink', template: 'base' },
     red: { palette: 'red', template: 'base' },
-    gray: { palette: 'gray', template: 'base' },
     sheconomy: { palette: 'sheconomy', template: 'base' },
   })
   .addChildThemes(defaultSubThemes)
-  .addComponentThemes(defaultComponentThemes, {
-    avoidNestingWithin: ['alt1', 'alt2', 'surface1', 'surface2', 'surface3', 'surface4'],
-  })
+  // Skip v3 component themes (Button/Input/Sheet/…). Each one dumps ~20KB of
+  // tokens per palette and scheme, growing tamagui.css past 2MB and stalling
+  // first paint on every route. Named color + subthemes still cover Badge,
+  // Button tone, and `theme="active"`.
 
 export const themes = themeBuilder.build()
 

@@ -3,7 +3,16 @@ import { TextInput } from 'react-native'
 
 import { AdaptiveTypeaheadPanel } from '~/components/search/AdaptiveTypeaheadPanel'
 import { SuggestSectionHeader } from '~/components/search/SuggestSectionHeader'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkSectionLabel } from '~/co-work/components/CoWorkUi'
 import {
   candidateToInvitee,

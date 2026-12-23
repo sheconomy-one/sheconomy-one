@@ -2,8 +2,15 @@ import { useEffect, useState } from 'react'
 import { Share } from 'react-native'
 import { useLocalSearchParams } from 'one'
 
-import { ScreenCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { ScreenCenter } from '~/components/layout/ScreenFill'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import {
   applyPendingReferralForUser,
@@ -26,25 +33,29 @@ export function InviteRedeemScreen() {
   useEffect(() => {
     let cancelled = false
     async function run() {
-      if (!code) {
-        setReady(true)
-        return
-      }
-      await storePendingInviteCode(code)
-      if (cancelled) return
-      if (!isLoading && user?.id) {
-        const result = await applyPendingReferralForUser(user.id)
-        if (!cancelled && result.applied) {
-          toast.show('Invite applied', {
-            tone: 'success',
-            message: `Welcome to ${BRAND_NAME}! Your friend's invite is linked.`,
-          })
+      try {
+        if (!code) {
+          setReady(true)
+          return
         }
-        navigateApp(commerceRoutes.home)
-        return
-      }
-      if (!isLoading && !user) {
-        setReady(true)
+        await storePendingInviteCode(code)
+        if (cancelled) return
+        if (!isLoading && user?.id) {
+          const result = await applyPendingReferralForUser(user.id)
+          if (!cancelled && result.applied) {
+            toast.show('Invite applied', {
+              tone: 'success',
+              message: `Welcome to ${BRAND_NAME}! Your friend's invite is linked.`,
+            })
+          }
+          navigateApp(commerceRoutes.home)
+          return
+        }
+        if (!isLoading && !user) {
+          setReady(true)
+        }
+      } catch {
+        if (!cancelled) setReady(true)
       }
     }
     void run()

@@ -1,6 +1,7 @@
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { AppBottomSheet, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { ReactionStickerImage } from '~/components/emoji/ReactionStickerImage'
 import { MEETING_REACTIONS } from '~/co-work/lib/meeting-reactions'
 import {

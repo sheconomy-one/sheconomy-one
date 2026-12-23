@@ -10,6 +10,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import {
@@ -235,3 +237,5 @@ export function selectPublicationSummary(state: RootState) {
     },
   }
 }
+
+injectReducer('listingPublish', listingPublishReducer)

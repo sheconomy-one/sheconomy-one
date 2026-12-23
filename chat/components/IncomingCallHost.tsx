@@ -15,11 +15,12 @@ import {
   setupNativeIncomingCalls,
 } from '~/chat/lib/native-incoming-call'
 import { CallOverlay } from '~/chat/components/CallOverlay'
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import pushClient from '~/lib/notifications/push-client'
 import { resolveOneSignalAppId } from '~/lib/notifications/push-config'
 import { chatRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /**
  * App-wide listener that rings for inbound 1:1 calls anywhere in the app.
@@ -80,7 +81,7 @@ export function IncomingCallHost() {
             answeredRef.current = false
             endNativeIncomingCall(callId)
             toast.show('Could not answer the call', {
-              message: error instanceof Error ? error.message : undefined,
+              message: toUserFacingError(error),
               tone: 'danger',
             })
           })
@@ -192,7 +193,7 @@ export function IncomingCallHost() {
             answeredRef.current = false
             endNativeIncomingCall(callId)
             toast.show('Could not answer the call', {
-              message: error instanceof Error ? error.message : undefined,
+              message: toUserFacingError(error),
               tone: 'danger',
             })
           })

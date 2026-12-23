@@ -2,23 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAuth } from '~/hooks/useAuth'
 import { useProfile } from '~/hooks/useProfile'
-import { draftShopWithAi } from '~/lib/ai'
+import { draftShopWithAi, recordSherpaLearning } from '~/lib/ai'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { overlayBackdropStyle } from '~/lib/layout/styles'
 import { refreshProfiles } from '~/lib/profile/refresh'
@@ -41,7 +41,7 @@ import {
   validateShopData,
   validateShopField,
   validateShopStep,
-} from '~/lib/shop/shop.validation'
+} from '~/lib/shop/shop.phone-validation'
 import { persistStorage } from '~/lib/store/storage'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { supabase } from '~/lib/supabase/client'
@@ -455,7 +455,10 @@ export function CreateShopScreen() {
       setPhase('success')
     } catch (message) {
       hasSubmittedRef.current = false
-      toast.show('Could not create shop', { tone: 'danger', message: String(message) })
+      toast.show('Could not create shop', {
+        tone: 'danger',
+        message: toUserFacingError(message, 'Please try again shortly.'),
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -1008,10 +1011,7 @@ function BasicInfoStep({
     } catch (error) {
       toast.show('Could not suggest', {
         tone: 'danger',
-        message:
-          error instanceof Error && error.message
-            ? error.message
-            : 'SHERPA is unavailable. Try again in a moment.',
+        message: toUserFacingError(error, 'SHERPA is unavailable. Try again in a moment.'),
       })
     } finally {
       setAiLoading(false)
@@ -1119,7 +1119,16 @@ function BasicInfoStep({
                   cursor="pointer"
                   hoverStyle={{ backgroundColor: ui.surfaceMuted }}
                   pressStyle={{ opacity: 0.85 }}
-                  onPress={() => setField('shop_name', name)}
+                  onPress={() => {
+                    void recordSherpaLearning({
+                      surface: 'shop',
+                      signal: 'accepted',
+                      suggestionText: name,
+                      product: 'shop',
+                      contextPage: 'dashboard',
+                    })
+                    setField('shop_name', name)
+                  }}
                 >
                   <Text
                     fontSize={12}

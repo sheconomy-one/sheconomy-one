@@ -144,9 +144,14 @@ describe('mobile bottom tabs', () => {
   it('keeps commerce seller CTA pointing at create or manage shop', () => {
     const create = getCommerceMobileTabs({ hasShops: false })
     expect(create.some((t) => t.href === commerceRoutes.createShop)).toBe(true)
+    expect(create.some((t) => String(t.href) === '/sellerlanding?apply=1')).toBe(true)
 
     const manage = getCommerceMobileTabs({ hasShops: true, primaryShopId: 'shop-1' })
     expect(manage.some((t) => String(t.href).includes('/vendor'))).toBe(true)
+
+    const pending = getCommerceMobileTabs({ hasShops: false, shopsPending: true })
+    expect(pending.some((t) => t.label === 'Manage shop')).toBe(true)
+    expect(pending.some((t) => t.label === 'Create shop')).toBe(false)
   })
 
   it('exposes Manage Shop tabs: Home, Listings, Orders, Stats, You', () => {

@@ -13,12 +13,13 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
-import type { ListingFormData } from '~/lib/listing/listing.type'
+import { LISTING_TYPES, type ListingFormData } from '~/lib/listing/listing.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 import { ListingPublishCard, ListingPublishFieldError } from '../ListingPublishCard'
 import { LISTING_METADATA_KEYS } from '../listing-publish.constants'
 import { readMetadataString, newVariationDraft, variationPriceFields } from '../listing-publish.utils'
+import { ProductInfoCard } from './ProductInfoCard'
 
 type DetailsStepProps = {
   ui: AppUiTokens
@@ -78,8 +79,20 @@ export function DetailsStep({ ui, formData, errors, onUpdate, onUpdateMetadata }
     onUpdate('attributes', attributes.filter((_, i) => i !== index))
   }
 
+  const packageError =
+    errors.package_length_cm || errors.package_width_cm || errors.package_height_cm
+
   return (
     <YStack gap="$4">
+      {(formData.listing_type ?? LISTING_TYPES.PHYSICAL) === LISTING_TYPES.PHYSICAL ? (
+        <ProductInfoCard
+          ui={ui}
+          productInfo={formData.product_info}
+          errors={errors}
+          onChange={(next) => onUpdate('product_info', next)}
+        />
+      ) : null}
+
       <ListingPublishCard
         ui={ui}
         title="Materials & Composition"
@@ -296,11 +309,12 @@ export function DetailsStep({ ui, formData, errors, onUpdate, onUpdateMetadata }
               invalid={!!errors.stock}
             />
           </Field>
-          <Field label="Weight (grams)" flex={1} minWidth={120}>
+          <Field label="Weight (grams)" flex={1} minWidth={120} required error={errors.weight}>
             <Input
               value={formData.weight != null ? String(formData.weight) : ''}
               onChangeText={(value) => onUpdate('weight', value)}
               keyboardType="numeric"
+              invalid={!!errors.weight}
             />
           </Field>
           <Field label="HS Code" flex={1} minWidth={120}>
@@ -312,7 +326,7 @@ export function DetailsStep({ ui, formData, errors, onUpdate, onUpdateMetadata }
           </Field>
         </XStack>
 
-        <Field label="Package Dimensions (L × W × H cm)">
+        <Field label="Package Dimensions (L × W × H cm)" required error={packageError}>
           <XStack gap="$2" flexWrap="wrap">
             <Input
               flex={1}
@@ -340,8 +354,6 @@ export function DetailsStep({ ui, formData, errors, onUpdate, onUpdateMetadata }
             />
           </XStack>
         </Field>
-
-        <ListingPublishFieldError ui={ui} message={errors.stock} />
       </ListingPublishCard>
 
       <ListingPublishCard ui={ui}>

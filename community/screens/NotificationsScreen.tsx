@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react'
+import { Platform } from 'react-native'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityPageHeader } from '~/community/components/CommunityPageHeader'
@@ -6,7 +7,7 @@ import { NotificationContextActions } from '~/community/components/NotificationC
 import {
   CommunityFilterPill,
 } from '~/community/components/CommunityFilters'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -17,14 +18,24 @@ import {
   type NotificationProductFilter,
 } from '~/community/lib/notifications'
 import { ScreenSearchField } from '~/components/search'
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { filterBySearchQuery } from '~/lib/search'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { FlashList } from '@shopify/flash-list'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { formatSecurityAlertMessage } from '~/lib/notifications/security-alert-copy'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { navigateApp } from '~/lib/platform/navigate'
 
@@ -39,12 +50,14 @@ export function NotificationsScreen() {
   const ui = useAppUi()
   const { user } = useSupabase()
   const cacheKey = user?.id ? CACHE_KEYS.notifications(user.id) : null
-  const initial = cacheKey ? peekAppCache<NotificationsCache>(cacheKey) : null
+  const initial =
+    Platform.OS !== 'web' && cacheKey ? peekAppCache<NotificationsCache>(cacheKey) : null
   const [items, setItems] = useState<AppNotification[]>(initial?.items ?? [])
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(initial?.hasMore ?? false)
   const [isLoading, setIsLoading] = useState(!!user && !initial)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(initial?.error ?? null)
 
   const [product, setProduct] = useState<NotificationProductFilter>('')
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -71,29 +84,47 @@ export function NotificationsScreen() {
       }
       if (append) setIsLoadingMore(true)
       else setIsLoading(true)
-      const result = await fetchNotifications(user.id, pageToLoad, { product, unreadOnly })
-      if (append) {
-        // Functional update keeps `items` out of this callback's deps —
-        // otherwise every fetch recreates `load` and the mount effect
-        // refetches page 0 in a loop, resetting the list while scrolling.
-        setItems((current) => {
-          const seen = new Set(current.map((item) => item.id))
-          return [...current, ...result.items.filter((item) => !seen.has(item.id))]
-        })
-      } else {
-        setItems(result.items)
-        if (cacheKey && !product && !unreadOnly) {
-          await writeAppCache(cacheKey, {
-            items: result.items,
-            hasMore: result.hasMore,
-            error: result.error ?? null,
-          })
+      try {
+        const result = await fetchNotifications(user.id, pageToLoad, { product, unreadOnly })
+        if (result.error) {
+          if (!append) {
+            setItems([])
+            setError('Could not load notifications')
+          }
+          setHasMore(false)
+          return
         }
+        setError(null)
+        if (append) {
+          // Functional update keeps `items` out of this callback's deps —
+          // otherwise every fetch recreates `load` and the mount effect
+          // refetches page 0 in a loop, resetting the list while scrolling.
+          setItems((current) => {
+            const seen = new Set(current.map((item) => item.id))
+            return [...current, ...result.items.filter((item) => !seen.has(item.id))]
+          })
+        } else {
+          setItems(result.items)
+          if (cacheKey && !product && !unreadOnly) {
+            await writeAppCache(cacheKey, {
+              items: result.items,
+              hasMore: result.hasMore,
+              error: result.error ?? null,
+            })
+          }
+        }
+        setHasMore(result.hasMore)
+        setPage(pageToLoad)
+      } catch {
+        if (!append) {
+          setItems([])
+          setError('Could not load notifications')
+        }
+        setHasMore(false)
+      } finally {
+        setIsLoading(false)
+        setIsLoadingMore(false)
       }
-      setHasMore(result.hasMore)
-      setPage(pageToLoad)
-      setIsLoading(false)
-      setIsLoadingMore(false)
     },
     [cacheKey, product, unreadOnly, user],
   )
@@ -267,6 +298,15 @@ export function NotificationsScreen() {
                     <YStack alignItems="center" paddingVertical="$6">
                       <Spinner size="large" color={communityUi.brand} />
                     </YStack>
+                  ) : error ? (
+                    <YStack alignItems="center" paddingVertical="$6" gap="$3">
+                      <Text color={ui.textMuted} fontWeight="500" textAlign="center">
+                        {error}
+                      </Text>
+                      <Button tone="outline" onPress={() => void load(0, false)}>
+                        Try again
+                      </Button>
+                    </YStack>
                   ) : items.length === 0 ? (
                     <YStack alignItems="center" paddingVertical="$6" gap="$2">
                       <Text color={ui.textMuted} fontWeight="500" textAlign="center">
@@ -338,7 +378,8 @@ const NotificationRow = memo(function NotificationRow({
             </Text>
           </XStack>
           <Text fontSize={13} color={communityUi.textMuted} lineHeight={18}>
-            {notification.message}
+            {formatSecurityAlertMessage(notification.message, notification.type) ??
+              notification.message}
           </Text>
           {notification.created_at ? (
             <Text fontSize={11} color={communityUi.textSubtle}>

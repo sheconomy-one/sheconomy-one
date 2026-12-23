@@ -1,4 +1,4 @@
-import { Icons, XStack, YStack } from '~/components/ui'
+import { Icons, XStack, YStack } from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -60,7 +60,12 @@ export function StarRating({ rating, size = 14, max = 5 }: StarRatingProps) {
   const safeRating = normalizeRating(rating, max)
 
   return (
-    <XStack gap={2} alignItems="center" aria-label={`${safeRating.toFixed(1)} out of ${max} stars`}>
+    <XStack
+      gap={2}
+      alignItems="center"
+      role="img"
+      aria-label={`${safeRating.toFixed(1)} out of ${max} stars`}
+    >
       {Array.from({ length: max }, (_, index) => {
         const starValue = index + 1
         const filled = safeRating >= starValue

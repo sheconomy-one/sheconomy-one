@@ -1,6 +1,11 @@
 import { AppLink } from '~/components/navigation/AppLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 export function CommunityAttributionStrip({ postId }: { postId: string }) {

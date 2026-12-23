@@ -1,5 +1,11 @@
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-import { CommercePanel } from '~/commerce/components'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import type {
   ListingTrustSnapshot as ListingTrustSnapshotModel,

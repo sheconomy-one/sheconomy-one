@@ -3,9 +3,17 @@ import { AppLink } from '~/components/navigation/AppLink'
 
 import { Share } from 'react-native'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { fetchSellerListings, type SellerListingRow } from '~/commerce/lib/seller-dashboard'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { vendorRoutes } from '~/lib/routes'

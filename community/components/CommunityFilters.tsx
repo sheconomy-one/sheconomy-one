@@ -3,7 +3,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { ScreenSearchField } from '~/components/search'
-import { Button, Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { radius } from '~/config/tokens'
 

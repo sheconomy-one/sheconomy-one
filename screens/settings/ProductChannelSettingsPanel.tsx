@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { ChannelPrefsCard } from '~/components/settings/ChannelPrefsCard'
 import { SettingsPanel } from '~/components/settings/SettingsPanel'
 import { useSettingsPushSync } from '~/components/settings/useSettingsPushSync'
@@ -49,11 +49,16 @@ export function ProductChannelSettingsPanel({
     }
     let active = true
     setLoading(true)
-    void fetchPrefs(user.id).then((next) => {
-      if (!active) return
-      setPrefs(next)
-      setLoading(false)
-    })
+    void fetchPrefs(user.id)
+      .then((next) => {
+        if (!active) return
+        setPrefs(next)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setLoading(false)
+      })
     return () => {
       active = false
     }

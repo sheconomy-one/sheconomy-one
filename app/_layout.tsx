@@ -4,10 +4,10 @@ import { Platform } from 'react-native'
 import { TamaguiProvider, Theme, YStack } from 'tamagui'
 import { MetaTheme, SchemeProvider, useUserScheme } from '@vxrn/color-scheme'
 import { ToastProvider, ToastViewport } from '@tamagui/toast'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
+import { InteractionMount } from '~/components/InteractionMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
@@ -24,29 +24,30 @@ import { ScreenZoomProvider } from '~/lib/zoom/ScreenZoomContext'
 import { screenFillStyle } from '~/lib/platform/viewport'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
 import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
-import { useAppFonts } from '~/hooks/useAppFonts'
+import { FIGTREE_PRELOAD_HREFS, useAppFonts } from '~/hooks/useAppFonts'
 import { AiAssistProvider } from '~/providers/AiAssistProvider'
 import { ConnectivityProvider } from '~/providers/ConnectivityProvider'
 import { DictationProvider } from '~/providers/DictationProvider'
 import { PushNotificationsProvider } from '~/providers/PushNotificationsProvider'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
+import {
+  peekSsrExchangeRates,
+  serializeSsrExchangeRates,
+} from '~/lib/currency/ssr-exchange-rates'
 
 /** Toasts stay lazy — non-blocking; never gate the shell on a spinner. */
 const AppToasts = lazy(() =>
   import('~/components/ui/Toast').then((module) => ({ default: module.AppToasts })),
 )
-
-function NativeRootShell({ children }: { children: ReactNode }) {
-  if (Platform.OS === 'web') {
-    return <>{children}</>
-  }
-
-  const { GestureHandlerRootView } = require('react-native-gesture-handler') as typeof import('react-native-gesture-handler')
-  return <GestureHandlerRootView style={{ flex: 1 }}>{children}</GestureHandlerRootView>
-}
+const AiAssistFab = lazy(() =>
+  import('~/components/ai/AiAssistFab').then((module) => ({ default: module.AiAssistFab })),
+)
 
 export default function Layout() {
+  const pathname = usePathname()
+  const isHomeRoute =
+    pathname === '/' || pathname === '' || pathname === '/index' || pathname === '/(store)'
   const routes = (
     <>
       {Platform.OS !== 'web' ? <LoadProgressBar /> : null}
@@ -56,14 +57,37 @@ export default function Layout() {
 
   if (Platform.OS === 'web') {
     return (
-      <html lang="en-US">
+      <html lang="en-IN">
         <head>
           <meta charSet="utf-8" />
+          {/* Discover home LCP image during HTML parse — downloads in parallel with JS. */}
+          {isHomeRoute ? (
+            <link
+              rel="preload"
+              as="image"
+              href="/home-lcp.webp"
+              type="image/webp"
+              {...({ fetchPriority: 'high' } as Record<string, string>)}
+            />
+          ) : null}
+          {FIGTREE_PRELOAD_HREFS.map((href) => (
+            <link
+              key={href}
+              rel="preload"
+              as="font"
+              type="font/woff2"
+              href={href}
+              crossOrigin="anonymous"
+              {...({ fetchPriority: 'low' } as Record<string, string>)}
+            />
+          ))}
           <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
           <meta
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=5"
           />
+          <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
+          <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
           <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <link rel="manifest" href="/manifest.webmanifest" />
@@ -77,6 +101,17 @@ export default function Layout() {
           <MetaTheme lightColor="#fef5f9" darkColor="#1c0f14" />
           {/* Cached design-system CSS (vite outputCSS → public/tamagui.css). Avoid JS import so Vite does not fold it into the layout chunk. */}
           <link rel="stylesheet" href="/tamagui.css" />
+          {(() => {
+            const payload = serializeSsrExchangeRates(peekSsrExchangeRates())
+            if (!payload) return null
+            return (
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `globalThis.__sheconomyExchangeRates=${payload}`,
+                }}
+              />
+            )
+          })()}
           <meta
             name="google-site-verification"
             content="-NBqtpzczzj-BY1yV4J8jtUZZAjChrU5HUFYuYIcMtI"
@@ -108,6 +143,13 @@ body {
   font-size: 15px;
   line-height: 1.55;
   font-feature-settings: 'kern' 1, 'liga' 1, 'ss01' 1;
+}
+/* Lighthouse Best Practices: keep body copy at 12px or larger on web. */
+[class*="_fos-9px"],
+[class*="_fos-10px"],
+[class*="_fos-11px"] {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
 }
 /* Tamagui RN-web text nodes — open tracking for Figtree across every route/tab. */
 [class*="is_Text"],
@@ -176,12 +218,74 @@ body {
     width: 100% !important;
     z-index: 2;
   }
-  [data-listing-grid="true"],
-  [data-shop-grid="true"] {
-    display: grid !important;
-    width: 100% !important;
-    align-content: start !important;
+}
+/* Dual chrome: SSR always paints both headers; CSS picks the viewport match on every breakpoint. */
+@media (max-width: 860px) {
+  [data-app-desktop-header="true"] {
+    display: none !important;
   }
+}
+@media (min-width: 861px) {
+  [data-app-mobile-header="true"],
+  [data-app-mobile-tabs="true"] {
+    display: none !important;
+  }
+}
+/* Keep the home hero box stable across SSR (mobile snapshot) and desktop hydrate. */
+[data-home-hero-frame="true"] {
+  min-height: 220px !important;
+  height: 220px !important;
+}
+@media (min-width: 661px) {
+  [data-home-hero-frame="true"] {
+    min-height: 280px !important;
+    height: 280px !important;
+  }
+}
+@media (min-width: 861px) {
+  [data-home-hero-frame="true"] {
+    min-height: 360px !important;
+    height: 360px !important;
+  }
+}
+/* Viewport-driven grids so SSR column counts never jump after hydrate. */
+[data-listing-grid="true"],
+[data-shop-grid="true"] {
+  display: grid !important;
+  width: 100% !important;
+  align-content: start !important;
+  gap: 16px !important;
+}
+[data-listing-grid="true"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)) !important;
+}
+[data-listing-grid="true"] > * {
+  content-visibility: auto;
+  contain-intrinsic-size: 280px;
+}
+[data-shop-grid="true"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)) !important;
+}
+@media (min-width: 861px) {
+  [data-listing-grid="true"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)) !important;
+  }
+  [data-shop-grid="true"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)) !important;
+  }
+}
+/* Feed media uses aspect-ratio so SSR (0-width) and hydrate share one box. */
+[data-feed-media-frame="image"] {
+  height: auto !important;
+  aspect-ratio: 10 / 9;
+  min-height: 280px;
+  max-height: 560px;
+}
+[data-feed-media-frame="video"] {
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  min-height: 220px;
+  max-height: 480px;
 }
 ::selection {
   background: rgba(216, 27, 96, 0.22);
@@ -305,13 +409,11 @@ img {
   }
 
   return (
-    <NativeRootShell>
-      <AppErrorBoundary scope="Root">
-        <SafeAreaProvider>
-          <AppProviders>{routes}</AppProviders>
-        </SafeAreaProvider>
-      </AppErrorBoundary>
-    </NativeRootShell>
+    <AppErrorBoundary scope="Root">
+      <SafeAreaProvider>
+        <AppProviders>{routes}</AppProviders>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   )
 }
 
@@ -330,8 +432,9 @@ function AppProviders({ children }: { children: React.ReactNode }) {
     pathname === '/log-out' ||
     pathname.startsWith('/auth/')
   const isSearchRoute = pathname === '/search' || pathname.startsWith('/search/')
-  const deferGlobalHosts =
-    isAuthRoute || isSearchRoute
+  const isHomeRoute =
+    pathname === '/' || pathname === '' || pathname === '/index' || pathname === '/(store)'
+  const deferGlobalHosts = isAuthRoute || isSearchRoute || isHomeRoute
 
   // Eager shell providers — no Suspense gate / no full-page loader on boot.
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
@@ -342,21 +445,116 @@ function AppProviders({ children }: { children: React.ReactNode }) {
             <ThemedApp>
               {isAuthRoute ? (
                 <AppErrorBoundary scope="AuthRoute">
-                  <RouteSeoProvider>{children}</RouteSeoProvider>
+                  <RouteSeoProvider>
+                    <div
+                      role="main"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        flex: 1,
+                        minHeight: '100%',
+                        width: '100%',
+                      }}
+                    >
+                      {children}
+                    </div>
+                  </RouteSeoProvider>
                 </AppErrorBoundary>
               ) : (
-                <CartProvider>
-                  <FavoritesProvider>
-                    <MarketplacePersonalizationProvider>
-                      <AppErrorBoundary scope="SearchRoute">
-                        <RouteSeoProvider>{children}</RouteSeoProvider>
-                      </AppErrorBoundary>
-                    </MarketplacePersonalizationProvider>
-                  </FavoritesProvider>
-                </CartProvider>
+                <RegionPreferencesProvider>
+                  <CurrencyRatesProvider>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
+                          <DictationProvider>
+                            <AiAssistProvider>
+                              <AppErrorBoundary scope="SearchRoute">
+                                <RouteSeoProvider>
+                                  <div
+                                    role="main"
+                                    style={{
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      flex: 1,
+                                      minHeight: '100%',
+                                      width: '100%',
+                                    }}
+                                  >
+                                    {children}
+                                  </div>
+                                  <Suspense fallback={null}>
+                                    <AiAssistFab />
+                                  </Suspense>
+                                </RouteSeoProvider>
+                              </AppErrorBoundary>
+                            </AiAssistProvider>
+                          </DictationProvider>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </CurrencyRatesProvider>
+                </RegionPreferencesProvider>
               )}
             </ThemedApp>
           </SchemeProvider>
+        </SupabaseProvider>
+      </ReduxProvider>
+    )
+  }
+
+  // Web home: keep SHErpa available immediately. Defer push/analytics hosts until after LCP.
+  if (Platform.OS === 'web' && isHomeRoute) {
+    return (
+      <ReduxProvider>
+        <SupabaseProvider>
+          <RegionPreferencesProvider>
+            <UserLocationProvider>
+              <CurrencyRatesProvider>
+                <SchemeProvider>
+                  <ThemedApp>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
+                          <ConnectivityProvider>
+                            <DictationProvider>
+                              <AiAssistProvider>
+                                <AppErrorBoundary scope="HomeRoute">
+                                  <RouteSeoProvider>
+                                    <AppShell>{children}</AppShell>
+                                    <InteractionMount>
+                                      <YStack
+                                        position="fixed"
+                                        top={0}
+                                        left={0}
+                                        right={0}
+                                        bottom={0}
+                                        zIndex={80}
+                                        pointerEvents="box-none"
+                                        width="100%"
+                                        height="100%"
+                                      >
+                                        <ScreenZoomProvider>
+                                          <ScreenZoomRoot>
+                                            <PushNotificationsProvider>
+                                              <AppGlobalHosts />
+                                            </PushNotificationsProvider>
+                                          </ScreenZoomRoot>
+                                        </ScreenZoomProvider>
+                                      </YStack>
+                                    </InteractionMount>
+                                  </RouteSeoProvider>
+                                </AppErrorBoundary>
+                              </AiAssistProvider>
+                            </DictationProvider>
+                          </ConnectivityProvider>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </ThemedApp>
+                </SchemeProvider>
+              </CurrencyRatesProvider>
+            </UserLocationProvider>
+          </RegionPreferencesProvider>
         </SupabaseProvider>
       </ReduxProvider>
     )
@@ -380,16 +578,20 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                             <AiAssistProvider>
                               <ScreenZoomProvider>
                                 <ScreenZoomRoot>
-                                  <BiometricUnlockGate>
-                                    <ConnectivityProvider>
-                                      <AppErrorBoundary scope="AppShell">
-                                        <RouteSeoProvider>
-                                          {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                          <AppShell>{children}</AppShell>
-                                        </RouteSeoProvider>
-                                      </AppErrorBoundary>
-                                    </ConnectivityProvider>
-                                  </BiometricUnlockGate>
+                                  <ConnectivityProvider>
+                                    <AppErrorBoundary scope="AppShell">
+                                      <RouteSeoProvider>
+                                        {Platform.OS === 'web' ? (
+                                          <InteractionMount>
+                                            <AppGlobalHosts />
+                                          </InteractionMount>
+                                        ) : !deferGlobalHosts ? (
+                                          <AppGlobalHosts />
+                                        ) : null}
+                                        <AppShell>{children}</AppShell>
+                                      </RouteSeoProvider>
+                                    </AppErrorBoundary>
+                                  </ConnectivityProvider>
                                 </ScreenZoomRoot>
                               </ScreenZoomProvider>
                             </AiAssistProvider>

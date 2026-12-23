@@ -11,15 +11,15 @@ import {
 } from '~/community/lib/moderation'
 import { requestRecommendation } from '~/community/lib/recommendations'
 import { ShareSheet } from '~/components/share/ShareSheet'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Icons,
-  Separator,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { chatRoutes, communityRoutes, routes } from '~/lib/routes'
 import { copyShareLink, getProfileShareUrl } from '~/lib/share'

@@ -1,6 +1,6 @@
 import type { Href } from 'one'
 
-import { AuthButton } from '~/components/auth'
+import { AuthButton } from '~/components/auth/AuthAccountButton'
 
 type NavAccountLinkProps = {
   href: Href

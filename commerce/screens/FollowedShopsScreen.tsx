@@ -5,14 +5,21 @@ import {
   MarketplacePage,
   MarketplacePageTitle,
   MarketplacePrimaryButton,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useFollowedShopDigest } from '~/commerce/hooks/useFollowedShopDigest'
 import type { FollowedShopSummary } from '~/commerce/lib/shop-follows'
 import type { FollowedShopDigestItem, FollowedShopDigestSection as FollowedShopDigestSectionType } from '~/commerce/lib/followed-shop-digest'
 import type { ShopSummary } from '~/commerce/lib/commerce'
-import { Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import { commerceRoutes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -37,7 +44,8 @@ export function FollowedShopsScreen() {
   const { hasSideRails } = useAppLayout()
   const toast = useAppToast()
   const { addToCart } = useCart()
-  const { followedShops, sections, counts, isLoading, refresh } = useFollowedShopDigest()
+  const { followedShops, sections, counts, isLoading, refresh, isAuthenticated } =
+    useFollowedShopDigest()
 
   async function handleMoveToCart(item: FollowedShopDigestItem) {
     const result = await addToCart(item.id)
@@ -83,7 +91,7 @@ export function FollowedShopsScreen() {
     })
   }
 
-  if (!isLoading && !followedShops.length) {
+  if (!isAuthenticated || (!isLoading && !followedShops.length)) {
     return (
       <FullWidthLayout scroll>
         <PageSection paddingVertical="$5" {...LAYOUT_STRETCH}>

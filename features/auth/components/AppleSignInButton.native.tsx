@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 
-import { Button, Spinner, YStack } from '~/components/ui'
+import { Button, Spinner, YStack } from '~/components/ui/chrome'
 import { useIsDarkTheme } from '~/lib/theme/useAppUi'
 
 type AppleSignInButtonProps = {

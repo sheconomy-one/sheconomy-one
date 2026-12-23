@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Spinner,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { MeetingRoleBadge } from '~/co-work/components/MeetingRoleBadge'
 import { confirmMeetingAction } from '~/co-work/lib/meeting-confirm'
 import { safeMeetingDisplayName } from '~/co-work/lib/meeting-display-name'

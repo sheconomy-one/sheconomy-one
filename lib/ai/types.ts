@@ -1,4 +1,5 @@
 import type { AiAssistAction } from '~/lib/ai/assist-actions'
+import type { SherpaWorkflow } from '~/lib/ai/workflows'
 
 export type { AiAssistAction, AiAssistActionType } from '~/lib/ai/assist-actions'
 
@@ -45,6 +46,7 @@ export type AiAssistMessage = {
   deepLinks?: AiDeepLink[]
   listingIds?: string[]
   actions?: AiAssistAction[]
+  workflow?: SherpaWorkflow | null
 }
 
 export type AiRouteContext = {
@@ -74,6 +76,9 @@ export type SendAiMessageResult = {
   actions: AiAssistAction[]
   usedFallback: boolean
   product: AiProduct
+  agent?: string | null
+  intent?: string | null
+  humanHandoff?: boolean
 }
 
 export type AiFeedbackParams = {
@@ -146,6 +151,25 @@ export type PostDraftParams = {
   headline?: string | null
   location?: string | null
   occupation?: string | null
+  /** Vision-safe data URLs for attached create-post photos. */
+  imageDataUrls?: string[]
+  imageCaption?: string | null
+}
+
+export type PostImageDescribeResult = {
+  caption: string
+  topics: string[]
+}
+
+export type PostImageGenerateParams = {
+  prompt: string
+  imageDataUrl?: string | null
+  imageCaption?: string | null
+}
+
+export type PostImageGenerateResult = {
+  dataUrl: string
+  mimeType: string
 }
 
 export type PostDraftResult = {
@@ -193,6 +217,21 @@ export type DescribeSearchImageResult = {
   usedFallback: boolean
 }
 
+export type ListingSuggestionParams = {
+  title?: string | null
+  description?: string | null
+  tags?: string[]
+  photoCount?: number
+  price?: number | string | null
+}
+
+export type ListingSuggestionChip = {
+  label: string
+  title?: string
+  description?: string
+  tags?: string[]
+}
+
 export type ListingDraftFromImageParams = {
   /** data:image/...;base64,... */
   dataUrl: string
@@ -213,6 +252,7 @@ export type ListingDraftFromImageResult = {
 export type AiSearchParams = {
   message: string
   location?: string | null
+  product?: AiProduct
 }
 
 export type AiSearchFilters = {

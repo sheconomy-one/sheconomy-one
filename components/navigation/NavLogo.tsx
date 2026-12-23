@@ -1,4 +1,4 @@
-import { XStack } from '~/components/ui'
+import { XStack } from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { BrandLogo } from '~/components/brand/BrandLogo'
 import { routes } from '~/lib/routes'
@@ -17,6 +17,8 @@ export function NavLogo({ compact, href = routes.commerce.home }: NavLogoProps) 
         flexShrink={0}
         hoverStyle={{ opacity: 0.88 }}
         pressStyle={{ opacity: 0.75 }}
+        role="link"
+        aria-label="SHEconomy home"
       >
         <BrandLogo
           compact={compact}

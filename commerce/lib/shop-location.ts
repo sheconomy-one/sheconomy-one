@@ -1,4 +1,4 @@
-import { getCountryName } from '~/lib/geo'
+import { getCountryName } from '~/lib/geo/country-code'
 
 export type ShopAddress = {
   city: string | null

@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { ScreenCenter, ScreenFill } from '~/components/layout'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { ScreenCenter, ScreenFill } from '~/components/layout/ScreenFill'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { resolveMeetingRecordingShare } from '~/co-work/lib/meeting-recording-client'
 import { publishRecordingAsClassLesson } from '~/co-work/lib/publish-recording'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
@@ -41,23 +49,30 @@ export function MeetingRecordingPlaybackScreen({ token }: MeetingRecordingPlayba
         return
       }
 
-      const result = await resolveMeetingRecordingShare(token.trim())
-      if (cancelled) return
-      if (!result.ok || !result.playbackUrl) {
-        setError(result.error || 'Recording unavailable')
+      try {
+        const result = await resolveMeetingRecordingShare(token.trim())
+        if (cancelled) return
+        if (!result.ok || !result.playbackUrl) {
+          setError(result.error || 'Recording unavailable')
+          setPlaybackUrl(null)
+          setRecordingId(null)
+          return
+        }
+
+        setPlaybackUrl(result.playbackUrl)
+        setRecordingId(result.recordingId ?? null)
+        setMeta({
+          durationSeconds: result.durationSeconds,
+          createdAt: result.createdAt,
+        })
+      } catch {
+        if (cancelled) return
+        setError('Could not load this recording. Try again.')
         setPlaybackUrl(null)
         setRecordingId(null)
-        setLoading(false)
-        return
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      setPlaybackUrl(result.playbackUrl)
-      setRecordingId(result.recordingId ?? null)
-      setMeta({
-        durationSeconds: result.durationSeconds,
-        createdAt: result.createdAt,
-      })
-      setLoading(false)
     }
 
     void load()

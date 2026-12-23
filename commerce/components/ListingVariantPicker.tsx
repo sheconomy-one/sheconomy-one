@@ -1,4 +1,9 @@
-import { ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ListingSizeChart } from '~/commerce/components/ListingSizeChart'
 import {
   isSizeVariationGroup,
@@ -16,7 +21,7 @@ type ListingVariantPickerProps = {
   currency: string
   basePrice: number
   onSelect: (groupName: string, variationId: string) => void
-  /** Listing category — enables fashion size chart when Size options exist. */
+  /** Listing category — picks which generic size chart template to show. */
   category?: string | null
 }
 

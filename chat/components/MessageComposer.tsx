@@ -10,13 +10,22 @@ import {
   saveMessageDraft,
 } from '~/chat/lib/message-drafts'
 import { localChatQuickReplies } from '~/chat/lib/quick-replies'
-import { fetchChatSuggestions } from '~/lib/ai'
+import { fetchChatSuggestions, recordSherpaLearning } from '~/lib/ai'
 import type { ChatComposerAttachment, ChatMessage } from '~/chat/lib/types'
-import { HorizontalScrollRow } from '~/components/layout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { DictationMicButton } from '~/components/ai/DictationMicButton'
-import { Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { WritingSuggestionBar } from '~/components/writing/WritingSuggestionBar'
 import {
   cancelRecording,
@@ -177,7 +186,7 @@ export function MessageComposer({
       recordTimerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000)
     } catch (error) {
       toast.show('Could not start recording', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     }
@@ -198,7 +207,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not save recording', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -265,7 +274,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open the gallery', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -283,7 +292,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open the camera', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -306,7 +315,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open videos', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -325,7 +334,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open files', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -348,7 +357,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open documents', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -446,6 +455,13 @@ export function MessageComposer({
                 hoverStyle={{ borderColor: theme.brand }}
                 pressStyle={{ opacity: 0.85 }}
                 onPress={() => {
+                  void recordSherpaLearning({
+                    surface: 'chat',
+                    signal: 'accepted',
+                    suggestionText: reply,
+                    product: 'chat',
+                    contextPage: 'thread',
+                  })
                   setText(reply)
                   onTyping(reply)
                   inputRef.current?.focus()

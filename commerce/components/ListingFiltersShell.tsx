@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { useEffect, useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   ScrollView,
@@ -11,7 +11,7 @@ import {
   Theme,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { BRAND_THEME, getShadowStyle } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {

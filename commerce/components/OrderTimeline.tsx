@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { CustomerTimelineEvent } from '~/commerce/lib/customer-order-lifecycle'
 import { formatOrderDate } from '~/lib/orders/order.utils'
 import { useAppUi } from '~/lib/theme/useAppUi'

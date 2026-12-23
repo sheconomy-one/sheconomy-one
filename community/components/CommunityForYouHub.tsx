@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from 'react'
 
-import { ForYouSlotsProvider, useForYouSlots } from '~/community/components/ForYouSlot'
+import { ForYouSlotsProvider, useForYouSlotsOptional } from '~/community/components/ForYouSlot'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 /** Community Home "For you" hub — density-capped strip list with See all. */
 
 type CommunityForYouHubProps = {
@@ -42,7 +47,9 @@ function CommunityForYouHubInner({
   onToggleShowAll: () => void
 }) {
   const communityUi = useCommunityUi()
-  const { contentCount, overflowCount } = useForYouSlots()
+  const slots = useForYouSlotsOptional()
+  const contentCount = slots?.contentCount ?? 0
+  const overflowCount = slots?.overflowCount ?? 0
 
   return (
     <YStack gap={12} width="100%">

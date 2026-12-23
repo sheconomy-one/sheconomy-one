@@ -1,6 +1,6 @@
 import type { GetProps } from 'tamagui'
 
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { motion } from '~/lib/theme/motion'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
 import { useAppUi } from '~/lib/theme/useAppUi'

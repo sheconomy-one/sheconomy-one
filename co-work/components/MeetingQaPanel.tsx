@@ -1,24 +1,24 @@
 import { useState } from 'react'
 
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Checkbox,
-  Field,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel, CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { useMeetingQa } from '~/co-work/hooks/useMeetingQa'
 import type { MeetingQuestion } from '~/co-work/lib/meeting-qna'
 import { formatQaExport } from '~/co-work/lib/meeting-studio'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type MeetingQaPanelProps = {
   meetingId: string
@@ -143,7 +143,7 @@ export function MeetingQaPanel({
     } catch (err) {
       toast.show('Could not submit question', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setSubmitting(false)
@@ -157,7 +157,7 @@ export function MeetingQaPanel({
     } catch (err) {
       toast.show('Action failed', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setActionId(null)

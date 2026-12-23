@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

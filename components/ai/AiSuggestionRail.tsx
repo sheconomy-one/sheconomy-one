@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-import { HorizontalScrollRow } from '~/components/layout'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { AI_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
 import {

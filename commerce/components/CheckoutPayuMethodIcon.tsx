@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { PayuPaymentModeId } from '~/commerce/lib/payu-payment-modes'
 
 type Badge = {

@@ -1,6 +1,13 @@
 import { Link } from 'one'
 
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle } from '~/config/tokens'
 import { vendorRoutes } from '~/lib/routes'
 import type { AppUiTokens } from '~/lib/theme/app-ui'

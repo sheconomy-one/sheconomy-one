@@ -9,6 +9,7 @@ import {
   releaseAutoplay,
   subscribeAutoplay,
 } from '~/lib/media/autoplay-controller'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { parseVideoProvider } from '~/lib/link-preview'
 import {
   extractYoutubeId,
@@ -16,8 +17,13 @@ import {
   videoSrcWithFirstFrame,
 } from '~/lib/media/video-thumbnail'
 import { useInView } from '~/hooks/useInView'
-import { Icons, Image, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 /** YouTube Error 153 fix — embedded players require `https://` + app package / bundle id. */
 function youtubeEmbedReferer(): string {
   const bundleId =
@@ -54,7 +60,7 @@ type AutoplayVideoProps = {
  * YouTube/Vimeo watch URLs and direct files — web + iOS + Android (no `.native.tsx`).
  */
 export function AutoplayVideo({
-  src,
+  src: rawSrc,
   posterUrl = null,
   height,
   aspectRatio = 16 / 9,
@@ -62,6 +68,7 @@ export function AutoplayVideo({
   autoplayInView = true,
   borderRadius = 0,
 }: AutoplayVideoProps) {
+  const src = normalizePublicMediaUrl(rawSrc) || rawSrc
   const reactId = useId()
   const playerId = `autoplay-${reactId}`
   // Measure a real RN View — Tamagui stacks don't reliably expose measureInWindow.
@@ -69,7 +76,8 @@ export function AutoplayVideo({
   const [isActive, setIsActive] = useState(false)
   const [muted, setMuted] = useState(true)
   const [userPaused, setUserPaused] = useState(false)
-  const poster = getVideoPosterUrl(src, posterUrl)
+  const cdnPoster = posterUrl ? normalizePublicMediaUrl(posterUrl) || posterUrl : null
+  const poster = getVideoPosterUrl(src, cdnPoster)
   const provider = parseVideoProvider(src)
   const youtubeId =
     extractYoutubeId(src) ?? (provider?.provider === 'youtube' ? provider.id : null)

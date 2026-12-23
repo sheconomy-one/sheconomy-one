@@ -1,6 +1,6 @@
 import type { AuthLoginSession } from '~/features/auth/services/login-sessions'
 import { revokeOtherLoginSessions } from '~/features/auth/services/login-sessions'
-import { signOut as supabaseSignOut } from '~/lib/supabase/auth'
+import { signOut as supabaseSignOut } from '~/lib/supabase/auth-session'
 
 /**
  * Suspicious login heuristic lives in `record_auth_login_session` (new device

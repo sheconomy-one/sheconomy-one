@@ -5,7 +5,15 @@ import { AUTH_COPY } from '~/components/auth/auth-copy'
 import { AuthMethodTabs, type AuthMethod } from '~/components/auth/AuthMethodTabs'
 import { AuthOtpForm } from '~/components/auth/AuthOtpForm'
 import { AuthShell } from '~/components/auth/AuthShell'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { GoogleOneTap } from '~/features/auth/components/GoogleOneTap'
 import { SocialSignInButtons } from '~/features/auth/components/SocialSignInButtons'
 import { QrLoginPanel } from '~/features/auth/components/QrLoginPanel'
@@ -32,11 +40,17 @@ export function AuthSignInFlow({ returnTo }: AuthSignInFlowProps) {
   // Delay One Tap so its iframe / FedCM prompt cannot steal focus or block
   // the first Continue tap on email/phone OTP.
   const [oneTapReady, setOneTapReady] = useState(false)
-  const passkeysAvailable = isPasskeySignInSupported()
+  // WebAuthn exists only in the browser. Detect after mount so SSR HTML matches
+  // the first client paint and Lighthouse does not record React #418.
+  const [passkeysAvailable, setPasskeysAvailable] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => setOneTapReady(true), 8000)
     return () => clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    setPasskeysAvailable(isPasskeySignInSupported())
   }, [])
 
   const finishSocial = useCallback(() => {

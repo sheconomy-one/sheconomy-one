@@ -5,8 +5,8 @@ import {
   useSponsoredCommerce,
   type SponsoredCommerceItem,
 } from '~/commerce/hooks/useSponsoredCommerce'
-import { PageSection } from '~/components/layout'
-import { ScrollView, XStack, YStack } from '~/components/ui'
+import { PageSection } from '~/components/layout/FullWidthLayout'
+import { ScrollView, XStack, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 
 type SponsoredListingsRailProps = {

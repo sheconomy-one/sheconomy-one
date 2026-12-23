@@ -16,12 +16,21 @@ import {
   type ShoppablePostInsights,
 } from '~/community/lib/shoppable-post-insights'
 import { trackCreatorCommerceInsightsView } from '~/community/lib/community-commerce-analytics'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { communityRoutes, routes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 function formatViewedAt(value: string) {
   const date = new Date(value)
   const diff = Date.now() - date.getTime()
@@ -57,17 +66,25 @@ export function ProfileAnalyticsScreen() {
       fetchProfileAnalytics(userId),
       fetchRecentProfileViewers(userId, 40),
       fetchShoppablePostInsights(userId),
-    ]).then(([stats, viewersResult, shoppableInsights]) => {
-      if (!active) return
-      setAnalytics(stats)
-      setViewers(viewersResult.items)
-      setShoppable(shoppableInsights)
-      trackCreatorCommerceInsightsView({
-        postsWithProducts: shoppableInsights.postsWithProducts,
-        uniqueListings: shoppableInsights.uniqueListingIds.length,
+    ])
+      .then(([stats, viewersResult, shoppableInsights]) => {
+        if (!active) return
+        setAnalytics(stats)
+        setViewers(viewersResult.items)
+        setShoppable(shoppableInsights)
+        trackCreatorCommerceInsightsView({
+          postsWithProducts: shoppableInsights.postsWithProducts,
+          uniqueListings: shoppableInsights.uniqueListingIds.length,
+        })
+        setLoading(false)
       })
-      setLoading(false)
-    })
+      .catch(() => {
+        if (!active) return
+        setAnalytics(null)
+        setViewers([])
+        setShoppable(null)
+        setLoading(false)
+      })
     return () => {
       active = false
     }
@@ -151,7 +168,7 @@ export function ProfileAnalyticsScreen() {
                       />
                       <YStack flex={1} gap={2} minWidth={0}>
                         <Text fontSize={15} fontWeight="600" color={communityUi.text} numberOfLines={1}>
-                          {viewer.fullName}
+                          {toTitleCase(viewer.fullName)}
                         </Text>
                         {viewer.headline ? (
                           <Text fontSize={13} color={communityUi.textMuted} numberOfLines={1}>

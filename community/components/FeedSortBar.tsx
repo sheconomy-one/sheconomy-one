@@ -1,4 +1,4 @@
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { CommunityCard } from '~/community/components/CommunityCard'
 

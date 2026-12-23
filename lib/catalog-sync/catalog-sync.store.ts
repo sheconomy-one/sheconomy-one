@@ -1,5 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import {
   connectCatalogProvider,
   connectShopifyStore,
@@ -189,3 +191,5 @@ export function selectConnectionForProvider(
 ) {
   return state.catalogSync.connections.find((row) => row.provider === provider) ?? null
 }
+
+injectReducer('catalogSync', catalogSyncReducer)

@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
-import {
-  fetchNearbyShops,
-  useOptionalUserLocation,
-  type NearbyShop,
-} from '~/lib/location'
+import { fetchNearbyShops } from '~/lib/location/nearby-shops'
+import type { NearbyShop } from '~/lib/location/types'
+import { useOptionalUserLocation } from '~/lib/location/UserLocationContext'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { getShopSlug } from '~/lib/supabase/commerce'
 
+import { toTitleCase } from '~/lib/text-case'
 type NearbyShopsSectionProps = {
   maxDistanceKm?: number
   title?: string
@@ -45,18 +49,25 @@ export function NearbyShopsSection({
       }
 
       setLoading(true)
-      const result = await fetchNearbyShops(
-        { latitude, longitude },
-        { maxDistanceKm },
-      )
-      if (cancelled) return
-      setShops(result.shops)
-      setError(
-        result.error
-          ? toUserFacingError(result.error, 'We couldn’t load nearby shops right now.')
-          : null,
-      )
-      setLoading(false)
+      try {
+        const result = await fetchNearbyShops(
+          { latitude, longitude },
+          { maxDistanceKm },
+        )
+        if (cancelled) return
+        setShops(result.shops)
+        setError(
+          result.error
+            ? toUserFacingError(result.error, 'We couldn’t load nearby shops right now.')
+            : null,
+        )
+      } catch (error) {
+        if (cancelled) return
+        setShops([])
+        setError(toUserFacingError(error, 'We couldn’t load nearby shops right now.'))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
     return () => {
       cancelled = true
@@ -116,7 +127,7 @@ export function NearbyShopsSection({
               </YStack>
               <YStack flex={1} minWidth={0} gap={2}>
                 <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
-                  {shop.shop_name}
+                  {toTitleCase(shop.shop_name)}
                 </Text>
                 <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
                   {[shop.city, shop.state].filter(Boolean).join(', ')}

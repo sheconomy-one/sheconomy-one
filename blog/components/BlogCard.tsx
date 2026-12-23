@@ -1,5 +1,11 @@
-import { CmsCoverImage } from '~/app/admin/components/CmsCoverImage'
-import { Badge, Icons, Text, XStack, YStack } from '~/components/ui'
+import { CmsCoverImage } from '~/features/admin/components/CmsCoverImage'
+import {
+  Badge,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { getContentCoverUrl, getContentTeaser, type CmsContentDetail } from '~/lib/cms'
 import { navigateApp } from '~/lib/platform/navigate'
@@ -10,11 +16,17 @@ import { estimateReadTime, formatBlogDate, formatCount } from '~/blog/lib/blog-u
 
 export { blogCardColumnWidth, blogGridColumns } from '~/blog/components/BlogPostsGrid'
 
-export function BlogCard({ post }: { post: CmsContentDetail }) {
+export function BlogCard({
+  post,
+  priority = false,
+}: {
+  post: CmsContentDetail
+  priority?: boolean
+}) {
   const ui = useAppUi()
   const cover = getContentCoverUrl(post)
   const teaser = getContentTeaser(post, 150)
-  const readTime = estimateReadTime(post.body || '')
+  const readTime = estimateReadTime(post.body || '', post.read_minutes)
 
   return (
     <YStack
@@ -34,7 +46,13 @@ export function BlogCard({ post }: { post: CmsContentDetail }) {
     >
       <YStack height={200} backgroundColor={ui.surfaceMuted} width="100%" position="relative">
         {cover ? (
-          <CmsCoverImage url={cover} alt={post.title} height={200} />
+          <CmsCoverImage
+            url={cover}
+            alt={post.title}
+            height={200}
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'low'}
+          />
         ) : (
           <YStack
             height={200}

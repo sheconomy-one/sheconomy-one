@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { ScreenCenter } from '~/components/layout'
-import { Button, Spinner, Text, YStack } from '~/components/ui'
+import { ScreenCenter } from '~/components/layout/ScreenFill'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   ensureMeetingMobilePermissions,
   meetingJoinMediaFromPermissions,
@@ -30,6 +35,7 @@ import { MeetingProvider } from '~/co-work/components/MeetingProvider'
 import { useSyncMeetingLifecycle } from '~/co-work/hooks/useMeetingStateManager'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { useProfile } from '~/hooks/useProfile'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { ensureGuestUserSession } from '~/co-work/lib/guest-session'
 import { coWorkRoutes } from '~/lib/routes'
@@ -238,7 +244,7 @@ function MeetingLiveScreenBody({
       }
     } catch (loadError) {
       setPhase('error')
-      setError(loadError instanceof Error ? loadError.message : 'Failed to load meeting')
+      setError(toUserFacingError(loadError, 'Failed to load meeting'))
     }
   }, [normalizedCode, initialMeeting, applyMeetingSecurity, shouldSkipConfirm, shouldResumeRoom])
 

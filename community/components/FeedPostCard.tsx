@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState, memo } from 'react'
-import { Linking, Platform, useWindowDimensions } from 'react-native'
+import { lazy, Suspense, useEffect, useMemo, useState, memo } from 'react'
+import { Linking, Platform } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useThemeName } from 'tamagui'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CompanyFollowButton } from '~/community/components/CompanyFollowButton'
 import { GroupJoinButton } from '~/community/components/GroupJoinButton'
-import { PostActionSheets } from '~/community/components/PostActionSheets'
 import { PostContentText } from '~/community/components/PostContentText'
 import { PostImageLightbox } from '~/community/components/PostImageLightbox'
 import { PostLikeButton } from '~/community/components/PostLikeButton'
@@ -43,7 +43,17 @@ import {
   getPostTypeSurface,
   resolveFeedPostType,
 } from '~/community/lib/post-type-surface'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { commerceRoutes, communityRoutes, routes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
@@ -60,10 +70,22 @@ import { CongratulateSheet } from '~/community/components/CongratulateSheet'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 
-function formatPostTime(value: string | null) {
+import { toTitleCase } from '~/lib/text-case'
+const PostActionSheets = lazy(() =>
+  import('~/community/components/PostActionSheets').then((module) => ({
+    default: module.PostActionSheets,
+  })),
+)
+
+function formatPostTime(value: string | null, nowMs: number | null) {
   if (!value) return ''
   const date = new Date(value)
-  const diff = Date.now() - date.getTime()
+  // First paint (SSR + hydration) uses a stable calendar date so timestamps
+  // don't drift between server HTML and the client clock.
+  if (nowMs == null) {
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+  }
+  const diff = nowMs - date.getTime()
   const minutes = Math.floor(diff / (1000 * 60))
   if (minutes < 60) return `${Math.max(minutes, 1)}m`
   const hours = Math.floor(minutes / 60)
@@ -71,6 +93,14 @@ function formatPostTime(value: string | null) {
   const days = Math.floor(hours / 24)
   if (days < 7) return `${days}d`
   return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+}
+
+function useHydratedNow() {
+  const [nowMs, setNowMs] = useState<number | null>(null)
+  useEffect(() => {
+    setNowMs(Date.now())
+  }, [])
+  return nowMs
 }
 
 type FeedPostCardProps = {
@@ -114,6 +144,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   const communityUi = useCommunityUi()
   const { user } = useSupabase()
   const themeName = useThemeName()
+  const nowMs = useHydratedNow()
   const [congratulateOpen, setCongratulateOpen] = useState(false)
   const postSurface = useMemo(
     () =>
@@ -253,7 +284,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     numberOfLines={1}
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {authorName}
+                    {toTitleCase(authorName)}
                   </Text>
                 </AppLink>
               ) : post.group ? (
@@ -266,7 +297,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     numberOfLines={1}
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {authorName}
+                    {toTitleCase(authorName)}
                   </Text>
                 </AppLink>
               ) : (
@@ -279,7 +310,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     numberOfLines={1}
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {authorName}
+                    {toTitleCase(authorName)}
                   </Text>
                 </ProfileLink>
               )}
@@ -341,12 +372,12 @@ export const FeedPostCard = memo(function FeedPostCard({
                     cursor="pointer"
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {formatPostTime(post.created_at)}
+                    {formatPostTime(post.created_at, nowMs)}
                   </Text>
                 </AppLink>
               ) : (
                 <Text fontSize={12} color={communityUi.textSubtle}>
-                  {formatPostTime(post.created_at)}
+                  {formatPostTime(post.created_at, nowMs)}
                 </Text>
               )}
               <Text fontSize={12} color={communityUi.textSubtle}>
@@ -379,8 +410,9 @@ export const FeedPostCard = memo(function FeedPostCard({
             flexShrink={0}
             cursor="pointer"
             testID={QA.postMore}
-            accessibilityLabel="Post options"
-            accessibilityRole="button"
+            {...(Platform.OS === 'web'
+              ? { role: 'button' as const, 'aria-label': 'Post options' }
+              : { accessibilityLabel: 'Post options', accessibilityRole: 'button' as const })}
             hoverStyle={{ backgroundColor: communityUi.divider }}
             onPress={() => engagement.openSheet('options')}
           >
@@ -623,13 +655,17 @@ export const FeedPostCard = memo(function FeedPostCard({
         </XStack>
       </CommunityCard>
 
-      <PostActionSheets
-        post={post}
-        engagement={engagement}
-        sponsoredCampaignId={sponsoredCampaignId}
-        onPostUpdated={onPostUpdated}
-        onPostDeleted={onPostDeleted}
-      />
+      {engagement.activeSheet ? (
+        <Suspense fallback={null}>
+          <PostActionSheets
+            post={post}
+            engagement={engagement}
+            sponsoredCampaignId={sponsoredCampaignId}
+            onPostUpdated={onPostUpdated}
+            onPostDeleted={onPostDeleted}
+          />
+        </Suspense>
+      ) : null}
 
       {post.celebration ? (
         <CongratulateSheet
@@ -696,7 +732,7 @@ function PostMedia({
   onPress?: (index?: number) => void
 }) {
   const communityUi = useCommunityUi()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const companionImage = items.find((item) => item.kind === 'image')?.url ?? null
   const hasVideo = items.some((item) => item.kind === 'video')
   // Full-bleed feed width; keep frames usable on phones and tablets.
@@ -721,6 +757,9 @@ function PostMedia({
         borderRadius={radius.card}
         overflow="hidden"
         backgroundColor={isVideo ? '#000' : communityUi.pageBg}
+        {...(Platform.OS === 'web'
+          ? ({ 'data-feed-media-frame': isVideo ? 'video' : 'image' } as Record<string, string>)
+          : null)}
         {...pressable}
       >
         <PostMediaSlide
@@ -734,7 +773,7 @@ function PostMedia({
           fill
           responsive={false}
           posterUrl={companionImage}
-          autoplayInView={isVideo}
+          autoplayInView={false}
         />
       </YStack>
     )
@@ -921,8 +960,9 @@ function PostActionButton({
   )
 }
 
-function pollTimeLeft(expiresAt: string): string {
-  const diff = new Date(expiresAt).getTime() - Date.now()
+function pollTimeLeft(expiresAt: string, nowMs: number | null): string {
+  if (nowMs == null) return 'Results pending'
+  const diff = new Date(expiresAt).getTime() - nowMs
   if (diff <= 0) return 'Final results'
   const days = Math.floor(diff / (1000 * 60 * 60 * 24))
   if (days >= 1) return `${days}d left`
@@ -942,6 +982,7 @@ function PollBlock({ poll, onRequireAuth }: { poll: CommunityPoll; onRequireAuth
   const communityUi = useCommunityUi()
   const { user } = useSupabase()
   const toast = useAppToast()
+  const nowMs = useHydratedNow()
   const [pending, setPending] = useState(false)
   const [state, setState] = useState<PollState>({
     options: poll.options.map((option) => ({ id: option.id, text: option.text, votes: option.votes })),
@@ -1020,8 +1061,16 @@ function PollBlock({ poll, onRequireAuth }: { poll: CommunityPoll; onRequireAuth
               justifyContent="center"
               pressStyle={closed || pending ? undefined : { opacity: 0.85 }}
               opacity={pending ? 0.85 : 1}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: closed || pending, selected: isMine }}
+              {...(Platform.OS === 'web'
+                ? {
+                    role: 'button' as const,
+                    'aria-disabled': closed || pending,
+                    'aria-pressed': isMine,
+                  }
+                : {
+                    accessibilityRole: 'button' as const,
+                    accessibilityState: { disabled: closed || pending, selected: isMine },
+                  })}
             >
               {showResults ? (
                 <YStack
@@ -1049,7 +1098,7 @@ function PollBlock({ poll, onRequireAuth }: { poll: CommunityPoll; onRequireAuth
         })}
       </YStack>
       <Text fontSize={12} color={communityUi.textMuted}>
-        {state.totalVotes} {state.totalVotes === 1 ? 'vote' : 'votes'} · {pollTimeLeft(poll.expiresAt)}
+        {state.totalVotes} {state.totalVotes === 1 ? 'vote' : 'votes'} · {pollTimeLeft(poll.expiresAt, nowMs)}
       </Text>
     </YStack>
   )
@@ -1083,11 +1132,16 @@ function PostEventCard({
     let cancelled = false
     const soft = hasPostEventRsvpState(post.id)
     if (!soft) setIsLoading(true)
-    void ensurePostEventRsvpState(user.id, post.id).then((state) => {
-      if (cancelled) return
-      setIsRsvped(state.isGoing)
-      setIsLoading(false)
-    })
+    void ensurePostEventRsvpState(user.id, post.id)
+      .then((state) => {
+        if (cancelled) return
+        setIsRsvped(state.isGoing)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setIsLoading(false)
+      })
     return () => {
       cancelled = true
     }
@@ -1191,6 +1245,7 @@ function OriginalPostEmbed({
   commerceSource: CommunityCommerceSource
 }) {
   const communityUi = useCommunityUi()
+  const nowMs = useHydratedNow()
   const originalHref = communityRoutes.post(original.id)
 
   return (
@@ -1218,7 +1273,7 @@ function OriginalPostEmbed({
           />
           <YStack flex={1} gap={2} minWidth={0}>
             <Text fontSize={13} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-              {original.authorName}
+              {toTitleCase(original.authorName)}
             </Text>
             {original.authorHeadline ? (
               <Text fontSize={12} color={communityUi.textMuted} numberOfLines={1}>
@@ -1226,7 +1281,7 @@ function OriginalPostEmbed({
               </Text>
             ) : null}
             <Text fontSize={12} color={communityUi.textSubtle}>
-              {formatPostTime(original.createdAt)}
+              {formatPostTime(original.createdAt, nowMs)}
             </Text>
           </YStack>
         </XStack>

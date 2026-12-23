@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Share } from 'react-native'
 
 import { fetchListingsByIds, type ListingSummary } from '~/lib/supabase/commerce'
-import { PageSection } from '~/components/layout'
-import { Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { PageSection } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { clearRecentlyViewed, useRecentlyViewed } from '~/commerce/lib/recently-viewed'
 import { BRAND_NAME } from '~/config/brand'
 import { formatCurrency } from '~/lib/format'
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { getListingShareUrl } from '~/lib/share'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -54,9 +56,10 @@ export function RecentlyViewedRail({
   async function handleShareRecent() {
     if (!items.length) return
     const lines = items.slice(0, 8).map((item) => {
+      const sellingPrice = listingSellingPrice(item)
       const price =
-        typeof item.price === 'number'
-          ? ` — ${formatCurrency(item.price, item.currency ?? 'INR')}`
+        sellingPrice != null
+          ? ` — ${formatCurrency(sellingPrice, item.currency ?? 'INR')}`
           : ''
       const url = item.slug ? getListingShareUrl(item.slug) : ''
       return `• ${item.title}${price}${url ? `\n  ${url}` : ''}`

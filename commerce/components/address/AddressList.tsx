@@ -1,4 +1,11 @@
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { Address } from '~/lib/address/address.type'

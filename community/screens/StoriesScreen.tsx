@@ -5,11 +5,20 @@ import { CommunityPageHeader } from '~/community/components/CommunityPageHeader'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { useStoryRings } from '~/community/hooks/useStories'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { navigateApp } from '~/lib/platform/navigate'
 
+import { toTitleCase } from '~/lib/text-case'
 export function StoriesScreen() {
   const communityUi = useCommunityUi()
   const { profile, isAuthenticated } = useProfile()
@@ -74,7 +83,7 @@ export function StoriesScreen() {
                 <Avatar name={ring.full_name} src={ring.avatar_url ?? undefined} size="$4" />
                 <YStack flex={1} gap={2}>
                   <Text fontSize={15} fontWeight="600" color={communityUi.text}>
-                    {ring.full_name}
+                    {toTitleCase(ring.full_name)}
                   </Text>
                   <Text fontSize={13} color={communityUi.textMuted}>
                     {ring.story_count} {ring.story_count === 1 ? 'story' : 'stories'}

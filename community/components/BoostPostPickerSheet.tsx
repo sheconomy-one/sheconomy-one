@@ -8,7 +8,14 @@ import {
   type BoostablePost,
   type SponsoredCampaign,
 } from '~/community/lib/sponsored-ads'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -65,10 +72,16 @@ export function BoostPostPickerSheet({
   const load = useCallback(async () => {
     if (!user?.id) return
     setIsLoading(true)
-    const result = await fetchBoostablePosts(user.id)
-    setPosts(result.data ?? [])
-    setError(result.error)
-    setIsLoading(false)
+    try {
+      const result = await fetchBoostablePosts(user.id)
+      setPosts(result.data ?? [])
+      setError(result.error)
+    } catch {
+      setPosts([])
+      setError('Could not load posts')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

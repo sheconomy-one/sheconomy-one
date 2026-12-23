@@ -1,20 +1,22 @@
 import type { Href } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Text, YStack } from '~/components/ui'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { vendorRoutes } from '~/lib/routes'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import type { PayuKycStatus } from '~/lib/payment/payu-kyc'
 
+// Checkout and publishing are not gated on KYC (shop_payu_kyc_allows_orders returns true);
+// only seller payouts wait for it.
 const STATUS_HINT: Record<PayuKycStatus | 'missing', string> = {
-  missing: 'Submit payout verification to publish listings and accept orders.',
-  draft: 'Finish and submit payout verification to unlock selling.',
-  submitted: 'Your KYC is under review. Selling unlocks after PayU verification.',
-  changes_requested: 'Update the requested KYC details and resubmit to unlock selling.',
-  payu_pending: 'PayU is verifying your payout account. Selling unlocks when it finishes.',
+  missing: 'Add your payout details so we can release your earnings.',
+  draft: 'Finish your payout details so we can release your earnings.',
+  submitted: 'Your payout details are under review.',
+  changes_requested: 'Update the requested payout details and resubmit.',
+  payu_pending: 'Your payout account is being verified.',
   payu_verified: '',
-  rejected: 'Update your KYC documents and resubmit to unlock selling.',
+  rejected: 'Update your payout documents and resubmit.',
 }
 
 type VendorKycRequiredBannerProps = {
@@ -43,10 +45,10 @@ export function VendorKycRequiredBanner({ ui, status }: VendorKycRequiredBannerP
       backgroundColor="rgba(185, 28, 28, 0.06)"
     >
       <Text fontSize={14} fontWeight="800" color={ui.text}>
-        Verification required to sell
+        Payout verification pending
       </Text>
       <Text fontSize={13} color={ui.textSecondary} lineHeight={18}>
-        {hint} Complete verification so payouts can release after orders.
+        You can publish listings and take orders now. {hint}
       </Text>
       <AppLink href={vendorRoutes.settingsSection('verification') as Href} asChild>
         <Button size="$3" tone="primary" alignSelf="flex-start">

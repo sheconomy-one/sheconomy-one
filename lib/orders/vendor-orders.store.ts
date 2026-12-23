@@ -10,6 +10,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import type { OrderStatus } from '~/lib/orders/order.constants'
@@ -477,3 +479,5 @@ export const selectRecentVendorOrders = (state: RootState) =>
 
 export const selectVendorLoadedRevenue = (state: RootState) =>
   getVendorTotalRevenue(state.vendorOrders.vendorOrders)
+
+injectReducer('vendorOrders', vendorOrdersReducer)

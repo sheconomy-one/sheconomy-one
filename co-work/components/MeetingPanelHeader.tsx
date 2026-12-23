@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { MeetingSheetButton } from '~/co-work/components/MeetingSheetButton'
 import { coworkGlassStyle, useCoWorkTheme } from '~/co-work/lib/theme'
 

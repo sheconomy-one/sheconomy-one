@@ -1,13 +1,20 @@
 import { useState } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { NetworkMember } from '~/community/lib/network'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 
+import { toTitleCase } from '~/lib/text-case'
 const STACK_ACTIONS_BELOW_WIDTH = 520
 
 type MemberRowProps = {
@@ -24,7 +31,7 @@ export function MemberRow({
   onDismiss,
 }: MemberRowProps) {
   const communityUi = useCommunityUi()
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth } = useStableWindowDimensions()
   const subtitle = member.headline || member.industry || member.location
   const [rowWidth, setRowWidth] = useState(0)
   // Phone rows cannot fit avatar + name + Ignore + Accept on one line.
@@ -74,7 +81,7 @@ export function MemberRow({
                 cursor="pointer"
                 hoverStyle={{ textDecorationLine: 'underline', color: communityUi.brand }}
               >
-                {member.full_name}
+                {toTitleCase(member.full_name)}
               </Text>
               {member.blue_verified ? (
                 <VerifiedTick kind="identity" subjectName={member.full_name} size="sm" />

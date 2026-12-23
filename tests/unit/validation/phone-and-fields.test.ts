@@ -7,8 +7,9 @@ import {
   toE164Phone,
   validateNationalPhone,
 } from '~/lib/phone/phone'
-import { validateShopField, validateShopPhoneNumber } from '~/lib/shop/shop.validation'
-import { email, optionalUrl, phone } from '~/lib/validation'
+import { validateShopField, validateShopPhoneNumber } from '~/lib/shop/shop.phone-validation'
+import { email, optionalUrl } from '~/lib/validation'
+import { phone } from '~/lib/validation/phone-validator'
 
 describe('phone E.164 helpers', () => {
   it('builds and parses E.164 for India', () => {

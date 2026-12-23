@@ -2,8 +2,13 @@ import { useState } from 'react'
 
 import { addMutedWord, removeMutedWord, useMutedWords } from '~/community/lib/muted-words'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Input, Text, XStack, YStack } from '~/components/ui'
-
+import { Input } from '~/components/ui/Input'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 /** Hide community posts that contain a whole word the reader muted. */
 type MutedWordsBarProps = {
   hiddenCount?: number

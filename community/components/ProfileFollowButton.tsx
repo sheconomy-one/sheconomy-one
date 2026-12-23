@@ -3,7 +3,8 @@ import { AppLink } from '~/components/navigation/AppLink'
 
 import { useProfileFollow } from '~/community/hooks/useProfileFollow'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { ConfirmDialog, Spinner, Text, XStack } from '~/components/ui'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { Spinner, Text, XStack } from '~/components/ui/chrome'
 import { routes } from '~/lib/routes'
 
 type ProfileFollowButtonProps = {

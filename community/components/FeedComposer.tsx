@@ -5,8 +5,14 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { openComposer, type ComposerOptions } from '~/community/lib/composer-store'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes, routes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { useProfile } from '~/hooks/useProfile'
@@ -54,8 +60,15 @@ export function FeedComposer() {
             hoverStyle={{ backgroundColor: communityUi.borderLight, borderColor: communityUi.brand }}
             pressStyle={{ opacity: 0.9 }}
             onPress={() => compose()}
-            accessibilityRole="button"
-            accessibilityLabel={isAuthenticated ? 'Create a post' : 'Sign in to post'}
+            {...(Platform.OS === 'web'
+              ? {
+                  role: 'button' as const,
+                  'aria-label': isAuthenticated ? 'Create a post' : 'Sign in to post',
+                }
+              : {
+                  accessibilityRole: 'button' as const,
+                  accessibilityLabel: isAuthenticated ? 'Create a post' : 'Sign in to post',
+                })}
           >
             <Text fontSize={14} fontWeight="600" color={communityUi.textMuted}>
               {isAuthenticated ? 'Share what’s on your mind' : 'Sign in to post'}

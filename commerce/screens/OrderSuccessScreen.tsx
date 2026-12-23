@@ -3,7 +3,8 @@ import { Share } from 'react-native'
 import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { OrderStatusBadge } from '~/commerce/components/vendor/OrderStatusBadge'
 import { cancelCheckoutPayment, resumeCheckoutPayment } from '~/commerce/lib/checkout'
 import {
@@ -24,8 +25,16 @@ import {
   type CustomerOrderSummary,
 } from '~/commerce/lib/customer-orders'
 import { formatEstimatedDelivery } from '~/commerce/lib/customer-order-lifecycle'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { PageContent } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageContent } from '~/components/layout/FullWidthLayout'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'
@@ -38,6 +47,7 @@ import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { trackCommerceEvent } from '~/lib/analytics'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAYMENT_POLL_MS = 2500
 const PAYMENT_POLL_MAX = 12
 
@@ -80,46 +90,51 @@ export function OrderSuccessScreen() {
     setIsLoading(true)
     setError(null)
 
-    let ids = parseIdsFromSearch()
-    const pending = await loadPendingOrderSuccess()
-    if (!ids.length && pending?.orderIds?.length) {
-      ids = pending.orderIds
-    }
-    setCheckoutGroupId(pending?.checkoutGroupId ?? null)
-    setCheckoutUrl(pending?.checkoutUrl ?? null)
-
-    if (!ids.length) {
-      setOrders([])
-      setError(null)
-      setIsLoading(false)
-      return
-    }
-
-    const result = await fetchCustomerOrdersByIds(ids, user.id)
-    setOrders(result.orders)
-    setError(result.error)
-    setIsLoading(false)
-
-    const paymentSettled =
-      result.orders.length > 0 && result.orders.every((order) => isOrderPaymentSettled(order))
-
-    if (paymentSettled) {
-      await clearPendingOrderSuccess()
-      if (!purchaseTracked.current) {
-        purchaseTracked.current = true
-        const primary = result.orders[0]
-        trackCommerceEvent('purchase', {
-          currency: primary?.currency ?? 'INR',
-          value: result.orders.reduce((sum, row) => sum + (row.total_amount ?? 0), 0),
-          transactionId: primary?.order_number ?? primary?.id,
-          items: result.orders.map((row) => ({
-            id: row.id,
-            name: row.order_number ?? row.id,
-            price: row.total_amount ?? undefined,
-            quantity: row.item_count ?? 1,
-          })),
-        })
+    try {
+      let ids = parseIdsFromSearch()
+      const pending = await loadPendingOrderSuccess()
+      if (!ids.length && pending?.orderIds?.length) {
+        ids = pending.orderIds
       }
+      setCheckoutGroupId(pending?.checkoutGroupId ?? null)
+      setCheckoutUrl(pending?.checkoutUrl ?? null)
+
+      if (!ids.length) {
+        setOrders([])
+        setError(null)
+        return
+      }
+
+      const result = await fetchCustomerOrdersByIds(ids, user.id)
+      setOrders(result.orders)
+      setError(result.error)
+
+      const paymentSettled =
+        result.orders.length > 0 && result.orders.every((order) => isOrderPaymentSettled(order))
+
+      if (paymentSettled) {
+        await clearPendingOrderSuccess()
+        if (!purchaseTracked.current) {
+          purchaseTracked.current = true
+          const primary = result.orders[0]
+          trackCommerceEvent('purchase', {
+            currency: primary?.currency ?? 'INR',
+            value: result.orders.reduce((sum, row) => sum + (row.total_amount ?? 0), 0),
+            transactionId: primary?.order_number ?? primary?.id,
+            items: result.orders.map((row) => ({
+              id: row.id,
+              name: row.order_number ?? row.id,
+              price: row.total_amount ?? undefined,
+              quantity: row.item_count ?? 1,
+            })),
+          })
+        }
+      }
+    } catch {
+      setOrders([])
+      setError('Could not load this order. Try again.')
+    } finally {
+      setIsLoading(false)
     }
   }, [user?.id])
 
@@ -383,7 +398,7 @@ export function OrderSuccessScreen() {
                         Order #{order.order_number}
                       </Text>
                       <Text fontSize={13} color={ui.textSecondary}>
-                        {order.shop_name ?? 'Shop'}
+                        {toTitleCase(order.shop_name) || 'Shop'}
                         {order.item_count ? ` · ${order.item_count} items` : ''}
                       </Text>
                       <Text fontSize={12} color={ui.textMuted}>

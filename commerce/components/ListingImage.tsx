@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, memo, useRef } from 'react'
-import { Icons, YStack } from '~/components/ui'
+import { Icons, YStack } from '~/components/ui/chrome'
 import { ListingMediaPreview } from '~/components/media/ListingMediaPreview'
 import { listingMediaKind } from '~/commerce/lib/listing-media'
 import {
@@ -19,12 +19,13 @@ type ListingImageProps = {
   objectFit?: 'cover' | 'contain' | 'fill'
   placeholderIconSize?: number
   /**
-   * Pixel size for Supabase image transforms. Defaults from numeric width/height,
+   * Pixel size for display-image resizing. Defaults from numeric width/height,
    * otherwise {@link LISTING_CARD_IMAGE_EDGE} for fluid card tiles.
    */
   displaySize?: ListingImageDisplaySize | null
   /** Above-the-fold / LCP — eager + high fetch priority. */
   priority?: boolean
+  onLoad?: () => void
 }
 
 function arePropsEqual(prev: ListingImageProps, next: ListingImageProps): boolean {
@@ -44,7 +45,8 @@ function arePropsEqual(prev: ListingImageProps, next: ListingImageProps): boolea
     prev.displaySize?.height === next.displaySize?.height &&
     prev.displaySize?.quality === next.displaySize?.quality &&
     prev.displaySize?.resize === next.displaySize?.resize &&
-    prev.priority === next.priority
+    prev.priority === next.priority &&
+    prev.onLoad === next.onLoad
   )
 }
 
@@ -62,8 +64,8 @@ function resolveDisplaySize(
     }
   }
 
-  const w = typeof width === 'number' && width > 0 ? Math.round(width * 2) : undefined
-  const h = typeof height === 'number' && height > 0 ? Math.round(height * 2) : undefined
+  const w = typeof width === 'number' && width > 0 ? Math.round(width) : undefined
+  const h = typeof height === 'number' && height > 0 ? Math.round(height) : undefined
   if (w || h) {
     return { width: w ?? h, height: h ?? w, quality: 72, resize: 'cover' }
   }
@@ -87,6 +89,7 @@ export const ListingImage = memo(function ListingImage({
   placeholderIconSize = 28,
   displaySize,
   priority = false,
+  onLoad,
 }: ListingImageProps) {
   const ui = useAppUi()
 
@@ -118,6 +121,7 @@ export const ListingImage = memo(function ListingImage({
         flex={1}
         width="100%"
         height="100%"
+        position="relative"
         alignItems="center"
         justifyContent="center"
         backgroundColor={ui.roseSurface}
@@ -140,6 +144,7 @@ export const ListingImage = memo(function ListingImage({
       controls={false}
       displaySize={resolvedDisplaySize}
       priority={priority}
+      onLoad={onLoad}
     />
   )
 }, arePropsEqual)

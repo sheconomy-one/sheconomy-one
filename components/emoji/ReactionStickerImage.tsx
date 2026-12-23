@@ -1,4 +1,4 @@
-import { Image } from '~/components/ui'
+import { Image } from '~/components/ui/chrome'
 import {
   REACTION_STICKERS,
   findReactionSticker,

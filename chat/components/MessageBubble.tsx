@@ -6,7 +6,14 @@ import { formatBubbleTime } from '~/chat/lib/time'
 import { mediaPreviewLabel } from '~/chat/lib/emoji'
 import { extractFirstUrl } from '~/chat/lib/link-preview'
 import type { ChatMessage, PollResult, ReactionGroup } from '~/chat/lib/types'
-import { Avatar, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ReactionStickerImage } from '~/components/emoji/ReactionStickerImage'
 
 import { ChatAudioMessage } from '~/chat/components/ChatAudioMessage'
@@ -21,6 +28,7 @@ import { communityRoutes } from '~/lib/routes'
 import { pressNavigate } from '~/components/navigation/AppLink'
 import { isReactionStickerValue } from '~/lib/emoji/reaction-stickers'
 
+import { toTitleCase } from '~/lib/text-case'
 type MessageBubbleProps = {
   message: ChatMessage
   isOwn: boolean
@@ -341,7 +349,7 @@ export const MessageBubble = memo(function MessageBubble({
         >
           {!isOwn && senderName ? (
             <Text fontSize={12.5} fontWeight="700" color={nameColor ?? chat.brand} numberOfLines={1}>
-              {senderName}
+              {toTitleCase(senderName)}
             </Text>
           ) : null}
 

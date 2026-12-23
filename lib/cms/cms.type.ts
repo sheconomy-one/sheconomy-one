@@ -103,6 +103,8 @@ export type CmsContentDetail = CmsContent & {
   cover_media?: CmsMediaRef | null
   cms_content_tag_map?: CmsContentTagLink[]
   cms_content_media?: CmsGalleryItem[]
+  /** List payloads may omit the full article body and keep the computed minutes. */
+  read_minutes?: number
 }
 
 export type CmsBodyFormat = 'markdown' | 'html' | 'plain'

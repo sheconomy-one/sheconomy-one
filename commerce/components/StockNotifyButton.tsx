@@ -6,7 +6,8 @@ import {
   subscribeStockAlert,
   unsubscribeStockAlert,
 } from '~/commerce/lib/stock-alerts'
-import { Button, Icons, Spinner, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Button, Icons, Spinner } from '~/components/ui/chrome'
 import { appRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 

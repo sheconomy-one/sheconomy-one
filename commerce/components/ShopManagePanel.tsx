@@ -1,4 +1,12 @@
-import { Button, Field, Input, Paragraph, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import {
+  Button,
+  Paragraph,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ShopManagePanelProps = {

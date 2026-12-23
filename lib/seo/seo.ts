@@ -28,12 +28,24 @@ export type PageSeo = {
   jsonLd?: Record<string, unknown>
 }
 
+export function stripSiteNameSuffix(title: string) {
+  const suffix = ` | ${SITE_NAME}`
+  let next = title.trim()
+  while (next.toLowerCase().endsWith(suffix.toLowerCase())) {
+    next = next.slice(0, -suffix.length).trim()
+  }
+  return next
+}
+
 export function buildPageTitle(title?: string | null) {
   const trimmed = title?.trim()
   if (!trimmed) return SITE_NAME
+  const withoutBrand = stripSiteNameSuffix(trimmed)
   // Avoid "SHEconomy — … | SHEconomy" on pages that already brand themselves.
-  if (trimmed.startsWith(SITE_NAME)) return trimmed
-  return `${trimmed} | ${SITE_NAME}`
+  if (withoutBrand.startsWith(SITE_NAME) || trimmed.startsWith(SITE_NAME)) {
+    return withoutBrand.startsWith(SITE_NAME) ? withoutBrand : trimmed
+  }
+  return `${withoutBrand} | ${SITE_NAME}`
 }
 
 type RouteRule = {
@@ -45,6 +57,14 @@ type RouteRule = {
 const HOME_SEO: PageSeo = {
   title: `${SITE_NAME} — Marketplace & Community for Women`,
   description: DEFAULT_DESCRIPTION,
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: '/',
+    logo: '/brand-logo-1024.png',
+    description: DEFAULT_DESCRIPTION,
+  },
 }
 
 /**
@@ -99,6 +119,15 @@ const ROUTE_RULES: RouteRule[] = [
   { path: '/cart', seo: { title: 'Your Cart', noindex: true } },
   { path: '/checkout', seo: { title: 'Checkout', noindex: true } },
   { path: '/favorites', seo: { title: 'Favorites', noindex: true } },
+  { path: '/wishlist', seo: { title: 'Favorites', canonicalPath: '/favorites', noindex: true } },
+  {
+    path: '/following',
+    seo: {
+      title: 'Shops You Follow',
+      description: 'See new listings from women-led shops you follow on SHEconomy.',
+      noindex: true,
+    },
+  },
   { path: '/orders', seo: { title: 'Your Orders', noindex: true } },
   { path: '/orders/success', seo: { title: 'Order Confirmed', noindex: true } },
   { path: '/orders/', seo: { title: 'Order Details', noindex: true } },
@@ -107,8 +136,9 @@ const ROUTE_RULES: RouteRule[] = [
   {
     path: '/create-my-shop',
     seo: {
-      title: 'Create Your Shop',
-      description: 'Start selling on SHEconomy — set up your women-led shop in minutes.',
+      title: 'Sell on SHEconomy',
+      description: 'Open a women-led shop on SHEconomy and reach buyers across the marketplace.',
+      canonicalPath: '/sellerlanding',
     },
   },
 
@@ -165,6 +195,7 @@ const ROUTE_RULES: RouteRule[] = [
   { path: '/community/saved', seo: { title: 'Saved Posts', noindex: true } },
   { path: '/community/create', seo: { title: 'Create Post', noindex: true } },
   { path: '/community/analytics', seo: { title: 'Community Analytics', noindex: true } },
+  { path: '/community/ads', seo: { title: 'Sponsored Posts', noindex: true } },
 
   // ---- Chat ----
   { path: '/chat', seo: { title: 'Chat', noindex: true } },
@@ -177,9 +208,44 @@ const ROUTE_RULES: RouteRule[] = [
       description: 'Watch recorded videos and listen to audio on SHEconomy Class — browse, play, and continue watching.',
     },
   },
-  { path: '/class/audio', seo: { title: 'Audio Classes' } },
-  { path: '/class/video', seo: { title: 'Video Classes' } },
-  { path: '/class/playlists', seo: { title: 'Playlists' } },
+  {
+    path: '/class/audio',
+    seo: {
+      title: 'Audio Classes',
+      description: 'Listen to audio classes and programs from women creators on SHEconomy.',
+    },
+  },
+  {
+    path: '/class/video',
+    seo: {
+      title: 'Video Classes',
+      description: 'Watch video classes and programs from women creators on SHEconomy.',
+    },
+  },
+  {
+    path: '/class/playlists',
+    seo: {
+      title: 'Playlists',
+      description: 'Browse class playlists and continue learning on SHEconomy.',
+    },
+  },
+
+  // ---- Blog / marketing ----
+  {
+    path: '/blog',
+    seo: {
+      title: 'Blog',
+      description: 'Stories, guides, and updates from the SHEconomy community.',
+    },
+  },
+  { path: '/blogs', seo: { title: 'Blog', canonicalPath: '/blog' } },
+  {
+    path: '/sellerlanding',
+    seo: {
+      title: 'Sell on SHEconomy',
+      description: 'Open a women-led shop on SHEconomy and reach buyers across the marketplace.',
+    },
+  },
 
   // ---- Co-work ----
   {
@@ -194,6 +260,18 @@ const ROUTE_RULES: RouteRule[] = [
   { path: '/co-work/join', seo: { title: 'Join Meeting', noindex: true } },
   { path: '/co-work/schedule', seo: { title: 'Schedule Meeting', noindex: true } },
   { path: '/co-work/recording', seo: { title: 'Meeting Recording', noindex: true } },
+  { path: '/cowork/meeting', seo: { title: 'Meeting', noindex: true } },
+  { path: '/cowork/meetings', seo: { title: 'Your Meetings', canonicalPath: '/co-work/meetings', noindex: true } },
+  { path: '/cowork/join', seo: { title: 'Join Meeting', canonicalPath: '/co-work/join', noindex: true } },
+  { path: '/cowork/schedule', seo: { title: 'Schedule Meeting', canonicalPath: '/co-work/schedule', noindex: true } },
+  {
+    path: '/cowork',
+    seo: {
+      title: 'Co-work',
+      description: 'Host and join meetings, co-working sessions, and calls on SHEconomy.',
+      canonicalPath: '/co-work',
+    },
+  },
 
   // ---- Profile ----
   { path: '/profile', seo: { title: 'Profile', type: 'profile' } },
@@ -201,11 +279,31 @@ const ROUTE_RULES: RouteRule[] = [
   // ---- Utility / account ----
   { path: '/notifications', seo: { title: 'Notifications', noindex: true } },
   { path: '/settings', seo: { title: 'Settings', noindex: true } },
+  { path: '/account', seo: { title: 'Your Account', noindex: true } },
+  { path: '/wallet', seo: { title: 'Wallet', noindex: true } },
+  { path: '/rewards', seo: { title: 'Rewards', noindex: true } },
   { path: '/auth', seo: { title: 'Sign In', noindex: true } },
   { path: '/auth/sign-up', seo: { title: 'Create Account', noindex: true } },
+  { path: '/auth/complete-profile', seo: { title: 'Complete Profile', noindex: true } },
+  { path: '/auth/callback', seo: { title: 'Signing In', noindex: true } },
+  { path: '/payment', seo: { title: 'Payment', noindex: true } },
   { path: '/vendor', seo: { title: 'Vendor Hub', noindex: true } },
+  { path: '/seller/dashboard', seo: { title: 'Seller Dashboard', noindex: true } },
+  { path: '/seller', seo: { title: 'Seller Dashboard', canonicalPath: '/seller/dashboard', noindex: true } },
   { path: '/admin', seo: { title: 'Admin', noindex: true } },
-  { path: '/ui-kit', seo: { title: 'UI Kit', noindex: true } },
+  {
+    path: '/ui-kit',
+    seo: {
+      title: 'UI Kit',
+      description: 'SHEconomy component library for web, iOS, and Android.',
+      noindex: true,
+    },
+  },
+  { path: '/invite', seo: { title: 'Invite', noindex: true } },
+  { path: '/u', seo: { title: 'Profile', type: 'profile' } },
+  { path: '/w', seo: { title: 'Wishlist', noindex: true } },
+  { path: '/payu-embed-return', seo: { title: 'Completing Payment', noindex: true } },
+  { path: '/logout', seo: { title: 'Signing Out', noindex: true } },
 
   // ---- Help / legal ----
   {
@@ -213,6 +311,13 @@ const ROUTE_RULES: RouteRule[] = [
     seo: {
       title: 'Help & Support',
       description: 'Get help with orders, shops, accounts, and everything SHEconomy.',
+    },
+  },
+  {
+    path: '/help/seller',
+    seo: {
+      title: 'Seller Help',
+      description: 'Guides for opening a shop, listing products, and getting paid on SHEconomy.',
     },
   },
   { path: '/legal/about', seo: { title: 'About Us' } },
@@ -232,6 +337,14 @@ export function resolveRouteSeo(pathname: string | null | undefined): PageSeo {
   const path = (pathname || '/').split('?')[0].replace(/\/+$/, '') || '/'
 
   if (path === '/') return HOME_SEO
+  if (path === '/listing' || path === '/category' || path === '/browse') return HOME_SEO
+  if (path === '/shop') {
+    return {
+      title: 'Discover Shops',
+      description: 'Browse women-led shops and boutiques on SHEconomy.',
+      canonicalPath: '/shops',
+    }
+  }
 
   if (/^\/profile\/[^/]+\/shop$/.test(path)) {
     return {
@@ -247,5 +360,9 @@ export function resolveRouteSeo(pathname: string | null | undefined): PageSeo {
     }
   }
 
-  return HOME_SEO
+  return {
+    title: 'Page Not Found',
+    description: 'This SHEconomy page is unavailable. Browse the marketplace or return home.',
+    noindex: true,
+  }
 }
