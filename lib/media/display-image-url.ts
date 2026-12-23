@@ -184,10 +184,10 @@ export function withDisplayImageSize(
     return `${VERCEL_IMAGE_PATH}?url=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
   }
   const origin = optimizerOrigin()
-  // Production web still answers `/api/image` with the SPA HTML shell, so native
-  // store builds load the CloudFront original instead of a blank card.
-  if (Platform.OS !== 'web' && pointsAtProductionWeb(origin)) {
-    return cdn
+  // Every app origin is a Vercel deployment, so native uses the same resized,
+  // edge-cached variant as web instead of the full CloudFront original.
+  if (Platform.OS !== 'web') {
+    return `${origin}${VERCEL_IMAGE_PATH}?url=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
   }
   return `${origin}${IMAGE_OPTIMIZER_PATH}?u=${encodeURIComponent(cdn)}&w=${width}&q=${quality}&v=${IMAGE_OPTIMIZER_CACHE_VERSION}`
 }

@@ -24,7 +24,7 @@ import {
 import { pageSeo, plainSnippet, readRouteParam } from '~/lib/seo/seo-helpers'
 import { stripSiteNameSuffix, type PageSeo } from '~/lib/seo/seo'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
-import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
+import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 import { supabase } from '~/lib/supabase'
 
 export type EntitySeoLoaderResult = {
@@ -497,9 +497,11 @@ export async function programSeoLoader({
   }
 
   if (typeof window === 'undefined') {
-    const hit = readSsrMemoryCache(
+    const hit = await readSsrCache(
       programSsrCache().get(slug),
+      `program:${slug}`,
       (result) => Boolean(result.program),
+      (entry) => programSsrCache().set(slug, entry),
     )
     if (hit) {
       publish(hit.result.seo, path)
@@ -551,7 +553,7 @@ async function programSeoLoaderFresh(
     ? { seo: published.seo, program }
     : { seo: pageSeo({ title: program.title }), program }
   if (typeof window === 'undefined' && result.program) {
-    programSsrCache().set(slug, writeSsrMemoryCache(result))
+    programSsrCache().set(slug, writeSsrMemoryCache(result, `program:${slug}`))
   }
   return result
 }

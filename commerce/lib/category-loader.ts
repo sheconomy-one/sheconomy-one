@@ -20,7 +20,7 @@ import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { slimStorefrontListingSummary } from '~/lib/listing/listing-storefront-metadata'
-import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
+import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
 export type CategoryLoaderResult = {
   category: CategorySummary | null
@@ -128,10 +128,14 @@ export async function categoryLoader({
 
   try {
     const cacheKey = categorySsrKey(slug, filters)
+    // Filtered URLs are unbounded, so only the plain category page is shared.
+    const sharedKey = Object.keys(filters).length ? '' : `category:${slug}`
     if (typeof window === 'undefined') {
-      const hit = readSsrMemoryCache(
+      const hit = await readSsrCache(
         categorySsrCache().get(cacheKey),
+        sharedKey,
         (result) => Boolean(result.category),
+        (entry) => categorySsrCache().set(cacheKey, entry),
       )
       if (hit) {
         publishCategorySeo(hit.result, slug, path)
@@ -139,7 +143,9 @@ export async function categoryLoader({
           categorySsrRefreshing.add(cacheKey)
           void fetchCategoryPageData(slug, filters)
             .then((result) => {
-              if (result.category) categorySsrCache().set(cacheKey, writeSsrMemoryCache(result))
+              if (result.category) {
+                categorySsrCache().set(cacheKey, writeSsrMemoryCache(result, sharedKey))
+              }
             })
             .finally(() => categorySsrRefreshing.delete(cacheKey))
         }
@@ -148,7 +154,7 @@ export async function categoryLoader({
     }
     const [result] = await Promise.all([fetchCategoryPageData(slug, filters), primeSsrCommerceMoney()])
     if (typeof window === 'undefined' && result.category) {
-      categorySsrCache().set(cacheKey, writeSsrMemoryCache(result))
+      categorySsrCache().set(cacheKey, writeSsrMemoryCache(result, sharedKey))
     }
     publishCategorySeo(result, slug, path)
     return result
