@@ -136,8 +136,9 @@ const ROUTE_RULES: RouteRule[] = [
   {
     path: '/create-my-shop',
     seo: {
-      title: 'Create Your Shop',
-      description: 'Start selling on SHEconomy — set up your women-led shop in minutes.',
+      title: 'Sell on SHEconomy',
+      description: 'Open a women-led shop on SHEconomy and reach buyers across the marketplace.',
+      canonicalPath: '/sellerlanding',
     },
   },
 
@@ -207,9 +208,27 @@ const ROUTE_RULES: RouteRule[] = [
       description: 'Watch recorded videos and listen to audio on SHEconomy Class — browse, play, and continue watching.',
     },
   },
-  { path: '/class/audio', seo: { title: 'Audio Classes' } },
-  { path: '/class/video', seo: { title: 'Video Classes' } },
-  { path: '/class/playlists', seo: { title: 'Playlists' } },
+  {
+    path: '/class/audio',
+    seo: {
+      title: 'Audio Classes',
+      description: 'Listen to audio classes and programs from women creators on SHEconomy.',
+    },
+  },
+  {
+    path: '/class/video',
+    seo: {
+      title: 'Video Classes',
+      description: 'Watch video classes and programs from women creators on SHEconomy.',
+    },
+  },
+  {
+    path: '/class/playlists',
+    seo: {
+      title: 'Playlists',
+      description: 'Browse class playlists and continue learning on SHEconomy.',
+    },
+  },
 
   // ---- Blog / marketing ----
   {
@@ -269,8 +288,22 @@ const ROUTE_RULES: RouteRule[] = [
   { path: '/auth/callback', seo: { title: 'Signing In', noindex: true } },
   { path: '/payment', seo: { title: 'Payment', noindex: true } },
   { path: '/vendor', seo: { title: 'Vendor Hub', noindex: true } },
+  { path: '/seller/dashboard', seo: { title: 'Seller Dashboard', noindex: true } },
+  { path: '/seller', seo: { title: 'Seller Dashboard', canonicalPath: '/seller/dashboard', noindex: true } },
   { path: '/admin', seo: { title: 'Admin', noindex: true } },
-  { path: '/ui-kit', seo: { title: 'UI Kit', noindex: true } },
+  {
+    path: '/ui-kit',
+    seo: {
+      title: 'UI Kit',
+      description: 'SHEconomy component library for web, iOS, and Android.',
+      noindex: true,
+    },
+  },
+  { path: '/invite', seo: { title: 'Invite', noindex: true } },
+  { path: '/u', seo: { title: 'Profile', type: 'profile' } },
+  { path: '/w', seo: { title: 'Wishlist', noindex: true } },
+  { path: '/payu-embed-return', seo: { title: 'Completing Payment', noindex: true } },
+  { path: '/logout', seo: { title: 'Signing Out', noindex: true } },
 
   // ---- Help / legal ----
   {

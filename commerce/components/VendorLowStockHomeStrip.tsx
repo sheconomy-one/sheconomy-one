@@ -1,10 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useVendorLowStockHome } from '~/commerce/hooks/useVendorLowStockHome'
 import type { VendorLowStockHomeCard } from '~/commerce/lib/vendor-low-stock-home'
 import { vendorLowStockProductsHref } from '~/commerce/lib/vendor-low-stock-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export function VendorLowStockHomeStrip({ inset = false }: { inset?: boolean }) {

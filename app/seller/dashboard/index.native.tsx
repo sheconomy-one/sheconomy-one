@@ -3,7 +3,7 @@ import { Platform } from 'react-native'
 import type { ComponentType } from 'react'
 
 import { RequireAdmin } from '~/components/auth/RouteGuard'
-import { PageScroll } from '~/components/layout'
+import { PageScroll } from '~/components/layout/PageScroll'
 import {
   Avatar,
   Button,

@@ -2,8 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { fetchMyPlaylists, type ProgramPlaylist } from '~/class/lib/playlists'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAuth } from '~/hooks/useAuth'
 import { classRoutes } from '~/lib/routes'

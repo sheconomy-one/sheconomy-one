@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 
-import { Badge, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Badge,
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { toUserFacingError } from '~/lib/errors/user-facing'

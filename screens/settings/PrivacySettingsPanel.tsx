@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Platform } from 'react-native'
 
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
-  ConfirmDialog,
   Icons,
-  Separator,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { AppLink } from '~/components/navigation/AppLink'
 import { PreferenceRow, SettingsPanel } from '~/components/settings/SettingsPanel'
 import { communityRoutes } from '~/lib/routes'

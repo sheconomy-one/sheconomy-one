@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
   Text,
-  useAppToast,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import {
   createTag,
   deleteTag,

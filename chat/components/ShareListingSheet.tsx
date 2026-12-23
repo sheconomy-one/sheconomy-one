@@ -7,8 +7,9 @@ import type { ChatListingPayload, ChatSummary } from '~/chat/lib/types'
 import { trackCommunityPostShareListingToChat } from '~/community/lib/community-commerce-analytics'
 import type { CommunityCommerceSource } from '~/community/lib/community-commerce-analytics'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Icons,
   ScrollView,
@@ -16,8 +17,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { feedback } from '~/lib/platform/feedback'
 import { navigateApp } from '~/lib/platform/navigate'
 import { chatRoutes } from '~/lib/routes'

@@ -4,7 +4,12 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { ProgramCardGrid } from '~/class/components/ProgramCardGrid'
 import { fetchEnrolledPrograms, type Program } from '~/class/lib/programs'
 import type { MediaTab } from '~/class/lib/media-tab'
-import { Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { classRoutes } from '~/lib/routes'

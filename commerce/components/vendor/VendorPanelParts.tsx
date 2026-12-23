@@ -10,7 +10,14 @@
 import { useState, type ReactNode } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { Button, Icons, Popover, PopoverContent, Text, XStack, YStack } from '~/components/ui'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { commerceRoutes } from '~/lib/routes'
 import type { AppUiTokens } from '~/lib/theme/app-ui'

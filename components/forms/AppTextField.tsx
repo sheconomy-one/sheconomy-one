@@ -37,6 +37,7 @@ export type AppTextFieldProps = {
   returnKeyType?: RNTextInputProps['returnKeyType']
   enterKeyHint?: RNTextInputProps['enterKeyHint']
   accessibilityLabel?: string
+  testID?: string
   maxLength?: number
   /** Borderless field for use inside a decorated shell. */
   embedded?: boolean
@@ -80,6 +81,7 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
       returnKeyType = 'done',
       enterKeyHint = 'done',
       accessibilityLabel,
+      testID,
       maxLength,
       embedded = false,
       multiline = false,
@@ -155,6 +157,7 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
       <View style={[container, containerStyle]} collapsable={false} pointerEvents="auto">
         <RNTextInput
           ref={ref}
+          testID={testID}
           value={value}
           onChangeText={onChangeText}
           onBlur={onBlur}

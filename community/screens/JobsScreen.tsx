@@ -13,7 +13,15 @@ import { fetchMyJobApplications, fetchSavedJobs, searchJobs, type JobListing, ty
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { ScreenSearchField } from '~/components/search'
-import { Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { communityRoutes } from '~/lib/routes'

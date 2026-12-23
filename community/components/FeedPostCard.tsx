@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, memo } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, memo } from 'react'
 import { Linking, Platform } from 'react-native'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { AppLink } from '~/components/navigation/AppLink'
@@ -7,7 +7,6 @@ import { useThemeName } from 'tamagui'
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CompanyFollowButton } from '~/community/components/CompanyFollowButton'
 import { GroupJoinButton } from '~/community/components/GroupJoinButton'
-import { PostActionSheets } from '~/community/components/PostActionSheets'
 import { PostContentText } from '~/community/components/PostContentText'
 import { PostImageLightbox } from '~/community/components/PostImageLightbox'
 import { PostLikeButton } from '~/community/components/PostLikeButton'
@@ -44,7 +43,17 @@ import {
   getPostTypeSurface,
   resolveFeedPostType,
 } from '~/community/lib/post-type-surface'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { commerceRoutes, communityRoutes, routes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
@@ -60,6 +69,12 @@ import {
 import { CongratulateSheet } from '~/community/components/CongratulateSheet'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
+
+const PostActionSheets = lazy(() =>
+  import('~/community/components/PostActionSheets').then((module) => ({
+    default: module.PostActionSheets,
+  })),
+)
 
 function formatPostTime(value: string | null, nowMs: number | null) {
   if (!value) return ''
@@ -639,13 +654,17 @@ export const FeedPostCard = memo(function FeedPostCard({
         </XStack>
       </CommunityCard>
 
-      <PostActionSheets
-        post={post}
-        engagement={engagement}
-        sponsoredCampaignId={sponsoredCampaignId}
-        onPostUpdated={onPostUpdated}
-        onPostDeleted={onPostDeleted}
-      />
+      {engagement.activeSheet ? (
+        <Suspense fallback={null}>
+          <PostActionSheets
+            post={post}
+            engagement={engagement}
+            sponsoredCampaignId={sponsoredCampaignId}
+            onPostUpdated={onPostUpdated}
+            onPostDeleted={onPostDeleted}
+          />
+        </Suspense>
+      ) : null}
 
       {post.celebration ? (
         <CongratulateSheet

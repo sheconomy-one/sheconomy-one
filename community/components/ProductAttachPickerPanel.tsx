@@ -10,7 +10,15 @@ import type { PostProduct } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { VendorShop } from '~/hooks/useVendorShops'
 import { ScreenSearchField } from '~/components/search'
-import { Icons, Image, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SHEET_SEARCH_MIN_ITEMS } from '~/lib/search'
 
 function PickerListScroll({ children }: { children: ReactNode }) {

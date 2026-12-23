@@ -2,8 +2,8 @@ import { usePathname } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 import { Platform } from 'react-native'
 
-import { AppSearchField } from '~/components/search'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppSearchField } from '~/components/search/AppSearchField'
+import { Icons, Text, XStack, YStack } from '~/components/ui/chrome'
 import { AppHeaderBackButton } from '~/components/navigation/AppHeaderBackButton'
 import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
 import { NavCountBadge } from '~/components/navigation/NavCountBadge'
@@ -21,8 +21,8 @@ import { getAppColors } from '~/components/navigation/app/config'
 
 /** Collapse search/logo row after this scroll offset — tabs stay visible (LinkedIn-style). */
 const SCROLL_TABS_ONLY_THRESHOLD = 36
-/** Header layout animation is web-only — on native it lags every back/tab chrome change. */
-const headerAnim = Platform.OS === 'web' ? ('quick' as const) : undefined
+/** Header layout animation stays off on web so first paint does not shift `role="main"`. */
+const headerAnim = undefined
 
 type AppMobileHeaderProps = {
   /** Compact detail chrome — back + search, no section tab row. */

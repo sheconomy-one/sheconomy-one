@@ -113,7 +113,7 @@ export function startNativeBootstrapPrefetch(): void {
 export function scheduleAppBootstrapPrefetch(userId?: string | null): () => void {
   let cancelled = false
 
-  const cancelIdle = scheduleIdle(() => {
+  const runPrefetch = () => {
     if (cancelled) return
     startCoreTabPrefetch()
     startDeferredTabPrefetch()
@@ -132,7 +132,29 @@ export function scheduleAppBootstrapPrefetch(userId?: string | null): () => void
         }
       })
     }
-  })
+  }
+
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const onInteract = () => {
+      window.removeEventListener('pointerdown', onInteract)
+      window.removeEventListener('keydown', onInteract)
+      window.removeEventListener('scroll', onInteract)
+      runPrefetch()
+    }
+    window.addEventListener('pointerdown', onInteract, { once: true, passive: true })
+    window.addEventListener('keydown', onInteract, { once: true })
+    window.addEventListener('scroll', onInteract, { once: true, passive: true })
+    const fallback = window.setTimeout(runPrefetch, 60_000)
+    return () => {
+      cancelled = true
+      window.clearTimeout(fallback)
+      window.removeEventListener('pointerdown', onInteract)
+      window.removeEventListener('keydown', onInteract)
+      window.removeEventListener('scroll', onInteract)
+    }
+  }
+
+  const cancelIdle = scheduleIdle(runPrefetch, 2500)
 
   return () => {
     cancelled = true

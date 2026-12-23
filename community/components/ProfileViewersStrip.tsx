@@ -6,8 +6,14 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useProfileViewersNudge } from '~/community/hooks/useProfileViewersNudge'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 function formatViewedAt(value: string, nowMs: number | null) {

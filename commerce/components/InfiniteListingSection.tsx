@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import type { Href } from 'one'
 
-import { Spinner, Text, YStack } from '~/components/ui'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { PageSection } from '~/components/layout'
-import type { ListingFeedKind } from '~/lib/supabase/commerce'
+import { PageSection } from '~/components/layout/FullWidthLayout'
+import type { ListingFeedKind, ListingSummary, PaginatedResult } from '~/lib/supabase/commerce'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useListingFeed } from '~/commerce/hooks/useListingFeed'
 import { useSponsoredCommerce } from '~/commerce/hooks/useSponsoredCommerce'
@@ -32,6 +32,8 @@ type InfiniteListingSectionProps = {
   hideHeader?: boolean
   /** Organic cards (from start) with LCP-priority images. Default 0 when inset (home). */
   priorityCount?: number
+  initialPage?: PaginatedResult<ListingSummary> | null
+  prefetchNext?: boolean
 }
 
 export function InfiniteListingSection({
@@ -46,6 +48,8 @@ export function InfiniteListingSection({
   sponsored = !inset && !shopId,
   hideHeader = false,
   priorityCount = inset ? 0 : 2,
+  initialPage = null,
+  prefetchNext = true,
 }: InfiniteListingSectionProps) {
   const ui = useAppUi()
   const { listingGridColumns: fallbackColumns } = useAppLayout()
@@ -55,6 +59,8 @@ export function InfiniteListingSection({
     kind,
     shopId,
     enabled,
+    initialData: initialPage,
+    prefetchNext,
   })
   const sponsoredCommerce = useSponsoredCommerce({
     placement: 'commerce_browse',
@@ -96,6 +102,7 @@ export function InfiniteListingSection({
             listings={items}
             columns={gridColumns}
             priorityCount={priorityCount}
+            firstPaintCount={inset ? 4 : undefined}
             sponsoredItems={sponsoredCommerce.items}
             onSponsoredEvent={(item, event) => void sponsoredCommerce.track(item, event)}
           />

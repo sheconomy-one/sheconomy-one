@@ -1,18 +1,27 @@
-import { forwardRef } from 'react'
-import type { ComponentType } from 'react'
+import { forwardRef, type ReactNode } from 'react'
 import type { GetProps } from 'tamagui'
-import { ListItem as TListItem } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
+
+import { Text } from '~/components/ui/Text'
 import { radius } from '~/config/tokens'
 
-const AnyListItem = TListItem as unknown as ComponentType<any>
+type ListItemProps = GetProps<typeof XStack> & {
+  icon?: ReactNode
+  iconAfter?: ReactNode
+  title?: ReactNode
+  subTitle?: ReactNode
+}
 
-export const ListItem = forwardRef<any, GetProps<typeof TListItem>>(function ListItem(
-  props,
-  ref
+export const ListItem = forwardRef<any, ListItemProps>(function ListItem(
+  { icon, iconAfter, title, subTitle, ...props },
+  ref,
 ) {
+  const interactive = Boolean(props.onPress || props.onLongPress)
   return (
-    <AnyListItem
+    <XStack
       ref={ref}
+      alignItems="center"
+      gap="$3"
       backgroundColor="transparent"
       borderRadius={radius.chip}
       paddingVertical="$3"
@@ -20,8 +29,29 @@ export const ListItem = forwardRef<any, GetProps<typeof TListItem>>(function Lis
       animation="smooth"
       hoverStyle={{ backgroundColor: '$color3', x: 2 }}
       pressStyle={{ backgroundColor: '$color4', scale: 0.99, x: 0 }}
+      cursor={interactive ? 'pointer' : undefined}
+      role={interactive ? 'button' : undefined}
       {...props}
-    />
+    >
+      {icon}
+      <YStack flex={1} minWidth={0} gap={2}>
+        {typeof title === 'string' || typeof title === 'number' ? (
+          <Text fontWeight="600" color="$color12">
+            {title}
+          </Text>
+        ) : (
+          title
+        )}
+        {typeof subTitle === 'string' || typeof subTitle === 'number' ? (
+          <Text fontSize={13} color="$color12">
+            {subTitle}
+          </Text>
+        ) : (
+          subTitle
+        )}
+      </YStack>
+      {iconAfter}
+    </XStack>
   )
 })
 

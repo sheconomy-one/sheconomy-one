@@ -34,14 +34,12 @@ export function scheduleIdle(run: () => void, timeoutMs = 2500): () => void {
   if (typeof requestAnimationFrame === 'function') {
     rafId = requestAnimationFrame(() => {
       if (cancelled) return
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && delayMs >= 500) {
-        const w = window as Window & {
-          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-        }
-        if (typeof w.requestIdleCallback === 'function') {
-          idleId = w.requestIdleCallback(safeRun, { timeout: delayMs })
-          return
-        }
+      // `timeoutMs` is a minimum wait on web. requestIdleCallback's timeout is a
+      // deadline, so idle pages were mounting home grids ~1–2s in and competing
+      // with LCP. Hold secondary work until the delay has actually elapsed.
+      if (Platform.OS === 'web' && delayMs >= 500) {
+        timer = setTimeout(safeRun, delayMs)
+        return
       }
       timer = setTimeout(safeRun, Math.min(delayMs, 300))
     })

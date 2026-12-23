@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { Badge, Button, Input, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Badge,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import {
   entityLabel,

@@ -4,13 +4,11 @@ import { Platform } from 'react-native'
 import { TamaguiProvider, Theme, YStack } from 'tamagui'
 import { MetaTheme, SchemeProvider, useUserScheme } from '@vxrn/color-scheme'
 import { ToastProvider, ToastViewport } from '@tamagui/toast'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
-import { IdleMount } from '~/components/IdleMount'
+import { InteractionMount } from '~/components/InteractionMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
-import { AiAssistFab } from '~/components/ai/AiAssistFab'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
@@ -26,7 +24,7 @@ import { ScreenZoomProvider } from '~/lib/zoom/ScreenZoomContext'
 import { screenFillStyle } from '~/lib/platform/viewport'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
 import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
-import { useAppFonts } from '~/hooks/useAppFonts'
+import { FIGTREE_PRELOAD_HREFS, useAppFonts } from '~/hooks/useAppFonts'
 import { AiAssistProvider } from '~/providers/AiAssistProvider'
 import { ConnectivityProvider } from '~/providers/ConnectivityProvider'
 import { DictationProvider } from '~/providers/DictationProvider'
@@ -42,15 +40,9 @@ import {
 const AppToasts = lazy(() =>
   import('~/components/ui/Toast').then((module) => ({ default: module.AppToasts })),
 )
-
-function NativeRootShell({ children }: { children: ReactNode }) {
-  if (Platform.OS === 'web') {
-    return <>{children}</>
-  }
-
-  const { GestureHandlerRootView } = require('react-native-gesture-handler') as typeof import('react-native-gesture-handler')
-  return <GestureHandlerRootView style={{ flex: 1 }}>{children}</GestureHandlerRootView>
-}
+const AiAssistFab = lazy(() =>
+  import('~/components/ai/AiAssistFab').then((module) => ({ default: module.AiAssistFab })),
+)
 
 export default function Layout() {
   const pathname = usePathname()
@@ -68,13 +60,6 @@ export default function Layout() {
       <html lang="en-IN">
         <head>
           <meta charSet="utf-8" />
-          <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-          <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1, maximum-scale=5"
-          />
-          <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
-          <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
           {/* Discover home LCP image during HTML parse — downloads in parallel with JS. */}
           {isHomeRoute ? (
             <link
@@ -85,6 +70,24 @@ export default function Layout() {
               {...({ fetchPriority: 'high' } as Record<string, string>)}
             />
           ) : null}
+          {FIGTREE_PRELOAD_HREFS.map((href) => (
+            <link
+              key={href}
+              rel="preload"
+              as="font"
+              type="font/woff2"
+              href={href}
+              crossOrigin="anonymous"
+              {...({ fetchPriority: 'low' } as Record<string, string>)}
+            />
+          ))}
+          <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+          <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=5"
+          />
+          <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
+          <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
           <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <link rel="manifest" href="/manifest.webmanifest" />
@@ -140,6 +143,13 @@ body {
   font-size: 15px;
   line-height: 1.55;
   font-feature-settings: 'kern' 1, 'liga' 1, 'ss01' 1;
+}
+/* Lighthouse Best Practices: keep body copy at 12px or larger on web. */
+[class*="_fos-9px"],
+[class*="_fos-10px"],
+[class*="_fos-11px"] {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
 }
 /* Tamagui RN-web text nodes — open tracking for Figtree across every route/tab. */
 [class*="is_Text"],
@@ -248,6 +258,10 @@ body {
 }
 [data-listing-grid="true"] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)) !important;
+}
+[data-listing-grid="true"] > * {
+  content-visibility: auto;
+  contain-intrinsic-size: 280px;
 }
 [data-shop-grid="true"] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)) !important;
@@ -395,13 +409,11 @@ img {
   }
 
   return (
-    <NativeRootShell>
-      <AppErrorBoundary scope="Root">
-        <SafeAreaProvider>
-          <AppProviders>{routes}</AppProviders>
-        </SafeAreaProvider>
-      </AppErrorBoundary>
-    </NativeRootShell>
+    <AppErrorBoundary scope="Root">
+      <SafeAreaProvider>
+        <AppProviders>{routes}</AppProviders>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   )
 }
 
@@ -470,7 +482,9 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                   >
                                     {children}
                                   </div>
-                                  <AiAssistFab />
+                                  <Suspense fallback={null}>
+                                    <AiAssistFab />
+                                  </Suspense>
                                 </RouteSeoProvider>
                               </AppErrorBoundary>
                             </AiAssistProvider>
@@ -507,7 +521,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                 <AppErrorBoundary scope="HomeRoute">
                                   <RouteSeoProvider>
                                     <AppShell>{children}</AppShell>
-                                    <IdleMount timeoutMs={2000}>
+                                    <InteractionMount>
                                       <YStack
                                         position="fixed"
                                         top={0}
@@ -521,15 +535,13 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                       >
                                         <ScreenZoomProvider>
                                           <ScreenZoomRoot>
-                                            <BiometricUnlockGate>
-                                              <PushNotificationsProvider>
-                                                <AppGlobalHosts />
-                                              </PushNotificationsProvider>
-                                            </BiometricUnlockGate>
+                                            <PushNotificationsProvider>
+                                              <AppGlobalHosts />
+                                            </PushNotificationsProvider>
                                           </ScreenZoomRoot>
                                         </ScreenZoomProvider>
                                       </YStack>
-                                    </IdleMount>
+                                    </InteractionMount>
                                   </RouteSeoProvider>
                                 </AppErrorBoundary>
                               </AiAssistProvider>
@@ -566,16 +578,20 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                             <AiAssistProvider>
                               <ScreenZoomProvider>
                                 <ScreenZoomRoot>
-                                  <BiometricUnlockGate>
-                                    <ConnectivityProvider>
-                                      <AppErrorBoundary scope="AppShell">
-                                        <RouteSeoProvider>
-                                          {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                          <AppShell>{children}</AppShell>
-                                        </RouteSeoProvider>
-                                      </AppErrorBoundary>
-                                    </ConnectivityProvider>
-                                  </BiometricUnlockGate>
+                                  <ConnectivityProvider>
+                                    <AppErrorBoundary scope="AppShell">
+                                      <RouteSeoProvider>
+                                        {Platform.OS === 'web' ? (
+                                          <InteractionMount>
+                                            <AppGlobalHosts />
+                                          </InteractionMount>
+                                        ) : !deferGlobalHosts ? (
+                                          <AppGlobalHosts />
+                                        ) : null}
+                                        <AppShell>{children}</AppShell>
+                                      </RouteSeoProvider>
+                                    </AppErrorBoundary>
+                                  </ConnectivityProvider>
                                 </ScreenZoomRoot>
                               </ScreenZoomProvider>
                             </AiAssistProvider>

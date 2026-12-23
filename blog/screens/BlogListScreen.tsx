@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { BlogCard } from '~/blog/components/BlogCard'
 import { BlogCategoryFilter } from '~/blog/components/BlogCategoryFilter'
@@ -9,10 +10,22 @@ import { BlogSearch } from '~/blog/components/BlogSearch'
 import { BlogFeaturedSkeleton, BlogListSkeleton } from '~/blog/components/BlogSkeletons'
 import { BlogSortSelect } from '~/blog/components/BlogSortSelect'
 import { BlogTagFilter } from '~/blog/components/BlogTagFilter'
+import type { BlogListBootstrap } from '~/blog/lib/blog-list-loader'
 import { parseBlogSort } from '~/blog/lib/blog-utils'
 import { PageScroll } from '~/components/layout/PageScroll'
+import { IdleMount } from '~/components/IdleMount'
 import { usePageSeo } from '~/components/seo/RouteSeo'
-import { AppBottomSheet, Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+const AppBottomSheet = lazy(() =>
+  import('~/components/ui/BottomSheet').then((module) => ({ default: module.AppBottomSheet })),
+)
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { loadCategories, loadContents, loadTags } from '~/lib/cms'
@@ -43,14 +56,22 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   )
 }
 
-export function BlogListScreen() {
+export function BlogListScreen({
+  bootstrap = null,
+}: {
+  bootstrap?: BlogListBootstrap | null
+}) {
   const dispatch = useAppDispatch()
   const ui = useAppUi()
   const { isDesktop, safeBottom, gutter } = useAppLayout()
 
-  const { items, contentMeta, isFetching, categories, tags, contentError } = useAppSelector(
-    (s) => s.cms,
-  )
+  const cms = useAppSelector((s) => s.cms)
+  const items = cms.items.length > 0 ? cms.items : (bootstrap?.items ?? [])
+  const contentMeta = cms.items.length > 0 ? cms.contentMeta : (bootstrap?.meta ?? cms.contentMeta)
+  const isFetching = cms.isFetching
+  const categories = cms.categories
+  const tags = cms.tags
+  const contentError = cms.contentError
 
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -352,11 +373,30 @@ export function BlogListScreen() {
             </YStack>
           ) : (
             <YStack gap="$6" width="100%">
-              <BlogPostsGrid>
-                {regularPosts.map((post) => (
-                  <BlogCard key={post.id} post={post} />
-                ))}
-              </BlogPostsGrid>
+              {Platform.OS === 'web' ? (
+                <>
+                  {!featuredPost && regularPosts[0] ? (
+                    <BlogPostsGrid>
+                      <BlogCard post={regularPosts[0]} priority />
+                    </BlogPostsGrid>
+                  ) : null}
+                  {regularPosts.length > (featuredPost ? 0 : 1) ? (
+                    <IdleMount timeoutMs={2200} fallback={<YStack width="100%" minHeight={320} />}>
+                      <BlogPostsGrid>
+                        {(featuredPost ? regularPosts : regularPosts.slice(1)).map((post) => (
+                          <BlogCard key={post.id} post={post} />
+                        ))}
+                      </BlogPostsGrid>
+                    </IdleMount>
+                  ) : null}
+                </>
+              ) : (
+                <BlogPostsGrid>
+                  {regularPosts.map((post, index) => (
+                    <BlogCard key={post.id} post={post} priority={!featuredPost && index === 0} />
+                  ))}
+                </BlogPostsGrid>
+              )}
               <BlogPagination
                 meta={contentMeta}
                 onPageChange={(p) => {
@@ -387,9 +427,13 @@ export function BlogListScreen() {
         </YStack>
       </YStack>
 
-      <AppBottomSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filters" scrollable>
-        <YStack padding="$4">{filterPanel}</YStack>
-      </AppBottomSheet>
+      {filtersOpen ? (
+        <Suspense fallback={null}>
+          <AppBottomSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filters" scrollable>
+            <YStack padding="$4">{filterPanel}</YStack>
+          </AppBottomSheet>
+        </Suspense>
+      ) : null}
     </PageScroll>
   )
 }

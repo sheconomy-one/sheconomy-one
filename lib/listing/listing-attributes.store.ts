@@ -7,6 +7,8 @@
 
 import { createAsyncThunk, createSlice, current } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as attributesService from '~/lib/listing/listing-attributes.service'
@@ -169,3 +171,5 @@ const attributesSlice = createSlice({
 
 export const { resetAttributes } = attributesSlice.actions
 export const listingAttributesReducer = attributesSlice.reducer
+
+injectReducer('listingAttributes', listingAttributesReducer)

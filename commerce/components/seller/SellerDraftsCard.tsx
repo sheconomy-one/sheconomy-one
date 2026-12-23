@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { fetchSellerListings, type SellerListingRow } from '~/commerce/lib/seller-dashboard'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type SellerDraftsCardProps = {

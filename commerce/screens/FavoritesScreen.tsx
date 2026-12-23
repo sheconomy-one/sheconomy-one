@@ -3,14 +3,14 @@ import { AppLink } from '~/components/navigation/AppLink'
 
 import { Share } from 'react-native'
 
+import { ListingBrowseView } from '~/commerce/components/ListingBrowseView'
 import {
-  ListingBrowseView,
   MarketplaceEmptyState,
   MarketplacePage,
   MarketplacePageTitle,
   MarketplacePrimaryButton,
-  RecentlyViewedRail,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
+import { RecentlyViewedRail } from '~/commerce/components/RecentlyViewedRail'
 import { WishlistReactivationSection } from '~/commerce/components/WishlistReactivationSection'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
@@ -37,8 +37,16 @@ import {
   type StockAlertSection,
 } from '~/commerce/lib/stock-alerts'
 import { WishlistMoveSheet } from '~/commerce/components/WishlistMoveSheet'
-import { Button, Icons, Input, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import { BRAND_NAME } from '~/config/brand'
 import { formatCurrency } from '~/lib/format'
 import { listingSellingPrice } from '~/lib/listing/product-catalog'
@@ -58,7 +66,7 @@ export function FavoritesScreen() {
   const { favoriteIds, isLoading: isFavoritesLoading, error: favoritesError, toggleFavorite } = useFavorites()
   const { addToCart } = useCart()
   const [items, setItems] = useState<ListingSummary[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [collections, setCollections] = useState<WishlistCollection[]>([])
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null)
@@ -157,7 +165,7 @@ export function FavoritesScreen() {
   }, [user?.id])
 
   const loadFavorites = useCallback(async () => {
-    setIsLoading(true)
+    if (user?.id || favoriteIds.length > 0) setIsLoading(true)
     try {
       let ids = favoriteIds
       if (user?.id && activeCollectionId) {

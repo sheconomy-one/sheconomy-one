@@ -1,4 +1,4 @@
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import {
   LISTING_SORT_OPTIONS,
   LISTING_TYPE_OPTIONS,

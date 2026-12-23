@@ -1,7 +1,7 @@
 import type { Href } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Text, YStack } from '~/components/ui'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { vendorRoutes } from '~/lib/routes'
 import type { AppUiTokens } from '~/lib/theme/app-ui'

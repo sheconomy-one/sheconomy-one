@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Avatar, Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import { SellerTrustStrip } from '~/commerce/components/SellerTrustStrip'
 import { StarRating } from '~/commerce/components/StarRating'
 import type { ReviewSummary } from '~/commerce/lib/reviews'
 import { AppLink } from '~/components/navigation/AppLink'
-import { ShareButton, WhatsAppShareButton } from '~/components/share'
+import { ShareButton } from '~/components/share/ShareButton'
+import { WhatsAppShareButton } from '~/components/share/WhatsAppShareButton'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { getShopShareUrl } from '~/lib/share'
 import { commerceRoutes } from '~/lib/routes'

@@ -12,9 +12,17 @@ import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { communityRoutes } from '~/lib/routes'
 import { getShoppableFeedShareUrl } from '~/lib/share/urls'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function ShoppablePostsSpotlightStrip() {
   const communityUi = useCommunityUi()
   const [cards, setCards] = useState<ShoppableSpotlightCard[]>([])

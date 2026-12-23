@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useCart } from '~/commerce/hooks/useCart'
 import {

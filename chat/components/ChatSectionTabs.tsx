@@ -3,7 +3,7 @@ import { usePathname } from 'one'
 
 import { openNewChat } from '~/chat/lib/chat-actions-store'
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import {
   chatRoutes,
   isChatCallsPath,

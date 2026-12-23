@@ -2,7 +2,7 @@ import type { Href } from 'one'
 import { usePathname } from 'one'
 import { useEffect, useRef } from 'react'
 
-import { Spinner, YStack } from '~/components/ui'
+import { Spinner, YStack } from '~/components/ui/chrome'
 import { consumeHumanVerificationHref } from '~/lib/gender-verification/open-request'
 import { navigateApp } from '~/lib/platform/navigate'
 

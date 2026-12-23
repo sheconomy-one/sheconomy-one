@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Text, XStack, YStack } from '~/components/ui'
-
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 type CommunityWidgetProps = {
   title: string
   subtitle?: string

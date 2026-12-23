@@ -1,10 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useVendorSetupHome } from '~/commerce/hooks/useVendorSetupHome'
 import type { VendorSetupHomeCard } from '~/commerce/lib/vendor-setup-home'
 import { vendorSetupHomeHref } from '~/commerce/lib/vendor-setup-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export function VendorSetupHomeStrip({ inset = false }: { inset?: boolean }) {

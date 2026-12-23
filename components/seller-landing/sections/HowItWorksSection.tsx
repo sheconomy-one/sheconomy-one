@@ -1,7 +1,13 @@
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type HowItWorksSectionProps = {
@@ -40,12 +46,12 @@ const STEPS = [
 
 export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, sectionPadY, titleSize, bodySize } = useSellerLandingLayout()
 
   return (
     <YStack
-      paddingVertical={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingVertical={sectionPadY}
+      paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
       <YStack maxWidth={1000} alignSelf="center" width="100%" gap="$8">
@@ -59,13 +65,13 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Zap size={14} color={ui.brandDark} />
-            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
+            <Icons.Zap size={14} color={ui.brandText} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandText}>
               How It Works
             </Text>
           </XStack>
           <Text
-            fontSize={isDesktop ? 36 : 26}
+            fontSize={titleSize}
             fontWeight="900"
             color={ui.text}
             textAlign="center"
@@ -73,7 +79,7 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
             Get Started in 3 Simple Steps
           </Text>
           <Text
-            fontSize={isDesktop ? 17 : 14}
+            fontSize={bodySize}
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
@@ -84,15 +90,16 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
         </YStack>
 
         {/* Steps */}
+        {isDesktop ? (
         <XStack
           gap="$4"
-          flexDirection={isDesktop ? 'row' : 'column'}
+          flexDirection="row"
           alignItems="flex-start"
         >
           {STEPS.map((s, i) => {
             const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[s.icon]
             return (
-              <YStack key={s.step} flex={isDesktop ? 1 : undefined} gap="$3" alignItems="center">
+              <YStack key={s.step} flex={1} gap="$3" alignItems="center">
                 {/* Step number + icon */}
                 <YStack alignItems="center" gap="$2">
                   <YStack
@@ -124,27 +131,16 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
                   </YStack>
                 </YStack>
 
-                <YStack gap="$1.5" alignItems={isDesktop ? 'center' : 'flex-start'}>
-                  <Text
-                    fontSize={17}
-                    fontWeight="800"
-                    color={ui.text}
-                    textAlign={isDesktop ? 'center' : 'left'}
-                  >
+                <YStack gap="$1.5" alignItems="center">
+                  <Text fontSize={17} fontWeight="800" color={ui.text} textAlign="center">
                     {s.title}
                   </Text>
-                  <Text
-                    fontSize={14}
-                    color={ui.textSecondary}
-                    lineHeight={22}
-                    textAlign={isDesktop ? 'center' : 'left'}
-                  >
+                  <Text fontSize={14} color={ui.textSecondary} lineHeight={22} textAlign="center">
                     {s.description}
                   </Text>
                 </YStack>
 
-                {/* Connector line between steps (desktop only) */}
-                {isDesktop && i < STEPS.length - 1 && (
+                {i < STEPS.length - 1 && (
                   <YStack
                     position="absolute"
                     right={-('$4' as unknown as number)}
@@ -158,10 +154,55 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
             )
           })}
         </XStack>
+        ) : (
+          <YStack gap="$3" width="100%">
+            {STEPS.map((s) => {
+              const IconComp = (Icons as Record<string, React.ComponentType<{ size: number; color: string }>>)[s.icon]
+              return (
+                <XStack
+                  key={s.step}
+                  gap="$3"
+                  alignItems="flex-start"
+                  backgroundColor={ui.surface}
+                  borderRadius={radius.card}
+                  borderWidth={1}
+                  borderColor={ui.borderSubtle}
+                  padding="$4"
+                >
+                  <YStack
+                    width={48}
+                    height={48}
+                    borderRadius={14}
+                    backgroundColor={s.bg}
+                    alignItems="center"
+                    justifyContent="center"
+                    flexShrink={0}
+                  >
+                    {IconComp && <IconComp size={22} color={s.color} />}
+                  </YStack>
+                  <YStack flex={1} gap="$1">
+                    <Text fontSize={16} fontWeight="800" color={ui.text}>
+                      {s.step}. {s.title}
+                    </Text>
+                    <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
+                      {s.description}
+                    </Text>
+                  </YStack>
+                </XStack>
+              )
+            })}
+          </YStack>
+        )}
 
         {/* CTA */}
         <YStack alignItems="center">
-          <Button tone="primary" size="$5" borderRadius={radius.pill} onPress={onScrollToForm}>
+          <Button
+            tone="primary"
+            size="$5"
+            borderRadius={radius.pill}
+            onPress={onScrollToForm}
+            width={isDesktop ? undefined : '100%'}
+          >
             <XStack alignItems="center" gap="$2">
               <Text color="white" fontWeight="800" fontSize={15}>
                 Apply as Seller

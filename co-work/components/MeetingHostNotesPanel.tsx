@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import { Button, Icons, TextArea, Text, YStack, useAppToast } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { loadMeetingHostNotes, saveMeetingHostNotes } from '~/co-work/lib/meeting-host-notes'

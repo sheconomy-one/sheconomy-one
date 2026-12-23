@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Platform, Pressable } from 'react-native'
 
-import { AppBottomSheet, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { REACTION_TYPES, type ReactionType } from '~/community/lib/constants'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { WebOnlyStyle } from '~/components/platform/WebOnlyStyle'

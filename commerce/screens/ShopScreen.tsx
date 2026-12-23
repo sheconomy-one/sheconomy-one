@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useParams } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -10,24 +11,17 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { OptionSearchSheet } from '~/components/search/OptionSearchSheet'
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { ShopCommunityProductsSection } from '~/commerce/components/ShopCommunityProductsSection'
+import { ListingGrid } from '~/commerce/components/ListingGrid'
+import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import {
-  AvailableOffersCard,
-  ListingGrid,
-  LoadMoreEnd,
-  LoadMoreSentinel,
-  ReviewsSection,
   ShopAnnouncementBanner,
   shopAnnouncementFromMetadata,
-  ShopHero,
-  ShopManagePanel,
-  ShopOwnerPanel,
-  ShopSellerBuyBox,
-} from '~/commerce/components'
+} from '~/commerce/components/ShopAnnouncementBanner'
+import { ShopHero } from '~/commerce/components/ShopHero'
+import { ShopOwnerPanel } from '~/commerce/components/ShopOwnerPanel'
+import { ShopSellerBuyBox } from '~/commerce/components/ShopSellerBuyBox'
 import { useCanonicalShopSlug } from '~/commerce/hooks/useCanonicalSlug'
 import { useListingFeed } from '~/commerce/hooks/useListingFeed'
 import { useShop } from '~/commerce/hooks/useShop'
@@ -37,7 +31,9 @@ import type { ShopLoaderResult } from '~/commerce/lib/shop-loader'
 import { hasVisibleReviews } from '~/commerce/lib/reviews'
 import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { formatShopCountry } from '~/commerce/lib/shop-location'
-import { FullWidthLayout, PageSection, StickyRail } from '~/components/layout'
+import { ViewportMount } from '~/components/ViewportMount'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
+import { StickyRail } from '~/components/layout/StickyRail'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useVendorShops } from '~/hooks/useVendorShops'
 import { useProfile } from '~/hooks/useProfile'
@@ -45,6 +41,32 @@ import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+
+const OptionSearchSheet = lazy(() =>
+  import('~/components/search/OptionSearchSheet').then((module) => ({
+    default: module.OptionSearchSheet,
+  })),
+)
+const AvailableOffersCard = lazy(() =>
+  import('~/commerce/components/AvailableOffersCard').then((module) => ({
+    default: module.AvailableOffersCard,
+  })),
+)
+const ShopCommunityProductsSection = lazy(() =>
+  import('~/commerce/components/ShopCommunityProductsSection').then((module) => ({
+    default: module.ShopCommunityProductsSection,
+  })),
+)
+const ReviewsSection = lazy(() =>
+  import('~/commerce/components/ReviewsSection').then((module) => ({
+    default: module.ReviewsSection,
+  })),
+)
+const ShopManagePanel = lazy(() =>
+  import('~/commerce/components/ShopManagePanel').then((module) => ({
+    default: module.ShopManagePanel,
+  })),
+)
 
 type ShopTab = 'products' | 'about' | 'reviews'
 type ShopSort = 'featured' | 'price-asc' | 'price-desc' | 'newest' | 'rating'
@@ -86,16 +108,26 @@ export function ShopScreen(
   const { hasSideRails, isWide, isTablet } = useAppLayout()
   const { shop, isLoading, error, refresh } = useShop(slug, initial, { awaitingInitial })
   useCanonicalShopSlug(slug, shop)
+  const [tab, setTab] = useState<ShopTab>('products')
   const {
     reviews: shopReviews,
     summary: shopReviewSummary,
     isLoading: shopReviewsLoading,
     error: shopReviewsError,
-  } = useShopReviews(shop?.id, {
-    averageRating: shop?.average_rating,
-    totalReviews: shop?.total_reviews,
+  } = useShopReviews(
+    shop?.id,
+    {
+      averageRating: shop?.average_rating,
+      totalReviews: shop?.total_reviews,
+    },
+    { enabled: tab === 'reviews' },
+  )
+  const listingsFeed = useListingFeed({
+    kind: 'shop',
+    shopId: shop?.id,
+    enabled: !!shop?.id,
+    initialData: initial?.listings ?? null,
   })
-  const listingsFeed = useListingFeed({ kind: 'shop', shopId: shop?.id, enabled: !!shop?.id })
   const { user } = useProfile()
   const { updateShop } = useVendorShops()
   const toast = useAppToast()
@@ -105,7 +137,6 @@ export function ShopScreen(
   const [shopDescription, setShopDescription] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [tab, setTab] = useState<ShopTab>('products')
   const [sort, setSort] = useState<ShopSort>('featured')
   const [sortOpen, setSortOpen] = useState(false)
 
@@ -201,7 +232,9 @@ export function ShopScreen(
   const hasReviews = hasVisibleReviews(shopReviewSummary) || shopReviews.length > 0
   const listingsCount = listingsFeed.items.length
   const listingsCountReady = !listingsFeed.isLoading || listingsCount > 0
-  const shopListingsCount = listingsCountReady ? listingsCount : null
+  const shopListingsCount = listingsCountReady
+    ? listingsCount
+    : (initial?.listings?.items.length ?? null)
   const announcement = shopAnnouncementFromMetadata(shop.shop_metadata)
   const shopSlug = String(slug ?? shop.slug ?? shop.id)
 
@@ -332,25 +365,19 @@ export function ShopScreen(
             <XStack gap="$5" alignItems="flex-start" width="100%">
               <YStack flex={1} minWidth={0} gap="$4" width="100%">
                 {hasSideRails ? (
-                  <AvailableOffersCard
-                    currency={shop.shop_currency ?? 'INR'}
-                    shopId={shop.id}
-                    title="Offers from this shop"
-                  />
-                ) : null}
-
-                {shop.owner?.id ? (
-                  <ShopCommunityProductsSection
-                    shopId={shop.id}
-                    ownerUserId={shop.owner.id}
-                    ownerHandle={shop.owner?.username ?? shopSlug}
-                    shopName={shop.shop_name}
-                  />
+                  <Suspense fallback={null}>
+                    <AvailableOffersCard
+                      currency={shop.shop_currency ?? 'INR'}
+                      shopId={shop.id}
+                      title="Offers from this shop"
+                    />
+                  </Suspense>
                 ) : null}
 
                 <YStack
                   gap="$3"
                   width="100%"
+                  minHeight={112}
                   paddingBottom="$3"
                   borderBottomWidth={1}
                   borderBottomColor={ui.borderSubtle}
@@ -387,18 +414,22 @@ export function ShopScreen(
                     >
                       {sortLabel}
                     </Button>
-                    <OptionSearchSheet
-                      open={sortOpen}
-                      onOpenChange={setSortOpen}
-                      title="Sort by"
-                      options={SORT_OPTIONS}
-                      value={sort}
-                      onSelect={(next) => {
-                        setSort(next as ShopSort)
-                        setSortOpen(false)
-                      }}
-                      searchPlaceholder="Search sort options"
-                    />
+                    {sortOpen ? (
+                      <Suspense fallback={null}>
+                        <OptionSearchSheet
+                          open={sortOpen}
+                          onOpenChange={setSortOpen}
+                          title="Sort by"
+                          options={SORT_OPTIONS}
+                          value={sort}
+                          onSelect={(next) => {
+                            setSort(next as ShopSort)
+                            setSortOpen(false)
+                          }}
+                          searchPlaceholder="Search sort options"
+                        />
+                      </Suspense>
+                    ) : null}
                   </XStack>
                 </YStack>
 
@@ -458,6 +489,7 @@ export function ShopScreen(
                       listings={sortedListings}
                       columns={gridColumns}
                       priorityCount={2}
+                      firstPaintCount={4}
                     />
                     <LoadMoreSentinel
                       hasMore={listingsFeed.hasMore}
@@ -467,6 +499,19 @@ export function ShopScreen(
                     {!listingsFeed.hasMore ? <LoadMoreEnd /> : null}
                   </YStack>
                 )}
+
+                {shop.owner?.id ? (
+                  <ViewportMount rootMargin="64px" minHeight={180} fallback={null}>
+                    <Suspense fallback={null}>
+                      <ShopCommunityProductsSection
+                        shopId={shop.id}
+                        ownerUserId={shop.owner.id}
+                        ownerHandle={shop.owner?.username ?? shopSlug}
+                        shopName={shop.shop_name}
+                      />
+                    </Suspense>
+                  </ViewportMount>
+                ) : null}
               </YStack>
 
               {hasSideRails ? (
@@ -474,16 +519,18 @@ export function ShopScreen(
                   <YStack gap="$3" width="100%">
                     {buyBox}
                     {isOwner ? (
-                      <ShopManagePanel
-                        isEditing={isEditing}
-                        isSaving={isSaving}
-                        shopName={shopName}
-                        shopDescription={shopDescription}
-                        onShopNameChange={setShopName}
-                        onShopDescriptionChange={setShopDescription}
-                        onToggleEdit={handleToggleEdit}
-                        onSave={handleSave}
-                      />
+                      <Suspense fallback={null}>
+                        <ShopManagePanel
+                          isEditing={isEditing}
+                          isSaving={isSaving}
+                          shopName={shopName}
+                          shopDescription={shopDescription}
+                          onShopNameChange={setShopName}
+                          onShopDescriptionChange={setShopDescription}
+                          onToggleEdit={handleToggleEdit}
+                          onSave={handleSave}
+                        />
+                      </Suspense>
                     ) : null}
                   </YStack>
                 </StickyRail>
@@ -566,13 +613,15 @@ export function ShopScreen(
           {tab === 'reviews' ? (
             <YStack gap="$4" width="100%" maxWidth="100%" alignSelf="stretch">
               {hasReviews ? (
-                <ReviewsSection
-                  title="Customer reviews"
-                  summary={shopReviewSummary}
-                  reviews={shopReviews}
-                  isLoading={shopReviewsLoading}
-                  error={shopReviewsError}
-                />
+                <Suspense fallback={null}>
+                  <ReviewsSection
+                    title="Customer reviews"
+                    summary={shopReviewSummary}
+                    reviews={shopReviews}
+                    isLoading={shopReviewsLoading}
+                    error={shopReviewsError}
+                  />
+                </Suspense>
               ) : (
                 <YStack
                   padding="$6"
@@ -597,16 +646,18 @@ export function ShopScreen(
             <YStack gap="$3" width="100%" paddingTop="$2">
               {buyBox}
               {isOwner ? (
-                <ShopManagePanel
-                  isEditing={isEditing}
-                  isSaving={isSaving}
-                  shopName={shopName}
-                  shopDescription={shopDescription}
-                  onShopNameChange={setShopName}
-                  onShopDescriptionChange={setShopDescription}
-                  onToggleEdit={handleToggleEdit}
-                  onSave={handleSave}
-                />
+                <Suspense fallback={null}>
+                  <ShopManagePanel
+                    isEditing={isEditing}
+                    isSaving={isSaving}
+                    shopName={shopName}
+                    shopDescription={shopDescription}
+                    onShopNameChange={setShopName}
+                    onShopDescriptionChange={setShopDescription}
+                    onToggleEdit={handleToggleEdit}
+                    onSave={handleSave}
+                  />
+                </Suspense>
               ) : null}
             </YStack>
           ) : null}

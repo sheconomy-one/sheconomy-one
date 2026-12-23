@@ -26,17 +26,17 @@ import { isNewDay, formatDaySeparator } from '~/chat/lib/time'
 import type { ChatMessage, ChatSummary } from '~/chat/lib/types'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useIsDarkTheme } from '~/lib/theme/useAppUi'
 import { useComposerKeyboardInset } from '~/hooks/useKeyboardVisible'
 import { copyToClipboard } from '~/lib/platform/clipboard'

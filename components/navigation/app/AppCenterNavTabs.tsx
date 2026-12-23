@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'one'
 import { Platform } from 'react-native'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
@@ -157,7 +157,7 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
             />
             {showMobileLabels ? (
               <Text
-                fontSize={9}
+                fontSize={12}
                 fontWeight={isActive ? '700' : '500'}
                 color={isActive ? activeLabelColor : colors.textSecondary}
                 numberOfLines={1}

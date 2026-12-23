@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { CategorySummary } from '~/lib/supabase/commerce'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'

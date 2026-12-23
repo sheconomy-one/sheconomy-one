@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import {
   COMMERCE_PAGE_SIZE,
   fetchShopsBrowsePage,
@@ -13,7 +13,7 @@ import {
   type ShopBrowseFilters,
 } from '~/commerce/lib/shop-filters'
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
-import { peekAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { writeAppCache } from '~/lib/cache/app-cache'
 import { getFollowedShops } from '~/lib/shop/shop.service'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -25,9 +25,7 @@ export function useShopsBrowse(
   const { user } = useSupabase()
   const [filters, setFilters] = useState<ShopBrowseFilters>(DEFAULT_SHOP_BROWSE_FILTERS)
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set())
-  const [countries, setCountries] = useState<string[]>(
-    () => peekAppCache<string[]>(COUNTRIES_CACHE_KEY) ?? [],
-  )
+  const [countries, setCountries] = useState<string[]>([])
 
   useEffect(() => {
     if (!user?.id || !filters.followingOnly) return

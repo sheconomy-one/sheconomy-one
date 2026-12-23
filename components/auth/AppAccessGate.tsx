@@ -1,19 +1,40 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
 import { SpaRedirect } from '~/components/navigation/SpaRedirect'
-import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { ProfileUnavailable } from '~/components/auth/ProfileUnavailable'
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { canAccessPath as checkAccessPath, getGuestSignInReturnTo } from '~/lib/auth/access'
-import { isChatPath, isCommunityPath, isCreateShopPath } from '~/lib/routes'
+import { isChatPath, isCommunityPath } from '~/lib/routes'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'
 
+const AuthSignInFlow = lazy(() =>
+  import('~/components/auth/AuthSignInFlow').then((module) => ({
+    default: module.AuthSignInFlow,
+  })),
+)
+
 type AppAccessGateProps = {
   children: ReactNode
+}
+
+function GuestSignIn({ returnTo }: { returnTo?: string | null }) {
+  const body = (
+    <Suspense fallback={<SoftLoadFallback />}>
+      <AuthSignInFlow returnTo={returnTo ?? undefined} />
+    </Suspense>
+  )
+  if (Platform.OS === 'web') {
+    return (
+      <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
+        {body}
+      </div>
+    )
+  }
+  return body
 }
 
 function Shell({ children, documentScroll }: { children: ReactNode; documentScroll: boolean }) {
@@ -56,7 +77,6 @@ function pathNeedsAuthOrVerify(pathname: string): boolean {
     getGuestSignInReturnTo('guest', pathname) != null ||
     isCommunityPath(pathname) ||
     isChatPath(pathname) ||
-    isCreateShopPath(pathname) ||
     !checkAccessPath('male', pathname, false)
   )
 }
@@ -92,15 +112,7 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
     }
     // Guests on community/chat must not SSR a blank loader — paint sign-in.
     if (!isAuthenticated && guestSignInReturnTo) {
-      const signIn = <AuthSignInFlow returnTo={guestSignInReturnTo} />
-      if (Platform.OS === 'web') {
-        return (
-          <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
-            {signIn}
-          </div>
-        )
-      }
-      return signIn
+      return <GuestSignIn returnTo={guestSignInReturnTo} />
     }
     return <Loading />
   }
@@ -116,15 +128,7 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
   }
 
   if (guestSignInReturnTo) {
-    const signIn = <AuthSignInFlow returnTo={guestSignInReturnTo} />
-    if (Platform.OS === 'web') {
-      return (
-        <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
-          {signIn}
-        </div>
-      )
-    }
-    return signIn
+    return <GuestSignIn returnTo={guestSignInReturnTo} />
   }
 
   if (!canAccessPath(pathname)) {

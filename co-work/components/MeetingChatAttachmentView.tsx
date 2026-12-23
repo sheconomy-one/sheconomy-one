@@ -4,7 +4,12 @@ import { useVideoPlayer, VideoView } from 'expo-video'
 
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { ContentFrame, contentPlatform } from '~/co-work/components/MeetingContentShareStage'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   formatMeetingChatAttachmentSize,
   meetingChatAttachmentKindLabel,

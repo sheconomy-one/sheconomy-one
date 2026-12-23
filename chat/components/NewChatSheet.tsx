@@ -8,19 +8,18 @@ import {
 } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-
+} from '~/components/ui/chrome'
 type NewChatSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void

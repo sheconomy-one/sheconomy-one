@@ -1,6 +1,13 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
-import { CommercePanel } from '~/commerce/components'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type {
   WishlistReactivationItem,
   WishlistReactivationSection as WishlistReactivationSectionType,

@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Share } from 'react-native'
 
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { BRAND_NAME } from '~/config/brand'
 import { fetchPublishedProgramsPage } from '~/class/lib/programs'

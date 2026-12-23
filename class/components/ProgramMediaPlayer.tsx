@@ -1,12 +1,25 @@
-import { createElement, useEffect, useRef, useState } from 'react'
+import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Image, Platform } from 'react-native'
 
-import { YoutubeWatchPlayer } from '~/class/components/YoutubeWatchPlayer'
 import { extractYoutubeVideoId, getProgramThumbnailUrl, type Program } from '~/class/lib/programs'
-import { MediaLightbox } from '~/components/media/MediaLightbox'
-import { Button, Icons, Text, YStack } from '~/components/ui'
+
+const MediaLightbox = lazy(() =>
+  import('~/components/media/MediaLightbox').then((module) => ({ default: module.MediaLightbox })),
+)
+const YoutubeWatchPlayer = lazy(() =>
+  import('~/class/components/YoutubeWatchPlayer').then((module) => ({
+    default: module.YoutubeWatchPlayer,
+  })),
+)
+import {
+  Button,
+  Icons,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { isVideoMediaUrl } from '~/community/lib/post-media'
-import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
+import { isUnavailableLegacyMediaUrl, normalizePublicMediaUrl } from '~/lib/media/cdn-url'
+import { withDisplayImageSize } from '~/lib/media/display-image-url'
 import { videoSrcWithFirstFrame } from '~/lib/media/video-thumbnail'
 import { openUrl } from '~/lib/platform/openUrl'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -25,9 +38,16 @@ export function ProgramMediaPlayer({
 }: ProgramMediaPlayerProps) {
   const ui = useAppUi()
   const rawMediaUrl = program.video_url || program.audio_url
-  const mediaUrl = rawMediaUrl ? normalizePublicMediaUrl(rawMediaUrl) || rawMediaUrl : null
+  const normalizedMedia = rawMediaUrl ? normalizePublicMediaUrl(rawMediaUrl) || rawMediaUrl : null
+  const mediaUrl =
+    normalizedMedia &&
+    !isUnavailableLegacyMediaUrl(rawMediaUrl) &&
+    !isUnavailableLegacyMediaUrl(normalizedMedia)
+      ? normalizedMedia
+      : null
   const rawPoster = getProgramThumbnailUrl(program)
-  const poster = rawPoster ? normalizePublicMediaUrl(rawPoster) || rawPoster : null
+  const posterSource = rawPoster ? normalizePublicMediaUrl(rawPoster) || rawPoster : null
+  const poster = posterSource ? withDisplayImageSize(posterSource, { width: 800, quality: 72 }) : null
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
   if (!mediaUrl) {
@@ -50,6 +70,9 @@ export function ProgramMediaPlayer({
               createElement('img', {
                 src: poster,
                 alt: program.title,
+                loading: 'eager',
+                fetchPriority: 'high',
+                decoding: 'sync',
                 style: { width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12 },
               })
             ) : (
@@ -67,12 +90,14 @@ export function ProgramMediaPlayer({
             </>
           )}
         </YStack>
-        {poster ? (
-          <MediaLightbox
-            items={[{ url: poster, kind: 'image', alt: program.title }]}
-            open={lightboxOpen}
-            onOpenChange={setLightboxOpen}
-          />
+        {poster && lightboxOpen ? (
+          <Suspense fallback={null}>
+            <MediaLightbox
+              items={[{ url: poster, kind: 'image', alt: program.title }]}
+              open={lightboxOpen}
+              onOpenChange={setLightboxOpen}
+            />
+          </Suspense>
         ) : null}
       </>
     )
@@ -81,20 +106,37 @@ export function ProgramMediaPlayer({
   const youtubeId = program.video_url ? extractYoutubeVideoId(program.video_url) : null
   if (youtubeId) {
     return (
-      <YoutubeWatchPlayer
-        youtubeId={youtubeId}
-        title={program.title}
-        autoPlay={autoPlay}
-        onEnded={onEnded}
-      />
+      <Suspense
+        fallback={
+          poster ? (
+            createElement('img', {
+              src: poster,
+              alt: program.title,
+              loading: 'eager',
+              fetchPriority: 'high',
+              decoding: 'sync',
+              style: { width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 12 },
+            })
+          ) : (
+            <YStack width="100%" aspectRatio={16 / 9} backgroundColor={ui.surfaceMuted} />
+          )
+        }
+      >
+        <YoutubeWatchPlayer
+          youtubeId={youtubeId}
+          title={program.title}
+          autoPlay={autoPlay}
+          onEnded={onEnded}
+        />
+      </Suspense>
     )
   }
 
-  if (program.video_url && isVideoMediaUrl(program.video_url)) {
+  if (program.video_url && mediaUrl && isVideoMediaUrl(program.video_url)) {
     if (Platform.OS === 'web') {
       return (
         <WebFileWatchPlayer
-          src={program.video_url}
+          src={mediaUrl}
           poster={poster}
           autoPlay={autoPlay}
           onEnded={onEnded}
@@ -103,7 +145,7 @@ export function ProgramMediaPlayer({
     }
     return (
       <NativeFileWatchPlayer
-        uri={program.video_url}
+        uri={mediaUrl}
         posterUri={poster}
         autoPlay={autoPlay}
         onEnded={onEnded}
@@ -148,6 +190,7 @@ function WebFileWatchPlayer({
   const ref = useRef<HTMLVideoElement | null>(null)
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
+  const [started, setStarted] = useState(false)
 
   useEffect(() => {
     const node = ref.current
@@ -155,14 +198,47 @@ function WebFileWatchPlayer({
     const handleEnded = () => onEndedRef.current?.()
     node.addEventListener('ended', handleEnded)
     return () => node.removeEventListener('ended', handleEnded)
-  }, [])
+  }, [started])
+
+  if (!started) {
+    return createElement(
+      'button',
+      {
+        type: 'button',
+        'aria-label': 'Play video',
+        onClick: () => setStarted(true),
+        style: {
+          position: 'relative',
+          display: 'block',
+          width: '100%',
+          aspectRatio: '16 / 9',
+          padding: 0,
+          border: 0,
+          borderRadius: 12,
+          overflow: 'hidden',
+          backgroundColor: '#000',
+          cursor: 'pointer',
+        },
+      },
+      poster
+        ? createElement('img', {
+            src: poster,
+            alt: 'Play video',
+            loading: 'eager',
+            fetchPriority: 'high',
+            decoding: 'sync',
+            style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+          })
+        : null,
+    )
+  }
 
   return createElement('video', {
     ref,
     src: videoSrcWithFirstFrame(src),
     controls: true,
     playsInline: true,
-    autoPlay,
+    autoPlay: true,
     preload: 'metadata',
     poster: poster ?? undefined,
     style: { width: '100%', aspectRatio: '16 / 9', borderRadius: 12, backgroundColor: '#000' },
@@ -218,7 +294,7 @@ function WebProgramMediaPlayer({
   if (program.video_url && /\.(mp4|webm|m3u8)(\?|$)/i.test(program.video_url)) {
     return (
       <WebFileWatchPlayer
-        src={program.video_url}
+        src={mediaUrl}
         poster={poster}
         autoPlay={autoPlay}
         onEnded={onEnded}
@@ -228,7 +304,7 @@ function WebProgramMediaPlayer({
 
   if (program.audio_url) {
     return createElement('audio', {
-      src: program.audio_url,
+      src: mediaUrl,
       controls: true,
       autoPlay,
       onEnded: () => onEnded?.(),
@@ -273,7 +349,7 @@ function NativeProgramMediaPlayer({
   if (program.video_url && /\.(mp4|webm|m3u8)(\?|$)/i.test(program.video_url) && NativeVideoFile) {
     return (
       <NativeVideoFile
-        uri={program.video_url}
+        uri={mediaUrl}
         posterUri={poster}
         autoPlay={autoPlay}
         onEnded={onEnded}
@@ -282,7 +358,7 @@ function NativeProgramMediaPlayer({
   }
 
   if (program.audio_url && NativeAudioFile) {
-    return <NativeAudioFile uri={program.audio_url} autoPlay={autoPlay} onEnded={onEnded} />
+    return <NativeAudioFile uri={mediaUrl} autoPlay={autoPlay} onEnded={onEnded} />
   }
 
   if (!NativeVideoFile && !NativeAudioFile) {

@@ -1,15 +1,20 @@
 import { useParams } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, YStack } from '~/components/ui'
-import { InfiniteListingSection, CommercePageHeader } from '~/commerce/components'
+import { Button, YStack } from '~/components/ui/chrome'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { InfiniteListingSection } from '~/commerce/components/InfiniteListingSection'
 import { MarketplacePage } from '~/commerce/components/marketplace-shell'
-import { BROWSE_FEED_LABELS, isBrowseFeedKind } from '~/lib/supabase/commerce'
+import { BROWSE_FEED_LABELS, isBrowseFeedKind, type ListingSummary, type PaginatedResult } from '~/lib/supabase/commerce'
 import { commerceRoutes } from '~/lib/routes'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { useAppLayout } from '~/hooks/useAppLayout'
 
-export function BrowseScreen() {
+export function BrowseScreen({
+  initialPage = null,
+}: {
+  initialPage?: (PaginatedResult<ListingSummary> & { kind?: string | null }) | null
+} = {}) {
   const { kind } = useParams<{ kind: string }>()
   const { hasSideRails } = useAppLayout()
 
@@ -43,6 +48,7 @@ export function BrowseScreen() {
               title={meta.title}
               subtitle={meta.subtitle}
               hideHeader
+              initialPage={initialPage?.kind === kind || !initialPage?.kind ? initialPage : null}
             />
           </YStack>
         </MarketplacePage>

@@ -86,8 +86,16 @@ export function classifyShopError(error: unknown): ShopErrorCode {
     if (code === '23514' || code === '22P02') return SHOP_ERROR_CODES.INVALID_INPUT
 
     // Message-based fallbacks.
-    if (message.includes('not authenticated') || message.includes('jwt')) {
+    if (
+      message.includes('not authenticated') ||
+      message.includes('not_authenticated') ||
+      message.includes('user not authenticated') ||
+      message.includes('jwt')
+    ) {
       return SHOP_ERROR_CODES.NOT_AUTHENTICATED
+    }
+    if (message.includes('invalid_shop_name') || message.includes('invalid_currency')) {
+      return SHOP_ERROR_CODES.INVALID_INPUT
     }
     if (message.includes('permission') || message.includes('row-level security')) {
       return SHOP_ERROR_CODES.PERMISSION_DENIED
@@ -110,6 +118,17 @@ export function classifyShopError(error: unknown): ShopErrorCode {
 
   if (typeof error === 'string') {
     const message = error.toLowerCase()
+    if (
+      message.includes('not authenticated') ||
+      message.includes('not_authenticated') ||
+      message.includes('user not authenticated') ||
+      message.includes('jwt')
+    ) {
+      return SHOP_ERROR_CODES.NOT_AUTHENTICATED
+    }
+    if (message.includes('invalid_shop_name') || message.includes('invalid_currency')) {
+      return SHOP_ERROR_CODES.INVALID_INPUT
+    }
     if (
       message.includes('unable to resolve data for blob') ||
       message.includes('specified blob is invalid') ||
@@ -135,10 +154,9 @@ export function toFriendlyShopError(error: unknown, fallback?: string): string {
   if (error instanceof ShopError) return error.message
 
   const code = classifyShopError(error)
-  const base =
-    code === SHOP_ERROR_CODES.UNKNOWN
-      ? (fallback ?? SHOP_ERROR_MESSAGES[SHOP_ERROR_CODES.UNKNOWN])
-      : SHOP_ERROR_MESSAGES[code]
+  if (code !== SHOP_ERROR_CODES.UNKNOWN) {
+    return SHOP_ERROR_MESSAGES[code]
+  }
 
-  return toUserFacingError(error, base)
+  return toUserFacingError(error, fallback ?? SHOP_ERROR_MESSAGES[SHOP_ERROR_CODES.UNKNOWN])
 }

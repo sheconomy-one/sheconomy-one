@@ -2,19 +2,27 @@ import { useMemo } from 'react'
 
 import { GeoSelectField } from '~/components/geo/GeoSelectField'
 import { useGeoCities } from '~/components/geo/useGeoCities'
-import { Field, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
 import {
-  countryToOption,
-  getAllGeoCountries,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import {
   getCountryName,
   getPostalCodeLabel,
   getPostalCodePlaceholder,
-  getStatesOfCountry,
   matchStateName,
   resolveCountryCode,
-  stateToOption,
   type GeoLocationParts,
 } from '~/lib/geo'
+import {
+  countryToOption,
+  getAllGeoCountries,
+  getStatesOfCountry,
+  stateToOption,
+} from '~/lib/geo/data'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export type LocationFieldsValue = GeoLocationParts

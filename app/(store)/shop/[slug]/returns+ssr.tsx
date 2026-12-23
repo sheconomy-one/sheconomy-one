@@ -1,8 +1,8 @@
 import { useParams } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { FullWidthLayout, PageSection } from '~/components/layout'
-import { Text, YStack } from '~/components/ui'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
+import { Text, YStack } from '~/components/ui/chrome'
 import { useShop } from '~/commerce/hooks/useShop'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'

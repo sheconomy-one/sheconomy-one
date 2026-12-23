@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ListingCard } from '~/commerce/components/ListingCard'
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import type { SponsoredCommerceItem } from '~/commerce/hooks/useSponsoredCommerce'
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useInView } from '~/hooks/useInView'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

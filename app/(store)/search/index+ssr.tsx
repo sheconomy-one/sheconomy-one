@@ -6,8 +6,8 @@ import {
   searchQueryFromRouteParams,
 } from '~/commerce/lib/filters'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { UnifiedSearchScreen } from '~/components/search'
-import { searchScopeFromPath, searchScopeFromRouteParams } from '~/lib/search'
+import { UnifiedSearchScreen } from '~/components/search/UnifiedSearchScreen'
+import { searchScopeFromPath, searchScopeFromRouteParams } from '~/lib/search/scope-from-path'
 
 export default function SearchPage() {
   const params = useGlobalSearchParams() as Record<string, string | string[] | undefined>

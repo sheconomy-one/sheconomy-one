@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type HeroSectionProps = {
@@ -104,8 +110,8 @@ function AnimatedDashboard({ compact = false }: { compact?: boolean }) {
               {orderCount}
             </Text>
             <XStack alignItems="center" gap="$1">
-              <Icons.TrendingUp size={10} color="#16a34a" />
-              <Text fontSize={10} color="#16a34a">
+              <Icons.TrendingUp size={10} color={ui.success} />
+              <Text fontSize={10} color={ui.success}>
                 +23%
               </Text>
             </XStack>
@@ -124,8 +130,8 @@ function AnimatedDashboard({ compact = false }: { compact?: boolean }) {
               ₹{earnings.toLocaleString('en-IN')}
             </Text>
             <XStack alignItems="center" gap="$1">
-              <Icons.CheckCircle2 size={10} color="#16a34a" />
-              <Text fontSize={10} color="#16a34a">
+              <Icons.CheckCircle2 size={10} color={ui.success} />
+              <Text fontSize={10} color={ui.success}>
                 0% fee
               </Text>
             </XStack>
@@ -213,7 +219,7 @@ function AnimatedDashboard({ compact = false }: { compact?: boolean }) {
 
 export function HeroSection({ onScrollToForm }: HeroSectionProps) {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter } = useSellerLandingLayout()
 
   const openWhatsApp = () => {
     if (Platform.OS === 'web') {
@@ -224,8 +230,8 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
   return (
     <YStack
       paddingTop={isDesktop ? 120 : 96}
-      paddingBottom={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingBottom={isDesktop ? 80 : 40}
+      paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
       <XStack
@@ -237,7 +243,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
         alignItems={isDesktop ? 'center' : 'flex-start'}
       >
         {/* Left content */}
-        <YStack flex={isDesktop ? 1 : undefined} gap="$5">
+        <YStack flex={isDesktop ? 1 : undefined} width="100%" gap={isDesktop ? '$5' : '$4'}>
           {/* Badge */}
           <XStack
             alignItems="center"
@@ -248,8 +254,8 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.Sparkles size={14} color={ui.brandDark} />
-            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
+            <Icons.Sparkles size={14} color={ui.brandText} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandText}>
               For Women Entrepreneurs
             </Text>
           </XStack>
@@ -279,7 +285,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
               </Text>
             </YStack>
             <YStack>
-              <Text fontWeight="800" color="#15803d" fontSize={isDesktop ? 18 : 15}>
+              <Text fontWeight="800" color={ui.success} fontSize={isDesktop ? 18 : 15}>
                 Zero Commission
               </Text>
               <Text fontSize={12} color={ui.textMuted}>
@@ -290,13 +296,13 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
 
           {/* Headline */}
           <Text
-            fontSize={isDesktop ? 52 : 32}
+            fontSize={isDesktop ? 52 : 28}
             fontWeight="900"
             color={ui.text}
-            lineHeight={isDesktop ? 62 : 40}
+            lineHeight={isDesktop ? 62 : 36}
           >
             Build, Sell, and Grow Your Business{' '}
-            <Text fontSize={isDesktop ? 52 : 32} fontWeight="900" color={ui.brand}>
+            <Text fontSize={isDesktop ? 52 : 28} fontWeight="900" color={ui.brand}>
               Without Paying Any Commission
             </Text>
           </Text>
@@ -309,12 +315,13 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
           </Text>
 
           {/* CTAs */}
-          <XStack gap="$3" flexWrap="wrap">
+          <XStack gap="$3" flexWrap="wrap" width="100%" flexDirection={isDesktop ? 'row' : 'column'}>
             <Button
               tone="primary"
               size="$5"
               borderRadius={radius.card}
               onPress={onScrollToForm}
+              width={isDesktop ? undefined : '100%'}
             >
               <XStack alignItems="center" gap="$2">
                 <Text color="white" fontWeight="800" fontSize={15}>
@@ -328,6 +335,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
               size="$5"
               borderRadius={radius.card}
               onPress={openWhatsApp}
+              width={isDesktop ? undefined : '100%'}
             >
               <XStack alignItems="center" gap="$2">
                 <Icons.MessageCircle size={18} color={ui.brand} />

@@ -1,14 +1,21 @@
 import { ProgramCardGrid } from '~/class/components/ProgramCardGrid'
 import type { Program, ProgramCategory } from '~/class/lib/programs'
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ProgramCategoryRowProps = {
   category: ProgramCategory
   programs: Program[]
+  priorityCount?: number
+  firstPaintCount?: number
 }
 
-export function ProgramCategoryRow({ category, programs }: ProgramCategoryRowProps) {
+export function ProgramCategoryRow({
+  category,
+  programs,
+  priorityCount = 0,
+  firstPaintCount,
+}: ProgramCategoryRowProps) {
   const ui = useAppUi()
 
   if (!programs.length) return null
@@ -24,7 +31,11 @@ export function ProgramCategoryRow({ category, programs }: ProgramCategoryRowPro
         </Text>
       </XStack>
 
-      <ProgramCardGrid programs={programs} />
+      <ProgramCardGrid
+        programs={programs}
+        priorityCount={priorityCount}
+        firstPaintCount={firstPaintCount}
+      />
     </YStack>
   )
 }

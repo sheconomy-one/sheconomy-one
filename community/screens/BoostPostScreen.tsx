@@ -18,7 +18,15 @@ import {
   type SponsoredCallToAction,
   type SponsoredObjective,
 } from '~/community/lib/sponsored-ads'
-import { Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import { communityRoutes } from '~/lib/routes'
 import { useAppSelector } from '~/lib/store/hooks'

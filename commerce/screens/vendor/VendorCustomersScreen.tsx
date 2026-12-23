@@ -21,17 +21,17 @@ import {
   type ShopCustomerNote,
   type ShopCustomerPurchase,
 } from '~/commerce/lib/shop-customer-crm'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Input,
   Spinner,
-  Switch,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useVendorCurrency } from '~/hooks/useVendorCurrency'
 import { useAppSelector } from '~/lib/store/hooks'

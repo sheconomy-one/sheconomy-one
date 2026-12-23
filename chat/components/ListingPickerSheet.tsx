@@ -12,8 +12,8 @@ import {
 import type { PostProduct } from '~/community/lib/community'
 import { useRecentlyViewed } from '~/commerce/lib/recently-viewed'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
-  AppBottomSheet,
   Icons,
   Image,
   ScrollView,
@@ -21,7 +21,7 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { formatMoneyLabel } from '~/lib/format'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 

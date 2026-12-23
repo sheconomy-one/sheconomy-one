@@ -3,6 +3,8 @@ import { brandColors, sheconomyDark, sheconomyLight } from '~/config/brand-color
 export type AppUiTokens = {
   brand: string
   brandDark: string
+  /** Contrast-safe brand ink for small labels on tinted/dark surfaces. */
+  brandText: string
   brandLight: string
   coral: string
   coralLight: string
@@ -63,6 +65,7 @@ export type AppUiTokens = {
 export const appUiLight: AppUiTokens = {
   brand: brandColors.primary,
   brandDark: brandColors.primaryDark,
+  brandText: brandColors.primaryDark,
   brandLight: brandColors.primaryLight,
   coral: brandColors.coral,
   coralLight: brandColors.coralLight,
@@ -94,7 +97,7 @@ export const appUiLight: AppUiTokens = {
   deliveryBg: 'rgba(255, 255, 255, 0.95)',
   deliveryText: '#1a0a12',
   onBrand: '#ffffff',
-  success: '#258635',
+  success: '#166534',
   starFill: '#f59e0b',
   starEmpty: '#d1d5db',
   link: brandColors.primary,
@@ -123,6 +126,7 @@ export const appUiLight: AppUiTokens = {
 export const appUiDark: AppUiTokens = {
   brand: brandColors.primaryLight,
   brandDark: brandColors.primary,
+  brandText: brandColors.primaryLight,
   brandLight: '#f6639e',
   coral: brandColors.coral,
   coralLight: sheconomyDark.sheconomy5,

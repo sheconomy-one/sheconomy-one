@@ -32,7 +32,16 @@ import {
 } from '~/co-work/lib/meeting-studio'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { MeetingParticipant } from '~/co-work/lib/types'
-import { Button, Field, Icons, Input, ScrollView, Text, TextArea, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { Linking } from 'react-native'
 
 type StudioTab = 'agenda' | 'notes' | 'actions' | 'room' | 'after'

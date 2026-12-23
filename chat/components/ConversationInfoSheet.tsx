@@ -21,18 +21,18 @@ import { formatLastSeen } from '~/chat/lib/time'
 import type { ChatSummary } from '~/chat/lib/types'
 import { ScreenSearchField } from '~/components/search'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { pickImages, pickedImageToBlob, type PickedImage } from '~/lib/media/pick-image'
 import { pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { uploadGroupAvatarImage } from '~/lib/supabase/storage-upload'

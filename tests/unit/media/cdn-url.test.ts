@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MEDIA_CDN_HOST,
   isPublicStorageOrCdnUrl,
+  isUnavailableLegacyMediaUrl,
   normalizePublicMediaUrl,
   preferCdnPublicUrl,
   rewriteGoogleDriveImageUrl,
@@ -49,6 +50,16 @@ describe('cdn-url', () => {
     const raw = `${SUPA}/storage/v1/object/public/visual-previews/x.png`
     expect(rewriteSupabasePublicUrlToCdn(raw)).toBe(
       `https://${MEDIA_CDN_HOST}/visual-previews/x.png`,
+    )
+  })
+
+  it('does not rewrite retired Class media hosts onto CloudFront', () => {
+    const raw =
+      'https://gstjursgxihywtsuyqea.supabase.co/storage/v1/object/public/media/images/0.16.jpg'
+    expect(rewriteSupabasePublicUrlToCdn(raw)).toBe(raw)
+    expect(isUnavailableLegacyMediaUrl(raw)).toBe(true)
+    expect(isUnavailableLegacyMediaUrl(`https://${MEDIA_CDN_HOST}/media/images/0.16.jpg`)).toBe(
+      true,
     )
   })
 

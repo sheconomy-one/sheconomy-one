@@ -5,8 +5,7 @@ import { fetchPostById } from '~/community/lib/community'
 import type { PostProduct } from '~/community/lib/community'
 import { trackCommunityPostSiblingImpression } from '~/community/lib/community-commerce-analytics'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Spinner, Text, YStack } from '~/components/ui'
-
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 export function PostSiblingProductsRail({
   postId,
   listingId,

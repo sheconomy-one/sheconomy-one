@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Image } from '~/components/ui'
+import { Image } from '~/components/ui/chrome'
 import { getBrandLogoSource } from '~/lib/brand/logo-assets'
 import type { SheconomyLogoVariant } from '~/lib/supabase/brand'
 

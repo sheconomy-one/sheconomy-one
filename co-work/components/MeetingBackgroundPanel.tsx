@@ -3,7 +3,17 @@ import type { ReactNode } from 'react'
 import { Alert, Image } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { Button, Icons, ScrollView, Slider, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Slider } from '~/components/ui/Slider'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { MeetingSidePanel } from '~/co-work/components/MeetingSidePanel'
 import type { MeetingVideoEffects } from '~/co-work/lib/meeting-video-effects'

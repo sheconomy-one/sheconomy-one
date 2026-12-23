@@ -1,6 +1,5 @@
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Text, XStack } from '~/components/ui'
-
+import { Text, XStack } from '~/components/ui/chrome'
 export type EntityTab = {
   id: string
   label: string

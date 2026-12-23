@@ -160,7 +160,8 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
           key={activeSrc}
           // Object form is more reliable for file:// and remote URLs on native.
           source={imageSource}
-          accessibilityLabel={name}
+          accessibilityLabel={name || 'Avatar'}
+          alt={name || 'Avatar'}
           recyclingKey={activeSrc}
           cachePolicy="memory-disk"
           contentFit="cover"

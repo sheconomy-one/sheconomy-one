@@ -7,9 +7,14 @@ import { useNetworkSentRevisit } from '~/community/hooks/useNetworkSentRevisit'
 import type { NetworkSentRevisitCard } from '~/community/lib/network-sent-revisit'
 import { networkSentRevisitSeeAllHref } from '~/community/lib/network-sent-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function NetworkSentRevisitStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips, isAuthenticated } = useCommunityFeedHeader()

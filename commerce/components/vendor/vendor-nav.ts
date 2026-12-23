@@ -1,7 +1,7 @@
 import type { Href } from 'one'
 import { Platform } from 'react-native'
 
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import { vendorRoutes } from '~/lib/routes'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 

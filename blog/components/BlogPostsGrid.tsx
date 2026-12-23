@@ -2,8 +2,7 @@ import { Children, type ReactNode, useEffect } from 'react'
 import { Platform, type StyleProp, type ViewStyle } from 'react-native'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
-import { XStack, YStack } from '~/components/ui'
-
+import { XStack, YStack } from '~/components/ui/chrome'
 const GAP = 16
 const STYLE_ID = 'sheconomy-blog-posts-grid-css'
 

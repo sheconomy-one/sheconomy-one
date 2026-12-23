@@ -12,8 +12,17 @@ import { buildSignInUrl } from '~/lib/auth/redirect'
 import { feedback } from '~/lib/platform/feedback'
 import { navigateApp } from '~/lib/platform/navigate'
 import { commerceRoutes } from '~/lib/routes'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function FollowedShopActivityStrip() {

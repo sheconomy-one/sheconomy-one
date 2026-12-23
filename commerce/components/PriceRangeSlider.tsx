@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import { Slider as TSlider } from 'tamagui'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { BRAND_THEME } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

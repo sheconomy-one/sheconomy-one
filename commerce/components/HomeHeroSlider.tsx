@@ -7,7 +7,7 @@ import { Animated, Linking, Platform, StyleSheet } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 
 import { brandColors } from '~/config/brand-colors'
-import { BrandGradient, Button, Icons, Image, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { BrandGradient, Button, Icons, Image, ScrollView, Text, XStack, YStack } from '~/components/ui/chrome'
 import { BRAND_NAME, HOME_LCP_IMAGE_URL } from '~/config/brand'
 import type { CommerceStats, HomeHeroImageSet } from '~/commerce/lib/commerce'
 import { commerceRoutes } from '~/lib/routes'
@@ -244,11 +244,8 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
   const scrollRef = useRef<ScrollView>(null)
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => {
-    if (!isWeb) return
-    const timer = setTimeout(() => setPaused(false), 4000)
-    return () => clearTimeout(timer)
-  }, [])
+  // Keep the first slide still on web until the visitor interacts. Auto-advance
+  // during a lab trace shifts the hero and the sections under it (CLS).
 
   // Phone gets extra height so the copy can bottom-align over the dark part of the
   // gradient (the native treatment) without colliding with the pagination bar.
@@ -623,7 +620,7 @@ function HeroBackdrop({
     <YStack position="absolute" top={0} left={0} right={0} bottom={0} overflow="hidden">
       <Image
         src={primary}
-        alt=""
+        alt={slide.title}
         width="100%"
         height="100%"
         objectFit="cover"

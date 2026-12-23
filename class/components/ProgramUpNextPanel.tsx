@@ -9,7 +9,13 @@ import {
 } from '~/class/lib/autoplay-preference'
 import { getProgramSlug, type Program } from '~/class/lib/programs'
 import { classRoutes } from '~/lib/routes'
-import { Spinner, Switch, Text, XStack, YStack } from '~/components/ui'
+import { Switch } from '~/components/ui/Switch'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -67,6 +73,7 @@ export function ProgramUpNextPanel({
           <Switch
             checked={autoplayEnabled}
             onCheckedChange={(checked) => onAutoplayChange(Boolean(checked))}
+            aria-label="Autoplay"
           />
         </XStack>
       </XStack>

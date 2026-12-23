@@ -9,7 +9,14 @@ import {
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import Svg, { Ellipse, Path, Rect as SvgRect, Text as SvgText } from 'react-native-svg'
 
-import { AppBottomSheet, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   appendWhiteboardPoint,
   createWhiteboardStrokeId,

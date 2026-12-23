@@ -15,18 +15,18 @@ import {
   type StoryViewer,
 } from '~/community/lib/stories'
 import { useCommunityUi } from '~/community/lib/community-theme'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { chatRoutes, communityRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'

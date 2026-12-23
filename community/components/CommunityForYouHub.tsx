@@ -2,8 +2,13 @@ import { useState, type ReactNode } from 'react'
 
 import { ForYouSlotsProvider, useForYouSlotsOptional } from '~/community/components/ForYouSlot'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 /** Community Home "For you" hub — density-capped strip list with See all. */
 
 type CommunityForYouHubProps = {

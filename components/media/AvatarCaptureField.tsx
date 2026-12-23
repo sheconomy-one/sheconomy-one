@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { Image, Platform } from 'react-native'
 
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { pickedImageToBlob, type PickedImage } from '~/lib/media/pick-image'
 import { captureImageWithCrop, cropIfNeeded, pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { uploadImage } from '~/lib/profile/profile.service'

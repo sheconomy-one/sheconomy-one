@@ -2,18 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAuth } from '~/hooks/useAuth'
@@ -42,7 +41,7 @@ import {
   validateShopData,
   validateShopField,
   validateShopStep,
-} from '~/lib/shop/shop.validation'
+} from '~/lib/shop/shop.phone-validation'
 import { persistStorage } from '~/lib/store/storage'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { supabase } from '~/lib/supabase/client'
@@ -456,7 +455,10 @@ export function CreateShopScreen() {
       setPhase('success')
     } catch (message) {
       hasSubmittedRef.current = false
-      toast.show('Could not create shop', { tone: 'danger', message: String(message) })
+      toast.show('Could not create shop', {
+        tone: 'danger',
+        message: toUserFacingError(message, 'Please try again shortly.'),
+      })
     } finally {
       setIsSubmitting(false)
     }

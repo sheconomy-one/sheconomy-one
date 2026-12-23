@@ -1,6 +1,12 @@
 import { Platform } from 'react-native'
 
-import { Button, Spinner, Theme, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Theme,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ListingPriceBlock } from '~/commerce/components/ListingPriceBlock'
 import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
 import { BRAND_THEME, getShadowStyle } from '~/config/tokens'

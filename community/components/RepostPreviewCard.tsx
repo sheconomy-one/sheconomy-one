@@ -1,7 +1,13 @@
 import { PostContentText } from '~/community/components/PostContentText'
 import type { CommunityPost } from '~/community/lib/community'
 import { collectPostMedia } from '~/community/lib/post-media'
-import { Avatar, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'

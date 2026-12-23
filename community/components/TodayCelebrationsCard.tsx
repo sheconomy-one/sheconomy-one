@@ -9,8 +9,15 @@ import {
 } from '~/community/lib/occasions'
 import { openComposer } from '~/community/lib/composer-store'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { useProfile } from '~/hooks/useProfile'

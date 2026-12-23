@@ -5,39 +5,41 @@ import { AppLink } from '~/components/navigation/AppLink'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
   Image,
-  Input,
   Paragraph,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection, StickyRail } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { StickyRail } from '~/components/layout/StickyRail'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useStorefrontCartItems } from '~/commerce/hooks/useStorefrontCartItems'
 import { useShopPartners } from '~/commerce/hooks/useShopPartners'
 import { useShopHeaders } from '~/commerce/hooks/useShopHeaders'
+import { CartCoupon } from '~/commerce/components/CartCoupon'
 import {
-  CartCoupon,
-  CheckoutContactSection,
   CommerceButton,
   CommerceLink,
+  CommerceRadio,
+  useCommercePalette,
+} from '~/commerce/components/commerce-ui'
+import {
   CommerceMobileCheckoutBar,
   COMMERCE_MOBILE_CHECKOUT_BAR_HEIGHT,
-  CommerceRadio,
-  ListingQuantityStepper,
-  ShopPartnerChips,
-  ShopRatingBadge,
-  useCommercePalette,
-} from '~/commerce/components'
+} from '~/commerce/components/CommerceMobileCheckoutBar'
+import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
+import { ShopPartnerChips } from '~/commerce/components/OrderShopPartners'
+import { ShopRatingBadge } from '~/commerce/components/ShopRatingBadge'
+import { CheckoutContactSection } from '~/commerce/components/CheckoutContactSection'
 import { CheckoutPayuPanel, type CheckoutPayuSession } from '~/commerce/components/CheckoutPayuPanel'
 import {
   checkCartStock,
@@ -88,7 +90,7 @@ import {
 import type { Address, AddressFormData } from '~/lib/address/address.type'
 import { ADDRESS_TYPE } from '~/lib/address/address.type'
 import { createEmptyAddressFormData } from '~/lib/address/address.utils'
-import { DeliveryPinCheck } from '~/components/location'
+import { DeliveryPinCheck } from '~/components/location/DeliveryPinCheck'
 import {
   readRecentAddresses,
   rememberRecentAddress,

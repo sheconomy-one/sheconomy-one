@@ -1,4 +1,9 @@
-import { Button, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { PAYMENT_UI_COPY } from '~/lib/payment/payment-ui.copy'
 import {

@@ -9,6 +9,10 @@ import { writeAppCache } from '~/lib/cache/app-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import {
+  readSsrMemoryCache,
+  writeSsrMemoryCache,
+} from '~/lib/ssr/ssr-memory-cache'
 
 export type ShopsBrowseLoaderResult = {
   items: ShopSummary[]
@@ -20,9 +24,39 @@ export type ShopsBrowseLoaderResult = {
 }
 
 const SHOPS_SSR_BUDGET_MS = 2_200
+const SHOPS_SSR_CACHE_KEY = '__sheconomyShopsSsrCache'
+let shopsSsrRefreshing = false
+
+type ShopsSsrCacheEntry = { at: number; result: ShopsBrowseLoaderResult }
+
+function shopsSsrCache(): { current?: ShopsSsrCacheEntry } {
+  const g = globalThis as typeof globalThis & {
+    [SHOPS_SSR_CACHE_KEY]?: { current?: ShopsSsrCacheEntry }
+  }
+  if (!g[SHOPS_SSR_CACHE_KEY]) g[SHOPS_SSR_CACHE_KEY] = {}
+  return g[SHOPS_SSR_CACHE_KEY]!
+}
 
 export async function shopsBrowseLoader(): Promise<ShopsBrowseLoaderResult> {
   publishSsrPageSeo(pageSeo({ title: 'Discover Shops' }), '/shops')
+
+  if (typeof window === 'undefined') {
+    const hit = readSsrMemoryCache(shopsSsrCache().current, (result) => result.items.length > 0)
+    if (hit) {
+      if (hit.stale && !shopsSsrRefreshing) {
+        shopsSsrRefreshing = true
+        void shopsBrowseLoaderFresh().finally(() => {
+          shopsSsrRefreshing = false
+        })
+      }
+      return hit.result
+    }
+  }
+
+  return shopsBrowseLoaderFresh()
+}
+
+async function shopsBrowseLoaderFresh(): Promise<ShopsBrowseLoaderResult> {
 
   const pending = fetchShopsBrowsePage(0, COMMERCE_PAGE_SIZE, {
     sort: DEFAULT_SHOP_BROWSE_FILTERS.sort,
@@ -54,7 +88,7 @@ export async function shopsBrowseLoader(): Promise<ShopsBrowseLoaderResult> {
     )
   }
 
-  return {
+  const payload: ShopsBrowseLoaderResult = {
     items: result.items,
     page: result.page,
     pageSize: result.pageSize,
@@ -64,4 +98,8 @@ export async function shopsBrowseLoader(): Promise<ShopsBrowseLoaderResult> {
       ? toUserFacingError(result.error, 'We couldn’t load shops right now. Please try again shortly.')
       : null,
   }
+  if (typeof window === 'undefined' && payload.items.length) {
+    shopsSsrCache().current = writeSsrMemoryCache(payload)
+  }
+  return payload
 }

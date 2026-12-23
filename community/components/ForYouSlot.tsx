@@ -13,7 +13,7 @@ import {
   type ForYouSlotId,
   type ForYouSlotState,
 } from '~/community/lib/for-you-density'
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { createSharedContext } from '~/lib/react/shared-context'
 
 type SlotMap = Partial<Record<ForYouSlotId, boolean>>

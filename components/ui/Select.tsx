@@ -24,7 +24,7 @@ const StyledSelectContent = styled(
   } as any
 )
 
-export const SelectViewport = styled(TSelect.Viewport, {
+const StyledSelectViewport = styled(TSelect.Viewport, {
   name: 'SelectViewport',
   backgroundColor: '$background',
   borderRadius: '$6',
@@ -32,6 +32,13 @@ export const SelectViewport = styled(TSelect.Viewport, {
   borderColor: '$borderColor',
   ...getShadowStyle('md'),
 })
+
+export function SelectViewport({
+  children,
+  ...props
+}: ComponentProps<typeof StyledSelectViewport> & { children?: ReactNode }) {
+  return <StyledSelectViewport {...props}>{children}</StyledSelectViewport>
+}
 
 export const SelectItem = styled(TSelect.Item, {
   name: 'SelectItem',
@@ -49,7 +56,7 @@ export function SelectContent({
 }: ComponentProps<typeof StyledSelectContent> & { children?: ReactNode }) {
   return (
     <>
-      <NativeFullscreenAdapt />
+      <NativeFullscreenAdapt frameRole="listbox" frameLabel="Options" />
       <StyledSelectContent {...props}>{children}</StyledSelectContent>
     </>
   )

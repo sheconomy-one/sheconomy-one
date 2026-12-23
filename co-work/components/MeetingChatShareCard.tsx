@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react'
-import { Image } from '~/components/ui'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { Image } from '~/components/ui/chrome'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { ProfileFollowButton } from '~/community/components/ProfileFollowButton'
 import { useShopFollow } from '~/commerce/hooks/useShopFollow'

@@ -3,7 +3,14 @@ import { Platform, ScrollView, useWindowDimensions } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { AppBottomSheet, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type DeviceItem = {

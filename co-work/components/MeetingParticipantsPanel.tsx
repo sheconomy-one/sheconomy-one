@@ -2,17 +2,17 @@ import { useState, type ReactNode } from 'react'
 import { Platform, ScrollView as RNScrollView } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { Popover } from '~/components/ui/Popover'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Icons,
-  Input,
-  Popover,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { MeetingSheetButton } from '~/co-work/components/MeetingSheetButton'

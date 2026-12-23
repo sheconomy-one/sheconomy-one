@@ -1,7 +1,7 @@
 import { usePathname } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { classRoutes, isClassAudioPath } from '~/lib/routes'
 import { QA } from '~/lib/qa/test-ids'
 import { useAppUi } from '~/lib/theme/useAppUi'

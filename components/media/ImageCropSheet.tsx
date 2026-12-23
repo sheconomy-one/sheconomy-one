@@ -10,18 +10,16 @@ import {
 import Svg, { Circle, Defs, Mask, Rect as SvgRect } from 'react-native-svg'
 
 import { CropStage } from '~/components/media/CropStage'
+import { Sheet, SheetFrame, SheetOverlay } from '~/components/ui/Sheet'
+import { Slider } from '~/components/ui/Slider'
 import {
   Button,
   Icons,
-  Sheet,
-  SheetFrame,
-  SheetOverlay,
-  Slider,
   Spinner,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { aspectLabel, type AspectRatioTuple } from '~/lib/media/aspect'
 import {

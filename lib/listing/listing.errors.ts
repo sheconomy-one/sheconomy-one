@@ -114,7 +114,12 @@ export function classifyListingError(error: unknown): ListingErrorCode {
     if (message.includes('nsfw') || message.includes('inappropriate')) {
       return LISTING_ERROR_CODES.NSFW_CONTENT
     }
-    if (message.includes('not authenticated') || message.includes('jwt')) {
+    if (
+      message.includes('not authenticated') ||
+      message.includes('not_authenticated') ||
+      message.includes('user not authenticated') ||
+      message.includes('jwt')
+    ) {
       return LISTING_ERROR_CODES.NOT_AUTHENTICATED
     }
     if (message.includes('permission') || message.includes('row-level security')) {
@@ -132,6 +137,18 @@ export function classifyListingError(error: unknown): ListingErrorCode {
     }
     if (message.includes('network') || message.includes('fetch') || message.includes('timeout')) {
       return LISTING_ERROR_CODES.NETWORK
+    }
+  }
+
+  if (typeof error === 'string') {
+    const message = error.toLowerCase()
+    if (
+      message.includes('not authenticated') ||
+      message.includes('not_authenticated') ||
+      message.includes('user not authenticated') ||
+      message.includes('jwt')
+    ) {
+      return LISTING_ERROR_CODES.NOT_AUTHENTICATED
     }
   }
 

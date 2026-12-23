@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { PAYMENT_UI_COPY, paymentConnectDescription } from '~/lib/payment/payment-ui.copy'
 import { toFriendlyPaymentError } from '~/lib/payment/payment.errors'

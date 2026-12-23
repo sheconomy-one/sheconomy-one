@@ -1,16 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
-import { MediaLightbox } from '~/components/media/MediaLightbox'
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+const MediaLightbox = lazy(() =>
+  import('~/components/media/MediaLightbox').then((module) => ({
+    default: module.MediaLightbox,
+  })),
+)
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { feedback } from '~/lib/platform/feedback'
 
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingImage } from '~/commerce/components/ListingImage'
 import { listingMediaKind } from '~/commerce/lib/listing-media'
+import { getListingImageUrl } from '~/commerce/lib/images/listing-image-url'
+import { LcpImagePreload } from '~/components/media/LcpImagePreload'
+import { scheduleIdle } from '~/lib/schedule-idle'
 
 type GalleryImage = {
   id: string
@@ -55,10 +68,21 @@ export function ListingMobileGallery({
 }: ListingMobileGalleryProps) {
   const ui = useAppUi()
   const { width: windowWidth } = useStableWindowDimensions()
+  const lcpHref = images[0]?.image_url
+    ? getListingImageUrl(images[0].image_url, undefined, {
+        width: 640,
+        height: 640,
+        quality: 72,
+        resize: 'cover',
+      })
+    : null
   const scrollRef = useRef<ScrollView>(null)
   const [viewportWidth, setViewportWidth] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [autoplayPaused, setAutoplayPaused] = useState(false)
+  // First paint keeps only the LCP photo. Neighbor slides wait until idle or swipe
+  // so a second srcset image cannot compete with the gallery LCP request.
+  const [neighborsReady, setNeighborsReady] = useState(Platform.OS !== 'web')
   const dragMoved = useRef(false)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -99,6 +123,7 @@ export function ListingMobileGallery({
 
   // Auto-advance gallery when the listing has multiple photos.
   useEffect(() => {
+    if (Platform.OS === 'web') return
     if (images.length < 2 || autoplayPaused || lightboxOpen || !slideWidth) return
     if (
       typeof window !== 'undefined' &&
@@ -113,6 +138,11 @@ export function ListingMobileGallery({
     }, PDP_GALLERY_AUTOPLAY_MS)
     return () => clearInterval(timer)
   }, [activeIndex, autoplayPaused, goTo, images.length, lightboxOpen, slideWidth])
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return
+    return scheduleIdle(() => setNeighborsReady(true), 1800)
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -146,6 +176,7 @@ export function ListingMobileGallery({
         if (next > 0 && next !== viewportWidth) setViewportWidth(next)
       }}
     >
+      <LcpImagePreload href={lcpHref} />
       <YStack width="100%" aspectRatio={1} position="relative" overflow="hidden">
         {images.length > 0 ? (
           <ScrollView
@@ -160,6 +191,7 @@ export function ListingMobileGallery({
             onMomentumScrollEnd={Platform.OS === 'web' ? undefined : handleMomentumEnd}
             onScrollBeginDrag={() => {
               dragMoved.current = false
+              setNeighborsReady(true)
               pauseAutoplayBriefly()
             }}
             onScrollEndDrag={(event) => {
@@ -219,7 +251,9 @@ export function ListingMobileGallery({
                   setLightboxOpen(true)
                 }}
               >
-                {Math.abs(index - activeIndex) <= 1 ? (
+                {index === 0 ||
+                index === activeIndex ||
+                (neighborsReady && Math.abs(index - activeIndex) <= 1) ? (
                   <ListingImage
                     imageUrls={[image.image_url]}
                     imageType={image.image_type}
@@ -228,7 +262,7 @@ export function ListingMobileGallery({
                     height="100%"
                     objectFit="cover"
                     placeholderIconSize={48}
-                    displaySize={{ width: 900, height: 900, quality: 74, resize: 'cover' }}
+                    displaySize={{ width: 640, height: 640, quality: 72, resize: 'cover' }}
                     priority={index === 0}
                   />
                 ) : (
@@ -292,17 +326,19 @@ export function ListingMobileGallery({
         </XStack>
       ) : null}
 
-      {images.length > 0 ? (
-        <MediaLightbox
-          items={images.map((image) => ({
-            url: image.image_url,
-            kind: listingMediaKind(image.image_url, image.image_type),
-            alt: image.alt_text ?? title,
-          }))}
-          open={lightboxOpen}
-          onOpenChange={setLightboxOpen}
-          initialIndex={activeIndex}
-        />
+      {images.length > 0 && lightboxOpen ? (
+        <Suspense fallback={null}>
+          <MediaLightbox
+            items={images.map((image) => ({
+              url: image.image_url,
+              kind: listingMediaKind(image.image_url, image.image_type),
+              alt: image.alt_text ?? title,
+            }))}
+            open={lightboxOpen}
+            onOpenChange={setLightboxOpen}
+            initialIndex={activeIndex}
+          />
+        </Suspense>
       ) : null}
     </YStack>
   )

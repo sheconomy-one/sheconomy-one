@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { Platform } from 'react-native'
 
-import { XStack } from '~/components/ui'
+import { XStack } from '~/components/ui/chrome'
 import { navigateApp } from '~/lib/platform/navigate'
 import { inAppPathFromUrl, openExternalUrl } from '~/lib/platform/openUrl'
 

@@ -1,10 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useBuyerInTransitHome } from '~/commerce/hooks/useBuyerInTransitHome'
 import type { BuyerInTransitHomeCard } from '~/commerce/lib/buyer-in-transit-home'
 import { buyerOrdersHref } from '~/commerce/lib/buyer-in-transit-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export function BuyerInTransitHomeStrip({ inset = false }: { inset?: boolean }) {

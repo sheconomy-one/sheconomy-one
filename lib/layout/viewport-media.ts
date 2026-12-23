@@ -20,18 +20,22 @@ export type ViewportMediaFlags = {
   desktopWeb: boolean
 }
 
+let mediaClientLive = false
+
 function createMediaQueryStore(query: string) {
   return {
     subscribe(callback: () => void) {
       if (Platform.OS !== 'web' || typeof window === 'undefined') {
         return () => {}
       }
+      mediaClientLive = true
+      callback()
       const mq = window.matchMedia(query)
       mq.addEventListener('change', callback)
       return () => mq.removeEventListener('change', callback)
     },
     getSnapshot() {
-      if (Platform.OS !== 'web' || typeof window === 'undefined') {
+      if (Platform.OS !== 'web' || typeof window === 'undefined' || !mediaClientLive) {
         return false
       }
       return window.matchMedia(query).matches

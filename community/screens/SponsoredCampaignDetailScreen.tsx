@@ -11,7 +11,13 @@ import {
   type SponsoredCampaign,
   type SponsoredDailyMetric,
 } from '~/community/lib/sponsored-ads'
-import { Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatCurrency } from '~/lib/format'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'

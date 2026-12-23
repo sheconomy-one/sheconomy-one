@@ -1,7 +1,13 @@
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Avatar,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export type EntityAdminRosterPerson = {
   user_id: string
   role: string

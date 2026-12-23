@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import {
   shopAnnouncementFromMetadata,
   updateShopAnnouncement,
@@ -20,19 +20,17 @@ import type { GeoLocationParts } from '~/lib/geo'
 import type { PickedImage } from '~/lib/media/pick-image'
 import { uploadShopLogoImage } from '~/lib/supabase/storage-upload'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
-  Field,
-  Input,
   Spinner,
-  Switch,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'

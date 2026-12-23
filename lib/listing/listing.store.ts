@@ -38,7 +38,6 @@ import {
   type ListingValidationResult,
   type PlatformListingStats,
 } from '~/lib/listing/listing.type'
-import { validateListingData } from '~/lib/listing/listing.validation'
 
 // ============= STATE =============
 
@@ -415,8 +414,8 @@ const listingSlice = createSlice({
       state.formData = { ...EMPTY_LISTING_FORM_DATA }
       state.validation = { isValid: true, errors: {} }
     },
-    validateForm: (state) => {
-      state.validation = validateListingData(state.formData)
+    validateForm: (state, action: PayloadAction<ListingValidationResult | undefined>) => {
+      if (action.payload) state.validation = action.payload
     },
     setCurrentListing: (state, action: PayloadAction<ListingDetails | null>) => {
       state.currentListing = action.payload

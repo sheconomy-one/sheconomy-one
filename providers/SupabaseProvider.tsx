@@ -31,6 +31,13 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   // Stay loading until the first getSession() so signed-in chrome does not
   // flash guest Sign in / Create shop on the first paint.
   const [isLoading, setIsLoading] = useState(true)
+  // SSR never finishes getSession(), so the first web client render must keep
+  // the same loading chrome or React #418 fires when session resolves first.
+  const [hasHydrated, setHasHydrated] = useState(Platform.OS !== 'web')
+
+  useEffect(() => {
+    setHasHydrated(true)
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -122,9 +129,9 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
     () => ({
       session,
       user: session?.user ?? null,
-      isLoading,
+      isLoading: isLoading || !hasHydrated,
     }),
-    [session, isLoading],
+    [session, isLoading, hasHydrated],
   )
 
   return (

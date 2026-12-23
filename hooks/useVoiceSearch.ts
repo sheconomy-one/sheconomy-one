@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import {
-  createNativeSpeechSession,
-  type NativeSpeechSession,
-} from '~/co-work/lib/native-speech-recognition'
+import type { NativeSpeechSession } from '~/co-work/lib/native-speech-recognition'
 import { hasSpeechRecognition, isNativeRuntime, isWebRuntime } from '~/lib/platform/capabilities'
+
+async function loadNativeSpeech() {
+  return import('~/co-work/lib/native-speech-recognition')
+}
 
 type SpeechRecognitionInstance = SpeechRecognition & {
   lang: string
@@ -46,7 +47,11 @@ export function isVoiceSearchAvailable() {
 export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
   const { onPartial, onFinal, locale = 'en-IN' } = options
   const [listening, setListening] = useState(false)
-  const [supported, setSupported] = useState(() => isVoiceSearchAvailable())
+  // Web SpeechRecognition exists only in the browser. Reading it during the
+  // first client render paints a mic the SSR HTML never had (React #418).
+  const [supported, setSupported] = useState(() =>
+    isNativeRuntime() ? isVoiceSearchAvailable() : false,
+  )
   const [error, setError] = useState<string | null>(null)
 
   const webRef = useRef<SpeechRecognitionInstance | null>(null)
@@ -56,23 +61,9 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
   onPartialRef.current = onPartial
   onFinalRef.current = onFinal
 
+  // Native support is assumed; probing with a session would prompt for the mic at launch.
   useEffect(() => {
-    if (!isNativeRuntime()) {
-      setSupported(isVoiceSearchAvailable())
-      return
-    }
-    let cancelled = false
-    void createNativeSpeechSession({}).then(async (session) => {
-      if (cancelled) {
-        await session?.destroy()
-        return
-      }
-      setSupported(Boolean(session))
-      await session?.destroy()
-    })
-    return () => {
-      cancelled = true
-    }
+    if (!isNativeRuntime()) setSupported(isVoiceSearchAvailable())
   }, [])
 
   const stop = useCallback(async () => {
@@ -174,6 +165,7 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
       return
     }
 
+    const { createNativeSpeechSession } = await loadNativeSpeech()
     const session = await createNativeSpeechSession({
       onPartial: (text) => onPartialRef.current?.(text),
       onFinal: (text) => {

@@ -2,7 +2,17 @@ import { useEffect, useState } from 'react'
 import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { Avatar, Button, Checkbox, Field, Icons, Input, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Field, Input } from '~/components/ui/Input'
+import {
+  Avatar,
+  Button,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { MeetingBackgroundPreview } from '~/co-work/components/MeetingBackgroundPreview'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { meetingBarStyle, useCoWorkTheme } from '~/co-work/lib/theme'

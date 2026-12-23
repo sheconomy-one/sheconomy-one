@@ -2,9 +2,8 @@ import type { ReactNode } from 'react'
 
 // import { ClassMediaTabs } from '~/class/components/ClassMediaTabs'
 import { AppPageHeader } from '~/components/layout/AppPageHeader'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
-import { YStack } from '~/components/ui'
-
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { YStack } from '~/components/ui/chrome'
 type ClassShellProps = {
   children: ReactNode
   onRefresh?: () => void | Promise<void>

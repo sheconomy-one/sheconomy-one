@@ -16,7 +16,13 @@ import {
   type UserListKind,
 } from '~/community/lib/user-lists'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes, routes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useSupabase } from '~/providers/SupabaseProvider'

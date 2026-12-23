@@ -4,20 +4,19 @@ import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
 import { NativeDateField } from '~/components/forms/NativeDateField'
 import { PhoneInput, type PhoneInputHandle } from '~/components/forms/PhoneInput'
 import { LocationPickerField, GeoSelectField } from '~/components/geo'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { AvatarCaptureField } from '~/components/media/AvatarCaptureField'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  ConfirmDialog,
-  Field,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { OtpCodeInput } from '~/features/auth/components/OtpCodeInput'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import {

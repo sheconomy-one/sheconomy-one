@@ -2,7 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { Platform } from 'react-native'
 
 import { importSocialProfileHints } from '~/features/auth/services/social-profile-hints'
-import { getCountryName, getDefaultCountryCode } from '~/lib/geo/data'
+import { getCountryName, getDefaultCountryCode } from '~/lib/geo/country-code'
 import { createInitialProfile } from '~/lib/profile/profile.service'
 import { supabase } from '~/lib/supabase/client'
 

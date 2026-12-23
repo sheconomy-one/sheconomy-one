@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { StarRating } from '~/commerce/components/StarRating'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { formatRating } from '~/lib/format'

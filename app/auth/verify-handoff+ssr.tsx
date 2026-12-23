@@ -3,8 +3,8 @@ import { Linking } from 'react-native'
 import { useLocalSearchParams } from 'one'
 
 import { GenderVerificationScreen } from '~/components/gender-verification/GenderVerificationScreen'
-import { PageCenter } from '~/components/layout'
-import { Spinner, Text, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 import { getSearchParam } from '~/lib/platform/url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

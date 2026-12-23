@@ -18,7 +18,7 @@ import {
   YStack,
   useAppToast,
 } from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { fetchShopAddressDetails, type ShopAddressDetails } from '~/commerce/lib/shop-address'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { getCountryName } from '~/lib/geo'

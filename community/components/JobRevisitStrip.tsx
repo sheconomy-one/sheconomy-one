@@ -5,8 +5,14 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useJobRevisit } from '~/community/hooks/useJobRevisit'
 import type { JobRevisitCard } from '~/community/lib/job-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 export function JobRevisitStrip() {

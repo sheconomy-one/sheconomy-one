@@ -1,4 +1,11 @@
-import { Button, Field, Image, Input, Text, TextArea, XStack, YStack } from '~/components/ui'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import {
+  Button,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { CMS_SITEMAP_CHANGEFREQS } from '~/lib/cms'
 import { useAppLayout } from '~/hooks/useAppLayout'

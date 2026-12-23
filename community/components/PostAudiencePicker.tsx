@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import {
   POST_AUDIENCES,

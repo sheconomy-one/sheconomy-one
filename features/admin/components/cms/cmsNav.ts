@@ -1,7 +1,6 @@
 import type { Href } from 'one'
 
-import { Icons } from '~/components/ui'
-
+import { Icons } from '~/components/ui/chrome'
 type IconType = (typeof Icons)[keyof typeof Icons]
 
 export type CmsSectionId =

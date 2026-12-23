@@ -11,7 +11,14 @@ import { BRAND_BLUE } from '~/community/lib/constants'
 import { trackCommunityHashtagShoppableFilter } from '~/community/lib/community-commerce-analytics'
 import { fetchHashtagFeedPage, type CommunityPost } from '~/community/lib/community'
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
-import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { developerErrorText } from '~/lib/errors/user-facing'
@@ -22,8 +29,7 @@ import { getHashtagShareUrl } from '~/lib/share'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { useQueryParam } from '~/hooks/useQueryParams'
-import { HorizontalScrollRow } from '~/components/layout'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 export function HashtagFeedScreen() {
   const ui = useAppUi()
   const router = useRouter()

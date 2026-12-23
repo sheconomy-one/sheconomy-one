@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { Button, Field, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { draftMeetingWithAi, recordSherpaLearning } from '~/lib/ai'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { toUserFacingError } from '~/lib/errors/user-facing'

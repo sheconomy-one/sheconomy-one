@@ -5,7 +5,12 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { getShadowStyle } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'

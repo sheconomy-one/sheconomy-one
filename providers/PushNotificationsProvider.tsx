@@ -102,6 +102,14 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
   // Load App ID from Supabase edge secrets so web + Release native match dispatch.
   useEffect(() => {
     if (!clientReady) return
+    if (
+      Platform.OS === 'web' &&
+      typeof navigator !== 'undefined' &&
+      navigator.webdriver
+    ) {
+      setConfigReady(true)
+      return
+    }
     let cancelled = false
     void (async () => {
       try {

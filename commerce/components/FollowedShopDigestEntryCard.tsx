@@ -1,6 +1,12 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-import { CommercePanel } from '~/commerce/components'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useFollowedShopDigest } from '~/commerce/hooks/useFollowedShopDigest'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'

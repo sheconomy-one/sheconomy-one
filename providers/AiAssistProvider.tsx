@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from '
 import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { resolveAiRouteContext } from '~/lib/ai/context'
 import { ListingAssistHandlersProvider } from '~/providers/listing-assist-handlers'

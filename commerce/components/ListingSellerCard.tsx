@@ -6,9 +6,17 @@ import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import { SellerTrustStrip } from '~/commerce/components/SellerTrustStrip'
 import { RatingSummary } from '~/commerce/components/RatingSummary'
 import { hasVisibleReviews, type ReviewSummary } from '~/commerce/lib/reviews'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
-import { createDirectConversation } from '~/chat/lib/chats'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { commerceRoutes, chatRoutes, appRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -65,6 +73,7 @@ export function ListingSellerCard({
     if (user.id === ownerUserId) return
 
     setMessaging(true)
+    const { createDirectConversation } = await import('~/chat/lib/chats')
     const { conversationId, error } = await createDirectConversation(ownerUserId)
     setMessaging(false)
     if (error || !conversationId) {

@@ -1,6 +1,11 @@
 import { Platform } from 'react-native'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { formatRating } from '~/lib/format'
 import { SHOP_REVIEW_UI_COPY } from '~/lib/shop-review/shop-review-ui.copy'

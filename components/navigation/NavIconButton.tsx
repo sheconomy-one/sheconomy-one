@@ -2,7 +2,7 @@ import type { Href } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 import type { ComponentType } from 'react'
 
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export type NavIcon = ComponentType<{ size?: number; color?: string }>

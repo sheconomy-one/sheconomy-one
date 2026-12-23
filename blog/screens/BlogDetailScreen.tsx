@@ -14,6 +14,7 @@ import { CmsCoverImage } from '~/features/admin/components/CmsCoverImage'
 import { AppLink } from '~/components/navigation/AppLink'
 import { PageScroll } from '~/components/layout/PageScroll'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+import { Separator } from '~/components/ui/Separator'
 import {
   Avatar,
   Badge,
@@ -22,8 +23,7 @@ import {
   Text,
   XStack,
   YStack,
-  Separator,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAuth } from '~/hooks/useAuth'

@@ -2,23 +2,36 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Platform, Share } from 'react-native'
 
-import { Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection, StickyRail } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { StickyRail } from '~/components/layout/StickyRail'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useEmailCommerceActions } from '~/commerce/hooks/useEmailCommerceActions'
 import { useStorefrontCartItems } from '~/commerce/hooks/useStorefrontCartItems'
 import { useShopPartners } from '~/commerce/hooks/useShopPartners'
 import { useShopHeaders } from '~/commerce/hooks/useShopHeaders'
+import { CartCoupon } from '~/commerce/components/CartCoupon'
 import {
-  CartCoupon,
   CommerceCheckbox,
   CommerceLink,
+  useCommercePalette,
+} from '~/commerce/components/commerce-ui'
+import {
   CommerceMobileCheckoutBar,
   COMMERCE_MOBILE_CHECKOUT_BAR_HEIGHT,
-  CartRecoveryNudge,
-  CartShopOffers,
-  CartFreeShippingBar,
+} from '~/commerce/components/CommerceMobileCheckoutBar'
+import { CartRecoveryNudge } from '~/commerce/components/CartRecoveryNudge'
+import { CartShopOffers } from '~/commerce/components/CartShopOffers'
+import { CartFreeShippingBar } from '~/commerce/components/CartFreeShippingBar'
+import {
   MarketplaceCard,
   MarketplacePage,
   MarketplacePageTitle,
@@ -26,15 +39,14 @@ import {
   MarketplaceShopHeader,
   MarketplaceSummaryCard,
   MarketplaceTrustNote,
-  ListingQuantityStepper,
-  ListingRecommendationsSections,
-  RecentlyViewedRail,
-  ShipsToYouWidget,
-  ShopPartnerChips,
-  ShopRatingBadge,
-  StockNotifyButton,
-  useCommercePalette,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
+import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
+import { ListingRecommendationsSections } from '~/commerce/components/ListingRecommendationsSections'
+import { RecentlyViewedRail } from '~/commerce/components/RecentlyViewedRail'
+import { ShipsToYouWidget } from '~/commerce/components/ShipsToYouWidget'
+import { ShopPartnerChips } from '~/commerce/components/OrderShopPartners'
+import { ShopRatingBadge } from '~/commerce/components/ShopRatingBadge'
+import { StockNotifyButton } from '~/commerce/components/StockNotifyButton'
 import { groupCartItemsBySeller } from '~/commerce/lib/cart-sellers'
 import { QA } from '~/lib/qa/test-ids'
 import {
@@ -74,7 +86,6 @@ export function CartScreen() {
     cart,
     items: cartItems,
     savedItems,
-    isLoading,
     error,
     updateQuantity,
     removeItem,
@@ -84,7 +95,7 @@ export function CartScreen() {
     removeSavedItem,
   } = useCart()
   useEmailCommerceActions()
-  const { items, isChecking, hasInactiveItems } = useStorefrontCartItems(cartItems)
+  const { items, hasInactiveItems } = useStorefrontCartItems(cartItems)
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites()
   const toast = useAppToast()
   const { formatMoney, convertMoney, preferredCurrency } = useFormatCurrency()
@@ -332,21 +343,8 @@ export function CartScreen() {
     })
   }
 
-  if ((isLoading || isChecking) && cartItems.length === 0 && savedItems.length === 0) {
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$8" alignItems="center">
-          <YStack gap="$3" alignItems="center" width="100%">
-            <MarketplacePageTitle title="Cart" hasSideRails={hasSideRails} />
-            <Spinner size="large" />
-            <Text fontSize={15} color={c.secondary} textAlign="center">
-              Loading your cart…
-            </Text>
-          </YStack>
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
+  // Paint the empty cart on first HTML. A blocking spinner delayed LCP until
+  // the client cart fetch finished (~15s in lab audits).
 
   const showMobileBar = !hasSideRails && items.length > 0
 

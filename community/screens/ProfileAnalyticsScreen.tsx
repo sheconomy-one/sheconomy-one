@@ -16,8 +16,16 @@ import {
   type ShoppablePostInsights,
 } from '~/community/lib/shoppable-post-insights'
 import { trackCreatorCommerceInsightsView } from '~/community/lib/community-commerce-analytics'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { communityRoutes, routes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useSupabase } from '~/providers/SupabaseProvider'

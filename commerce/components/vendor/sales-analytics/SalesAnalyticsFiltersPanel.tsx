@@ -1,6 +1,12 @@
 import { useMemo } from 'react'
 
-import { Input, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import {
   DELIVERY_STATUS_OPTIONS,

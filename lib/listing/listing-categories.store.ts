@@ -39,7 +39,6 @@ import {
   type ListingCategoryAssignmentInput,
 } from '~/lib/listing/listing-categories.type'
 import { buildCategoryTree } from '~/lib/listing/listing-categories.utils'
-import { validateCategoryData } from '~/lib/listing/listing-categories.validation'
 
 // ============= STATE =============
 
@@ -418,8 +417,8 @@ const categoriesSlice = createSlice({
       state.formData = { ...EMPTY_CATEGORY_FORM_DATA }
       state.validation = { isValid: true, errors: {} }
     },
-    validateCategoryForm: (state) => {
-      state.validation = validateCategoryData(state.formData)
+    validateCategoryForm: (state, action: PayloadAction<CategoryValidationResult | undefined>) => {
+      if (action.payload) state.validation = action.payload
     },
     setCurrentCategory: (state, action: PayloadAction<CategoryWithRelations | null>) => {
       state.currentCategory = action.payload

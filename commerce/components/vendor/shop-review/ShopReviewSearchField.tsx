@@ -1,4 +1,10 @@
-import { Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { SHOP_REVIEW_UI_COPY } from '~/lib/shop-review/shop-review-ui.copy'
 import { shopReviewSearchResultsCount } from '~/lib/shop-review/shop-review-ui.utils'

@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react'
 
-import { Button, Icons, Image, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import type { CmsMedia } from '~/lib/cms'

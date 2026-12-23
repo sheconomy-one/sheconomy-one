@@ -1,6 +1,11 @@
 import { useRouter } from 'one'
 
-import { Button, Icons, Text, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { communityRoutes, vendorRoutes } from '~/lib/routes'

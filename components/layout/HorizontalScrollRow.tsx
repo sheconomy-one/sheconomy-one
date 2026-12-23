@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Platform } from 'react-native'
 
-import { ScrollView, XStack } from '~/components/ui'
+import { ScrollView, XStack } from '~/components/ui/chrome'
 
 type HorizontalScrollRowProps = {
   children: ReactNode

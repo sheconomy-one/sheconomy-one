@@ -91,7 +91,7 @@ export function MarketplacePersonalizationProvider({ children }: { children: Rea
         setOrderCounts(result.orderCounts)
         setIsReady(true)
       })
-    }, Platform.OS === 'web' ? 1600 : 400)
+    }, Platform.OS === 'web' ? 8000 : 400)
 
     return () => {
       active = false

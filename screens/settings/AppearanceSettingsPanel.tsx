@@ -2,9 +2,16 @@ import { useState } from 'react'
 import { useUserScheme } from '@vxrn/color-scheme'
 import { Platform } from 'react-native'
 
-import { RegionPreferencesSheet } from '~/components/locale'
-import { Button, Icons, RadioGroup, RadioGroupItemWithLabel, Text, XStack, YStack } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import { RegionPreferencesSheet } from '~/components/locale/RegionPreferencesSheet'
+import { RadioGroup, RadioGroupItemWithLabel } from '~/components/ui/RadioGroup'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { radius } from '~/config/tokens'
 import { ScreenZoomControls } from '~/components/media/ScreenZoomRoot'
 import { SettingsPanel } from '~/components/settings/SettingsPanel'

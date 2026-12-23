@@ -1,6 +1,5 @@
 import type { AccessTier } from '~/lib/auth/access'
 
-import { federatedSearch, flattenFederatedHits } from '~/lib/search/federate'
 import { getAppSearchHistorySnapshot } from '~/lib/search/history'
 import { orderSuggestHits } from '~/lib/search/suggest-intent'
 import type { SearchScope, SearchSuggestResult } from '~/lib/search/types'
@@ -36,6 +35,7 @@ export async function searchSuggest(
     }
   }
 
+  const { federatedSearch, flattenFederatedHits } = await import('~/lib/search/federate')
   const result = await federatedSearch(trimmed, {
     scope: 'all',
     limitPerScope: perScope,

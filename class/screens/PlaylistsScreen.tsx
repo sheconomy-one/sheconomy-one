@@ -12,7 +12,16 @@ import {
   type ProgramPlaylist,
 } from '~/class/lib/playlists'
 import { getProgramSlug } from '~/class/lib/programs'
-import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAuth } from '~/hooks/useAuth'
 import { classRoutes, isClassAudioPath } from '~/lib/routes'
@@ -24,9 +33,9 @@ export function PlaylistsScreen() {
   const router = useRouter()
   const pathname = usePathname()
   const mediaType = isClassAudioPath(pathname) ? 'audio' : 'video'
-  const { isAuthenticated, isLoading: authLoading, signIn } = useAuth()
+  const { isAuthenticated, signIn } = useAuth()
   const [playlists, setPlaylists] = useState<ProgramPlaylist[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [creating, setCreating] = useState(false)
@@ -116,11 +125,7 @@ export function PlaylistsScreen() {
           </AppLink>
         </XStack>
 
-        {authLoading || loading ? (
-          <YStack paddingVertical="$10" alignItems="center">
-            <Spinner size="large" />
-          </YStack>
-        ) : !isAuthenticated ? (
+        {!isAuthenticated ? (
           <YStack
             gap="$3"
             padding="$5"
@@ -136,6 +141,10 @@ export function PlaylistsScreen() {
             <Button alignSelf="flex-start" onPress={() => signIn('/class/playlists')}>
               Sign in
             </Button>
+          </YStack>
+        ) : loading ? (
+          <YStack paddingVertical="$10" alignItems="center">
+            <Spinner size="large" />
           </YStack>
         ) : (
           <>

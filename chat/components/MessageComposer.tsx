@@ -12,11 +12,19 @@ import {
 import { localChatQuickReplies } from '~/chat/lib/quick-replies'
 import { fetchChatSuggestions, recordSherpaLearning } from '~/lib/ai'
 import type { ChatComposerAttachment, ChatMessage } from '~/chat/lib/types'
-import { HorizontalScrollRow } from '~/components/layout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { DictationMicButton } from '~/components/ai/DictationMicButton'
-import { Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { WritingSuggestionBar } from '~/components/writing/WritingSuggestionBar'
 import {

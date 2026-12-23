@@ -5,9 +5,18 @@ import { Platform } from 'react-native'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import type { ShopAddress, ShopOwnerProfile } from '~/commerce/lib/shop-location'
 import { formatShopCountry, formatShopLocation } from '~/commerce/lib/shop-location'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ProfileLink } from '~/community/components/ProfileLink'
-import { createDirectConversation } from '~/chat/lib/chats'
 import { appRoutes, chatRoutes, commerceRoutes } from '~/lib/routes'
 import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -85,6 +94,7 @@ export function ShopSellerBuyBox({
     if (user.id === ownerUserId) return
 
     setMessaging(true)
+    const { createDirectConversation } = await import('~/chat/lib/chats')
     const { conversationId, error } = await createDirectConversation(ownerUserId)
     setMessaging(false)
     if (error || !conversationId) {

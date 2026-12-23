@@ -11,19 +11,18 @@ import {
   type ProfileRecommendation,
   type RecommendationRequest,
 } from '~/community/lib/recommendations'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
-  Field,
   Icons,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'

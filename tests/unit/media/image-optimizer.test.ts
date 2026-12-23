@@ -45,7 +45,7 @@ describe('image optimizer', () => {
     expect(icon.headers.get('content-type')).toBe('image/png')
   }, 30_000)
 
-  it('redirects to CloudFront when the resize library is unavailable', async () => {
+  it('returns 404 when the resize library is unavailable', async () => {
     const source =
       'https://dfasp73o8frrg.cloudfront.net/listing-images/17b57bce-e772-42df-afc1-f560c6c8b902/1788353627206-fqum0adu.jpg'
     const { vi } = await import('vitest')
@@ -59,8 +59,7 @@ describe('image optimizer', () => {
         `http://localhost:8081/api/image?u=${encodeURIComponent(source)}&w=480&q=72`,
       ),
     )
-    expect(res.status).toBe(302)
-    expect(res.headers.get('location')).toBe(source)
+    expect(res.status).toBe(404)
     vi.doUnmock('jimp')
     vi.resetModules()
   }, 20_000)

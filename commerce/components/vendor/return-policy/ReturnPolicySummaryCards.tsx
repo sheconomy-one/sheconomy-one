@@ -1,6 +1,11 @@
 import { Platform } from 'react-native'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { RETURN_POLICY_UI_COPY } from '~/lib/return-policy/return-policy-ui.copy'
 import type { ReturnPolicyHubStats } from '~/lib/return-policy/return-policy-ui.utils'

@@ -12,8 +12,13 @@ import {
   type PayuCheckoutSectionId,
 } from '~/commerce/lib/payu-checkout-details'
 import type { PayuPaymentModeId } from '~/commerce/lib/payu-payment-modes'
-import { Input, ScrollView, Text, XStack, YStack } from '~/components/ui'
-
+import { Input } from '~/components/ui/Input'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type CheckoutPayuMethodPickerProps = {
   brandColor: string
   borderColor: string

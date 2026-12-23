@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
-import { Avatar, Button, Icons, Paragraph, ScrollView, Spinner, Text, TextArea, XStack, YStack } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Paragraph,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { StarRating } from '~/commerce/components/StarRating'
 import { radius } from '~/config/tokens'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'

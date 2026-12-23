@@ -25,7 +25,16 @@ import { useNetwork } from '~/community/hooks/useNetwork'
 import { useUserList } from '~/community/hooks/useUserList'
 import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { ScreenSearchField } from '~/components/search'
-import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useProfile } from '~/hooks/useProfile'
 import { textMatchesQuery } from '~/lib/search'
 import { buildAbsoluteUrl } from '~/lib/platform/url'

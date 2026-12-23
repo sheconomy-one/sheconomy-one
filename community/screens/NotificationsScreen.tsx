@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react'
+import { Platform } from 'react-native'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityPageHeader } from '~/community/components/CommunityPageHeader'
@@ -6,7 +7,7 @@ import { NotificationContextActions } from '~/community/components/NotificationC
 import {
   CommunityFilterPill,
 } from '~/community/components/CommunityFilters'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -17,11 +18,20 @@ import {
   type NotificationProductFilter,
 } from '~/community/lib/notifications'
 import { ScreenSearchField } from '~/components/search'
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { filterBySearchQuery } from '~/lib/search'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { FlashList } from '@shopify/flash-list'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -40,7 +50,8 @@ export function NotificationsScreen() {
   const ui = useAppUi()
   const { user } = useSupabase()
   const cacheKey = user?.id ? CACHE_KEYS.notifications(user.id) : null
-  const initial = cacheKey ? peekAppCache<NotificationsCache>(cacheKey) : null
+  const initial =
+    Platform.OS !== 'web' && cacheKey ? peekAppCache<NotificationsCache>(cacheKey) : null
   const [items, setItems] = useState<AppNotification[]>(initial?.items ?? [])
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(initial?.hasMore ?? false)

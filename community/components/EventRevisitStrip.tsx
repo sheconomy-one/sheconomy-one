@@ -5,8 +5,16 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useEventRevisitHub } from '~/community/hooks/useEventRevisitHub'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { EventRevisitCard } from '~/community/lib/event-revisit-hub'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 export function EventRevisitStrip() {

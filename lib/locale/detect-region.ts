@@ -2,7 +2,7 @@ import { Platform } from 'react-native'
 
 import { inferCountryFromLocale } from '~/commerce/lib/infer-country-from-locale'
 import { defaultCurrencyForCountry } from '~/lib/locale/region-data'
-import { getDefaultCountryCode } from '~/lib/geo/data'
+import { getDefaultCountryCode } from '~/lib/geo/country-code'
 
 export type DetectedRegion = {
   countryCode: string

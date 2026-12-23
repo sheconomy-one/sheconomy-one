@@ -7,7 +7,13 @@ import {
   ZoomableImage,
   type ZoomableImageHandle,
 } from '~/components/media/ZoomableImage'
-import { AppBottomSheet, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { formatZoomPercent, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN } from '~/lib/zoom/zoom-levels'
 

@@ -2,7 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform } from 'react-native'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
-import { Field, Icons, Input, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import {
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SHEET_SEARCH_MIN_ITEMS } from '~/lib/search'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

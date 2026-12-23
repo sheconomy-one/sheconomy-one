@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Image, YStack } from '~/components/ui'
+import { Icons, Image, YStack } from '~/components/ui/chrome'
 import type { ListingMediaKind } from '~/commerce/lib/listing-media'
 import {
   getListingImageUrl,
@@ -119,8 +119,8 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
         height={height}
         objectFit={objectFit}
         loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        decoding="async"
+        fetchPriority={priority ? 'high' : 'low'}
+        decoding={priority ? 'sync' : 'async'}
         onError={handleImageError}
         onLoad={onLoad}
       />

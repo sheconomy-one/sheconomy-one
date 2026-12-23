@@ -94,10 +94,15 @@ function addBusinessDays(start: Date, days: number) {
 
 function formatDateRange(start: Date, end: Date) {
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
-  const startFmt = start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+  const startFmt = start.toLocaleDateString('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  })
   const endFmt = end.toLocaleDateString('en-IN', {
     month: sameMonth ? undefined : 'short',
     day: 'numeric',
+    timeZone: 'Asia/Kolkata',
   })
   return sameMonth ? `${startFmt}–${endFmt}` : `${startFmt} – ${endFmt}`
 }

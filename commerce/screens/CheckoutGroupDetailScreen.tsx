@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { OrderSupportSheet } from '~/commerce/components/OrderActionSheets'
 import { OrderTimeline } from '~/commerce/components/OrderTimeline'
 import { OrderStatusBadge } from '~/commerce/components/vendor/OrderStatusBadge'
@@ -13,8 +14,17 @@ import {
   type BuyerCheckoutGroupDetail,
   type BuyerShopOrderCard,
 } from '~/commerce/lib/buyer-checkout-groups'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { PageContent } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageContent } from '~/components/layout/FullWidthLayout'
 import { formatCurrency } from '~/lib/format'
 import { getOrderStatusDisplay } from '~/lib/orders/order.utils'
 import { commerceRoutes } from '~/lib/routes'

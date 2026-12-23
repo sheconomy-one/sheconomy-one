@@ -27,7 +27,8 @@ import { SaleEventBanner } from '~/commerce/components/SaleEventBanner'
 import { SponsoredListingsRail } from '~/commerce/components/SponsoredListingsRail'
 import { FollowedShopDigestEntryCard } from '~/commerce/components/FollowedShopDigestEntryCard'
 import { FollowedShopsRail } from '~/commerce/components/FollowedShopsRail'
-import { NearbyShopsSection, NearYouLocationChip } from '~/components/location'
+import { NearbyShopsSection } from '~/components/location/NearbyShopsSection'
+import { NearYouLocationChip } from '~/components/location/NearYouLocationChip'
 
 /**
  * Below-fold personalization strips — lazy-loaded so home critical JS

@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import { Badge, Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Badge,
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {

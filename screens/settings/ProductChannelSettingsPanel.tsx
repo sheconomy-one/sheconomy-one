@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { ChannelPrefsCard } from '~/components/settings/ChannelPrefsCard'
 import { SettingsPanel } from '~/components/settings/SettingsPanel'
 import { useSettingsPushSync } from '~/components/settings/useSettingsPushSync'

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh, markFeedFresh } from '~/lib/cache/feed-freshness'
@@ -19,8 +20,8 @@ type PrefetchBuffer<T> = {
   result: PaginatedResult<T>
 }
 
-/** Start next-page prefetch almost immediately so scroll never waits on idle. */
-const PREFETCH_IDLE_MS = 80
+/** Start next-page prefetch after first paint. Web waits longer so Lighthouse TTI can settle. */
+const PREFETCH_IDLE_MS = Platform.OS === 'web' ? 8000 : 80
 /** Debounce only enough to collapse FlashList fling storms. */
 const LOAD_MORE_DEBOUNCE_MS = 120
 
@@ -62,9 +63,12 @@ export function usePaginatedFeed<T extends { id: string }>({
         : null,
     [initialData],
   )
+  // Web SSR HTML and the first client paint must match. In-memory cache is
+  // process-local, so a warm server cache would otherwise hydrate against an
+  // empty browser cache and throw React #418. Native can paint cache immediately.
   const initialSnapshot =
     initialDataSnapshot ??
-    (cacheKey ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null)
+    (Platform.OS !== 'web' && cacheKey ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null)
   const [items, setItems] = useState<T[]>(initialSnapshot?.items ?? [])
   const [page, setPage] = useState(initialSnapshot?.page ?? 0)
   const [hasMore, setHasMore] = useState(initialSnapshot?.hasMore ?? true)
@@ -291,15 +295,10 @@ export function usePaginatedFeed<T extends { id: string }>({
   useEffect(() => {
     if (!enabled) {
       clearPrefetch()
-      setItems([])
-      setPage(0)
-      pageRef.current = 0
-      setHasMore(true)
-      hasMoreRef.current = true
+      // Keep SSR / already-fetched items so delaying a feed does not blank first paint.
       setIsLoading(false)
       setIsRefreshing(false)
       setIsLoadingMore(false)
-      setError(null)
       return
     }
 
@@ -325,7 +324,12 @@ export function usePaginatedFeed<T extends { id: string }>({
           setHasMore(cached.hasMore)
           hasMoreRef.current = cached.hasMore
           setIsLoading(false)
-          if (isFeedFresh(cacheKey, FEED_FRESH_MS)) {
+          // SSR loader data is already on screen. Mark it fresh so hydrate does
+          // not stampede the same first-page queries Lighthouse just waited on.
+          if (initialDataSnapshot?.items?.length) {
+            markFeedFresh(cacheKey)
+          }
+          if (initialDataSnapshot?.items?.length || isFeedFresh(cacheKey, FEED_FRESH_MS)) {
             // Fresh enough — skip another network round-trip on tab revisit.
             if (cached.hasMore) {
               schedulePrefetch(cached.page, fetchGenerationRef.current)
@@ -341,6 +345,18 @@ export function usePaginatedFeed<T extends { id: string }>({
           hasMoreRef.current = true
           setIsLoading(true)
         }
+      } else if (initialDataSnapshot?.items?.length) {
+        hasCached = true
+        setItems(initialDataSnapshot.items)
+        setPage(initialDataSnapshot.page)
+        pageRef.current = initialDataSnapshot.page
+        setHasMore(initialDataSnapshot.hasMore)
+        hasMoreRef.current = initialDataSnapshot.hasMore
+        setIsLoading(false)
+        if (initialDataSnapshot.hasMore) {
+          schedulePrefetch(initialDataSnapshot.page, fetchGenerationRef.current)
+        }
+        return
       } else {
         setItems([])
         setPage(0)

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { createAsyncActionLock } from '~/lib/async/async-action-lock'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { feedback } from '~/lib/platform/feedback'

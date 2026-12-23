@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { getAllGeoCountries, getCountryName } from '~/lib/geo/data'
+} from '~/components/ui/chrome'
+import { countryFlagEmoji, getCountryName, listRegionCountries } from '~/lib/geo/country-code'
 import {
   PRIORITY_COUNTRY_CODES,
   REGION_LANGUAGES,
@@ -86,16 +86,17 @@ export function RegionPreferencesSheet({ open, onOpenChange }: RegionPreferences
   }, [open, prefs.countryCode, prefs.languageCode, prefs.currencyCode])
 
   const countries = useMemo(() => {
-    const all = getAllGeoCountries()
+    const all = listRegionCountries().map((country) => ({
+      isoCode: country.code,
+      name: country.name,
+      flag: countryFlagEmoji(country.code),
+    }))
     const priority = new Set<string>(PRIORITY_COUNTRY_CODES as unknown as string[])
     const q = countryQuery.trim().toLowerCase()
     let list = all
     if (q) {
       list = all.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.isoCode.toLowerCase().includes(q) ||
-          c.phonecode.includes(q),
+        (c) => c.name.toLowerCase().includes(q) || c.isoCode.toLowerCase().includes(q),
       )
     } else {
       const prioritized = PRIORITY_COUNTRY_CODES.map((code) =>

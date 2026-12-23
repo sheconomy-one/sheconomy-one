@@ -1,4 +1,4 @@
-import { Button, Icons } from '~/components/ui'
+import { Button, Icons } from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingCalendarIconButtonProps = {

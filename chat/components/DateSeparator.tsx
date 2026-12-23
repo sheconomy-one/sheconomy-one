@@ -1,6 +1,5 @@
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Text, XStack } from '~/components/ui'
-
+import { Text, XStack } from '~/components/ui/chrome'
 export function DateSeparator({ label }: { label: string }) {
   const chat = useChatTheme()
   if (!label) return null

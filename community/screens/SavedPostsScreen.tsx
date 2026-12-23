@@ -18,9 +18,17 @@ import {
   buildSavedShoppablePriceDropRows,
   countSavedShoppablePriceDrops,
 } from '~/community/lib/saved-shoppable-nudges'
-import { HorizontalScrollRow } from '~/components/layout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { ScreenSearchField } from '~/components/search'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { filterBySearchQuery } from '~/lib/search'
 import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'

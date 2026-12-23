@@ -19,24 +19,21 @@ import {
   validateCardInput,
   validateUpiId,
 } from '~/commerce/lib/payment-methods'
-import {
-  CommercePageHeader,
-  CommercePanel,
-  MarketplacePage,
-} from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
+import { MarketplacePage } from '~/commerce/components/marketplace-shell'
+import { Field, Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
-  Switch,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'

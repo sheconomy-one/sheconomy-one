@@ -5,8 +5,14 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { openComposer, type ComposerOptions } from '~/community/lib/composer-store'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes, routes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { useProfile } from '~/hooks/useProfile'

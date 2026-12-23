@@ -10,8 +10,15 @@ import {
   type PlaylistWithPrograms,
 } from '~/class/lib/playlists'
 import { getProgramSlug } from '~/class/lib/programs'
-import { FullWidthLayout, PageCenter } from '~/components/layout'
-import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { FullWidthLayout, PageCenter } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
 import { classRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'

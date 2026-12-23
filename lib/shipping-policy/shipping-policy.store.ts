@@ -6,6 +6,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import * as shippingPolicyService from '~/lib/shipping-policy/shipping-policy.service'
@@ -502,3 +504,5 @@ export function selectListingShippingPolicies(
 export function selectSortedShippingPolicies(state: RootState): ShippingPolicy[] {
   return sortShippingPolicies(state.shippingPolicy.shippingPolicies)
 }
+
+injectReducer('shippingPolicy', shippingPolicyReducer)

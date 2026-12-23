@@ -6,6 +6,7 @@ import {
   loadPendingOrderSuccess,
   savePendingOrderSuccess,
 } from '~/commerce/lib/customer-orders'
+import { usePageSeo } from '~/components/seo/RouteSeo'
 
 /**
  * Minimal PayU 3DS / bank return — loads inside an iframe only.
@@ -13,6 +14,11 @@ import {
  */
 export default function PayUEmbedReturnRoute() {
   const params = useLocalSearchParams<{ status?: string; txn?: string }>()
+  usePageSeo({
+    title: 'Completing Payment',
+    description: 'Completing your SHEconomy payment. You can return to checkout if this page does not close.',
+    noindex: true,
+  })
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return

@@ -5,7 +5,14 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useStoryRings } from '~/community/hooks/useStories'
 import { BRAND_BLUE, BRAND_STORY_GRADIENT } from '~/community/lib/constants'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { brandColors } from '~/config/brand-colors'
 import { communityRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'

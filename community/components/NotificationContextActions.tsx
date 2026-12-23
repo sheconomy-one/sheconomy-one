@@ -9,7 +9,8 @@ import {
   resolveNotificationActorUserId,
   type AppNotification,
 } from '~/community/lib/notifications'
-import { Button, Icons, XStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Button, Icons, XStack } from '~/components/ui/chrome'
 import { admitParticipant, rejectParticipant } from '~/co-work/lib/meetings'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 

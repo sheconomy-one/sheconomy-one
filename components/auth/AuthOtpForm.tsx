@@ -1,21 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Keyboard, Platform, View } from 'react-native'
 
 import { AUTH_COPY } from '~/components/auth/auth-copy'
 import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
 import { AuthStepProgress } from '~/components/auth/AuthMethodTabs'
 import { AppTextField } from '~/components/forms/AppTextField'
-import { PhoneInput } from '~/components/forms/PhoneInput'
+import { Field } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { OtpCodeInput } from '~/features/auth/components/OtpCodeInput'
 import { useOtpAutofill } from '~/features/auth/hooks/useOtpAutofill'
 import { sendAuthOtp, verifyAuthOtp } from '~/features/auth/services/auth-otp'
@@ -30,20 +29,20 @@ import {
   requestDeviceEmailHint,
 } from '~/lib/platform/email-hint'
 import { isPhoneHintSupported, requestPhoneNumberHint } from '~/lib/platform/phone-hint'
-import { DEFAULT_COUNTRY } from '~/lib/phone/countries'
-import {
-  formatPhoneForDisplay,
-  isValidPhone,
-  normalizePhoneNumber,
-  parseE164Phone,
-} from '~/lib/phone/phone'
-import { getSession, type OtpChannel } from '~/lib/supabase/auth'
+import { getSession } from '~/lib/supabase/auth-session'
+import type { OtpChannel } from '~/lib/supabase/auth'
 import { email, otp, required } from '~/lib/validation'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const RESEND_COOLDOWN_SECONDS = 30
 const OTP_LENGTH = 6
+
+const LazyPhoneInput = lazy(() =>
+  import('~/components/forms/PhoneInput').then((module) => ({ default: module.PhoneInput })),
+)
+
+type PhoneRuntime = typeof import('~/components/auth/auth-phone-runtime')
 
 type AuthOtpFormProps = {
   channel: OtpChannel
@@ -62,8 +61,23 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
   const sendingRef = useRef(false)
   const identifierRef = useRef('')
   const lastAutoSubmitRef = useRef<string | null>(null)
+  const [phoneRuntime, setPhoneRuntime] = useState<PhoneRuntime | null>(null)
 
   const isEmail = channel === 'email'
+
+  useEffect(() => {
+    if (isEmail) {
+      setPhoneRuntime(null)
+      return
+    }
+    let cancelled = false
+    void import('~/components/auth/auth-phone-runtime').then((module) => {
+      if (!cancelled) setPhoneRuntime(module)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [isEmail])
 
   const schema = useMemo(
     () => ({
@@ -74,7 +88,9 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
           : [
               required('Enter your mobile number.'),
               (value: string) =>
-                isValidPhone(value.trim()) ? null : 'Enter a valid mobile number.',
+                !phoneRuntime || phoneRuntime.isValidPhone(value.trim())
+                  ? null
+                  : 'Enter a valid mobile number.',
             ],
       },
       otpCode: {
@@ -85,7 +101,7 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
         ],
       },
     }),
-    [isEmail],
+    [isEmail, phoneRuntime],
   )
 
   const form = useFormValidation(schema)
@@ -116,11 +132,12 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
   }, [isEmail, otpSent])
 
   function applyPhoneHint(raw: string) {
-    const normalized = normalizePhoneNumber(raw, DEFAULT_COUNTRY)
-    const parsed = parseE164Phone(normalized)
+    if (!phoneRuntime) return false
+    const normalized = phoneRuntime.normalizePhoneNumber(raw, phoneRuntime.DEFAULT_COUNTRY)
+    const parsed = phoneRuntime.parseE164Phone(normalized)
     const next = parsed
       ? `${parsed.country.dialCode}${parsed.nationalNumber}`
-      : normalized && isValidPhone(normalized)
+      : normalized && phoneRuntime.isValidPhone(normalized)
         ? normalized
         : null
     if (!next) return false
@@ -193,7 +210,7 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
       }
       return raw.toLowerCase()
     }
-    if (!isValidPhone(raw)) {
+    if (!phoneRuntime?.isValidPhone(raw)) {
       form.fields.identifier.touch()
       form.fields.identifier.onChange(raw)
       form.fields.identifier.validate()
@@ -270,7 +287,9 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
         tone: 'success',
         message: isEmail
           ? 'Enter the newest code from your inbox — older codes will not work.'
-          : `Enter the newest code sent to ${formatPhoneForDisplay(validated)}.`,
+          : `Enter the newest code sent to ${
+              phoneRuntime?.formatPhoneForDisplay(validated) ?? validated
+            }.`,
       })
     } catch (error) {
       const message = toUserFacingError(
@@ -384,7 +403,8 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
 
   const displayIdentifier = isEmail
     ? form.fields.identifier.value.trim().toLowerCase()
-    : formatPhoneForDisplay(form.fields.identifier.value)
+    : phoneRuntime?.formatPhoneForDisplay(form.fields.identifier.value) ??
+      form.fields.identifier.value
 
   const identifierError = form.fields.identifier.showError ? form.fields.identifier.error : null
   const otpFieldError = form.fields.otpCode.showError ? form.fields.otpCode.error : null
@@ -457,7 +477,7 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
             <Text fontSize={14} color={ui.textMuted} lineHeight={21}>
               {isEmail
                 ? 'We will email a one-time code. New accounts are created automatically.'
-                : `Enter your ${DEFAULT_COUNTRY.name} number — we will text a secure code.`}
+                : `Enter your ${phoneRuntime?.DEFAULT_COUNTRY.name ?? 'mobile'} number — we will text a secure code.`}
             </Text>
           </YStack>
 
@@ -489,20 +509,22 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
                 />
               </AuthInputShell>
             ) : (
-              <PhoneInput
-                value={form.fields.identifier.value}
-                onChange={(next) => {
-                  setApiError(null)
-                  identifierRef.current = next
-                  form.fields.identifier.onChange(next)
-                }}
-                onBlur={form.fields.identifier.onBlur}
-                invalid={!!identifierError || !!apiError}
-                compact
-                disabled={isSubmitting}
-                defaultCountry={DEFAULT_COUNTRY}
-                autoFocus
-              />
+              <Suspense fallback={<YStack minHeight={48} />}>
+                <LazyPhoneInput
+                  value={form.fields.identifier.value}
+                  onChange={(next) => {
+                    setApiError(null)
+                    identifierRef.current = next
+                    form.fields.identifier.onChange(next)
+                  }}
+                  onBlur={form.fields.identifier.onBlur}
+                  invalid={!!identifierError || !!apiError}
+                  compact
+                  disabled={isSubmitting}
+                  defaultCountry={phoneRuntime?.DEFAULT_COUNTRY}
+                  autoFocus
+                />
+              </Suspense>
             )}
             {isEmail && isDeviceEmailHintSupported() ? (
               <Button
@@ -533,7 +555,9 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
             ) : null}
             {!isEmail && form.fields.identifier.value && !identifierError ? (
               <Text fontSize={12} color={ui.textMuted} marginTop={6}>
-                Sending to {formatPhoneForDisplay(form.fields.identifier.value)}
+                Sending to{' '}
+                {phoneRuntime?.formatPhoneForDisplay(form.fields.identifier.value) ??
+                  form.fields.identifier.value}
               </Text>
             ) : null}
           </Field>

@@ -1,10 +1,15 @@
 import { useEffect } from 'react'
 import { Platform, ScrollView } from 'react-native'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const TESTIMONIALS = [
@@ -98,12 +103,13 @@ function useMarqueeStyles() {
 interface CardProps {
   t: (typeof TESTIMONIALS)[number]
   ui: ReturnType<typeof useAppUi>
+  width?: number
 }
 
-function TestimonialCard({ t, ui }: CardProps) {
+function TestimonialCard({ t, ui, width = 340 }: CardProps) {
   return (
     <YStack
-      width={340}
+      width={width}
       flexShrink={0}
       backgroundColor={ui.surface}
       borderRadius={radius.card}
@@ -159,7 +165,7 @@ function TestimonialCard({ t, ui }: CardProps) {
           paddingHorizontal="$2"
           paddingVertical="$1"
         >
-          <Text fontSize={11} fontWeight="800" color="#16a34a">
+          <Text fontSize={11} fontWeight="800" color={ui.success}>
             {t.earnings}
           </Text>
         </YStack>
@@ -170,15 +176,16 @@ function TestimonialCard({ t, ui }: CardProps) {
 
 export function TestimonialsSection() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, sectionPadY, titleSize, bodySize, width } = useSellerLandingLayout()
   useMarqueeStyles()
+  const cardWidth = isDesktop ? 340 : Math.min(300, Math.max(240, width - gutter * 2 - 28))
 
   // Duplicate for seamless loop
   const doubled = [...TESTIMONIALS, ...TESTIMONIALS]
 
   return (
     <YStack
-      paddingVertical={isDesktop ? 80 : 56}
+      paddingVertical={sectionPadY}
       backgroundColor={ui.surfaceMuted}
       overflow="hidden"
     >
@@ -186,7 +193,7 @@ export function TestimonialsSection() {
       <YStack
         gap="$3"
         alignItems="center"
-        paddingHorizontal={isDesktop ? '$8' : '$4'}
+        paddingHorizontal={gutter}
         marginBottom="$8"
       >
         <XStack
@@ -197,13 +204,13 @@ export function TestimonialsSection() {
           paddingVertical="$1.5"
           borderRadius={radius.pill}
         >
-          <Icons.Star size={14} color={ui.brandDark} />
-          <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
+          <Icons.Star size={14} color={ui.brandText} />
+          <Text fontSize={12} fontWeight="700" color={ui.brandText}>
             Success Stories
           </Text>
         </XStack>
         <Text
-          fontSize={isDesktop ? 36 : 26}
+          fontSize={titleSize}
           fontWeight="900"
           color={ui.text}
           textAlign="center"
@@ -211,7 +218,7 @@ export function TestimonialsSection() {
           Women Who Are Winning on {BRAND_NAME}
         </Text>
         <Text
-          fontSize={isDesktop ? 17 : 14}
+          fontSize={bodySize}
           color={ui.textSecondary}
           textAlign="center"
           lineHeight={24}
@@ -220,8 +227,8 @@ export function TestimonialsSection() {
         </Text>
       </YStack>
 
-      {/* Marquee — web */}
-      {Platform.OS === 'web' && (
+      {/* Marquee — wide web */}
+      {Platform.OS === 'web' && isDesktop && (
         <YStack overflow="hidden" position="relative">
           {/* Fade edges */}
           <YStack
@@ -257,21 +264,23 @@ export function TestimonialsSection() {
           {/* Scrolling track */}
           <div className="she-marquee-track" style={{ paddingLeft: 16, paddingRight: 16 }}>
             {doubled.map((t, i) => (
-              <TestimonialCard key={i} t={t} ui={ui} />
+              <TestimonialCard key={i} t={t} ui={ui} width={cardWidth} />
             ))}
           </div>
         </YStack>
       )}
 
-      {/* Horizontal scroll — native */}
-      {Platform.OS !== 'web' && (
+      {/* Native-style snap carousel on compact web and all native screens */}
+      {(Platform.OS !== 'web' || !isDesktop) && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+          decelerationRate="fast"
+          snapToInterval={cardWidth + 12}
+          contentContainerStyle={{ paddingHorizontal: gutter, gap: 12 }}
         >
           {TESTIMONIALS.map((t, i) => (
-            <TestimonialCard key={i} t={t} ui={ui} />
+            <TestimonialCard key={i} t={t} ui={ui} width={cardWidth} />
           ))}
         </ScrollView>
       )}

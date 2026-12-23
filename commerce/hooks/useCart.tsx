@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { Platform } from 'react-native'
 
 import {
   addBundleToCart as addBundleToCartRpc,
@@ -27,19 +28,18 @@ import {
   type CartWithItems,
 } from '~/commerce/lib/cart'
 import { fetchCartBundle, resolveCartActor } from '~/commerce/lib/cart-rpc-fetch'
-import {
-  applyCouponCode,
-  autoApplyBestOffer,
-  reconcileCartDiscount,
-  toCartOfferItems,
-} from '~/commerce/lib/discounts'
 import { filterSelectedCartItems, useCartSelectionRevision } from '~/commerce/lib/cart-selection'
+
+async function loadCartDiscounts() {
+  return import('~/commerce/lib/discounts')
+}
 import { trackCommerceEvent } from '~/lib/analytics'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import type { Json } from '~/lib/supabase'
 import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { scheduleIdle } from '~/lib/schedule-idle'
 
 function cartFacingError(error: unknown, fallback: string): string | null {
   if (error == null || error === '') return null
@@ -190,6 +190,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...new Set(selectedItems.map((item) => item.shop_id).filter((id): id is string => !!id)),
     ]
     const listingIds = selectedItems.map((item) => item.listing_id)
+    const { autoApplyBestOffer, toCartOfferItems } = await loadCartDiscounts()
     const result = await autoApplyBestOffer({
       cartId: data.cart.id,
       subtotal: selectedSubtotal,
@@ -286,11 +287,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (cart.status === 'abandoned') {
         await withCartTimeout(
-          supabase
-            .from('carts')
-            .update({ status: 'active', last_activity_at: new Date().toISOString() })
-            .eq('id', cart.id)
-            .then(() => undefined),
+          Promise.resolve(
+            supabase
+              .from('carts')
+              .update({ status: 'active', last_activity_at: new Date().toISOString() })
+              .eq('id', cart.id),
+          ).then(() => undefined),
           'Reactivating cart',
         ).catch(() => undefined)
       }
@@ -323,6 +325,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       try {
         if (next.cart.applied_discount_id) {
           const selectedItems = filterSelectedCartItems(next.items)
+          const { reconcileCartDiscount, toCartOfferItems } = await loadCartDiscounts()
           const changed = await withCartTimeout(
             reconcileCartDiscount(next.cart, toCartOfferItems(selectedItems)),
             'Reconciling cart discount',
@@ -361,6 +364,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (authLoading) return
+    const path =
+      Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.pathname : ''
+    const cartCritical = /^\/(cart|checkout)(\/|$)/.test(path)
+    // Guest cart RPC is not needed for first paint on browse/home. Load it after idle
+    // so Lighthouse is not competing with cart + discount queries.
+    if (Platform.OS === 'web' && !cartCritical) {
+      setIsLoading(false)
+      return scheduleIdle(() => {
+        void loadCart()
+      }, 16000)
+    }
     void loadCart()
   }, [authLoading, loadCart])
 
@@ -380,6 +394,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     ;(async () => {
       const selectedItems = filterSelectedCartItems(cartData.items)
+      const { reconcileCartDiscount, toCartOfferItems } = await loadCartDiscounts()
       const changed = await reconcileCartDiscount(cart, toCartOfferItems(selectedItems))
       if (cancelled || !changed) return
 
@@ -594,6 +609,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         (sum, item) => sum + item.unit_price * item.quantity,
         0,
       )
+      const { applyCouponCode, toCartOfferItems } = await loadCartDiscounts()
       const { error: couponError } = await applyCouponCode({
         cartId: cart.id,
         code,

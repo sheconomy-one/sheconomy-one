@@ -8,10 +8,11 @@ import { seedHomeFeedCaches } from '~/lib/bootstrap/home-feed-cache'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { writeAppCache } from '~/lib/cache/app-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
+import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
-const HOME_SSR_CACHE_TTL_MS = 20_000
 const HOME_SSR_BUDGET_MS = 2_200
 const HOME_SSR_CACHE_KEY = '__sheconomyHomeSsrCache'
+let homeSsrRefreshing = false
 
 type HomeLoaderPayload = {
   data: Awaited<ReturnType<typeof fetchHomeBootstrap>>['data']
@@ -58,9 +59,19 @@ export async function homeLoader() {
     return loadHomePayload()
   }
 
-  const cached = homeSsrCache().current
-  if (cached && Date.now() - cached.at < HOME_SSR_CACHE_TTL_MS && cached.result.data) {
-    return cached.result
+  const hit = readSsrMemoryCache(homeSsrCache().current, (result) => Boolean(result.data))
+  if (hit) {
+    if (hit.stale && !homeSsrRefreshing) {
+      homeSsrRefreshing = true
+      void loadHomePayload()
+        .then((payload) => {
+          if (payload.data) homeSsrCache().current = writeSsrMemoryCache(payload)
+        })
+        .finally(() => {
+          homeSsrRefreshing = false
+        })
+    }
+    return hit.result
   }
 
   const pending = loadHomePayload()
@@ -73,10 +84,10 @@ export async function homeLoader() {
 
   void pending
     .then((payload) => {
-      if (payload.data) homeSsrCache().current = { at: Date.now(), result: payload }
+      if (payload.data) homeSsrCache().current = writeSsrMemoryCache(payload)
     })
     .catch(() => {})
 
-  if (timed.data) homeSsrCache().current = { at: Date.now(), result: timed }
+  if (timed.data) homeSsrCache().current = writeSsrMemoryCache(timed)
   return timed
 }

@@ -6,8 +6,13 @@ import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityFeedHeader } from '~/community/hooks/useCommunityFeedHeader'
 import { useRecommendationInbox } from '~/community/hooks/useRecommendationInbox'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function RecommendationInboxStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips } = useCommunityFeedHeader()

@@ -1,1 +1,7 @@
-export { GroupsScreen as default } from '~/community/screens/GroupsScreen'
+import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
+
+export default lazyRouteScreen(() =>
+  import('~/community/screens/GroupsScreen').then((module) => ({
+    default: module.GroupsScreen,
+  })),
+)

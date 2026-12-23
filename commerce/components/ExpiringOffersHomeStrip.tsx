@@ -1,10 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useExpiringOffersHome } from '~/commerce/hooks/useExpiringOffersHome'
 import type { ExpiringOfferHomeCard } from '~/commerce/lib/expiring-offers-home'
 import { expiringOffersHomeHref } from '~/commerce/lib/expiring-offers-home'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 function formatExpiresLabel(iso: string): string {

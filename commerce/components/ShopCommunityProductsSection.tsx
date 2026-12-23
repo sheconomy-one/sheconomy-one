@@ -4,7 +4,13 @@ import { PostProductStack } from '~/community/components/PostProductStack'
 import type { PostProduct } from '~/community/lib/community'
 import { fetchShopShoppableProducts } from '~/community/lib/shop-shoppable-products'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { trackCommunityCommerceShare } from '~/community/lib/community-commerce-analytics'
@@ -46,17 +52,7 @@ export function ShopCommunityProductsSection({
     }
   }, [shopId, ownerUserId])
 
-  if (loading) {
-    return (
-      <SectionShell>
-        <XStack paddingVertical={20} justifyContent="center">
-          <Spinner size="small" color={ui.brand} />
-        </XStack>
-      </SectionShell>
-    )
-  }
-
-  if (!products.length) return null
+  if (loading || !products.length) return null
 
   const profileShopHref =
     ownerHandle && ownerHandle.trim().length > 0

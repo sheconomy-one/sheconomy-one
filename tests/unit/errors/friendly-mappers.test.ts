@@ -19,6 +19,15 @@ const SQL =
   'new row for relation "listings" violates check constraint "listings_price_check"'
 
 describe('production friendly error mappers', () => {
+  it('maps not_authenticated to a sign-in prompt', () => {
+    setDev(false)
+    expect(toFriendlyShopError('not_authenticated')).toBe('Please sign in to manage your shop.')
+    expect(toFriendlyListingError('not_authenticated')).toBe('Please sign in to manage listings.')
+    expect(toFriendlyListingError('User not authenticated')).toBe(
+      'Please sign in to manage listings.',
+    )
+  })
+
   it('never returns blank or raw SQL for listing, shop, order, or verification', () => {
     setDev(false)
     for (const mapper of [

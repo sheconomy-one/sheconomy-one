@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Linking, Platform, Share } from 'react-native'
 
-import { PageSection } from '~/components/layout'
+import { PageSection } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -10,8 +11,7 @@ import {
   Theme,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { BRAND_THEME, getShadowStyle } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'

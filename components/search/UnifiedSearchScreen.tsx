@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { ListingBrowseView, ListingFiltersShell, ListingGrid, ShopGrid } from '~/commerce/components'
-import { fetchListingsByIds, type ListingSummary, type ShopSummary } from '~/commerce/lib/commerce'
-import { fetchProfilesByIds, type PublicProfile } from '~/community/lib/network'
+import type { ListingSummary, ShopSummary } from '~/commerce/lib/commerce'
+import type { PublicProfile } from '~/community/lib/network'
 import { useSearchListings } from '~/commerce/hooks/useSearchListings'
 import { useSponsoredCommerce } from '~/commerce/hooks/useSponsoredCommerce'
 import { useUserGeo } from '~/commerce/hooks/useUserGeo'
@@ -18,29 +17,47 @@ import {
 } from '~/commerce/lib/search-history'
 import { SearchHitRow } from '~/components/search/SearchHitRow'
 import { AppLink } from '~/components/navigation/AppLink'
-import { FullWidthLayout, HorizontalScrollRow, PageSection } from '~/components/layout'
-import { Avatar, Button, EmptyState, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'
+import { availableSearchScopes, canAccessSearchScope, searchScopeGateHref } from '~/lib/search/access'
+import { isShopSetupQuestion, suggestHitOrder } from '~/lib/search/suggest-intent'
+import { isTripListingText, isWeekendPlanQuery } from '~/lib/search/weekend-plan'
 import {
-  availableSearchScopes,
-  canAccessSearchScope,
-  federatedSearch,
-  isShopSetupQuestion,
-  isTripListingText,
-  isWeekendPlanQuery,
-  runAiSearch,
   SEARCH_SCOPE_LABELS,
-  searchScopeGateHref,
-  suggestHitOrder,
   type FederatedSearchResult,
   type SearchHit,
   type SearchScope,
-} from '~/lib/search'
+} from '~/lib/search/types'
 import type { AiEntityHit, AiResultKind, AiSearchGroup } from '~/lib/ai/types'
 import { toUserFacingError } from '~/lib/errors/user-facing'
-import { getPublicShops } from '~/lib/shop/shop.service'
+
+const ListingBrowseView = lazy(() =>
+  import('~/commerce/components/ListingBrowseView').then((m) => ({ default: m.ListingBrowseView })),
+)
+const ListingFiltersShell = lazy(() =>
+  import('~/commerce/components/ListingFiltersShell').then((m) => ({
+    default: m.ListingFiltersShell,
+  })),
+)
+const ListingGrid = lazy(() =>
+  import('~/commerce/components/ListingGrid').then((m) => ({ default: m.ListingGrid })),
+)
+const ShopGrid = lazy(() =>
+  import('~/commerce/components/ShopGrid').then((m) => ({ default: m.ShopGrid })),
+)
 import { appRoutes, commerceRoutes, vendorRoutes } from '~/lib/routes'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
 import { AI_NAME } from '~/config/brand'
@@ -221,7 +238,9 @@ export function UnifiedSearchScreen({
     let cancelled = false
     setAiLoading(true)
     setAiError(null)
-    void runAiSearch(query, profile?.location)
+    void import('~/lib/search/ai-search').then(({ runAiSearch }) =>
+      runAiSearch(query, profile?.location),
+    )
       .then((next) => {
         if (cancelled) return
         setAiAnswer(next.answer)
@@ -265,7 +284,8 @@ export function UnifiedSearchScreen({
     }
     let cancelled = false
     setAiListingsLoading(true)
-    void fetchListingsByIds(aiListingIds)
+    void import('~/commerce/lib/commerce')
+      .then(({ fetchListingsByIds }) => fetchListingsByIds(aiListingIds))
       .then((rows) => {
         if (cancelled) return
         const visible = isWeekendPlanQuery(query)
@@ -298,12 +318,18 @@ export function UnifiedSearchScreen({
     setAiEntitiesLoading(true)
     const load =
       aiResultKind === 'person'
-        ? fetchProfilesByIds(aiEntityIds).then((rows) => {
+        ? import('~/community/lib/network')
+            .then(({ fetchProfilesByIds }) => fetchProfilesByIds(aiEntityIds))
+            .then((rows) => {
             if (cancelled) return
             setAiProfiles(rows)
             setAiShops([])
           })
-        : getPublicShops({ shopIds: aiEntityIds }, { limit: aiEntityIds.length }).then((res) => {
+        : import('~/lib/shop/shop.service')
+            .then(({ getPublicShops }) =>
+              getPublicShops({ shopIds: aiEntityIds }, { limit: aiEntityIds.length }),
+            )
+            .then((res) => {
             if (cancelled) return
             const byId = new Map((res.data?.items ?? []).map((shop) => [shop.id, shop]))
             setAiShops(
@@ -344,15 +370,19 @@ export function UnifiedSearchScreen({
     let cancelled = false
     setLoading(true)
     setError(null)
-    void federatedSearch(query, {
-      scope,
-      limitPerScope: scope === 'all' ? 6 : 24,
-      tier,
-      userId: user?.id,
-      latitude: userGeo.latitude,
-      longitude: userGeo.longitude,
-      memberLocation: profile?.location,
-    }).then((next) => {
+    void import('~/lib/search/federate')
+      .then(({ federatedSearch }) =>
+        federatedSearch(query, {
+          scope,
+          limitPerScope: scope === 'all' ? 6 : 24,
+          tier,
+          userId: user?.id,
+          latitude: userGeo.latitude,
+          longitude: userGeo.longitude,
+          memberLocation: profile?.location,
+        }),
+      )
+      .then((next) => {
       if (cancelled) return
       setResult(next)
       setLoading(false)
@@ -440,7 +470,7 @@ export function UnifiedSearchScreen({
                 Create a shop
               </Text>
               <Text fontSize={14} color={ui.text} lineHeight={21}>
-                Open Create shop from the menu, or go to Create shop. Sign in first. If verification is still pending, finish it, then continue. After the shop exists, manage it from Manage shop.
+                Open Create shop from the menu, or go to the seller landing page. Sign in first if asked. If verification is still pending, finish it, then continue. After the shop exists, manage it from Manage shop.
               </Text>
               <XStack gap="$3" flexWrap="wrap">
                 <AppLink href={commerceRoutes.createShop}>
@@ -546,7 +576,9 @@ export function UnifiedSearchScreen({
                   <Text fontSize={14} color={ui.textSecondary}>
                     Shops
                   </Text>
-                  <ShopGrid shops={aiShops} columns={listingGridColumns} />
+                  <Suspense fallback={<Spinner size="small" />}>
+                    <ShopGrid shops={aiShops} columns={listingGridColumns} />
+                  </Suspense>
                 </YStack>
               ) : null}
               {!aiLoading &&
@@ -597,12 +629,14 @@ export function UnifiedSearchScreen({
                         <Text fontSize={16} fontWeight="800" color={ui.text}>
                           {group.label}
                         </Text>
-                        <ListingGrid
-                          listings={cards}
-                          columns={listingGridColumns}
-                          personalize={false}
-                          showQuickAdd
-                        />
+                        <Suspense fallback={<Spinner size="small" />}>
+                          <ListingGrid
+                            listings={cards}
+                            columns={listingGridColumns}
+                            personalize={false}
+                            showQuickAdd
+                          />
+                        </Suspense>
                       </YStack>
                     )
                   })}
@@ -617,12 +651,14 @@ export function UnifiedSearchScreen({
                   <Text fontSize={14} color={ui.text} lineHeight={21}>
                     {aiAnswer || `Products for “${aiSearchTerm || query}”`}
                   </Text>
-                  <ListingGrid
-                    listings={aiListings}
-                    columns={listingGridColumns}
-                    personalize={false}
-                    showQuickAdd
-                  />
+                  <Suspense fallback={<Spinner size="small" />}>
+                    <ListingGrid
+                      listings={aiListings}
+                      columns={listingGridColumns}
+                      personalize={false}
+                      showQuickAdd
+                    />
+                  </Suspense>
                 </YStack>
               ) : null}
               {!aiLoading &&
@@ -767,37 +803,39 @@ export function UnifiedSearchScreen({
         ) : null}
 
         {!gated && query && listingsBrowseEnabled ? (
-          <ListingFiltersShell
-            filters={filters}
-            onApply={updateFilters}
-            sortInToolbar
-            resultCount={
-              listingsFeed.isLoading && listingsFeed.items.length === 0
-                ? null
-                : listingsFeed.items.length
-            }
-            resultsLabel="Show results"
-          >
-            <ListingBrowseView
-              key={filterKey}
-              hideHeader
-              title="Listing results"
-              items={listingsFeed.items}
-              isLoading={listingsFeed.isLoading && listingsFeed.items.length === 0}
-              isLoadingMore={listingsFeed.isLoadingMore}
-              hasMore={listingsFeed.hasMore}
-              error={listingsFeed.error}
-              onLoadMore={listingsFeed.loadMore}
-              onRetry={listingsFeed.refresh}
-              sponsoredItems={sponsoredListings.items}
-              onSponsoredEvent={(item, event) => void sponsoredListings.track(item, event)}
-              emptyMessage={
-                aiLoading
-                  ? 'Finding matches…'
-                  : `No listing results for “${effectiveListingQuery || query}”.`
+          <Suspense fallback={<Spinner size="small" />}>
+            <ListingFiltersShell
+              filters={filters}
+              onApply={updateFilters}
+              sortInToolbar
+              resultCount={
+                listingsFeed.isLoading && listingsFeed.items.length === 0
+                  ? null
+                  : listingsFeed.items.length
               }
-            />
-          </ListingFiltersShell>
+              resultsLabel="Show results"
+            >
+              <ListingBrowseView
+                key={filterKey}
+                hideHeader
+                title="Listing results"
+                items={listingsFeed.items}
+                isLoading={listingsFeed.isLoading && listingsFeed.items.length === 0}
+                isLoadingMore={listingsFeed.isLoadingMore}
+                hasMore={listingsFeed.hasMore}
+                error={listingsFeed.error}
+                onLoadMore={listingsFeed.loadMore}
+                onRetry={listingsFeed.refresh}
+                sponsoredItems={sponsoredListings.items}
+                onSponsoredEvent={(item, event) => void sponsoredListings.track(item, event)}
+                emptyMessage={
+                  aiLoading
+                    ? 'Finding matches…'
+                    : `No listing results for “${effectiveListingQuery || query}”.`
+                }
+              />
+            </ListingFiltersShell>
+          </Suspense>
         ) : null}
 
         {!gated && query && scope !== 'listings' && !(aiMode && aiResultKind !== 'listing') ? (

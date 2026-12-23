@@ -1,7 +1,14 @@
 import { useLocalSearchParams } from 'one'
 import { useCallback, useEffect, useState } from 'react'
 
-import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkSectionLabel } from '~/co-work/components/CoWorkUi'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { meetingFeatureFlags } from '~/co-work/lib/meeting-feature-flags'

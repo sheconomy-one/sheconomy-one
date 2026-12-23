@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 
-import { Button, Text, YStack } from '~/components/ui'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {

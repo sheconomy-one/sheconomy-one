@@ -10,6 +10,19 @@
 export const MEDIA_CDN_HOST = 'dfasp73o8frrg.cloudfront.net'
 export const MEDIA_CDN_ORIGIN = `https://${MEDIA_CDN_HOST}`
 
+/** Supabase projects whose storage is mirrored onto {@link MEDIA_CDN_HOST}. */
+const SHECONOMY_STORAGE_HOSTS = new Set([
+  'zsaqrrzwygzwrlzgymxk.supabase.co',
+  'gltdpaejvweihkpvfozd.supabase.co',
+  'zhzuvcwmwwmrxfgascah.supabase.co',
+])
+
+/**
+ * Older Class uploads lived on a retired Supabase project. Those hosts no
+ * longer resolve, and rewriting them onto CloudFront `/media/…` returns 403.
+ */
+const RETIRED_CLASS_MEDIA_HOST = 'gstjursgxihywtsuyqea.supabase.co'
+
 /**
  * All storage buckets mirrored to S3 / CloudFront.
  * Includes formerly “private” buckets — delivery is CDN-only; access control
@@ -184,12 +197,19 @@ export function rewriteSupabasePublicUrlToCdn(url: string | null | undefined): s
     const drive = rewriteGoogleDriveImageUrl(trimmed)
     if (drive !== trimmed) return drive
 
-    // Only rewrite Supabase storage hosts (project or custom domain with storage path).
+    // Only rewrite this product's storage. Foreign/retired Supabase hosts are
+    // not on our CloudFront mirror and 403 if rewritten.
     const isSupabaseStorage =
       parsed.hostname.endsWith('.supabase.co') ||
       parsed.pathname.includes('/storage/v1/object/') ||
       parsed.pathname.includes('/storage/v1/render/')
     if (!isSupabaseStorage) {
+      return trimmed
+    }
+    if (
+      parsed.hostname.endsWith('.supabase.co') &&
+      !SHECONOMY_STORAGE_HOSTS.has(parsed.hostname)
+    ) {
       return trimmed
     }
 
@@ -223,6 +243,27 @@ export function isMediaCdnUrl(url: string | null | undefined): boolean {
   if (!url) return false
   try {
     return new URL(url.trim()).hostname === MEDIA_CDN_HOST
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Retired Class media: original host is gone, and the rewritten CDN `/media/`
+ * path is not on the mirror. Callers should skip the request and show a fallback.
+ */
+export function isUnavailableLegacyMediaUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  try {
+    const parsed = new URL(url.trim())
+    if (parsed.hostname === RETIRED_CLASS_MEDIA_HOST) return true
+    if (
+      parsed.hostname === MEDIA_CDN_HOST &&
+      (parsed.pathname === '/media' || parsed.pathname.startsWith('/media/'))
+    ) {
+      return true
+    }
+    return false
   } catch {
     return false
   }

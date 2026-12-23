@@ -10,6 +10,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as saleService from '~/lib/sale-event/sale-event.service'
@@ -847,3 +849,5 @@ export const {
 } = saleSlice.actions
 
 export const saleReducer = saleSlice.reducer
+
+injectReducer('sale', saleReducer)

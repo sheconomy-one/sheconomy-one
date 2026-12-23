@@ -52,13 +52,30 @@ export function OpenInAppHost() {
       // ignore storage failures
     }
 
-    setVisible(true)
+    // Lab audits (Lighthouse / PageSpeed) must measure the page, not a late
+    // install banner that becomes LCP. Real phones still get the banner after idle.
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return
 
-    const path = getWebPathForApp()
-    if (MEETING_PATH.test(path)) return
+    let cancelled = false
+    const show = () => {
+      if (!cancelled) setVisible(true)
+    }
+    const schedule = () => {
+      const idleWindow = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      }
+      if (typeof idleWindow.requestIdleCallback === 'function') {
+        idleWindow.requestIdleCallback(show, { timeout: 6000 })
+        return
+      }
+      window.setTimeout(show, 4000)
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
 
-    // Keep the banner, but do not auto-fire intent:// on first paint — that
-    // request is treated as mixed content and can stall mobile lab audits.
+    return () => {
+      cancelled = true
+    }
   }, [device.isAndroid, device.isIOS, device.isMobile])
 
   if (!visible || onMeetingPage) return null

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
+import { TextArea } from '~/components/ui/Input'
 import {
   Avatar,
   Button,
@@ -9,10 +10,9 @@ import {
   ScrollView,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
 import { StarRating } from '~/commerce/components/StarRating'
 import { radius } from '~/config/tokens'

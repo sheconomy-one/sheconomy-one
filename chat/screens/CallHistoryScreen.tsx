@@ -9,7 +9,17 @@ import { fetchCallHistory, type CallHistoryEntry } from '~/chat/lib/calls'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { formatListTimestamp } from '~/chat/lib/time'
 import type { ChatSummary } from '~/chat/lib/types'
-import { Avatar, Button, Icons, ScrollView, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { chatRoutes, routes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'

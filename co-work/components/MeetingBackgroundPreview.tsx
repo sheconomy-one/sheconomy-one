@@ -27,8 +27,7 @@ import {
   webBackgroundOptionsFor,
   WebBackgroundProcessor,
 } from '~/co-work/lib/web-background-processor'
-import { useAppToast } from '~/components/ui'
-
+import { useAppToast } from '~/components/ui/useAppToast'
 const PREVIEW_CAPTURE: MediaTrackConstraints = { width: 640, height: 360, frameRate: 15 }
 
 function showTrack(video: HTMLVideoElement | null, track: MediaStreamTrack | null) {

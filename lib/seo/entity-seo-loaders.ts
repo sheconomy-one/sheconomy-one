@@ -24,6 +24,7 @@ import {
 import { pageSeo, plainSnippet, readRouteParam } from '~/lib/seo/seo-helpers'
 import { stripSiteNameSuffix, type PageSeo } from '~/lib/seo/seo'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 import { supabase } from '~/lib/supabase'
 
 export type EntitySeoLoaderResult = {
@@ -463,22 +464,79 @@ export async function blogPostSeoLoader({
   )
 }
 
+export type ProgramSeoLoaderResult = {
+  seo: PageSeo
+  program: Awaited<ReturnType<typeof fetchProgramBySlug>>['program']
+} | null
+
+const PROGRAM_SSR_CACHE_KEY = '__sheconomyProgramSsrCache'
+const programSsrRefreshing = new Set<string>()
+
+type ProgramSsrCacheEntry = {
+  at: number
+  result: NonNullable<ProgramSeoLoaderResult>
+}
+
+function programSsrCache(): Map<string, ProgramSsrCacheEntry> {
+  const g = globalThis as Record<string, unknown>
+  const existing = g[PROGRAM_SSR_CACHE_KEY]
+  if (existing instanceof Map) return existing as Map<string, ProgramSsrCacheEntry>
+  const created = new Map<string, ProgramSsrCacheEntry>()
+  g[PROGRAM_SSR_CACHE_KEY] = created
+  return created
+}
+
 export async function programSeoLoader({
   params,
   path,
-}: LoaderProps<{ slug?: string }>): Promise<EntitySeoLoaderResult> {
+}: LoaderProps<{ slug?: string }>): Promise<ProgramSeoLoaderResult> {
   const slug = resolveFromPath(params ?? {}, 'slug', path, /\/class\/([^/?#]+)/i)
-  if (!slug) return publish(null, path)
+  if (!slug) {
+    publish(null, path)
+    return null
+  }
 
+  if (typeof window === 'undefined') {
+    const hit = readSsrMemoryCache(
+      programSsrCache().get(slug),
+      (result) => Boolean(result.program),
+    )
+    if (hit) {
+      publish(hit.result.seo, path)
+      if (hit.stale && !programSsrRefreshing.has(slug)) {
+        programSsrRefreshing.add(slug)
+        void programSeoLoaderFresh(slug, path).finally(() => programSsrRefreshing.delete(slug))
+      }
+      return hit.result
+    }
+  }
+
+  return programSeoLoaderFresh(slug, path)
+}
+
+async function programSeoLoaderFresh(
+  slug: string,
+  path?: string | null,
+): Promise<ProgramSeoLoaderResult> {
   let program = null as Awaited<ReturnType<typeof fetchProgramBySlug>>['program']
   try {
     ;({ program } = await fetchProgramBySlug(slug))
   } catch {
-    return publish(pageSeo({ title: 'Class', canonicalPath: String(classRoutes.program(slug)) }), path)
+    const fallback = publish(
+      pageSeo({ title: 'Class', canonicalPath: String(classRoutes.program(slug)) }),
+      path,
+    )
+    return fallback ? { seo: fallback.seo, program: null } : null
   }
-  if (!program) return publish(pageSeo({ title: 'Class', canonicalPath: String(classRoutes.program(slug)) }), path)
+  if (!program) {
+    const fallback = publish(
+      pageSeo({ title: 'Class', canonicalPath: String(classRoutes.program(slug)) }),
+      path,
+    )
+    return fallback ? { seo: fallback.seo, program: null } : null
+  }
 
-  return publish(
+  const published = publish(
     pageSeo({
       title: program.title,
       description:
@@ -489,4 +547,11 @@ export async function programSeoLoader({
     }),
     path,
   )
+  const result = published
+    ? { seo: published.seo, program }
+    : { seo: pageSeo({ title: program.title }), program }
+  if (typeof window === 'undefined' && result.program) {
+    programSsrCache().set(slug, writeSsrMemoryCache(result))
+  }
+  return result
 }

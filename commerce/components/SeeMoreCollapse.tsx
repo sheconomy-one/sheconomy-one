@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const DEFAULT_COLLAPSED_HEIGHT = 168

@@ -2,8 +2,15 @@ import { useEffect, useState } from 'react'
 
 import { localListingComposeSuggestions, type ListingSuggestionChip } from '~/commerce/lib/listing-compose-suggestions'
 import { listingImageDraftToDataUrl } from '~/commerce/lib/listing-image-data-url'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   draftListingFromImage,
   fetchListingSuggestions,

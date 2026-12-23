@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
-import {
-  fetchNearbyShops,
-  useOptionalUserLocation,
-  type NearbyShop,
-} from '~/lib/location'
+import { fetchNearbyShops } from '~/lib/location/nearby-shops'
+import type { NearbyShop } from '~/lib/location/types'
+import { useOptionalUserLocation } from '~/lib/location/UserLocationContext'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { getShopSlug } from '~/lib/supabase/commerce'
 

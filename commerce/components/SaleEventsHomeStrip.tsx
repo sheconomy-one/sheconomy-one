@@ -1,10 +1,17 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useSaleEventsHome } from '~/commerce/hooks/useSaleEventsHome'
 import type { BuyerSaleEventHomeCard } from '~/commerce/lib/sale-events-home'
 import { buyerSaleEventsHomeHref } from '~/commerce/lib/sale-events-home'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export function SaleEventsHomeStrip({ inset = false }: { inset?: boolean }) {

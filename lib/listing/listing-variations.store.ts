@@ -8,6 +8,8 @@
 
 import { createAsyncThunk, createSlice, current } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as variationsService from '~/lib/listing/listing-variations.service'
@@ -170,3 +172,5 @@ const variationsSlice = createSlice({
 
 export const { resetVariations } = variationsSlice.actions
 export const listingVariationsReducer = variationsSlice.reducer
+
+injectReducer('listingVariations', listingVariationsReducer)

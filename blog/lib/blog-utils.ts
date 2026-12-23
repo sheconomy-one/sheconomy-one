@@ -1,6 +1,9 @@
 import { stripHtml } from '~/lib/cms'
 
-export function estimateReadTime(body = ''): number {
+export function estimateReadTime(body = '', minutes?: number | null): number {
+  if (typeof minutes === 'number' && Number.isFinite(minutes) && minutes > 0) {
+    return Math.max(1, Math.round(minutes))
+  }
   const wordCount = stripHtml(body).split(/\s+/).filter(Boolean).length
   return Math.max(1, Math.ceil(wordCount / 200))
 }

@@ -1,4 +1,4 @@
-import { Icons, XStack, YStack } from '~/components/ui'
+import { Icons, XStack, YStack } from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

@@ -1,4 +1,4 @@
-import { Text, XStack } from '~/components/ui'
+import { Text, XStack } from '~/components/ui/chrome'
 import { DISCOUNT_UI_COPY } from '~/lib/discount/discount-ui.copy'
 import type { DiscountHubTab } from '~/lib/discount/discount-ui.utils'
 import type { AppUiTokens } from '~/lib/theme/app-ui'

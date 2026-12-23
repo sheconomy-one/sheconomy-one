@@ -1,4 +1,13 @@
-import { forwardRef } from 'react'
+import {
+  cloneElement,
+  forwardRef,
+  isValidElement,
+  lazy,
+  Suspense,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { Platform } from 'react-native'
 import type { GetProps } from 'tamagui'
 import { Input as TInput, TextArea as TTextArea, YStack } from 'tamagui'
@@ -6,8 +15,14 @@ import { Input as TInput, TextArea as TTextArea, YStack } from 'tamagui'
 import { AppTextField } from '~/components/forms/AppTextField'
 import { SizableText } from '~/components/ui/Text'
 import { BRAND_THEME } from '~/config/tokens'
-import { WritingSuggestionBar } from '~/components/writing/WritingSuggestionBar'
 import { useDictationField } from '~/hooks/useDictationField'
+import { useAppUi } from '~/lib/theme/useAppUi'
+
+const WritingSuggestionBar = lazy(() =>
+  import('~/components/writing/WritingSuggestionBar').then((module) => ({
+    default: module.WritingSuggestionBar,
+  })),
+)
 
 const sharedFieldStyle = {
   borderRadius: '$6',
@@ -63,8 +78,48 @@ type FieldControlExtra = {
   dictation?: boolean
 }
 
+function WritingAssist({
+  field,
+  paused,
+  value,
+  flex,
+  onChangeText,
+}: {
+  field: ReactNode
+  paused?: boolean
+  value?: unknown
+  flex?: unknown
+  onChangeText?: (text: string) => void
+}) {
+  const [active, setActive] = useState(false)
+  const enhanced = isValidElement(field)
+    ? cloneElement(field as ReactElement<{ onFocus?: (event: unknown) => void }>, {
+        onFocus: (event: unknown) => {
+          setActive(true)
+          const prev = (field as ReactElement<{ onFocus?: (event: unknown) => void }>).props.onFocus
+          prev?.(event)
+        },
+      })
+    : field
+
+  return (
+    <YStack width="100%" minWidth={0} flex={typeof flex === 'number' ? flex : undefined}>
+      {enhanced}
+      {active ? (
+        <Suspense fallback={null}>
+          <WritingSuggestionBar
+            value={value != null ? String(value) : ''}
+            paused={Boolean(paused)}
+            onApply={(next) => onChangeText?.(next)}
+          />
+        </Suspense>
+      ) : null}
+    </YStack>
+  )
+}
+
 function withWritingAssist(
-  field: React.ReactNode,
+  field: ReactNode,
   options: {
     enabled: boolean
     paused?: boolean
@@ -75,14 +130,13 @@ function withWritingAssist(
 ) {
   if (!options.enabled) return field
   return (
-    <YStack width="100%" minWidth={0} flex={typeof options.flex === 'number' ? options.flex : undefined}>
-      {field}
-      <WritingSuggestionBar
-        value={options.value != null ? String(options.value) : ''}
-        paused={Boolean(options.paused)}
-        onApply={(next) => options.onChangeText?.(next)}
-      />
-    </YStack>
+    <WritingAssist
+      field={field}
+      paused={options.paused}
+      value={options.value}
+      flex={options.flex}
+      onChangeText={options.onChangeText}
+    />
   )
 }
 
@@ -401,10 +455,11 @@ export type FieldProps = {
 
 /** Label + control + error/hint text, stacked with consistent spacing. */
 export function Field({ label, error, hint, required, children, flex, minWidth }: FieldProps) {
+  const ui = useAppUi()
   return (
     <YStack gap="$2" flex={flex} minWidth={minWidth}>
       {label ? (
-        <SizableText size="$3" fontWeight="600" color="$color12">
+        <SizableText size="$3" fontWeight="600" color={ui.text}>
           {label}
           {required ? <SizableText color="$red10"> *</SizableText> : null}
         </SizableText>
@@ -415,7 +470,7 @@ export function Field({ label, error, hint, required, children, flex, minWidth }
           {error}
         </SizableText>
       ) : hint ? (
-        <SizableText size="$2" color="$color10">
+        <SizableText size="$2" color={ui.textMuted}>
           {hint}
         </SizableText>
       ) : null}

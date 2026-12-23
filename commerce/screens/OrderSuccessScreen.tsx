@@ -3,7 +3,8 @@ import { Share } from 'react-native'
 import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { OrderStatusBadge } from '~/commerce/components/vendor/OrderStatusBadge'
 import { cancelCheckoutPayment, resumeCheckoutPayment } from '~/commerce/lib/checkout'
 import {
@@ -24,8 +25,16 @@ import {
   type CustomerOrderSummary,
 } from '~/commerce/lib/customer-orders'
 import { formatEstimatedDelivery } from '~/commerce/lib/customer-order-lifecycle'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { PageContent } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageContent } from '~/components/layout/FullWidthLayout'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'

@@ -1,7 +1,12 @@
 import { useState } from 'react'
 
 import { OptionSearchSheet } from '~/components/search/OptionSearchSheet'
-import { Button, Icons, Text, XStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
 import type { ListingSort } from '~/commerce/lib/filters'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

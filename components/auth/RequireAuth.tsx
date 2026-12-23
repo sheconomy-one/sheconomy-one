@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
-import { PageCenter } from '~/components/layout'
-import { Spinner } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Spinner } from '~/components/ui/chrome'
 import { useAuth } from '~/hooks/useAuth'
 
 type RequireAuthProps = {

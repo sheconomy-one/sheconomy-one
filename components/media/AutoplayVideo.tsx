@@ -17,8 +17,13 @@ import {
   videoSrcWithFirstFrame,
 } from '~/lib/media/video-thumbnail'
 import { useInView } from '~/hooks/useInView'
-import { Icons, Image, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 /** YouTube Error 153 fix — embedded players require `https://` + app package / bundle id. */
 function youtubeEmbedReferer(): string {
   const bundleId =

@@ -6,7 +6,13 @@ import { ProfileFollowButton } from '~/community/components/ProfileFollowButton'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { UserListMember } from '~/community/lib/user-lists'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { radius } from '~/config/tokens'
 

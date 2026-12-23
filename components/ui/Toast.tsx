@@ -1,22 +1,22 @@
 import type { ComponentType } from 'react'
-import { useMemo, useRef } from 'react'
 import { Platform, useWindowDimensions } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { XStack, YStack } from 'tamagui'
 import { Text } from '~/components/ui/Text'
-import { Toast as TToast, useToastController, useToastState } from '@tamagui/toast'
+import { Toast as TToast, useToastState } from '@tamagui/toast'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { useAppUi, useIsDarkTheme } from '~/lib/theme/useAppUi'
 import { resolveToastText } from '~/lib/ux/toast-text'
+import { useAppToast, type ToastTone } from '~/components/ui/useAppToast'
+
+export { useAppToast, type ToastTone }
 
 const AnyToast = TToast as unknown as ComponentType<any> & {
   Title: typeof TToast.Title
   Description: typeof TToast.Description
 }
-
-export type ToastTone = 'default' | 'success' | 'warning' | 'danger' | 'info'
 
 declare module '@tamagui/toast' {
   interface CustomData {
@@ -39,56 +39,6 @@ function toneAccent(ui: AppUiTokens, tone: ToastTone) {
   if (tone === 'danger') return ui.error
   if (tone === 'info') return ui.link
   return ui.brand
-}
-
-/**
- * `const toast = useAppToast(); toast.show('Saved', { tone: 'success' })`
- *
- * Returns a stable reference so it's safe to include in effect/callback
- * dependency arrays without triggering re-run loops.
- *
- * A toast with no readable text is dropped instead of shown — plenty of call
- * sites pass a server string straight through (`toast.show(result.error)`),
- * and an undefined title used to surface as an empty card.
- */
-export function useAppToast() {
-  const controller = useToastController()
-  const controllerRef = useRef(controller)
-  controllerRef.current = controller
-
-  return useMemo(
-    () => ({
-      show: (
-        title: string,
-        opts?: {
-          message?: string
-          tone?: ToastTone
-          duration?: number
-          onPress?: () => void
-          actionLabel?: string
-          onAction?: () => void
-          /** Auth and other critical flows must surface failures in production. */
-          force?: boolean
-        },
-      ) => {
-        const tone = opts?.tone ?? 'default'
-        const text = resolveToastText(title, opts?.message)
-        if (!text) return
-
-        controllerRef.current.show(text.title, {
-          message: text.message,
-          tone,
-          duration: opts?.duration,
-          onPress: opts?.onPress,
-          actionLabel: opts?.actionLabel,
-          onAction: opts?.onAction,
-        })
-      },
-      hide: (...args: Parameters<typeof controller.hide>) =>
-        controllerRef.current.hide(...args),
-    }),
-    [],
-  )
 }
 
 /** Mount once near the root — renders whatever `useAppToast().show()` triggers. */

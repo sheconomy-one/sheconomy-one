@@ -10,7 +10,13 @@ import {
   type Program,
 } from '~/class/lib/programs'
 import { classRoutes } from '~/lib/routes'
-import { Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
@@ -21,9 +27,11 @@ type ProgramCardProps = {
   width?: number | `${number}%` | '100%'
   /** Override default program detail link (e.g. playlist context). */
   href?: Href
+  /** First visible cards — eager LCP candidate. */
+  priority?: boolean
 }
 
-export function ProgramCard({ program, width = '100%', href }: ProgramCardProps) {
+export function ProgramCard({ program, width = '100%', href, priority = false }: ProgramCardProps) {
   const ui = useAppUi()
   const cardShadow = useThemedShadowStyle('sm')
   const cardShadowMd = useThemedShadowStyle('md')
@@ -42,7 +50,7 @@ export function ProgramCard({ program, width = '100%', href }: ProgramCardProps)
         position="relative"
         borderWidth={1}
         borderColor={ui.borderSubtle}
-        animation="quick"
+        animation={undefined}
         hoverStyle={{ opacity: 0.98, y: -2, ...cardShadowMd }}
         style={cardShadow}
       >
@@ -54,6 +62,8 @@ export function ProgramCard({ program, width = '100%', href }: ProgramCardProps)
             height="100%"
             cursor="pointer"
             pressStyle={{ scale: 0.985 }}
+            role="link"
+            aria-label={program.title}
           >
             {thumbnailUrl ? (
               <Image
@@ -62,6 +72,8 @@ export function ProgramCard({ program, width = '100%', href }: ProgramCardProps)
                 height="100%"
                 objectFit="cover"
                 alt={program.title}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'low'}
               />
             ) : (
               <YStack

@@ -1,7 +1,12 @@
 import { usePathname } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import {

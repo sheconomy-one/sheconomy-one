@@ -1,4 +1,10 @@
-import { Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { PAYMENT_UI_COPY, paymentSearchResultsCount } from '~/lib/payment/payment-ui.copy'
 import type { AppUiTokens } from '~/lib/theme/app-ui'

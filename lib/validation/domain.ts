@@ -33,8 +33,10 @@ export {
   shopEmailValidator,
   shopFieldValidators,
   shopNameValidator,
-  shopPhoneValidator,
   validateShopField,
-  validateShopPhoneNumber,
   websiteUrlValidator,
 } from '~/lib/shop/shop.validation'
+export {
+  shopPhoneValidator,
+  validateShopPhoneNumber,
+} from '~/lib/shop/shop.phone-validation'

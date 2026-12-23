@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { AppBottomSheet, Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CommerceRadio } from '~/commerce/components/commerce-ui'
 import {
   fetchUserAddresses,

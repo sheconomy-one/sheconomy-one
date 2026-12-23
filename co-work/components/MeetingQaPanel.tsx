@@ -1,18 +1,17 @@
 import { useState } from 'react'
 
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Checkbox,
-  Field,
   Icons,
-  Input,
   ScrollView,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { CoWorkPanelShell, CoWorkSectionLabel, CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { useMeetingQa } from '~/co-work/hooks/useMeetingQa'

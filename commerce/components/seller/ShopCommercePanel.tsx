@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import {
   DEFAULT_COMMERCE_FORM,
   fetchShopCommerceForm,
@@ -8,6 +8,7 @@ import {
   type ShopCommerceForm,
 } from '~/commerce/lib/seller-commerce'
 import type { VendorShop } from '~/hooks/useVendorShops'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -15,8 +16,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ShopCommercePanelProps = {

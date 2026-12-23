@@ -3,7 +3,7 @@ import { usePathname } from 'one'
 
 import { AI_NAME } from '~/config/brand'
 import { useComposerState } from '~/community/lib/composer-store'
-import { Icons, YStack } from '~/components/ui'
+import { Icons, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {

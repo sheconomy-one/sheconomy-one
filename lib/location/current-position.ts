@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 
 import { inferCountryFromLocale } from '~/commerce/lib/infer-country-from-locale'
-import { getCountryName, getDefaultCountryCode } from '~/lib/geo/data'
+import { getCountryName, getDefaultCountryCode } from '~/lib/geo/country-code'
 
 import { writeStoredUserGeo } from '~/lib/location/geo-storage'
 import {

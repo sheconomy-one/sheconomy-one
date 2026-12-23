@@ -14,7 +14,15 @@ import {
 } from '~/features/auth/services/account-contact'
 import { useProfile } from '~/hooks/useProfile'
 import { isCompleteOtp, normalizeOtpDigits } from '~/features/auth/validation'
-import { Button, Field, Icons, Input, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import {
   CHECKOUT_OTP_AUTO_SEND_DEBOUNCE_MS,

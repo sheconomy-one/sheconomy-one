@@ -6,7 +6,14 @@ import { formatBubbleTime } from '~/chat/lib/time'
 import { mediaPreviewLabel } from '~/chat/lib/emoji'
 import { extractFirstUrl } from '~/chat/lib/link-preview'
 import type { ChatMessage, PollResult, ReactionGroup } from '~/chat/lib/types'
-import { Avatar, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ReactionStickerImage } from '~/components/emoji/ReactionStickerImage'
 
 import { ChatAudioMessage } from '~/chat/components/ChatAudioMessage'

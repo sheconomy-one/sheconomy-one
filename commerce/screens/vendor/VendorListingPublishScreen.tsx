@@ -2,8 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocalSearchParams, useRouter } from 'one'
 
 import { ListingPublishErrorBoundary } from '~/commerce/components/ListingPublishErrorBoundary'
-import { PageCenter } from '~/components/layout'
-import { ScrollView, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  ScrollView,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import { loadAttributes } from '~/lib/listing/listing-attributes.store'
@@ -33,6 +39,7 @@ import {
   validateForm,
 } from '~/lib/listing/listing.store'
 import { toFriendlyListingError } from '~/lib/listing/listing.errors'
+import { validateListingData } from '~/lib/listing/listing.validation'
 import { DEFAULT_SHOP_CURRENCY } from '~/lib/shop/shop.type'
 import { getCurrencySymbol } from '~/lib/shop/shop.utils'
 import { vendorRoutes } from '~/lib/routes'
@@ -306,7 +313,7 @@ function VendorListingPublishContent() {
     (stepId: ListingPublishStepId) => {
       const result = validatePublishStep(stepId, formData)
       setStepErrors(result.errors)
-      dispatch(validateForm())
+      dispatch(validateForm(validateListingData(formData)))
       return result.isValid
     },
     [dispatch, formData],

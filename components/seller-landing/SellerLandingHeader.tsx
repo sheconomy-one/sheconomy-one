@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const WHATSAPP_URL = 'https://wa.me/918448991181?text=Hi, I want to sell on Sheconomy'
@@ -15,7 +21,7 @@ type SellerLandingHeaderProps = {
 
 export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps) {
   const ui = useAppUi()
-  const { isDesktop, safeTop } = useAppLayout()
+  const { isWideLayout: isDesktop, safeTop, gutter } = useSellerLandingLayout()
   const [menuOpen, setMenuOpen] = useState(false)
 
   const openWhatsApp = () => {
@@ -53,7 +59,7 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
         maxWidth={1200}
         alignSelf="center"
         width="100%"
-        paddingHorizontal={isDesktop ? '$8' : '$4'}
+        paddingHorizontal={gutter}
         height={isDesktop ? 64 : 56}
         alignItems="center"
         justifyContent="space-between"
@@ -135,7 +141,7 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
       {/* Mobile dropdown menu */}
       {!isDesktop && menuOpen && (
         <YStack
-          paddingHorizontal="$4"
+          paddingHorizontal={gutter}
           paddingBottom="$3"
           borderTopWidth={1}
           borderTopColor={ui.borderSubtle}

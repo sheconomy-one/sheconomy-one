@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 
-import { ListingBrowseView } from '~/commerce/components'
+import { ListingBrowseView } from '~/commerce/components/ListingBrowseView'
 import { resolveSharedWishlist } from '~/commerce/lib/wishlist'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { fetchListingsByIds, type ListingSummary } from '~/lib/supabase/commerce'
 import { commerceRoutes } from '~/lib/routes'

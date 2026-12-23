@@ -16,8 +16,15 @@ import { dataUrlToPostPhoto, postPhotosToDataUrls } from '~/community/lib/post-i
 import { mergeMemberHashtags } from '~/community/lib/post-draft-complete'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { fetchPublicProfile } from '~/community/lib/network'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   describePostImage,
   draftPostWithAi,

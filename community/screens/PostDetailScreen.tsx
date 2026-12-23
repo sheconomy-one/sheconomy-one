@@ -12,7 +12,14 @@ import { useCommunityUi } from '~/community/lib/community-theme'
 import { mentionsToPlainText } from '~/community/lib/mentions'
 import { collectPostMedia } from '~/community/lib/post-media'
 import { ShareSheet } from '~/components/share'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'

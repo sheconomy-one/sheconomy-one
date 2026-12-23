@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import {
-  CommercePageHeader,
-  CommercePanel,
   MarketplaceEmptyState,
   MarketplacePage,
   MarketplacePrimaryButton,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
 import { OrderStatusBadge } from '~/commerce/components/vendor/OrderStatusBadge'
 import {
   fetchCustomerOrderHistory,
@@ -22,8 +22,17 @@ import {
 import { resumeOrderOnlinePayment } from '~/commerce/lib/resume-order-payment'
 import { cancelCustomerOrder } from '~/commerce/lib/customer-orders'
 import { getCustomerOrderActionEligibility } from '~/commerce/lib/customer-order-lifecycle'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { FullWidthLayout, HorizontalScrollRow, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'

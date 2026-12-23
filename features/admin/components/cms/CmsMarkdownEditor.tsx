@@ -1,6 +1,14 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { Button, Icons, Image, Input, Text, TextArea, XStack, YStack } from '~/components/ui'
+import { Input, TextArea } from '~/components/ui/Input'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'

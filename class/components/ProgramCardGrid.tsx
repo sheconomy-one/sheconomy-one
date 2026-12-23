@@ -1,14 +1,20 @@
+import { Platform } from 'react-native'
 import type { Href } from 'one'
 
 import { ProgramCard } from '~/class/components/ProgramCard'
 import type { Program } from '~/class/lib/programs'
-import { XStack } from '~/components/ui'
+import { ViewportMount } from '~/components/ViewportMount'
+import { XStack, YStack } from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
 
 type ProgramCardGridProps = {
   programs: Program[]
   /** Optional per-program href override (e.g. playlist context). */
   hrefForProgram?: (program: Program) => Href
+  /** How many leading cards fetch as the LCP candidate. Extra rows stay lazy. */
+  priorityCount?: number
+  /** Web first paint: render this many cards, then idle-mount the rest. */
+  firstPaintCount?: number
 }
 
 type ColumnLayout = {
@@ -35,30 +41,55 @@ export function useProgramCardColumns(): ColumnLayout {
 }
 
 /** Responsive program card grid — 1 / 2 / 3 / 4 columns by screen size. */
-export function ProgramCardGrid({ programs, hrefForProgram }: ProgramCardGridProps) {
+export function ProgramCardGrid({
+  programs,
+  hrefForProgram,
+  priorityCount = 0,
+  firstPaintCount,
+}: ProgramCardGridProps) {
   const { columns, basis, maxWidth, minWidth } = useProgramCardColumns()
 
   if (!programs.length) return null
 
+  const cap =
+    Platform.OS === 'web' && firstPaintCount && firstPaintCount > 0
+      ? Math.min(firstPaintCount, programs.length)
+      : programs.length
+  const first = programs.slice(0, cap)
+  const rest = programs.slice(cap)
+
+  const cards = (list: Program[], offset: number) =>
+    list.map((program, index) => (
+      <XStack
+        key={program.id}
+        flexBasis={basis}
+        flexGrow={columns === 1 ? 0 : 1}
+        flexShrink={1}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
+        width={columns === 1 ? '100%' : undefined}
+      >
+        <ProgramCard
+          program={program}
+          width="100%"
+          href={hrefForProgram?.(program)}
+          priority={offset + index < priorityCount}
+        />
+      </XStack>
+    ))
+
   return (
-    <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
-      {programs.map((program) => (
-        <XStack
-          key={program.id}
-          flexBasis={basis}
-          flexGrow={columns === 1 ? 0 : 1}
-          flexShrink={1}
-          minWidth={minWidth}
-          maxWidth={maxWidth}
-          width={columns === 1 ? '100%' : undefined}
-        >
-          <ProgramCard
-            program={program}
-            width="100%"
-            href={hrefForProgram?.(program)}
-          />
-        </XStack>
-      ))}
-    </XStack>
+    <YStack gap="$4" width="100%">
+      <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
+        {cards(first, 0)}
+      </XStack>
+      {rest.length ? (
+        <ViewportMount rootMargin="0px" minHeight={220} fallback={<YStack width="100%" minHeight={220} />}>
+          <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
+            {cards(rest, cap)}
+          </XStack>
+        </ViewportMount>
+      ) : null}
+    </YStack>
   )
 }

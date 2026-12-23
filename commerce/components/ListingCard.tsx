@@ -3,8 +3,14 @@ import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Icons, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { getListingSlug } from '~/lib/supabase/commerce'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { getListingSlug } from '~/commerce/lib/seo-urls'
 import type { ListingSummary } from '~/lib/supabase/commerce'
 import { routes } from '~/lib/routes'
 import { useCart } from '~/commerce/hooks/useCart'
@@ -18,7 +24,7 @@ import {
 } from '~/commerce/lib/listing-loader'
 import { prefetchListingRecommendations } from '~/commerce/lib/listing-recommendations'
 
-import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
+import { LISTING_STOREFRONT_METADATA_KEYS as LISTING_METADATA_KEYS } from '~/lib/listing/listing-storefront-metadata'
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingBadge } from '~/commerce/components/ListingBadge'
 import { ListingImage } from '~/commerce/components/ListingImage'
@@ -107,8 +113,9 @@ export const ListingCard = memo(function ListingCard({
   // is a link to the product, so there the dots themselves do the switching.
   const dotsAreTouchControl = Platform.OS !== 'web'
 
-  // Auto-rotate images on every multi-photo card (grids, rails, search).
+  // Auto-rotate on native. Web waits for hover so first paint does not download every extra photo.
   useEffect(() => {
+    if (Platform.OS === 'web') return
     if (!canCarousel || carouselPaused || !previewImageReady) return
     if (
       typeof window !== 'undefined' &&
@@ -173,6 +180,9 @@ export const ListingCard = memo(function ListingCard({
       hoverStyle={{ ...motion.cardLift.hoverStyle, ...cardShadowLg }}
       style={cardShadow}
       onPressIn={warmListing}
+      {...(Platform.OS === 'web'
+        ? { 'aria-label': cardTitle }
+        : { accessibilityLabel: cardTitle })}
       {...(onOpen
         ? {
             onPress: openListing,
@@ -191,7 +201,7 @@ export const ListingCard = memo(function ListingCard({
         width="100%"
         height="100%"
         objectFit="cover"
-        displaySize={{ width: 480, height: 480, quality: 64, resize: 'cover' }}
+        displaySize={{ width: 320, height: 320, quality: 62, resize: 'cover' }}
         priority={priority}
         onLoad={() => setPreviewImageReady(true)}
       />

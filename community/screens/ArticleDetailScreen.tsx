@@ -7,7 +7,16 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { FeedPostCard } from '~/community/components/FeedPostCard'
 import { fetchPostById, type CommunityPost } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { PostContentText } from '~/community/components/PostContentText'

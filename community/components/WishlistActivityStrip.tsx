@@ -5,8 +5,15 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useWishlistActivity } from '~/community/hooks/useWishlistActivity'
 import type { WishlistActivityCard } from '~/community/lib/wishlist-activity'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 
 export function WishlistActivityStrip() {

@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react'
 
-import { Badge, Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Badge,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { generateSlug } from '~/lib/cms'
 import { useAppUi } from '~/lib/theme/useAppUi'

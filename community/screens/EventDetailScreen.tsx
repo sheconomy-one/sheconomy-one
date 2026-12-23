@@ -25,7 +25,16 @@ import {
   subscribeEventRegistrationState,
 } from '~/community/lib/event-rsvp-status-store'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { communityRoutes } from '~/lib/routes'
 import { getEventShareUrl } from '~/lib/share'

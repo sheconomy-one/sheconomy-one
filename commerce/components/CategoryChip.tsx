@@ -1,7 +1,12 @@
-import { Text, Skeleton, XStack, YStack } from '~/components/ui'
+import {
+  Text,
+  Skeleton,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import type { CategorySummary } from '~/lib/supabase/commerce'
-import { getCategorySlug } from '~/lib/supabase/commerce'
+import { getCategorySlug } from '~/commerce/lib/seo-urls'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useAppLayout } from '~/hooks/useAppLayout'

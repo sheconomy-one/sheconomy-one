@@ -1,12 +1,12 @@
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Spinner,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { radius } from '~/config/tokens'
 import type { Address } from '~/lib/address/address.type'

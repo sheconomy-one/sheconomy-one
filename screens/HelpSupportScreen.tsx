@@ -3,24 +3,23 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { AppPageHeader } from '~/components/layout/AppPageHeader'
-import { FullWidthLayout, PageSection, SurfaceCard } from '~/components/layout'
-import { ScreenSearchField } from '~/components/search'
+import { FullWidthLayout, PageSection, SurfaceCard } from '~/components/layout/FullWidthLayout'
+import { ScreenSearchField } from '~/components/search/ScreenSearchField'
+import { Input, TextArea } from '~/components/ui/Input'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
-  Input,
   ScrollView,
-  Separator,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { AI_NAME } from '~/config/brand'
-import { sendAiMessage } from '~/lib/ai'
+import { sendAiMessage } from '~/lib/ai/client'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { contactTemplatesFor } from '~/lib/help/faq-fallback'
 import {
@@ -75,7 +74,13 @@ const SELLER_TOPICS: SupportTopic[] = [
   { id: 'shipping', label: 'Shipping & returns', hint: 'Policies and delivery', product: 'shop', query: 'shipping' },
 ]
 
-export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAudience }) {
+export function HelpSupportScreen({
+  audience = 'customer',
+  bootstrap = null,
+}: {
+  audience?: HelpAudience
+  bootstrap?: { articles: HelpArticle[] } | null
+}) {
   const ui = useAppUi()
   const toast = useAppToast()
   const router = useRouter()
@@ -113,8 +118,8 @@ export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAu
     paramProduct === 'shop' ? '' : paramProduct,
   )
   const [query, setQuery] = useState('')
-  const [articles, setArticles] = useState<HelpArticle[]>([])
-  const [articlesLoading, setArticlesLoading] = useState(true)
+  const [articles, setArticles] = useState<HelpArticle[]>(bootstrap?.articles ?? [])
+  const [articlesLoading, setArticlesLoading] = useState(!(bootstrap?.articles?.length))
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [tickets, setTickets] = useState<SupportTicket[]>([])
   const [ticketsLoading, setTicketsLoading] = useState(false)
@@ -172,15 +177,17 @@ export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAu
   }, [audience, shopsLoading, hasShop])
 
   const loadArticles = useCallback(async () => {
-    setArticlesLoading(true)
+    if (!(bootstrap?.articles?.length && !product && !query)) setArticlesLoading(true)
     const result = await fetchHelpArticles({ product, query, audience })
     setArticles(result.articles)
     setArticlesLoading(false)
-  }, [product, query, audience])
+  }, [audience, bootstrap?.articles?.length, product, query])
 
   useEffect(() => {
+    // SSR already painted the default article list — skip the duplicate fetch.
+    if (bootstrap?.articles?.length && !product && !query) return
     void loadArticles()
-  }, [loadArticles])
+  }, [bootstrap?.articles?.length, loadArticles, product, query])
 
   // Deep-link: expand article by slug once articles load.
   useEffect(() => {
@@ -867,7 +874,7 @@ function Chip({
       onPress={onPress}
       hoverStyle={{ backgroundColor: ui.surfaceHover }}
     >
-      <Text fontSize={13} fontWeight={active ? '700' : '500'} color={active ? ui.brandDark : ui.text}>
+      <Text fontSize={13} fontWeight={active ? '700' : '500'} color={active ? ui.brandText : ui.text}>
         {label}
       </Text>
     </XStack>

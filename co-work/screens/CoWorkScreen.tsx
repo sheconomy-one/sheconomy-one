@@ -1,8 +1,8 @@
 import { useRouter } from 'one'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { PageContent, LAYOUT_STRETCH } from '~/components/layout'
+import { PageContent, LAYOUT_STRETCH } from '~/components/layout/FullWidthLayout'
 import { IdleMount } from '~/components/IdleMount'
 import { RecentMeetingRevisitStrip } from '~/co-work/components/RecentMeetingRevisitStrip'
 import { UpcomingMeetingsStrip } from '~/co-work/components/UpcomingMeetingsStrip'
@@ -19,19 +19,18 @@ import { meetingJoinPrefsFromCheckboxes, saveMeetingJoinPrefs } from '~/co-work/
 import { normalizeMeetingDisplayName, resolveMeetingDisplayName } from '~/co-work/lib/meeting-display-name'
 import { formatPersonalMeetingDisplayCode } from '~/co-work/lib/meeting-pmi'
 import { unlockWebAudioPlayback } from '~/co-work/lib/meeting-web'
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Checkbox,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { MeetingActionTile, MeetingDigitalClock } from '~/co-work/components/CoWorkUi'
-import { MeetingStartSheet } from '~/co-work/components/MeetingStartSheet'
 import { createMeeting, fetchMeetingByCode, meetingCodeFromInput } from '~/co-work/lib/meetings'
 import { SHECONOMY_MEETING_COLORS, useCoWorkTheme } from '~/co-work/lib/theme'
 import { coWorkRoutes } from '~/lib/routes'
@@ -40,6 +39,12 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { buildAppUrl } from '~/config/app-origin'
 import { copyShareLink } from '~/lib/share'
 import { BRAND_NAME } from '~/config/brand'
+
+const MeetingStartSheet = lazy(() =>
+  import('~/co-work/components/MeetingStartSheet').then((module) => ({
+    default: module.MeetingStartSheet,
+  })),
+)
 
 export function CoWorkScreen() {
   const { ui } = useCoWorkTheme()
@@ -703,6 +708,8 @@ export function CoWorkScreen() {
           </YStack>
         </IdleMount>
       </YStack>
+      {showStartSheet ? (
+        <Suspense fallback={null}>
       <MeetingStartSheet
         open={showStartSheet}
         onClose={() => setShowStartSheet(false)}
@@ -719,6 +726,8 @@ export function CoWorkScreen() {
           void startInstantMeeting({ videoOn: false, usePmi: false, whiteboard: true })
         }}
       />
+        </Suspense>
+      ) : null}
     </PageContent>
   )
 }

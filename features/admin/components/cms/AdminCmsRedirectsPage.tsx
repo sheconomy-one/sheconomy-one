@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Badge,
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
-  Switch,
   Text,
-  TextArea,
-  useAppToast,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {
   CMS_REDIRECT_CODES,

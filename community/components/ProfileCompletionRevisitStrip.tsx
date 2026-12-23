@@ -4,8 +4,12 @@ import { CommunityCard } from '~/community/components/CommunityCard'
 import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useProfileCompletionRevisit } from '~/community/hooks/useProfileCompletionRevisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function ProfileCompletionRevisitStrip() {
   const communityUi = useCommunityUi()
   const { card, hasCard } = useProfileCompletionRevisit()

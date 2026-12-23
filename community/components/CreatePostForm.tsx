@@ -49,22 +49,21 @@ import { useRecentlyViewed } from '~/commerce/lib/recently-viewed'
 import { feedback } from '~/lib/platform/feedback'
 import { isGifUrl } from '~/community/lib/giphy'
 import { useCommunityUi } from '~/community/lib/community-theme'
+import { DateTimeField } from '~/components/ui/DateTimeField'
+import { Field, Input } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
-  DateTimeField,
-  Field,
   Icons,
   Image,
-  Input,
   ScrollView,
   Spinner,
-  Switch,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'

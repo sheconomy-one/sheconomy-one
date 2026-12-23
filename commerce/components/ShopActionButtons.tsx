@@ -1,5 +1,11 @@
 import { useShopFollow } from '~/commerce/hooks/useShopFollow'
-import { Button, Spinner, Theme, XStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Theme,
+  XStack,
+} from '~/components/ui/chrome'
 import { BRAND_THEME } from '~/config/tokens'
 
 type ShopActionButtonsProps = {

@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingRecordingConsentBannerProps = {

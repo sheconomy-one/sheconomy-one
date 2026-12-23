@@ -1,6 +1,12 @@
 import { useState } from 'react'
 
-import { Button, Icons, Spinner, Text, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+} from '~/components/ui/chrome'
 import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
 import { useCart } from '~/commerce/hooks/useCart'
 import { findCartItemForListing } from '~/commerce/lib/cart-listing'

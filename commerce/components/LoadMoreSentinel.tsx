@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
-import { Button, Spinner, Text, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { useInfiniteScroll } from '~/hooks/useInfiniteScroll'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

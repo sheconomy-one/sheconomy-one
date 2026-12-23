@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { supabase } from '~/lib/supabase/client'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
@@ -94,7 +99,14 @@ export function SellerTrustStrip({
   averageRating,
   totalReviews,
 }: SellerTrustStripProps) {
-  const [signals, setSignals] = useState<SellerTrustSignals | null>(null)
+  const [signals, setSignals] = useState<SellerTrustSignals>(() => ({
+    shopVerified: !!shopVerified,
+    ownerVerified: !!ownerVerified,
+    ownerBlueVerified: !!ownerBlueVerified,
+    rating: averageRating ?? null,
+    reviewCount: totalReviews ?? 0,
+    shipsWithTracking: false,
+  }))
 
   useEffect(() => {
     let cancelled = false
@@ -121,8 +133,6 @@ export function SellerTrustStrip({
     shopVerified,
     totalReviews,
   ])
-
-  if (!signals) return null
 
   const chips: {
     key: string

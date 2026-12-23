@@ -20,7 +20,7 @@ export const STAGING_PREVIEW_ORIGIN =
 
 export const IMAGE_OPTIMIZER_PATH = '/api/image'
 /** Bump when a bad `/api/image` response was cached (for example a 500 with immutable headers). */
-export const IMAGE_OPTIMIZER_CACHE_VERSION = '4'
+export const IMAGE_OPTIMIZER_CACHE_VERSION = '5'
 
 export const DISPLAY_IMAGE_WIDTHS = [160, 320, 480, 640, 800, 960, 1280, 1600] as const
 
@@ -189,7 +189,10 @@ export function optimizerSrcSet(url: string | null | undefined): string | null {
 export function optimizerSizes(url: string | null | undefined): string | undefined {
   if (!url || !isOptimizedImageUrl(url)) return undefined
   const current = optimizerWidth(url) ?? 480
-  if (current >= 800) return '100vw'
-  if (current >= 480) return '(max-width: 860px) 50vw, 320px'
-  return '(max-width: 860px) 46vw, 240px'
+  // Full-bleed heroes / PDP galleries / featured CMS covers.
+  if (current >= 640) return '(max-width: 860px) 100vw, 800px'
+  // Pixel sizes keep 2x phones on the 320 bucket. `50vw` on a 412px Lighthouse
+  // viewport resolved above 320 CSS px after DPR and pulled the 480 file.
+  if (current >= 480) return '(max-width: 860px) 180px, 240px'
+  return '(max-width: 860px) 160px, 200px'
 }

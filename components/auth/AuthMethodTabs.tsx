@@ -1,7 +1,12 @@
 import { Platform } from 'react-native'
 
 import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export type AuthMethod = 'email' | 'phone'

@@ -67,8 +67,9 @@ export const blogRoutes = {
 
 export const commerceRoutes = {
   home: '/' as Href,
-  /** Guided multi-step seller onboarding for any signed-in member without a shop. */
-  createShop: '/create-my-shop' as Href,
+  /** Seller landing application form — every Create shop CTA opens this. */
+  createShop: '/sellerlanding?apply=1' as Href,
+  sellerLanding: '/sellerlanding' as Href,
   /** Seller hub — vendor console (`/vendor/myshop`). */
   manageShop: (_shopId?: string) => '/vendor/myshop' as Href,
   shops: '/shops' as Href,
@@ -480,6 +481,11 @@ export function isVendorPath(pathname: string) {
 
 export function isCreateShopPath(pathname: string) {
   return pathname === '/create-my-shop' || pathname.startsWith('/create-my-shop/')
+}
+
+export function isSellerLandingPath(pathname: string) {
+  const path = pathname.split('?')[0] ?? pathname
+  return path === '/sellerlanding' || path.startsWith('/sellerlanding/')
 }
 
 /** Admin console (`/admin/*`) — renders its own chrome, no storefront footer. */

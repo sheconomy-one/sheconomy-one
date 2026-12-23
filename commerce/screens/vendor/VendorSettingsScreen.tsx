@@ -22,7 +22,7 @@ import {
   YStack,
   useAppToast,
 } from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -47,7 +47,7 @@ import {
 } from '~/lib/shop/shop.type'
 import { useShopCategoryOptions } from '~/lib/shop/useShopCategoryOptions'
 import { shopToFormData } from '~/lib/shop/shop.utils'
-import { validateShopData } from '~/lib/shop/shop.validation'
+import { validateShopData } from '~/lib/shop/shop.phone-validation'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -1043,8 +1043,8 @@ function GeneralSettings({ ui, shop, isDesktop, safeBottom }: GeneralSettingsPro
   }
 
   async function handleSave() {
-    dispatch(validateForm())
     const result = validateShopData(form)
+    dispatch(validateForm(result))
     if (!result.isValid) {
       toast.show('Please fix the highlighted fields', {
         tone: 'danger',

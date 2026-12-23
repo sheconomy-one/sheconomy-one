@@ -1,7 +1,7 @@
 import { ScrollView } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import {
   BRAND_NAME,
   LEGAL_ENTITY_NAME,

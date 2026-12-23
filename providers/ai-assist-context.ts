@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 
-import type { AiContext, AiProduct, AiRouteContext } from '~/lib/ai'
+import type { AiContext, AiProduct, AiRouteContext } from '~/lib/ai/types'
 import { createSharedContext } from '~/lib/react/shared-context'
 
 export type OpenAssistOptions = {

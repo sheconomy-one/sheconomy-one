@@ -2,35 +2,42 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, TextInput } from 'react-native'
 import { useRouter } from 'one'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { GenderVerificationModal } from '~/components/gender-verification/GenderVerificationModal'
+} from '~/components/ui/chrome'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { BulkImportContent } from '~/commerce/components/vendor/bulk-import/BulkImportContent'
 import { StepIndicator } from '~/components/seller-landing/StepIndicator'
+import { resolveSellerApplicationStep } from '~/components/seller-landing/seller-application-form'
 import { radius } from '~/config/tokens'
 import { useAuth } from '~/hooks/useAuth'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useProfile } from '~/hooks/useProfile'
 import { isValidPhone } from '~/lib/phone/phone'
-import { commerceRoutes, vendorRoutes } from '~/lib/routes'
+import { vendorRoutes } from '~/lib/routes'
 import { createShop } from '~/lib/shop/shop.store'
+import { getMyShops } from '~/lib/shop/shop.service'
 import type { Shop } from '~/lib/shop/shop.type'
+import { hasVerifiedFemaleAccess } from '~/lib/auth/access'
+import { openHumanVerification } from '~/lib/gender-verification/open-request'
 import { useShopCategoryOptions } from '~/lib/shop/useShopCategoryOptions'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+import { toFriendlyShopError } from '~/lib/shop/shop.errors'
 import { generateShopSlug } from '~/lib/shop/shop.utils'
 import { shopNameValidator } from '~/lib/shop/shop.validation'
+import { refreshProfiles } from '~/lib/profile/refresh'
 import { useAppDispatch } from '~/lib/store/hooks'
 import { supabase } from '~/lib/supabase'
-import { sendEmailOtp, sendPhoneOtp } from '~/lib/supabase/auth'
+import { sendEmailOtp } from '~/lib/supabase/auth'
+import { sendPhoneOtp } from '~/lib/supabase/auth-phone'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import {
   clearLandingUrlFromStorage,
@@ -195,20 +202,22 @@ function ShopNameStatusBadge({
 export function SellerApplicationForm() {
   const router = useRouter()
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, width } = useSellerLandingLayout()
   const dispatch = useAppDispatch()
   const toast = useAppToast()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isLoading: authLoading } = useAuth()
   // Use the live-fetched profile (queries Supabase on auth change) so that
   // gender / is_verified are always up-to-date and the step-mapping effect works.
-  const { profile } = useProfile()
+  const { profile, isProfileKnown } = useProfile()
+  const isHumanVerified = hasVerifiedFemaleAccess(profile?.gender, profile?.is_verified)
 
   // ── Step & auth state ──────────────────────────────────────────────────────
   const [currentStep, setCurrentStep] = useState<StepId>(1)
   const [userId, setUserId] = useState<string | null>(null)
-  const [isGenderVerified, setIsGenderVerified] = useState(false)
   const [hasShop, setHasShop] = useState(false)
   const [isCheckingShop, setIsCheckingShop] = useState(true)
+  const [shopLookupFailed, setShopLookupFailed] = useState(false)
+  const [shopCheckNonce, setShopCheckNonce] = useState(0)
   const [createdShopData, setCreatedShopData] = useState<{
     id: string
     shop_name: string
@@ -248,59 +257,95 @@ export function SellerApplicationForm() {
   // ─────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
+    let cancelled = false
     const checkShop = async () => {
-      if (profile?.id) {
-        try {
-          const { data } = await supabase
-            .from('shops')
-            .select('id, shop_name, slug, is_active, verified')
-            .eq('user_id', profile.id)
-            .maybeSingle()
-          if (data) {
-            setHasShop(true)
-            setCreatedShopData({ id: data.id, shop_name: data.shop_name ?? '', slug: data.slug ?? '' })
-          } else {
-            setHasShop(false)
-          }
-        } catch {
-        } finally {
-          setIsCheckingShop(false)
-        }
-      } else {
+      if (authLoading) {
+        setIsCheckingShop(true)
+        return
+      }
+      if (!isAuthenticated) {
+        setHasShop(false)
+        setCreatedShopData(null)
+        setShopLookupFailed(false)
         setIsCheckingShop(false)
+        return
+      }
+      if (!profile?.id) {
+        setIsCheckingShop(true)
+        return
+      }
+      setIsCheckingShop(true)
+      setShopLookupFailed(false)
+      try {
+        const result = await getMyShops(profile.id)
+        if (cancelled) return
+        const shop = result.success ? result.data?.[0] : null
+        if (shop) {
+          setHasShop(true)
+          setShopLookupFailed(false)
+          setCreatedShopData({
+            id: shop.id,
+            shop_name: shop.shop_name ?? '',
+            slug: shop.slug ?? '',
+          })
+        } else if (result.success) {
+          setHasShop(false)
+          setCreatedShopData(null)
+          setShopLookupFailed(false)
+        } else {
+          setShopLookupFailed(true)
+          toast.show(
+            toFriendlyShopError(result.error, 'Could not check your shop. Please try again.'),
+            { tone: 'error' },
+          )
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setShopLookupFailed(true)
+          toast.show(toFriendlyShopError(error, 'Could not check your shop. Please try again.'), {
+            tone: 'error',
+          })
+        }
+      } finally {
+        if (!cancelled) setIsCheckingShop(false)
       }
     }
-    checkShop()
-  }, [profile])
-
-  // Map step from auth state (same logic as old ApplicationForm)
-  useEffect(() => {
-    if (isCheckingShop) return
-    if (hasShop) {
-      setCurrentStep(4)
-    } else if (isAuthenticated && profile?.gender && profile?.is_verified) {
-      setCurrentStep(3)
-      setUserId(profile.id)
-      setIsGenderVerified(true)
-      setFormData((p) => ({
-        ...p,
-        full_name: profile.full_name ?? '',
-        email: profile.email ?? '',
-        phone: profile.phone ?? '',
-      }))
-    } else if (isAuthenticated && profile && !profile.gender) {
-      setCurrentStep(2)
-      setUserId(profile.id)
-      setFormData((p) => ({
-        ...p,
-        full_name: profile.full_name ?? '',
-        email: profile.email ?? '',
-        phone: profile.phone ?? '',
-      }))
-    } else if (!isAuthenticated) {
-      setCurrentStep(1)
+    void checkShop()
+    return () => {
+      cancelled = true
     }
-  }, [isAuthenticated, profile, hasShop, isCheckingShop])
+  }, [authLoading, isAuthenticated, profile?.id, shopCheckNonce])
+
+  // Auth → human verification if needed → existing shop listing/dashboard, else create shop.
+  useEffect(() => {
+    if (authLoading || isCheckingShop) return
+    if (isAuthenticated && !isProfileKnown) return
+    setCurrentStep(
+      resolveSellerApplicationStep({
+        isAuthenticated: isAuthenticated || Boolean(userId),
+        hasShop,
+        isHumanVerified,
+      }),
+    )
+    if (isAuthenticated && profile) {
+      setUserId(profile.id)
+      setFormData((p) => ({
+        ...p,
+        full_name: p.full_name || profile.full_name || '',
+        email: p.email || profile.email || '',
+        phone: p.phone || profile.phone || '',
+      }))
+    }
+  }, [
+    authLoading,
+    isAuthenticated,
+    isCheckingShop,
+    isHumanVerified,
+    isProfileKnown,
+    profile,
+    hasShop,
+    userId,
+  ])
 
   // ─────────────────────────────────────────────────────────────────────────
   // OTP expiry timer
@@ -380,7 +425,7 @@ export function SellerApplicationForm() {
   const getVisibleSteps = (): StepId[] => {
     const steps: StepId[] = []
     if (!isAuthenticated) steps.push(1)
-    if (!profile?.gender || !profile?.is_verified) steps.push(2)
+    if (!isHumanVerified) steps.push(2)
     if (!hasShop) steps.push(3)
     steps.push(4)
     return steps
@@ -463,14 +508,14 @@ export function SellerApplicationForm() {
 
   const checkUserExists = async () => {
     const col = signupMethod === 'email' ? 'email' : 'phone'
-    const val = signupMethod === 'email' ? formData.email.trim() : formData.phone
+    const val = signupMethod === 'email' ? formData.email.trim().toLowerCase() : formData.phone
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('id,full_name,role,gender,is_verified')
         .eq(col, val)
-        .single()
-      if (error?.code === 'PGRST116') return { exists: false, user: null }
+        .maybeSingle()
+      if (error) return { exists: false, user: null }
       return { exists: !!data, user: data ?? null }
     } catch {
       return { exists: false, user: null }
@@ -509,25 +554,11 @@ export function SellerApplicationForm() {
     try {
       const { exists, user } = await checkUserExists()
       if (exists && user) {
-        if (user.role === 'V') {
-          setExistingMsg(`Welcome back ${user.full_name}! You already have a seller account.`)
-          return
-        }
-        // Existing non-vendor: merge UTM + skip OTP
-        const latestUtm = readUtmFromStorage()
-        if (latestUtm.utm_source) latestUtm.utm_source = normalizeUtmSource(latestUtm.utm_source)
-        if (Object.keys(latestUtm).length > 0) {
-          await supabase.from('profiles').update(latestUtm).eq('id', user.id)
-        }
-        await mergeLandingUrlIntoDeviceInfo(user.id)
-        setUserId(user.id)
-        if (user.gender && user.is_verified) {
-          setCurrentStep(3)
-          setIsGenderVerified(true)
-        } else {
-          setCurrentStep(2)
-        }
-        return
+        setExistingMsg(
+          user.role === 'V'
+            ? `Welcome back ${user.full_name || ''}! Sign in with the OTP to manage your shop.`
+            : `Welcome back ${user.full_name || ''}! Sign in with the OTP to continue.`,
+        )
       }
       const result = await sendOtp()
       if (result.success) {
@@ -539,7 +570,9 @@ export function SellerApplicationForm() {
           tone: 'success',
         })
       } else {
-        toast.show(result.error ?? 'Failed to send OTP', { tone: 'error' })
+        toast.show(toUserFacingError(result.error, 'Could not send the OTP. Please try again.'), {
+          tone: 'error',
+        })
       }
     } finally {
       setIsCheckingUser(false)
@@ -558,7 +591,7 @@ export function SellerApplicationForm() {
       let verifyError: string | null = null
       if (signupMethod === 'email') {
         const { error } = await supabase.auth.verifyOtp({
-          email: formData.email.trim(),
+          email: formData.email.trim().toLowerCase(),
           token: code,
           type: 'email',
         })
@@ -572,7 +605,7 @@ export function SellerApplicationForm() {
         if (error) verifyError = error.message
       }
       if (verifyError) {
-        setOtpError(verifyError)
+        setOtpError(toUserFacingError(verifyError, 'That code did not work. Please try again.'))
         return
       }
       const {
@@ -587,8 +620,9 @@ export function SellerApplicationForm() {
       }
       await mergeLandingUrlIntoDeviceInfo(uid)
       setUserId(uid)
-      setCurrentStep(2)
-      toast.show('OTP verified — let\'s verify your identity.', { tone: 'success' })
+      setIsCheckingShop(true)
+      refreshProfiles()
+      toast.show('Signed in. Checking your seller account…', { tone: 'success' })
     } catch {
     } finally {
       setIsVerifyingOtp(false)
@@ -648,82 +682,6 @@ export function SellerApplicationForm() {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // Face verification
-  // ─────────────────────────────────────────────────────────────────────────
-
-  const handleFaceVerified = useCallback(() => {
-    // ── Advance the form immediately so the modal closes in this render cycle.
-    // Doing this before any await prevents a post-success dismiss handler from
-    // resetting the form after verification already succeeded.
-    setIsGenderVerified(true)
-    setCurrentStep(3)
-    toast.show('Identity verified — set up your shop!', { tone: 'success' })
-
-    // ── Fire-and-forget: persist verification data in the background ──────────
-    const uid = userId || profile?.id
-    if (uid) {
-      void (async () => {
-        try {
-          const { data: existing } = await supabase
-            .from('profiles')
-            .select('device_info')
-            .eq('id', uid)
-            .single()
-          const raw = existing?.device_info
-          const currentDeviceInfo: Record<string, unknown> =
-            raw == null
-              ? {}
-              : typeof raw === 'object'
-                ? (raw as Record<string, unknown>)
-                : (() => {
-                    try {
-                      return JSON.parse(raw as string)
-                    } catch {
-                      return {}
-                    }
-                  })()
-
-          const verificationTracking: Record<string, unknown> = {
-            face_verified_at: new Date().toISOString(),
-            verification_source: 'sellerlanding_face_verification',
-          }
-
-          if (Platform.OS === 'web') {
-            verificationTracking.screen = `${window.screen.width}x${window.screen.height}`
-            verificationTracking.language = navigator.language
-          }
-
-          const landingUrl = readLandingUrlFromStorage()
-          if (landingUrl && !currentDeviceInfo.landing_url) {
-            verificationTracking.landing_url = landingUrl
-            verificationTracking.landing_url_saved_at = new Date().toISOString()
-          }
-
-          await supabase
-            .from('profiles')
-            .update({
-              gender: true,
-              is_verified: true,
-              device_info: { ...currentDeviceInfo, ...verificationTracking },
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', uid)
-        } catch {}
-      })()
-    }
-  }, [userId, profile?.id, toast])
-
-  /** App Store 5.1.1 — face check is optional; skip returns to limited browsing. */
-  const handleVerificationSkip = useCallback(() => {
-    setIsGenderVerified(false)
-    setCurrentStep(1)
-    toast.show('Skipped verification — you can still use Commerce, Classes, and Co-Work.', {
-      tone: 'success',
-    })
-    router.push(commerceRoutes.home)
-  }, [router, toast])
-
-  // ─────────────────────────────────────────────────────────────────────────
   // Shop creation
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -734,15 +692,49 @@ export function SellerApplicationForm() {
       const latestUtm = readUtmFromStorage()
       if (latestUtm.utm_source) latestUtm.utm_source = normalizeUtmSource(latestUtm.utm_source)
 
-      const profileId = userId || profile?.id
-      if (!profileId) throw new Error('User not authenticated')
+      const {
+        data: { user: sessionUser },
+      } = await supabase.auth.getUser()
+      const profileId = sessionUser?.id
+      if (!profileId) {
+        setCurrentStep(1)
+        toast.show('Please sign in to create your shop.', { tone: 'error' })
+        return
+      }
+      if (!hasVerifiedFemaleAccess(profile?.gender, profile?.is_verified)) {
+        setCurrentStep(2)
+        openHumanVerification({ returnTo: '/sellerlanding?apply=1' })
+        toast.show('Complete human verification to continue.', { tone: 'error' })
+        return
+      }
+      const existing = await getMyShops(profileId)
+      if (!existing.success) {
+        toast.show(
+          toFriendlyShopError(existing.error, 'Could not check your shop. Please try again.'),
+          { tone: 'error' },
+        )
+        return
+      }
+      if ((existing.data?.length ?? 0) > 0) {
+        const shop = existing.data![0]
+        setHasShop(true)
+        setCreatedShopData({
+          id: shop.id,
+          shop_name: shop.shop_name ?? '',
+          slug: shop.slug ?? '',
+        })
+        setCurrentStep(4)
+        toast.show('You already have a shop. Add a listing or open your dashboard.', {
+          tone: 'success',
+        })
+        return
+      }
 
       // Profile stays the founder/person. Shop + legal names live only on shops.
+      // Shop create must not invent gender or human-verification status.
       const personName = formData.full_name.trim()
       const profileData: Record<string, unknown> = {
         role: 'V',
-        gender: true,
-        is_verified: true,
         ...(personName ? { full_name: personName } : {}),
         ...latestUtm,
         updated_at: new Date().toISOString(),
@@ -784,13 +776,14 @@ export function SellerApplicationForm() {
       if (createShop.rejected.match(result)) {
         const errMsg =
           typeof result.payload === 'string' ? result.payload : 'Failed to create shop'
-        // Handle duplicate shop name (23505)
         if (errMsg.includes('23505') || errMsg.toLowerCase().includes('already exists')) {
           toast.show('A shop with this name already exists — please choose a different name.', {
             tone: 'error',
           })
         } else {
-          toast.show(errMsg, { tone: 'error' })
+          toast.show(toFriendlyShopError(errMsg, 'Could not create your shop. Please try again.'), {
+            tone: 'error',
+          })
         }
         return
       }
@@ -799,13 +792,28 @@ export function SellerApplicationForm() {
       if (shop) {
         setCreatedShopData({ id: shop.id, shop_name: shop.shop_name ?? '', slug: shop.slug ?? '' })
       }
+      setHasShop(true)
 
+      refreshProfiles()
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const { data: roleRow } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', profileId)
+          .maybeSingle()
+        const role = (roleRow as { role?: string | null } | null)?.role
+        if (role === 'V' || role === 'A') break
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        refreshProfiles()
+      }
       clearUtmFromStorage()
       clearLandingUrlFromStorage()
       setCurrentStep(4)
       toast.show('🎉 Shop created! Now add your first products.', { tone: 'success' })
     } catch (e: unknown) {
-      toast.show((e as Error).message ?? 'Submission failed', { tone: 'error' })
+      toast.show(toFriendlyShopError(e, 'Could not create your shop. Please try again.'), {
+        tone: 'error',
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -830,14 +838,13 @@ export function SellerApplicationForm() {
   // Loading state
   // ─────────────────────────────────────────────────────────────────────────
 
-  if (isCheckingShop) {
+  if (authLoading || isCheckingShop || (isAuthenticated && !isProfileKnown)) {
     return (
       <YStack
         paddingVertical={80}
         alignItems="center"
         justifyContent="center"
         gap="$3"
-        nativeID="seller-application-form"
       >
         <Spinner size="large" color={ui.brand} />
         <Text fontSize={13} color={ui.textMuted}>
@@ -847,13 +854,35 @@ export function SellerApplicationForm() {
     )
   }
 
+  if (isAuthenticated && shopLookupFailed) {
+    return (
+      <YStack paddingVertical={80} alignItems="center" justifyContent="center" gap="$3">
+        <Text fontSize={16} fontWeight="800" color={ui.text} textAlign="center">
+          Could not check your shop
+        </Text>
+        <Text fontSize={13} color={ui.textMuted} textAlign="center">
+          Please try again so we can open your existing store or continue setup.
+        </Text>
+        <Button
+          tone="primary"
+          size="$4"
+          borderRadius={radius.card}
+          onPress={() => setShopCheckNonce((n) => n + 1)}
+        >
+          <Text color="white" fontWeight="700">
+            Try again
+          </Text>
+        </Button>
+      </YStack>
+    )
+  }
+
   const visibleSteps = getVisibleSteps()
 
   return (
     <YStack
-      nativeID="seller-application-form"
-      paddingVertical={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingVertical={isDesktop ? 80 : 40}
+      paddingHorizontal={gutter}
       backgroundColor={ui.surfaceMuted}
     >
       {/* Decorative blobs (web only) */}
@@ -921,17 +950,17 @@ export function SellerApplicationForm() {
             backgroundColor={ui.brand}
           />
 
-          <YStack padding={isDesktop ? '$6' : '$5'} gap="$4">
+          <YStack padding={isDesktop ? '$6' : '$4'} gap="$4">
 
             {/* ── STEP 1: OTP ────────────────────────────────────────────── */}
             {currentStep === 1 && !isAuthenticated && (
               <YStack gap="$4">
                 <YStack gap="$0.5">
                   <Text fontSize={18} fontWeight="900" color={ui.text}>
-                    Verify Your Identity
+                    Sign in to sell
                   </Text>
                   <Text fontSize={13} color={ui.textMuted}>
-                    Enter your details and verify with an OTP
+                    Enter your details and confirm the OTP to continue.
                   </Text>
                 </YStack>
 
@@ -1096,6 +1125,7 @@ export function SellerApplicationForm() {
                     borderRadius={radius.card}
                     disabled={!isSendOtpEnabled() || isCheckingUser || isSendingOtp}
                     onPress={handleSendOTP}
+                    width="100%"
                   >
                     <XStack alignItems="center" gap="$2">
                       {isCheckingUser || isSendingOtp ? (
@@ -1146,7 +1176,7 @@ export function SellerApplicationForm() {
                     </XStack>
 
                     {/* OTP boxes */}
-                    <XStack gap="$2" justifyContent="center">
+                    <XStack gap="$2" justifyContent="center" flexWrap="wrap">
                       {[0, 1, 2, 3, 4, 5].map((i) => (
                         <TextInput
                           key={i}
@@ -1166,7 +1196,7 @@ export function SellerApplicationForm() {
                             ? ({ inputMode: 'numeric' } as object)
                             : { keyboardType: 'number-pad' as never })}
                           style={{
-                            width: 44,
+                            width: width < 380 ? 40 : 44,
                             height: 52,
                             borderRadius: radius.chip,
                             borderWidth: 2,
@@ -1197,6 +1227,7 @@ export function SellerApplicationForm() {
                       borderRadius={radius.card}
                       disabled={isVerifyingOtp || otp.join('').length !== 6}
                       onPress={handleVerifyOTP}
+                      width="100%"
                     >
                       <XStack alignItems="center" gap="$2">
                         {isVerifyingOtp ? (
@@ -1232,111 +1263,52 @@ export function SellerApplicationForm() {
               </YStack>
             )}
 
-            {/* Authenticated but not verified — continue button */}
-            {currentStep === 1 && isAuthenticated && !profile?.is_verified && (
-              <YStack alignItems="center" gap="$4" paddingVertical="$4">
-                <YStack
-                  width={64}
-                  height={64}
-                  borderRadius={14}
-                  backgroundColor={ui.roseSurface}
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <Icons.User size={32} color={ui.brand} />
-                </YStack>
-                <YStack gap="$1" alignItems="center">
-                  <Text fontSize={18} fontWeight="900" color={ui.text}>
-                    Welcome back, {profile?.full_name}!
-                  </Text>
-                  <Text fontSize={13} color={ui.textMuted} textAlign="center">
-                    Complete face verification to become a seller.
-                  </Text>
-                </YStack>
-                <Button
-                  tone="primary"
-                  size="$4"
-                  borderRadius={radius.card}
-                  onPress={() => setCurrentStep(2)}
-                >
-                  <XStack alignItems="center" gap="$2">
-                    <Text color="white" fontWeight="700">Continue to Face Verification</Text>
-                    <Icons.ArrowRight size={16} color="white" />
-                  </XStack>
-                </Button>
-              </YStack>
-            )}
-
-            {/* Authenticated + verified but no shop */}
-            {currentStep === 1 && isAuthenticated && profile?.is_verified && !hasShop && (
+            {currentStep === 2 && isAuthenticated && (
               <YStack alignItems="center" gap="$4" paddingVertical="$4">
                 <YStack
                   width={64}
                   height={64}
                   borderRadius={999}
-                  backgroundColor="rgba(22,163,74,0.1)"
+                  backgroundColor={ui.roseSurface}
                   alignItems="center"
                   justifyContent="center"
                 >
-                  <Icons.CheckCircle2 size={32} color="#16a34a" />
+                  <Icons.Camera size={28} color={ui.brand} />
                 </YStack>
                 <YStack gap="$1" alignItems="center">
                   <Text fontSize={18} fontWeight="900" color={ui.text}>
-                    Welcome back, {profile?.full_name}!
+                    Human verification
                   </Text>
                   <Text fontSize={13} color={ui.textMuted} textAlign="center">
-                    You're verified! Let's set up your shop.
+                    {hasShop
+                      ? 'Verify once, then add a listing or continue to your dashboard.'
+                      : 'Verify once before creating your shop.'}
                   </Text>
                 </YStack>
                 <Button
                   tone="primary"
                   size="$4"
                   borderRadius={radius.card}
-                  onPress={() => setCurrentStep(3)}
+                  onPress={() => openHumanVerification({ returnTo: '/sellerlanding?apply=1' })}
+                  width="100%"
                 >
                   <XStack alignItems="center" gap="$2">
-                    <Text color="white" fontWeight="700">Set Up Your Shop</Text>
+                    <Text color="white" fontWeight="700">Start verification</Text>
                     <Icons.ArrowRight size={16} color="white" />
                   </XStack>
                 </Button>
               </YStack>
             )}
 
-            {/* ── STEP 2: Face Verification placeholder (modal overlays) ── */}
-            {currentStep === 2 && !isGenderVerified && (
-              <YStack alignItems="center" gap="$4" paddingVertical="$4">
-                <YStack
-                  width={64}
-                  height={64}
-                  borderRadius={14}
-                  backgroundColor={ui.roseSurface}
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <Icons.Camera size={32} color={ui.brand} />
-                </YStack>
-                <YStack gap="$1.5" alignItems="center">
-                  <Text fontSize={18} fontWeight="900" color={ui.text}>
-                    Face Verification
-                  </Text>
-                  <Text fontSize={13} color={ui.textMuted} textAlign="center" maxWidth={320}>
-                    A quick liveness check to confirm you're eligible. The verification panel will
-                    open automatically.
-                  </Text>
-                </YStack>
-                <Spinner size="large" color={ui.brand} />
-              </YStack>
-            )}
-
             {/* ── STEP 3: Shop Setup ──────────────────────────────────────── */}
-            {currentStep === 3 && !hasShop && (
+            {currentStep === 3 && !hasShop && isHumanVerified && (
               <YStack gap="$4">
                 <YStack gap="$0.5">
                   <Text fontSize={18} fontWeight="900" color={ui.text}>
                     Set Up Your Shop
                   </Text>
                   <Text fontSize={13} color={ui.textMuted}>
-                    Almost there! Tell us about your business.
+                    Tell us about your business. You can add products next.
                   </Text>
                 </YStack>
 
@@ -1362,10 +1334,10 @@ export function SellerApplicationForm() {
                   </YStack>
                   <YStack>
                     <Text fontSize={13} fontWeight="800" color="#15803d">
-                      Identity Verified ✓
+                      Signed in
                     </Text>
                     <Text fontSize={11} color="#16a34a">
-                      You're eligible as a women entrepreneur
+                      You can create your shop and add listings now.
                     </Text>
                   </YStack>
                 </XStack>
@@ -1514,6 +1486,7 @@ export function SellerApplicationForm() {
                   borderRadius={radius.card}
                   disabled={isCreateShopDisabled}
                   onPress={handleCreateSellerAccount}
+                  width="100%"
                 >
                   <XStack alignItems="center" gap="$2">
                     {isSubmitting ? (
@@ -1547,7 +1520,7 @@ export function SellerApplicationForm() {
             )}
 
             {/* ── STEP 4: Bulk Product Import ─────────────────────────────── */}
-            {currentStep === 4 && (
+            {currentStep === 4 && isHumanVerified && (
               <YStack gap="$4">
                 {/* Shop created banner */}
                 <XStack
@@ -1579,7 +1552,13 @@ export function SellerApplicationForm() {
                     </Text>
                   </YStack>
                   <XStack
-                    onPress={() => router.push(vendorRoutes.home)}
+                    onPress={() => {
+                      if (!isHumanVerified) {
+                        openHumanVerification({ returnTo: String(vendorRoutes.home) })
+                        return
+                      }
+                      router.push(vendorRoutes.home)
+                    }}
                     cursor="pointer"
                     alignItems="center"
                     gap="$1"
@@ -1628,7 +1607,13 @@ export function SellerApplicationForm() {
                     cursor="pointer"
                     pressStyle={{ opacity: 0.8 }}
                     hoverStyle={{ borderColor: ui.brand }}
-                    onPress={() => router.push(vendorRoutes.createListing)}
+                    onPress={() => {
+                      if (!isHumanVerified) {
+                        openHumanVerification({ returnTo: String(vendorRoutes.createListing) })
+                        return
+                      }
+                      router.push(vendorRoutes.createListing)
+                    }}
                   >
                     <Icons.Package size={22} color={ui.textMuted} />
                     <Text fontSize={12} fontWeight="800" color={ui.text}>
@@ -1649,7 +1634,7 @@ export function SellerApplicationForm() {
                 >
                   <BulkImportContent
                     ui={ui}
-                    shopId={createdShopData?.id ?? profile?.id ?? ''}
+                    shopId={createdShopData?.id ?? ''}
                     isDesktop={isDesktop}
                     onImportComplete={() => {
                       toast.show('Products imported! Head to your dashboard.', { tone: 'success' })
@@ -1664,7 +1649,13 @@ export function SellerApplicationForm() {
                     color={ui.textMuted}
                     textDecorationLine="underline"
                     cursor="pointer"
-                    onPress={() => router.push(vendorRoutes.home)}
+                    onPress={() => {
+                      if (!isHumanVerified) {
+                        openHumanVerification({ returnTo: String(vendorRoutes.home) })
+                        return
+                      }
+                      router.push(vendorRoutes.home)
+                    }}
                     pressStyle={{ opacity: 0.7 }}
                   >
                     Skip for now — add products later
@@ -1677,7 +1668,7 @@ export function SellerApplicationForm() {
 
         {/* Bottom trust badges */}
         {currentStep < 4 && (
-          <XStack justifyContent="center" gap="$5" marginTop="$4">
+          <XStack justifyContent="center" gap="$4" marginTop="$4" flexWrap="wrap">
             <XStack alignItems="center" gap="$1.5">
               <Icons.Shield size={14} color={ui.textMuted} />
               <Text fontSize={12} color={ui.textMuted}>Secure & Private</Text>
@@ -1694,13 +1685,6 @@ export function SellerApplicationForm() {
         )}
       </YStack>
 
-      {/* Face verification modal — skip always available (camera data optional). */}
-      <GenderVerificationModal
-        open={currentStep === 2 && !isGenderVerified}
-        dismissible
-        onClose={handleVerificationSkip}
-        onVerified={handleFaceVerified}
-      />
     </YStack>
   )
 }

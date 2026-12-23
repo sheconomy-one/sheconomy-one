@@ -49,11 +49,12 @@ const TONE_STYLE: Record<ButtonTone, Record<string, unknown>> = {
     pressStyle: { backgroundColor: '$color4', color: '$color12', scale: 0.97 },
   },
   destructive: {
-    backgroundColor: '$color9',
-    color: '$color1',
+    // Tamagui red $color9 / $color1 is ~3.8:1. Keep a dark fill so 14px labels pass AA.
+    backgroundColor: '#b91c1c',
+    color: '#FFFFFF',
     borderWidth: 0,
-    hoverStyle: { backgroundColor: '$color10' },
-    pressStyle: { backgroundColor: '$color10', scale: 0.97 },
+    hoverStyle: { backgroundColor: '#991b1b' },
+    pressStyle: { backgroundColor: '#991b1b', scale: 0.97 },
   },
 }
 

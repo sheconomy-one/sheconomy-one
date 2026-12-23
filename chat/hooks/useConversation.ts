@@ -40,8 +40,7 @@ import type {
 } from '~/chat/lib/types'
 import { pickedImageToBlob } from '~/lib/media/pick-image'
 import { supabase } from '~/lib/supabase/client'
-import { useAppToast } from '~/components/ui'
-
+import { useAppToast } from '~/components/ui/useAppToast'
 const TYPING_IDLE_MS = 2500
 const PEER_TYPING_TIMEOUT_MS = 5000
 

@@ -1,9 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useVendorSaleEventsHome } from '~/commerce/hooks/useVendorSaleEventsHome'
 import type { VendorSaleEventHomeCard } from '~/commerce/lib/vendor-sale-events-home'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { vendorRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

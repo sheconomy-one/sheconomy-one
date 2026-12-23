@@ -68,5 +68,6 @@ export function useFollowedShopDigest() {
     error,
     refresh: reload,
     followedShops: followedShops.items,
+    isAuthenticated: followedShops.isAuthenticated,
   }
 }

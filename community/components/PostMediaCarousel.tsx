@@ -5,7 +5,13 @@ import { Platform } from 'react-native'
 import { PostMediaSlide } from '~/community/components/PostMediaSlide'
 import type { PostMediaItem } from '~/community/lib/post-media'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
 type PostMediaCarouselProps = {

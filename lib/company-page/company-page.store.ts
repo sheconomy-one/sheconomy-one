@@ -7,6 +7,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as companyPageService from '~/lib/company-page/company-page.service'
@@ -498,3 +500,5 @@ export const {
 } = companyPageSlice.actions
 
 export const companyPageReducer = companyPageSlice.reducer
+
+injectReducer('companyPage', companyPageReducer)

@@ -8,6 +8,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
@@ -1312,3 +1314,5 @@ const cmsSlice = createSlice({
 
 export const { clearCurrentContent, resetContentFilters, setCmsError, resetCms } = cmsSlice.actions
 export const cmsReducer = cmsSlice.reducer
+
+injectReducer('cms', cmsReducer)

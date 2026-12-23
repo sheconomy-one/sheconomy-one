@@ -23,7 +23,13 @@ export function resolveAiRouteContext(pathname: string): AiRouteContext {
   const path = normalizePath(pathname)
   const segments = path.split('/').filter(Boolean)
 
-  if (isVendorPath(path) || path === '/create-my-shop' || path.startsWith('/create-my-shop/')) {
+  if (
+    isVendorPath(path) ||
+    path === '/create-my-shop' ||
+    path.startsWith('/create-my-shop/') ||
+    path === '/sellerlanding' ||
+    path.startsWith('/sellerlanding/')
+  ) {
     return {
       product: 'shop',
       contextPage: path.includes('/settings')

@@ -1,6 +1,11 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ReadyToSellSectionProps = {
@@ -9,12 +14,12 @@ type ReadyToSellSectionProps = {
 
 export function ReadyToSellSection({ onScrollToForm }: ReadyToSellSectionProps) {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter } = useSellerLandingLayout()
 
   return (
     <YStack
       paddingVertical={isDesktop ? 24 : 16}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
       <XStack
@@ -51,7 +56,10 @@ export function ReadyToSellSection({ onScrollToForm }: ReadyToSellSectionProps) 
           borderRadius={radius.pill}
           hoverStyle={{ backgroundColor: 'white' }}
           pressStyle={{ opacity: 0.85 }}
-          alignSelf={isDesktop ? 'center' : 'flex-start'}
+          alignSelf={isDesktop ? 'center' : 'stretch'}
+          justifyContent="center"
+          role="button"
+          aria-label="Create Your Store"
         >
           <Text fontWeight="700" color="white" fontSize={14}>
             Create Your Store

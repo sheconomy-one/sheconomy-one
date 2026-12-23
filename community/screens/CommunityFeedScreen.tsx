@@ -21,7 +21,7 @@ import { filterPostsByMutedWords, useMutedWords } from '~/community/lib/muted-wo
 import { recordSponsoredImpressionOnce } from '~/community/lib/sponsored-ads'
 import { refreshStories } from '~/community/lib/story-refresh'
 import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
-import { ScreenState, YStack } from '~/components/ui'
+import { ScreenState, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useQueryParam } from '~/hooks/useQueryParams'
 import { APP_LAYOUT } from '~/lib/layout/constants'

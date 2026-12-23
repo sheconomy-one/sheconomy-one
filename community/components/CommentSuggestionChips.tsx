@@ -14,8 +14,16 @@ import {
   wishGifSearchQuery,
 } from '~/community/lib/comment-wish-gifs'
 import type { GifResult } from '~/community/lib/giphy'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { draftCommentWithAi, fetchCommentSuggestions, rankTextSuggestions, recordSherpaLearning } from '~/lib/ai'
 import { fetchAcceptedSuggestionTexts } from '~/lib/ai/learning'
 import { useAppUi } from '~/lib/theme/useAppUi'

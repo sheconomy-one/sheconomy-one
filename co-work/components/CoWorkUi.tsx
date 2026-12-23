@@ -2,7 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { AppBottomSheet, Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   SHECONOMY_MEETING_COLORS,
   coworkGlassStyle,
@@ -158,27 +166,34 @@ export const SheconomyActionTile = MeetingActionTile
  */
 export function MeetingDigitalClock() {
   const { ui } = useCoWorkTheme()
-  const [time, setTime] = useState(() => new Date())
+  // Start empty so SSR and the first client paint match. Fill the live clock
+  // after mount — a server timestamp would hydrate as React #418.
+  const [time, setTime] = useState<Date | null>(null)
 
   useEffect(() => {
+    setTime(new Date())
     const timer = setInterval(() => {
       setTime(new Date())
     }, 1000)
     return () => clearInterval(timer)
   }, [])
 
-  const timeString = time.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  })
+  const timeString = time
+    ? time.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : '--:--'
 
-  const dateString = time.toLocaleDateString([], {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const dateString = time
+    ? time.toLocaleDateString('en-IN', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : ' '
 
   return (
     <YStack gap="$1">

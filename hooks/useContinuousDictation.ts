@@ -4,7 +4,10 @@ import {
   createNativeSpeechSession,
   type NativeSpeechSession,
 } from '~/co-work/lib/native-speech-recognition'
-import { hasSpeechRecognition, isNativeRuntime, isWebRuntime } from '~/lib/platform/capabilities'
+import { isNativeRuntime, isWebRuntime } from '~/lib/platform/capabilities'
+import { isContinuousDictationAvailable } from '~/hooks/dictation-available'
+
+export { isContinuousDictationAvailable }
 
 type SpeechRecognitionInstance = SpeechRecognition & {
   lang: string
@@ -34,12 +37,6 @@ function createWebSpeechRecognition(): SpeechRecognitionInstance | null {
   return new ctor() as SpeechRecognitionInstance
 }
 
-export function isContinuousDictationAvailable() {
-  if (isWebRuntime()) return hasSpeechRecognition()
-  if (isNativeRuntime()) return true
-  return false
-}
-
 /**
  * Continuous speech-to-text for live typing into focused fields.
  * Restarts after each utterance (web continuous + native Voice end).
@@ -47,7 +44,10 @@ export function isContinuousDictationAvailable() {
 export function useContinuousDictation(options: UseContinuousDictationOptions = {}) {
   const { onPartial, onFinal, locale = 'en-IN' } = options
   const [listening, setListening] = useState(false)
-  const [supported, setSupported] = useState(() => isContinuousDictationAvailable())
+  // Match SSR: browser speech APIs are unknown until after hydration.
+  const [supported, setSupported] = useState(() =>
+    isNativeRuntime() ? isContinuousDictationAvailable() : false,
+  )
   const [error, setError] = useState<string | null>(null)
 
   const webRef = useRef<SpeechRecognitionInstance | null>(null)
@@ -60,23 +60,9 @@ export function useContinuousDictation(options: UseContinuousDictationOptions = 
   onPartialRef.current = onPartial
   onFinalRef.current = onFinal
 
+  // Native support is assumed; probing with a session would prompt for the mic at launch.
   useEffect(() => {
-    if (!isNativeRuntime()) {
-      setSupported(isContinuousDictationAvailable())
-      return
-    }
-    let cancelled = false
-    void createNativeSpeechSession({}).then(async (session) => {
-      if (cancelled) {
-        await session?.destroy()
-        return
-      }
-      setSupported(Boolean(session))
-      await session?.destroy()
-    })
-    return () => {
-      cancelled = true
-    }
+    if (!isNativeRuntime()) setSupported(isContinuousDictationAvailable())
   }, [])
 
   const stop = useCallback(async () => {

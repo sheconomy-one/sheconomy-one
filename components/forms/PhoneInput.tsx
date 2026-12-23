@@ -3,7 +3,13 @@ import { View } from 'react-native'
 
 import { CountryCodeSheet } from '~/components/forms/CountryCodeSheet'
 import { AppTextField } from '~/components/forms/AppTextField'
-import { Icons, SafeIcon, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  SafeIcon,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
 import {
   DEFAULT_COUNTRY,

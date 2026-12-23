@@ -2,7 +2,16 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Share } from 'react-native'
 import { useRouter } from 'one'
 
-import { Button, Icons, Input, Spinner, Text, TextArea, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   canBulkAcknowledgeInboxRows,
   type VendorSlaFilter,

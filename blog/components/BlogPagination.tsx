@@ -1,4 +1,9 @@
-import { Button, Icons, Text, XStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
 import type { CmsPaginationMeta } from '~/lib/cms'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

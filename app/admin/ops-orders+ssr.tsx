@@ -6,7 +6,15 @@ import {
   adminRetrySplit,
   adminSearchOrders,
 } from '~/lib/admin/ops'
-import { Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 

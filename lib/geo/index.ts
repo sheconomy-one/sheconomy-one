@@ -1,6 +1,5 @@
 export * from '~/lib/geo/address'
-export * from '~/lib/geo/data'
+export * from '~/lib/geo/country-code'
 export * from '~/lib/geo/format'
-export * from '~/lib/geo/lazy'
 export * from '~/lib/geo/postal'
 export * from '~/lib/geo/types'

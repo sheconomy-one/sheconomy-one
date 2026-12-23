@@ -1,5 +1,6 @@
 import { supabase } from '~/lib/supabase/client'
 import { isUuid } from '~/commerce/lib/seo-urls'
+import { isUnavailableLegacyMediaUrl, normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 import { BRAND_NAME } from '~/config/brand'
@@ -66,15 +67,35 @@ const PROGRAM_SELECT = `
   profiles:author_id ( full_name, username, avatar_url )
 `
 
+/** Catalog cards only need poster, title, and counts — skip bodies and media URLs. */
+const PROGRAM_LIST_SELECT = `
+  id,
+  title,
+  category,
+  duration,
+  image_url,
+  media_type,
+  language,
+  view_count,
+  like_count,
+  listen_count,
+  featured,
+  published_at,
+  seo_slug,
+  author_id,
+  external_author_id,
+  profiles:author_id ( full_name, username, avatar_url )
+`
+
 type ProgramRow = {
   id: string
   title: string
-  description: string
+  description?: string | null
   category: string
   duration: string
   image_url: string | null
-  video_url: string | null
-  audio_url: string | null
+  video_url?: string | null
+  audio_url?: string | null
   media_type: string
   language: string | null
   view_count: number | null
@@ -242,12 +263,12 @@ function mapProgram(row: ProgramRow): Program {
   return {
     id: row.id,
     title: row.title,
-    description: row.description,
+    description: row.description ?? '',
     category: row.category,
     duration: row.duration,
     image_url: row.image_url,
-    video_url: row.video_url,
-    audio_url: row.audio_url,
+    video_url: row.video_url ?? null,
+    audio_url: row.audio_url ?? null,
     media_type: row.media_type,
     language: (row.language ?? 'en').trim() || 'en',
     view_count: row.view_count ?? 0,
@@ -422,7 +443,7 @@ export async function fetchPublishedProgramsPage(
 
   let query = supabase
     .from('programs')
-    .select(PROGRAM_SELECT)
+    .select(PROGRAM_LIST_SELECT)
     .not('published_at', 'is', null)
 
   if (options?.category) {
@@ -698,7 +719,13 @@ export function extractYoutubeVideoId(url: string): string | null {
 
 /** Cover image for rails/cards — explicit image, then YouTube poster from video_url. */
 export function getProgramThumbnailUrl(program: Pick<Program, 'image_url' | 'video_url'>): string | null {
-  if (program.image_url?.trim()) return program.image_url.trim()
+  const image = program.image_url?.trim()
+  if (image) {
+    const normalized = normalizePublicMediaUrl(image) || image
+    if (!isUnavailableLegacyMediaUrl(image) && !isUnavailableLegacyMediaUrl(normalized)) {
+      return image
+    }
+  }
   if (!program.video_url) return null
   const id = extractYoutubeVideoId(program.video_url)
   if (id) return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`

@@ -15,6 +15,10 @@ import { productJsonLd } from '~/lib/seo/json-ld'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
+import {
+  readSsrMemoryCache,
+  writeSsrMemoryCache,
+} from '~/lib/ssr/ssr-memory-cache'
 import { supabase } from '~/lib/supabase'
 import type { Json, Tables } from '~/lib/supabase'
 
@@ -451,10 +455,10 @@ export function listingLoaderResultFromSummary(
   return { data: listingRowFromSummary(listing), error: null }
 }
 
-const LISTING_SSR_CACHE_TTL_MS = 20_000
 const LISTING_SSR_CACHE_KEY = '__sheconomyListingSsrCache'
 
 type ListingSsrCacheEntry = { at: number; result: ListingLoaderResult }
+const listingSsrRefreshing = new Set<string>()
 
 function listingSsrCache(): Map<string, ListingSsrCacheEntry> {
   const g = globalThis as Record<string, unknown>
@@ -473,15 +477,23 @@ export async function listingLoader({
   if (!slug) return { data: null, error: 'Listing not found' }
   try {
     if (typeof window === 'undefined') {
-      const cached = listingSsrCache().get(slug)
-      if (cached && Date.now() - cached.at < LISTING_SSR_CACHE_TTL_MS && cached.result.data) {
-        publishListingSeo(cached.result, slug, path)
-        return cached.result
+      const hit = readSsrMemoryCache(listingSsrCache().get(slug), (result) => Boolean(result.data))
+      if (hit) {
+        publishListingSeo(hit.result, slug, path)
+        if (hit.stale && !listingSsrRefreshing.has(slug)) {
+          listingSsrRefreshing.add(slug)
+          void Promise.all([fetchListingDetail(slug), primeSsrCommerceMoney()])
+            .then(([result]) => {
+              if (result.data) listingSsrCache().set(slug, writeSsrMemoryCache(result))
+            })
+            .finally(() => listingSsrRefreshing.delete(slug))
+        }
+        return hit.result
       }
     }
     const [result] = await Promise.all([fetchListingDetail(slug), primeSsrCommerceMoney()])
     if (typeof window === 'undefined' && result.data) {
-      listingSsrCache().set(slug, { at: Date.now(), result })
+      listingSsrCache().set(slug, writeSsrMemoryCache(result))
     }
     publishListingSeo(result, slug, path)
     return result

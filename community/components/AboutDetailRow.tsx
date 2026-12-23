@@ -1,8 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Text, XStack, YStack } from '~/components/ui'
-
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 type AboutDetailRowProps = {
   icon: ComponentType<{ size?: number; color?: string }>
   label: string

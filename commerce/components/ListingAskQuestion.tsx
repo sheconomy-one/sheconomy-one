@@ -3,16 +3,16 @@ import { useRouter } from 'one'
 
 import { submitListingInquiry } from '~/commerce/lib/listing-inquiries'
 import { createDirectConversation } from '~/chat/lib/chats'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Spinner,
   Text,
-  TextArea,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { appRoutes, chatRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'

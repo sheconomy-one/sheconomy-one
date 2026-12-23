@@ -9,15 +9,15 @@ import {
   type BlueVerificationCategory,
   type BlueVerificationRequest,
 } from '~/community/lib/blue-verification'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
-  Input,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const CATEGORY_LABELS: Record<BlueVerificationCategory, string> = {

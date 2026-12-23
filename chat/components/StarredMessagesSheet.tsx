@@ -6,7 +6,15 @@ import { useChatTheme } from '~/chat/lib/chat-theme'
 import { formatListTimestamp } from '~/chat/lib/time'
 import type { ChatMessage } from '~/chat/lib/types'
 import { ScreenSearchField } from '~/components/search'
-import { AppBottomSheet, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 
 type StarredMessagesSheetProps = {

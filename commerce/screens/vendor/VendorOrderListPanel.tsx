@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
@@ -8,8 +9,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ScreenSearchField } from '~/components/search'
 import { useProfile } from '~/hooks/useProfile'
 import { useScreenSearch } from '~/hooks/useScreenSearch'

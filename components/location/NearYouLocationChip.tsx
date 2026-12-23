@@ -1,5 +1,11 @@
-import { Icons, Spinner, Text, XStack } from '~/components/ui'
-import { buildLocationLabel, useOptionalUserLocation } from '~/lib/location'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
+import { useOptionalUserLocation } from '~/lib/location/UserLocationContext'
+import { buildLocationLabel } from '~/lib/location/user-location-utils'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 /** Compact “Near you” chip for commerce home / browse headers. */

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import {
   closeInstantMeetingSession,
   useInstantMeetingSession,

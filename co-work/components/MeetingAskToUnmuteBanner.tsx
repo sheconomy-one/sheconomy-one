@@ -1,5 +1,5 @@
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingAskToUnmuteBannerProps = {

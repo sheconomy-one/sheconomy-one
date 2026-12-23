@@ -5,8 +5,12 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useOpenToWorkRevisit } from '~/community/hooks/useOpenToWorkRevisit'
 import { openToWorkJobsHref } from '~/community/lib/open-to-work-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function OpenToWorkRevisitStrip() {
   const communityUi = useCommunityUi()
   const { card, hasCard } = useOpenToWorkRevisit()

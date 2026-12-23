@@ -9,7 +9,13 @@ import {
   type AccountMenuSection,
   type AccountQuickAction,
 } from '~/components/auth/accountMenu'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCart } from '~/commerce/hooks/useCart'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
 import { isAdminRole, normalizeRole } from '~/lib/auth/route-protection'

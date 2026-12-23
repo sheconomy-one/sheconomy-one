@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type StepId = 1 | 2 | 3 | 4
@@ -10,7 +15,7 @@ type StepConfig = {
 }
 
 const STEPS: StepConfig[] = [
-  { id: 1, label: 'Verify', icon: 'Shield' },
+  { id: 1, label: 'Sign in', icon: 'Shield' },
   { id: 2, label: 'Face ID', icon: 'Camera' },
   { id: 3, label: 'Shop', icon: 'Store' },
   { id: 4, label: 'Products', icon: 'Package' },
@@ -27,14 +32,14 @@ export function StepIndicator({ currentStep, visibleSteps }: StepIndicatorProps)
   const filtered = STEPS.filter((s) => visibleSteps.includes(s.id))
 
   return (
-    <XStack alignItems="center" justifyContent="center" paddingHorizontal="$2" paddingVertical="$4">
+    <XStack alignItems="center" justifyContent="center" width="100%" paddingHorizontal="$1" paddingVertical="$4">
       {filtered.map((step, idx) => {
         const done = currentStep > step.id
         const active = currentStep === step.id
         const IconComp = Icons[step.icon] as React.ComponentType<{ size: number; color: string }>
 
         return (
-          <XStack key={step.id} alignItems="center" flexShrink={0}>
+          <XStack key={step.id} alignItems="center" flex={idx < filtered.length - 1 ? 1 : undefined} minWidth={0}>
             {/* Step circle */}
             <YStack alignItems="center" gap="$1.5">
               <YStack
@@ -78,7 +83,8 @@ export function StepIndicator({ currentStep, visibleSteps }: StepIndicatorProps)
             {/* Connector */}
             {idx < filtered.length - 1 && (
               <YStack
-                width={40}
+                flex={1}
+                minWidth={12}
                 height={2}
                 marginHorizontal="$1.5"
                 marginBottom="$4"

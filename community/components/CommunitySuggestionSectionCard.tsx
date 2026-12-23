@@ -11,8 +11,7 @@ import { CommunityWidget } from '~/community/components/CommunityWidget'
 import type { CommunitySuggestion } from '~/community/lib/community-personalization'
 import type { SuggestionSection } from '~/community/hooks/useCommunitySuggestions'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Text, YStack } from '~/components/ui'
-
+import { Text, YStack } from '~/components/ui/chrome'
 type CommunitySuggestionSectionCardProps = {
   section: SuggestionSection
   limit?: number

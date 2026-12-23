@@ -1,4 +1,4 @@
-import { Button, Icons } from '~/components/ui'
+import { Button, Icons } from '~/components/ui/chrome'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 import type { OrderActionTone } from '~/commerce/components/vendor/vendor-order-actions'

@@ -8,8 +8,14 @@ import {
   fetchEventRegistrationState,
   registerForEvent,
 } from '~/community/lib/events'
-import { Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type EventMessageProps = {
   event: ChatEventPayload
   isOwn: boolean

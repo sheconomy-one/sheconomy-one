@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { Button, Spinner, Text, TextArea, XStack, YStack, useAppToast } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { formatOrderDate } from '~/lib/orders/order.utils'
 import {
   fetchIssueComments,

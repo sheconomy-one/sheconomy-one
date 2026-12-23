@@ -1,4 +1,9 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { formatReturnPolicy } from '~/lib/return-policy/return-policy.utils'
 import type { ReturnPolicy } from '~/lib/return-policy/return-policy.type'

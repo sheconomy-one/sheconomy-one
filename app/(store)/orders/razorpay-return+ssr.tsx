@@ -10,8 +10,8 @@ import {
   loadPendingOrderSuccess,
   savePendingOrderSuccess,
 } from '~/commerce/lib/customer-orders'
-import { Spinner, Text, YStack } from '~/components/ui'
-import { FullWidthLayout } from '~/components/layout'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
+import { FullWidthLayout } from '~/components/layout/FullWidthLayout'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

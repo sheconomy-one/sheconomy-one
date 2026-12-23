@@ -1,4 +1,9 @@
-import { Avatar, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import type { ProfileSuggestion } from '~/community/lib/network'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

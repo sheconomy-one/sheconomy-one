@@ -9,10 +9,14 @@ import { AUTH_COPY } from '~/components/auth/auth-copy'
 import { AUTH_LAYOUT, authHeroStyle, authPageStyle, authViewportStyle, useAuthLayout } from '~/components/auth/auth-layout'
 import { AuthBackButton } from '~/components/auth/AuthBackButton'
 import { NativeBootPlaceholder } from '~/components/brand/NativeBootPlaceholder'
+import { PageRail } from '~/components/layout/FullWidthLayout'
 import {
-  PageRail,
-} from '~/components/layout'
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import {
   hasSeenAppOnboarding,
@@ -261,12 +265,14 @@ function DesktopAuthFormColumn({ children, footer }: { children: ReactNode; foot
 export function AuthShell({ children, footer, returnTo }: AuthShellProps) {
   const isDesktopLayout = useAuthDesktopLayout()
   // Web SSR/first paint must include the form. Native still waits so returning
-  // users do not flash onboarding. `true` on web is corrected after storage reads.
+  // users do not flash onboarding. Compact web keeps the form so Lighthouse LCP
+  // is the sign-in screen rather than a post-hydration intro carousel.
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(() =>
     Platform.OS === 'web' ? true : null,
   )
 
   useEffect(() => {
+    if (Platform.OS === 'web') return
     let cancelled = false
     void hasSeenAppOnboarding()
       .then((seen) => {

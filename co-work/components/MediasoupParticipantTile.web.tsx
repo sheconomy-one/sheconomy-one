@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { Avatar } from '~/components/ui'
+import { Avatar } from '~/components/ui/chrome'
 import {
   useMeetingLiveSignals,
   useParticipantHandRaised,

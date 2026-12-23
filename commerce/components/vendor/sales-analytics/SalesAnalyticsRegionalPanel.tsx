@@ -1,4 +1,10 @@
-import { Button, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { SALES_ANALYTICS_UI_COPY } from '~/lib/sales-analytics/sales-analytics-ui.copy'
 import { summarizeRegionalSale } from '~/lib/sales-analytics/sales-analytics-ui.utils'

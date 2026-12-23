@@ -3,6 +3,11 @@
  * jimp is pure JS so this stays independent of the stubbed `sharp` package.
  */
 
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { MEDIA_CDN_HOST } from '~/lib/media/cdn-url'
 import { snapDisplayWidth } from '~/lib/media/display-image-url'
 
@@ -25,7 +30,7 @@ const FETCH_TIMEOUT_MS = 7_000
 // serverless budget so first-paint cards still receive the resized JPEG.
 const RESIZE_TIMEOUT_MS = 9_000
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024
-const PASSTHROUGH_BYTES = 180_000
+const PASSTHROUGH_BYTES = 48_000
 const SOURCE_CACHE_LIMIT = 24
 const OUTPUT_CACHE_LIMIT = 80
 const MAX_CONCURRENT_RESIZES = 8
@@ -56,6 +61,40 @@ type CachedOutput = { mime: string; bytes: Buffer }
 const sourceCache = new Map<string, Buffer>()
 const outputCache = new Map<string, CachedOutput>()
 const inflight = new Map<string, Promise<CachedOutput | null>>()
+const DISK_CACHE_DIR = join(tmpdir(), 'she-image-opt-v5')
+
+function diskCacheBase(cacheKey: string) {
+  return join(DISK_CACHE_DIR, createHash('sha1').update(cacheKey).digest('hex'))
+}
+
+function diskCacheEnabled() {
+  return process.env.VITEST !== 'true' && process.env.NODE_ENV !== 'test'
+}
+
+function readDiskCache(cacheKey: string): CachedOutput | null {
+  if (!diskCacheEnabled()) return null
+  try {
+    const base = diskCacheBase(cacheKey)
+    if (!existsSync(base) || !existsSync(`${base}.json`)) return null
+    const meta = JSON.parse(readFileSync(`${base}.json`, 'utf8')) as { mime?: string }
+    if (!meta?.mime) return null
+    return { mime: meta.mime, bytes: readFileSync(base) }
+  } catch {
+    return null
+  }
+}
+
+function writeDiskCache(cacheKey: string, value: CachedOutput) {
+  if (!diskCacheEnabled()) return
+  try {
+    mkdirSync(DISK_CACHE_DIR, { recursive: true })
+    const base = diskCacheBase(cacheKey)
+    writeFileSync(base, value.bytes)
+    writeFileSync(`${base}.json`, JSON.stringify({ mime: value.mime }))
+  } catch {
+    // Disk cache is best-effort; memory cache still serves this process.
+  }
+}
 
 function imageHasTransparency(image: { bitmap?: { data?: Uint8Array | Buffer }; hasAlpha?: () => boolean }): boolean {
   if (typeof image.hasAlpha === 'function') return image.hasAlpha()
@@ -71,10 +110,6 @@ function clampQuality(value: string | null): number {
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return 72
   return Math.min(85, Math.max(50, Math.round(parsed)))
-}
-
-function redirectToSource(source: string): Response {
-  return Response.redirect(source, 302)
 }
 
 function remember<T>(cache: Map<string, T>, key: string, value: T, limit: number) {
@@ -114,7 +149,11 @@ async function loadSourceBytes(source: string): Promise<{ bytes: Buffer; content
 
   const upstream = await fetch(source, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { accept: 'image/avif,image/webp,image/*,*/*;q=0.8' },
+    headers: {
+      accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
+      'user-agent':
+        'Mozilla/5.0 (compatible; SHEconomyImageOptimizer/1.0; +https://www.sheconomy.in)',
+    },
   })
   if (!upstream.ok) return null
 
@@ -202,8 +241,11 @@ export async function optimizeDisplayImage(request: Request): Promise<Response> 
   const quality = clampQuality(requestUrl.searchParams.get('q'))
   const cacheKey = `${source.toString()}|${width}|${quality}`
 
-  const cached = outputCache.get(cacheKey)
-  if (cached) return imageResponse(cached.bytes, cached.mime)
+  const cached = outputCache.get(cacheKey) ?? readDiskCache(cacheKey)
+  if (cached) {
+    remember(outputCache, cacheKey, cached, OUTPUT_CACHE_LIMIT)
+    return imageResponse(cached.bytes, cached.mime)
+  }
 
   try {
     let pending = inflight.get(cacheKey)
@@ -213,16 +255,29 @@ export async function optimizeDisplayImage(request: Request): Promise<Response> 
       })
       inflight.set(cacheKey, pending)
     }
-    const result = await Promise.race([
+    let result = await Promise.race([
       pending,
       new Promise<null>((resolve) => {
         setTimeout(() => resolve(null), RESIZE_TIMEOUT_MS)
       }),
     ])
-    if (!result) return redirectToSource(source.toString())
+    // A slow first resize should still return the small file. Redirecting to the
+    // multi-megabyte original is what crushed Lighthouse payload and LCP.
+    if (!result) result = await pending
+    if (!result) {
+      return new Response('Image unavailable', {
+        status: 404,
+        headers: { 'Cache-Control': 'public, max-age=60' },
+      })
+    }
     remember(outputCache, cacheKey, result, OUTPUT_CACHE_LIMIT)
+    writeDiskCache(cacheKey, result)
     return imageResponse(result.bytes, result.mime)
   } catch {
-    return redirectToSource(source.toString())
+    // Never bounce the browser to the multi-megabyte CloudFront original.
+    return new Response('Image unavailable', {
+      status: 404,
+      headers: { 'Cache-Control': 'public, max-age=60' },
+    })
   }
 }

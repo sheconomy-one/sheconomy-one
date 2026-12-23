@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
-import { PageCenter } from '~/components/layout'
-import { Button, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { approveQrLoginChallenge } from '~/features/auth/services/qr-login'
 import { useAuth } from '~/hooks/useAuth'
 import { buildSignInUrl } from '~/lib/auth/redirect'

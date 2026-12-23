@@ -27,8 +27,16 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { chatRoutes, commerceRoutes, communityRoutes } from '~/lib/routes'
 import { getCommunityListingShareUrl } from '~/lib/share/urls'
 import { useSupabase } from '~/providers/SupabaseProvider'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type ListingMessageProps = {
   listing: ChatListingPayload
   isOwn: boolean

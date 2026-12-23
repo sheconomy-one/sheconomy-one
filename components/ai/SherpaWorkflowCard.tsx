@@ -1,4 +1,10 @@
-import { Button, Input, Text, TextArea, XStack, YStack } from '~/components/ui'
+import { Input, TextArea } from '~/components/ui/Input'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { formatSherpaResult } from '~/lib/ai/results'
 import type { SherpaListingPreview, SherpaPreview, SherpaWorkflow } from '~/lib/ai/workflows'

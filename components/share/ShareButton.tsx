@@ -1,11 +1,19 @@
-import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { lazy, Suspense, type ReactNode, useState } from 'react'
 
-import { ShareSheet } from '~/components/share/ShareSheet'
-import { MeetingShareSheet } from '~/co-work/components/MeetingShareSheet'
-import { Button, Icons } from '~/components/ui'
+import { Button, Icons } from '~/components/ui/chrome'
 import type { Meeting } from '~/co-work/lib/types'
 import type { SharePayload } from '~/lib/share'
+
+const MeetingShareSheet = lazy(() =>
+  import('~/co-work/components/MeetingShareSheet').then((module) => ({
+    default: module.MeetingShareSheet,
+  })),
+)
+const ShareSheet = lazy(() =>
+  import('~/components/share/ShareSheet').then((module) => ({
+    default: module.ShareSheet,
+  })),
+)
 
 type ShareButtonProps = {
   payload?: SharePayload
@@ -44,22 +52,26 @@ export function ShareButton({
 
   const sheet = open ? (
     meeting ? (
-      <MeetingShareSheet
-        open={open}
-        onOpenChange={setOpen}
-        meeting={meeting}
-        autoAddToCalendar={autoAddToCalendar}
-      />
+      <Suspense fallback={null}>
+        <MeetingShareSheet
+          open={open}
+          onOpenChange={setOpen}
+          meeting={meeting}
+          autoAddToCalendar={autoAddToCalendar}
+        />
+      </Suspense>
     ) : payload ? (
-      <ShareSheet
-        open={open}
-        onOpenChange={setOpen}
-        payload={payload}
-        title={sheetTitle ?? label}
-        copyLabel={copyLabel}
-        copyToastMessage={copyToastMessage}
-        extraActions={extraActions}
-      />
+      <Suspense fallback={null}>
+        <ShareSheet
+          open={open}
+          onOpenChange={setOpen}
+          payload={payload}
+          title={sheetTitle ?? label}
+          copyLabel={copyLabel}
+          copyToastMessage={copyToastMessage}
+          extraActions={extraActions}
+        />
+      </Suspense>
     ) : null
   ) : null
 

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Animated, Easing, Platform } from 'react-native'
 
 import { ReactionStickerImage } from '~/components/emoji/ReactionStickerImage'
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 import type { FloatingMeetingReaction } from '~/co-work/lib/meeting-reactions'
 import { MEETING_REACTION_TTL_MS } from '~/co-work/lib/meeting-reactions'
 import { isReactionStickerValue } from '~/lib/emoji/reaction-stickers'

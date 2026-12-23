@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { createContext, useContext, useMemo, useState } from 'react'
 
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 
 type AppBarScrollContextValue = {

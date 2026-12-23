@@ -41,18 +41,17 @@ import {
 import { collectPostMedia, postHasMedia } from '~/community/lib/post-media'
 import { normalizePostVisibility, type PostVisibility } from '~/community/lib/post-visibility'
 import { ShareSheet } from '~/components/share/ShareSheet'
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { appRoutes, chatRoutes, communityRoutes, routes } from '~/lib/routes'
 import { copyShareLink } from '~/lib/share'
 import { useAppUi } from '~/lib/theme/useAppUi'

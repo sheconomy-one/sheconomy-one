@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { ReactionBurst, ReactionPicker } from '~/community/components/ReactionPicker'
 import { REACTION_TYPES, type ReactionType } from '~/community/lib/constants'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 
 type PostLikeButtonProps = {

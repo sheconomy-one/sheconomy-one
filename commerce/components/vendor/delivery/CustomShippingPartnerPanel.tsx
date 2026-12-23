@@ -3,19 +3,18 @@ import { Linking } from 'react-native'
 
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { LocationFields } from '~/components/geo/LocationFields'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Badge,
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getCountryName, resolveCountryCode, type GeoLocationParts } from '~/lib/geo'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { parsePickupAddress } from '~/lib/vendor-shipping/vendor-shipping.type'

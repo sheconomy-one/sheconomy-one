@@ -17,15 +17,15 @@ import {
 import { openInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { Meeting } from '~/co-work/lib/types'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { navigateApp } from '~/lib/platform/navigate'
 import { coWorkRoutes } from '~/lib/routes'

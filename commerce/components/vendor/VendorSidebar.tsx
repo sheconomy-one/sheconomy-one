@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'one'
 
-import { Avatar, Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

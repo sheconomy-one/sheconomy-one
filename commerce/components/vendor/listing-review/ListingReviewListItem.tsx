@@ -1,4 +1,12 @@
-import { Avatar, Button, Icons, Paragraph, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Paragraph,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { StarRating } from '~/commerce/components/StarRating'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { LISTING_REVIEW_STATUS } from '~/lib/listing-reviews/listing-reviews.constants'

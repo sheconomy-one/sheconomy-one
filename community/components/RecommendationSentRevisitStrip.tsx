@@ -7,9 +7,14 @@ import { useRecommendationSentRevisit } from '~/community/hooks/useRecommendatio
 import type { RecommendationSentRevisitCard } from '~/community/lib/recommendations'
 import { recommendationSentRevisitSeeAllHref } from '~/community/lib/recommendations'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Avatar, Button, Text, XStack, YStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function RecommendationSentRevisitStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips } = useCommunityFeedHeader()

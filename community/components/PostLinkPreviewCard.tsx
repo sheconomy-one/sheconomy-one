@@ -2,7 +2,14 @@ import type { PostLinkPreview } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { getVideoEmbed } from '~/lib/link-preview'
 import { getVideoPosterUrl } from '~/lib/media/video-thumbnail'
-import { Icons, Image, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { openExternalUrl } from '~/lib/platform/openUrl'
 
 type PostLinkPreviewCardProps = {

@@ -3,9 +3,8 @@ import { SpaRedirect } from '~/components/navigation/SpaRedirect'
 import { GenderVerificationScreen } from '~/components/gender-verification/GenderVerificationScreen'
 import { useAccess } from '~/hooks/useAccess'
 import { communityRoutes } from '~/lib/routes'
-import { PageCenter } from '~/components/layout'
-import { Spinner } from '~/components/ui'
-
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Spinner } from '~/components/ui/chrome'
 export default function VerifyGenderRoute() {
   const { isLoading, isFemale } = useAccess()
 

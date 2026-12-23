@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
   Image,
-  Input,
   ScrollView,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'

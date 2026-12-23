@@ -2,7 +2,7 @@ import { forwardRef, type ReactNode } from 'react'
 import type { ElementRef } from 'react'
 
 import { NavCountBadge } from '~/components/navigation/NavCountBadge'
-import { Text, YStack } from '~/components/ui'
+import { Text, YStack } from '~/components/ui/chrome'
 
 type MobileTabBarItemProps = {
   label: string
@@ -97,14 +97,14 @@ export const MobileTabBarItem = forwardRef<
 
         {showLabel ? (
           <Text
-            fontSize={compactLabel ? 9 : 10}
+            fontSize={12}
             fontWeight={isFocused ? '700' : '500'}
             color={isFocused ? activeColor : inactiveColor}
             numberOfLines={2}
             letterSpacing={isFocused ? 0.15 : 0.05}
             textAlign="center"
             width="100%"
-            lineHeight={11}
+            lineHeight={14}
             opacity={isFocused ? 1 : 0.92}
           >
             {label}

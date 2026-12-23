@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, Image, Text, YStack } from '~/components/ui'
+import {
+  Icons,
+  Image,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type CategoryImageProps = {
@@ -69,7 +74,7 @@ export function CategoryImage({
       height={height}
       objectFit="cover"
       loading={priority ? 'eager' : 'lazy'}
-      fetchPriority={priority ? 'high' : 'auto'}
+      fetchPriority={priority ? 'high' : 'low'}
       onError={() => {
         setActiveIndex((current) => {
           if (current + 1 < uniqueCandidates.length) return current + 1

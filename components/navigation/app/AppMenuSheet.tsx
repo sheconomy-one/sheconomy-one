@@ -1,16 +1,15 @@
 import type { Href } from 'one'
 import { useState } from 'react'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import { Separator } from '~/components/ui/Separator'
 import {
-  AppBottomSheet,
   Icons,
-  Popover,
-  PopoverContent,
-  Separator,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { useProfile } from '~/hooks/useProfile'
 import { navigateApp } from '~/lib/platform/navigate'

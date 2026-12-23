@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { ScreenCenter } from '~/components/layout'
-import { Button, Spinner, Text, YStack } from '~/components/ui'
+import { ScreenCenter } from '~/components/layout/ScreenFill'
+import {
+  Button,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   ensureMeetingMobilePermissions,
   meetingJoinMediaFromPermissions,

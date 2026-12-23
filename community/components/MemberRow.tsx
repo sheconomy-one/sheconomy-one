@@ -5,7 +5,13 @@ import { ProfileConnectButton } from '~/community/components/ProfileConnectButto
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { NetworkMember } from '~/community/lib/network'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 
 const STACK_ACTIONS_BELOW_WIDTH = 520

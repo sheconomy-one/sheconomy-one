@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { radius } from '~/config/tokens'
 import { CommercePanel } from '~/commerce/components/CommercePanel'

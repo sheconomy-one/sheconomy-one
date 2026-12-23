@@ -3,8 +3,7 @@ import { Platform } from 'react-native'
 import Constants from 'expo-constants'
 
 import { resolveAppOrigin } from '~/config/app-origin'
-import { YStack } from '~/components/ui'
-
+import { YStack } from '~/components/ui/chrome'
 /** YouTube Error 153 fix — embed Referer must be `https://` + bundle / package id. */
 function youtubeEmbedReferer(): string {
   const bundleId =

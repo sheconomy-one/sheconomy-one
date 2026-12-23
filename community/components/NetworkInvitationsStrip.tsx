@@ -7,7 +7,12 @@ import { useCommunityFeedHeader } from '~/community/hooks/useCommunityFeedHeader
 import { useNetwork } from '~/community/hooks/useNetwork'
 import { selectNetworkInvitations } from '~/community/lib/network-invitations'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 const INVITATION_LIMIT = 4

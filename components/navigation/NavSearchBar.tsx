@@ -1,4 +1,4 @@
-import { AppSearchField } from '~/components/search'
+import { AppSearchField } from '~/components/search/AppSearchField'
 
 type NavSearchBarProps = {
   compact?: boolean

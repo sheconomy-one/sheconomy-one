@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { useLocalSearchParams, useParams, usePathname } from 'one'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
-import { ScreenCenter } from '~/components/layout'
-import { Spinner, Text, YStack } from '~/components/ui'
+import { ScreenCenter } from '~/components/layout/ScreenFill'
+import { Spinner, Text, YStack } from '~/components/ui/chrome'
 import {
   instantMeetingCodesMatch,
   openInstantMeetingSession,

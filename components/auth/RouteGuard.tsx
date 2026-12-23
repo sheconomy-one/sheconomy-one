@@ -4,8 +4,14 @@ import type { Href } from 'one'
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { ProfileUnavailable } from '~/components/auth/ProfileUnavailable'
 import { SpaRedirect } from '~/components/navigation/SpaRedirect'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { replaceApp } from '~/lib/platform/navigate'
 import { useRouteProtection } from '~/hooks/useRouteProtection'

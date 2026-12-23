@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { adminListSellers } from '~/lib/admin/ops'
-import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { formatCurrency } from '~/lib/format'
 import { toUserFacingError } from '~/lib/errors/user-facing'

@@ -8,8 +8,8 @@ import {
   type ProfileViewer,
 } from '~/community/lib/profile-views'
 import { ScreenSearchField } from '~/components/search'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
-  AppBottomSheet,
   Avatar,
   Button,
   Icons,
@@ -17,7 +17,7 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { communityRoutes } from '~/lib/routes'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'

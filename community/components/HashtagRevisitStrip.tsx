@@ -5,8 +5,15 @@ import { useReportForYouContent } from '~/community/components/ForYouSlot'
 import { useHashtagRevisit } from '~/community/hooks/useHashtagRevisit'
 import type { HashtagRevisitCard } from '~/community/lib/hashtag-revisit'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
 export function HashtagRevisitStrip() {

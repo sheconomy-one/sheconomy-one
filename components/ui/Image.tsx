@@ -4,7 +4,7 @@ import { Platform, type StyleProp, type ImageStyle, type ImageSourcePropType } f
 import type { GetProps } from 'tamagui'
 import { Image as TamaguiImage } from 'tamagui'
 
-import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
+import { isUnavailableLegacyMediaUrl, normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
   optimizerRetryUrl,
   optimizerSizes,
@@ -26,6 +26,8 @@ export type AppImageProps = Omit<TamaguiImageProps, 'src' | 'source'> & {
   loading?: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'low' | 'auto'
   decoding?: 'async' | 'sync' | 'auto'
+  /** Optimizer edge when CSS width/height are percentages. */
+  displayWidth?: number
   /** Stable recycling key for FlashList / expo-image native cache. */
   recyclingKey?: string
 }
@@ -83,8 +85,9 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     accessibilityLabel,
     objectFit,
     loading = 'lazy',
-    fetchPriority = 'auto',
-    decoding = 'async',
+    fetchPriority = 'low',
+    decoding,
+    displayWidth,
     style,
     onError,
     onLoad,
@@ -94,6 +97,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   },
   ref,
 ) {
+  const resolvedDecoding = decoding ?? (fetchPriority === 'high' ? 'sync' : 'async')
   const fromSource = uriFromSource(source as ImageSourcePropType | undefined)
   const rawUri =
     (typeof src === 'string' && src.trim() ? src.trim() : undefined) ||
@@ -101,18 +105,24 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const preferredUri = useMemo(() => {
     if (typeof rawUri !== 'string') return rawUri
     const cdn = normalizePublicMediaUrl(rawUri)
+    if (!cdn || isUnavailableLegacyMediaUrl(rawUri) || isUnavailableLegacyMediaUrl(cdn)) {
+      return undefined
+    }
     const w = numericDim(width)
     const h = numericDim(height)
+    const hinted = numericDim(displayWidth)
     // Keep the display-size URL identical on the server and the first client paint.
     // Request CSS pixels (not 2x) so cards stay on the 320/480 cache buckets.
     const edge =
       w || h
         ? Math.round(Math.max(w ?? 0, h ?? 0))
-        : fetchPriority === 'high'
-          ? 960
-          : 480
+        : hinted
+          ? hinted
+          : fetchPriority === 'high'
+            ? 640
+            : 320
     return withDisplayImageSize(cdn, { width: edge, quality: fetchPriority === 'high' ? 72 : 64 })
-  }, [rawUri, width, height, fetchPriority])
+  }, [rawUri, width, height, fetchPriority, displayWidth])
   const [activeUri, setActiveUri] = useState<string | undefined>(
     typeof preferredUri === 'string' ? preferredUri : undefined,
   )
@@ -247,8 +257,10 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     return null
   }
 
-  const srcSet = optimizerSrcSet(uri)
-  const sizes = optimizerSizes(uri)
+  // LCP candidates stay on one URL so React does not rewrite the preload into
+  // a srcset that delays discovery of the painted image.
+  const srcSet = fetchPriority === 'high' ? null : optimizerSrcSet(uri)
+  const sizes = fetchPriority === 'high' ? undefined : optimizerSizes(uri)
 
   return (
     <TamaguiImage
@@ -261,7 +273,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
       objectFit={objectFit}
       loading={loading}
       fetchPriority={fetchPriority}
-      decoding={decoding}
+      decoding={resolvedDecoding}
       borderRadius={borderRadius}
       alt={label}
       style={

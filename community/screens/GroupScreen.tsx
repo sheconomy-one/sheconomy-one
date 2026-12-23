@@ -33,18 +33,17 @@ import {
 import { setGroupMembershipState } from '~/community/lib/group-membership-status-store'
 import type { UserListMember } from '~/community/lib/user-lists'
 import { useCommunityUi } from '~/community/lib/community-theme'
+import { Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { LocationPickerField } from '~/components/geo'
 import { communityRoutes } from '~/lib/routes'

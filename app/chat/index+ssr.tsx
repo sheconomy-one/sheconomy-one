@@ -1,5 +1,7 @@
-import { ChatScreen } from '~/chat/screens/ChatScreen'
+import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
 
-export default function ChatHomeRoute() {
-  return <ChatScreen />
-}
+export default lazyRouteScreen(() =>
+  import('~/chat/screens/ChatScreen').then((module) => ({
+    default: module.ChatScreen,
+  })),
+)

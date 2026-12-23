@@ -1,8 +1,8 @@
 import type { Href } from 'one'
 import type { ComponentType } from 'react'
 
-import { HorizontalScrollRow } from '~/components/layout'
-import { Text, XStack, YStack } from '~/components/ui'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { navigateApp } from '~/lib/platform/navigate'
 import { useAppUi } from '~/lib/theme/useAppUi'

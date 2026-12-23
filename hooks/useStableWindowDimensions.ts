@@ -1,13 +1,19 @@
 import { useSyncExternalStore } from 'react'
 import { Platform, useWindowDimensions } from 'react-native'
 
-/** Matches react-native-web SSR Dimensions (0×0) so the first client paint hydrates cleanly. */
+/**
+ * Mobile-sized SSR snapshot. Width 0 made every route lay out against a missing
+ * viewport, then jump after hydration (CLS). Keep the first client paint on this
+ * snapshot so hydration stays aligned; real dimensions apply after subscribe.
+ */
 const SSR_WINDOW = {
-  width: 0,
-  height: 0,
+  width: 412,
+  height: 823,
   scale: 1,
   fontScale: 1,
 } as const
+
+let clientLive = false
 
 type WindowDims = {
   width: number
@@ -19,7 +25,7 @@ type WindowDims = {
 let cached: WindowDims = SSR_WINDOW
 
 function readClientWindow(): WindowDims {
-  if (typeof window === 'undefined') return SSR_WINDOW
+  if (typeof window === 'undefined' || !clientLive) return SSR_WINDOW
   const next: WindowDims = {
     width: window.innerWidth,
     height: window.innerHeight,
@@ -38,7 +44,9 @@ function readClientWindow(): WindowDims {
 }
 
 function subscribeWindow(onStoreChange: () => void) {
-  if (typeof window === 'undefined') return () => {}
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return () => {}
+  clientLive = true
+  onStoreChange()
   window.addEventListener('resize', onStoreChange)
   return () => window.removeEventListener('resize', onStoreChange)
 }

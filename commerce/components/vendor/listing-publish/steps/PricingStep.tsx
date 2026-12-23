@@ -1,13 +1,11 @@
+import { Checkbox } from '~/components/ui/Checkbox'
+import { Field, Input, TextArea } from '~/components/ui/Input'
 import {
-  Checkbox,
-  Field,
   Icons,
-  Input,
   Text,
-  TextArea,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import type { ListingFormData } from '~/lib/listing/listing.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

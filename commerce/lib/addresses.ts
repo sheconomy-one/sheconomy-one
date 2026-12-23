@@ -9,8 +9,7 @@
 import * as addressService from '~/lib/address/address.service'
 import type { Address, AddressInput } from '~/lib/address/address.type'
 import { formatAddressMultiline } from '~/lib/address/address.utils'
-import { validateAddressData } from '~/lib/address/address.validation'
-import { getCountryName } from '~/lib/geo'
+import { getCountryName } from '~/lib/geo/country-code'
 import type { Tables } from '~/lib/supabase'
 
 export const ADDRESS_LABEL_OPTIONS = ['Home', 'Work', 'Other'] as const
@@ -33,7 +32,8 @@ export type UserAddress = Pick<
 
 export type { AddressInput }
 
-export function validateAddressInput(input: AddressInput): string | null {
+export async function validateAddressInput(input: AddressInput): Promise<string | null> {
+  const { validateAddressData } = await import('~/lib/address/address.validation')
   const result = validateAddressData({
     address_line_1: input.address_line_1,
     address_line_2: input.address_line_2 ?? '',

@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 
-import { Icons, ScrollView, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
-import { PageSection } from '~/components/layout'
+import { PageSection } from '~/components/layout/FullWidthLayout'
 import { getShadowStyle, radius } from '~/config/tokens'
 import {
   fetchAvailableOffers,

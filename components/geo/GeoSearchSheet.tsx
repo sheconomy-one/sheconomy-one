@@ -2,8 +2,17 @@ import { useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Platform } from 'react-native'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
-import { Icons, Input, ScrollView, Text, XStack, YStack } from '~/components/ui'
-import { countryFlagEmoji, filterGeoOptions, type GeoOption } from '~/lib/geo'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { countryFlagEmoji } from '~/lib/geo'
+import { filterGeoOptions } from '~/lib/geo/filter-options'
+import type { GeoOption } from '~/lib/geo'
 import { SHEET_SEARCH_MIN_ITEMS } from '~/lib/search'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { useCart } from '~/commerce/hooks/useCart'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
 import { useShopFollow } from '~/commerce/hooks/useShopFollow'
-import { createDirectConversation } from '~/chat/lib/chats'
-import { ShareListingSheet } from '~/chat/components/ShareListingSheet'
+const ShareListingSheet = lazy(() =>
+  import('~/chat/components/ShareListingSheet').then((module) => ({
+    default: module.ShareListingSheet,
+  })),
+)
 import { postProductToChatListing } from '~/chat/lib/listing-message'
 import { usePostProductsLive } from '~/community/hooks/usePostProductsLive'
 import type { PostProduct } from '~/community/lib/community'
@@ -40,7 +43,17 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { commerceRoutes, communityRoutes, chatRoutes } from '~/lib/routes'
 import { getCommunityListingShareUrl } from '~/lib/share/urls'
 import { useSupabase } from '~/providers/SupabaseProvider'
-import { Button, Icons, Image, ScrollView, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
 function formatPostPrice(price: number | null, currency: string | null) {
@@ -297,6 +310,7 @@ function PostProductCard({
     }
     setMessaging(true)
     try {
+      const { createDirectConversation } = await import('~/chat/lib/chats')
       const { conversationId, error } = await createDirectConversation(product.shopOwnerUserId)
       if (error || !conversationId) {
         toast.show('Could not open chat', { tone: 'danger', message: error ?? undefined })
@@ -629,14 +643,18 @@ function PostProductCard({
         </XStack>
       ) : null}
 
-      <ShareListingSheet
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        currentUserId={user?.id ?? null}
-        listing={chatListing}
-        postId={postId}
-        source={source}
-      />
+      {shareOpen ? (
+        <Suspense fallback={null}>
+          <ShareListingSheet
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            currentUserId={user?.id ?? null}
+            listing={chatListing}
+            postId={postId}
+            source={source}
+          />
+        </Suspense>
+      ) : null}
 
       {soldOut && product.listingId ? (
         <YStack padding={10} paddingTop={0}>

@@ -1,4 +1,9 @@
-import { ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ListingSizeChart } from '~/commerce/components/ListingSizeChart'
 import {
   isSizeVariationGroup,

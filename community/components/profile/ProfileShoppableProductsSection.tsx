@@ -4,7 +4,14 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { PostProductStack } from '~/community/components/PostProductStack'
 import type { PostProduct } from '~/community/lib/community'
 import { fetchProfileShoppableProducts } from '~/community/lib/profile-shoppable-products'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'

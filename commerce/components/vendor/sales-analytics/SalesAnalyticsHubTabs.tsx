@@ -1,4 +1,10 @@
-import { ScrollView, Text, XStack, YStack, Icons } from '~/components/ui'
+import {
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+  Icons,
+} from '~/components/ui/chrome'
 import type { SalesAnalyticsHubTab, SalesAnalyticsHubTabDef } from '~/lib/sales-analytics/sales-analytics-ui.utils'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

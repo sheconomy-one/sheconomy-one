@@ -15,7 +15,7 @@ import {
   setupNativeIncomingCalls,
 } from '~/chat/lib/native-incoming-call'
 import { CallOverlay } from '~/chat/components/CallOverlay'
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import pushClient from '~/lib/notifications/push-client'
 import { resolveOneSignalAppId } from '~/lib/notifications/push-config'
 import { chatRoutes } from '~/lib/routes'

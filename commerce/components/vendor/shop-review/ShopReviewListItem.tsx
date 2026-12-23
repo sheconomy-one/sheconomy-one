@@ -1,4 +1,12 @@
-import { Avatar, Button, Icons, Paragraph, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Paragraph,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { StarRating } from '~/commerce/components/StarRating'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { SHOP_REVIEW_CATEGORY_LABELS, SHOP_REVIEW_CATEGORY_FIELDS } from '~/lib/shop-review/shop-review.constants'

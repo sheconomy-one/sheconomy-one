@@ -45,11 +45,10 @@ import {
   type CategoryUpdate,
   type ListingCategoryAssignmentInput,
 } from '~/lib/listing/listing-categories.type'
-import {
-  validateCategoryOperation,
-  transformCategoryData,
-  type CategoryOperation,
-} from '~/lib/listing/listing-categories.validation'
+
+async function loadCategoryValidation() {
+  return import('~/lib/listing/listing-categories.validation')
+}
 
 // ============= DERIVED SHAPES =============
 
@@ -87,7 +86,8 @@ function pageRange(offset: number, limit: number): [number, number] {
 }
 
 /** Map validated create/update input onto a `categories` insert payload. */
-function toCategoryInsert(data: Record<string, unknown>): CategoryInsert {
+async function toCategoryInsert(data: Record<string, unknown>): Promise<CategoryInsert> {
+  const { transformCategoryData } = await loadCategoryValidation()
   const prepared = transformCategoryData(data)
   const insert: CategoryInsert = {
     category: String(prepared.category ?? '').trim(),
@@ -359,6 +359,7 @@ export async function createCategory(
     const uid = await resolveUserId(userId)
     if (!uid) throw createCategoryError(CATEGORY_ERROR_CODES.NOT_AUTHENTICATED)
 
+    const { validateCategoryOperation } = await loadCategoryValidation()
     const validation = validateCategoryOperation(formData, 'create')
     if (!validation.isValid || !validation.data) {
       throw createCategoryError(CATEGORY_ERROR_CODES.INVALID_INPUT, Object.values(validation.errors)[0])
@@ -375,7 +376,7 @@ export async function createCategory(
 
     const { data, error } = await supabase
       .from('categories')
-      .insert(toCategoryInsert(validation.data as Record<string, unknown>))
+      .insert(await toCategoryInsert(validation.data as Record<string, unknown>))
       .select('*')
       .single()
 
@@ -396,6 +397,7 @@ export async function updateCategory(
     const uid = await resolveUserId(userId)
     if (!uid) throw createCategoryError(CATEGORY_ERROR_CODES.NOT_AUTHENTICATED)
 
+    const { validateCategoryOperation } = await loadCategoryValidation()
     const validation = validateCategoryOperation({ category_id: categoryId, ...updates }, 'update')
     if (!validation.isValid || !validation.data) {
       throw createCategoryError(CATEGORY_ERROR_CODES.INVALID_INPUT, Object.values(validation.errors)[0])
@@ -405,7 +407,7 @@ export async function updateCategory(
     if (!permission.allowed) throw createCategoryError(CATEGORY_ERROR_CODES.PERMISSION_DENIED)
 
     const { category_id: _omit, ...rest } = validation.data as Record<string, unknown>
-    const insert = toCategoryInsert(rest)
+    const insert = await toCategoryInsert(rest)
     const { timestamp: _t, ...patch } = insert as CategoryUpdate & { timestamp?: number }
 
     const { data, error } = await supabase
@@ -498,6 +500,7 @@ export async function assignCategoriesToListing(
     const uid = await resolveUserId(userId)
     if (!uid) throw createCategoryError(CATEGORY_ERROR_CODES.NOT_AUTHENTICATED)
 
+    const { validateCategoryOperation } = await loadCategoryValidation()
     const validation = validateCategoryOperation({ listing_id: listingId, categories }, 'bulk-assignment')
     if (!validation.isValid || !validation.data) {
       throw createCategoryError(CATEGORY_ERROR_CODES.INVALID_INPUT, Object.values(validation.errors)[0])
@@ -578,4 +581,4 @@ export async function setCategoryStatus(
   }
 }
 
-export type { CategoryOperation }
+export type { CategoryOperation } from '~/lib/listing/listing-categories.validation'

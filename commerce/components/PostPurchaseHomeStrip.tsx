@@ -1,9 +1,16 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { usePostPurchaseHomeNudges } from '~/commerce/hooks/usePostPurchaseHomeNudges'
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import type { PostPurchaseNudgeItem } from '~/commerce/lib/post-purchase-nudges'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

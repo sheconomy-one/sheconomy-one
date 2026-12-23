@@ -8,7 +8,14 @@ import {
   type BoostablePost,
   type SponsoredCampaign,
 } from '~/community/lib/sponsored-ads'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'

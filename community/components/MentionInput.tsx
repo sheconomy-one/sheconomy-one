@@ -10,8 +10,8 @@ import {
 import type { ProfileSuggestion } from '~/community/lib/network'
 import { useMentionHashtagSuggestions } from '~/community/hooks/useMentionHashtagSuggestions'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { Input, TextArea, YStack } from '~/components/ui'
-
+import { Input, TextArea } from '~/components/ui/Input'
+import { YStack } from '~/components/ui/chrome'
 type MentionInputProps = {
   value: string
   onChangeText: (text: string) => void

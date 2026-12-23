@@ -10,7 +10,7 @@ import {
   type PostTextSegment,
 } from '~/community/lib/post-text'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

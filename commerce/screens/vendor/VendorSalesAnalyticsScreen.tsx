@@ -16,8 +16,16 @@ import {
   type ListingDemandForecast,
 } from '~/commerce/lib/demand-forecast'
 import { SalesAnalyticsTrendPanel } from '~/commerce/components/vendor/sales-analytics/SalesAnalyticsTrendPanel'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { PageCenter } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { EXPORT_FORMATS, SALES_ANALYTICS_FETCH_SCOPE } from '~/lib/sales-analytics/sales-analytics.constants'
 import { toFriendlySalesAnalyticsError } from '~/lib/sales-analytics/sales-analytics.errors'

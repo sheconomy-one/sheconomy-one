@@ -1,10 +1,22 @@
 import { useRouter } from 'one'
 import { AppState, Linking, Platform, type AppStateStatus } from 'react-native'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
-import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
-import { AppPage, LAYOUT_STRETCH } from '~/components/layout'
-import { Button, Icons, ScreenState, Text, XStack, YStack, useAppToast } from '~/components/ui'
+const AuthSignInFlow = lazy(() =>
+  import('~/components/auth/AuthSignInFlow').then((module) => ({
+    default: module.AuthSignInFlow,
+  })),
+)
+import { AppPage, LAYOUT_STRETCH } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  ScreenState,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CoWorkStatusPill } from '~/co-work/components/CoWorkUi'
 import { CalendarConnectionsPanel } from '~/co-work/components/CalendarConnectionsPanel'
 import { MeetingCalendarOnboardingSheet } from '~/co-work/components/MeetingCalendarOnboardingSheet'
@@ -154,7 +166,11 @@ export function CoWorkMeetingsScreen() {
   }, [load])
 
   if (!isAuthenticated || !user) {
-    return <AuthSignInFlow returnTo={String(coWorkRoutes.meetings)} />
+    return (
+      <Suspense fallback={null}>
+        <AuthSignInFlow returnTo={String(coWorkRoutes.meetings)} />
+      </Suspense>
+    )
   }
 
   const handleCopyPmi = async () => {

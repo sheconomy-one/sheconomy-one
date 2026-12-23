@@ -4,8 +4,13 @@ import { Platform } from 'react-native'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { formatListTimestamp } from '~/chat/lib/time'
 import type { ChatSummary } from '~/chat/lib/types'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type ChatListItemProps = {
   chat: ChatSummary
   active?: boolean

@@ -95,4 +95,31 @@ describe('scheduleIdle', () => {
     vi.advanceTimersByTime(900)
     expect(run).not.toHaveBeenCalled()
   })
+
+  it('waits the full web delay instead of running at the first idle callback', () => {
+    vi.useFakeTimers()
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frames.push(cb)
+      return frames.length
+    })
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const idle = vi.fn((cb: () => void) => {
+      cb()
+      return 1
+    })
+    vi.stubGlobal('requestIdleCallback', idle)
+
+    const run = vi.fn()
+    scheduleIdle(run, 800)
+    frames[0]?.(0)
+    expect(idle).not.toHaveBeenCalled()
+    expect(run).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(799)
+    expect(run).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(1)
+    expect(run).toHaveBeenCalledTimes(1)
+  })
 })

@@ -10,8 +10,13 @@ import {
   meetingWebUnsupportedMessage,
 } from '~/co-work/lib/meeting-web'
 import { coworkGlassStyle, useCoWorkTheme } from '~/co-work/lib/theme'
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type PermissionState = 'unknown' | 'granted' | 'denied' | 'prompt'
 
 /**

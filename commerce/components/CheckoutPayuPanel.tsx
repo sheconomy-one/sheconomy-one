@@ -37,7 +37,14 @@ import {
 } from '~/commerce/lib/shepay'
 import { platformPayuService } from '~/lib/platform-payu'
 import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
-import { Button, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 

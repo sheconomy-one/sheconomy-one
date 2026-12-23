@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { ScreenCenter, ScreenFill } from '~/components/layout'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { ScreenCenter, ScreenFill } from '~/components/layout/ScreenFill'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { resolveMeetingRecordingShare } from '~/co-work/lib/meeting-recording-client'
 import { publishRecordingAsClassLesson } from '~/co-work/lib/publish-recording'
 import { useCoWorkTheme } from '~/co-work/lib/theme'

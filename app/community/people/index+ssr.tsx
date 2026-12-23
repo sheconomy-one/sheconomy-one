@@ -1,5 +1,7 @@
-import { PeopleScreen } from '~/community/screens/PeopleScreen'
+import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
 
-export default function CommunityPeoplePage() {
-  return <PeopleScreen />
-}
+export default lazyRouteScreen(() =>
+  import('~/community/screens/PeopleScreen').then((module) => ({
+    default: module.PeopleScreen,
+  })),
+)

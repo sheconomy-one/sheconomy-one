@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { CountryCodeSheet } from '~/components/forms/CountryCodeSheet'
-import { Icons, Text, XStack } from '~/components/ui'
+import { Icons, Text, XStack } from '~/components/ui/chrome'
 import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
 import {
   DEFAULT_COUNTRY,

@@ -7,8 +7,14 @@ import { useCommunityFeedHeader } from '~/community/hooks/useCommunityFeedHeader
 import { useIntroductionInbox } from '~/community/hooks/useIntroductionInbox'
 import { respondToIntroduction, type IntroductionRequest } from '~/community/lib/introductions'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Text, XStack, YStack, useAppToast } from '~/components/ui'
-
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 export function IntroductionInboxStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips } = useCommunityFeedHeader()

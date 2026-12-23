@@ -46,22 +46,20 @@ import {
   type SkillInput,
 } from '~/community/lib/profile-sections'
 import { BRAND_BLUE } from '~/community/lib/constants'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { Separator } from '~/components/ui/Separator'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
-  Field,
   Icons,
   Image,
-  Input,
   Paragraph,
-  Separator,
-  Switch,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { LocationPickerField } from '~/components/geo'
 import { MonthYearField } from '~/components/forms/MonthYearField'
 import { NativeDateField } from '~/components/forms/NativeDateField'

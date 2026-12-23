@@ -1,5 +1,6 @@
 import { usePathname } from 'one'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { ClassShell } from '~/class/components/ClassShell'
 import { EnrolledProgramsRevisitRail } from '~/class/components/EnrolledProgramsRevisitRail'
@@ -26,8 +27,15 @@ import {
 } from '~/class/lib/programs'
 import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
-import { CardGridSkeleton, Icons, Text, XStack, YStack } from '~/components/ui'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
+import {
+  CardGridSkeleton,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { IdleMount } from '~/components/IdleMount'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { mediaTabFromPath } from '~/class/lib/media-tab'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -261,7 +269,7 @@ export function ClassesScreen({
         </YStack>
       ) : hasActiveFilters ? (
         <YStack gap="$4" width="100%">
-          <ProgramCardGrid programs={programs} />
+          <ProgramCardGrid programs={programs} priorityCount={1} firstPaintCount={2} />
           <LoadMoreSentinel
             hasMore={feed.hasMore}
             isLoadingMore={feed.isLoadingMore}
@@ -280,16 +288,33 @@ export function ClassesScreen({
                 thumbnail_url: null,
               }}
               programs={featuredForTab}
+              priorityCount={1}
+              firstPaintCount={2}
             />
           ) : null}
 
-          {grouped.map((row) => (
-            <ProgramCategoryRow
-              key={row.category.id}
-              category={row.category}
-              programs={row.programs}
-            />
-          ))}
+          {grouped.map((row, index) => {
+            const rowNode = (
+              <ProgramCategoryRow
+                key={row.category.id}
+                category={row.category}
+                programs={row.programs}
+                priorityCount={!featuredForTab.length && index === 0 ? 1 : 0}
+              />
+            )
+            if (Platform.OS === 'web' && (featuredForTab.length > 0 || index > 0)) {
+              return (
+                <IdleMount
+                  key={row.category.id}
+                  timeoutMs={1600}
+                  fallback={<YStack width="100%" minHeight={220} />}
+                >
+                  {rowNode}
+                </IdleMount>
+              )
+            }
+            return rowNode
+          })}
 
           <LoadMoreSentinel
             hasMore={feed.hasMore}
@@ -319,9 +344,9 @@ function CategoryChip({
       paddingHorizontal="$3"
       paddingVertical={8}
       borderRadius={999}
-      backgroundColor={active ? ui.brand : ui.surfaceMuted}
+      backgroundColor={active ? ui.brandDark : ui.surfaceMuted}
       borderWidth={1}
-      borderColor={active ? ui.brand : ui.borderSubtle}
+      borderColor={active ? ui.brandDark : ui.borderSubtle}
       cursor="pointer"
       onPress={onPress}
       pressStyle={{ opacity: 0.85 }}

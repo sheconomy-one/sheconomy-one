@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { useProfileConnection } from '~/community/hooks/useProfileConnection'
-import { ConfirmDialog, Icons, Spinner, Text, XStack } from '~/components/ui'
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
 import { routes } from '~/lib/routes'
 import { brandColors } from '~/config/brand-colors'
 import { useAppUi } from '~/lib/theme/useAppUi'

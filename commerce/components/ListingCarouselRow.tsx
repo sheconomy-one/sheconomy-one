@@ -1,4 +1,4 @@
-import { ScrollView, XStack, YStack } from '~/components/ui'
+import { ScrollView, XStack, YStack } from '~/components/ui/chrome'
 import type { ListingSummary } from '~/lib/supabase/commerce'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { hasListingImages } from '~/lib/listing-images'

@@ -7,7 +7,16 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { applyToJob, fetchJob, fetchJobApplicants, saveJob, unsaveJob, type JobApplicant, type JobListing } from '~/community/lib/jobs'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Avatar, Button, Spinner, Text, TextArea, XStack, YStack, useAppToast } from '~/components/ui'
+import { TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { routes } from '~/lib/routes'
 import { getJobShareUrl } from '~/lib/share'

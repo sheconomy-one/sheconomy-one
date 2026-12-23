@@ -2,9 +2,19 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'one'
 import type { Href } from 'one'
 
-import { Badge, Button, Icons, ScrollView, Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Badge,
+  Button,
+  Icons,
+  ScrollView,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useAuth } from '~/hooks/useAuth'
 import { useProfile } from '~/hooks/useProfile'
 import {
   canAccessStaffNav,
@@ -157,6 +167,7 @@ export default function AdminPage() {
 function AdminDashboard() {
   const router = useRouter()
   const { isDesktop, safeBottom } = useAppLayout()
+  const { isAuthenticated } = useAuth()
   const { profile } = useProfile()
   const role = readStaffRole(profile?.role)
   const workspace = getStaffWorkspace(role)
@@ -168,10 +179,18 @@ function AdminDashboard() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false)
+      return
+    }
     void loadDashboard()
-  }, [])
+  }, [isAuthenticated])
 
   async function loadDashboard() {
+    if (!isAuthenticated) {
+      setLoading(false)
+      return
+    }
     setError(null)
     setRefreshing(true)
     if (!lastUpdated) setLoading(true)

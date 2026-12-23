@@ -1,9 +1,14 @@
 import { Platform } from 'react-native'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const FAQS = [
@@ -97,7 +102,7 @@ function FaqRow({
 
 export function FAQSection() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, sectionPadY, titleSize, bodySize } = useSellerLandingLayout()
 
   if (isDesktop) {
     const half = Math.ceil(FAQS.length / 2)
@@ -118,8 +123,8 @@ export function FAQSection() {
               paddingVertical="$1.5"
               borderRadius={radius.pill}
             >
-              <Icons.HelpCircle size={13} color={ui.brandDark} />
-              <Text fontSize={11} fontWeight="700" color={ui.brandDark}>
+              <Icons.HelpCircle size={13} color={ui.brandText} />
+              <Text fontSize={11} fontWeight="700" color={ui.brandText}>
                 FAQ
               </Text>
             </XStack>
@@ -194,8 +199,8 @@ export function FAQSection() {
 
   // Mobile layout
   return (
-    <YStack paddingVertical={64} paddingHorizontal="$4" backgroundColor={ui.background}>
-      <YStack width="100%" gap="$10">
+    <YStack paddingVertical={sectionPadY} paddingHorizontal={gutter} backgroundColor={ui.background}>
+      <YStack width="100%" gap="$6">
 
         {/* Centered heading */}
         <YStack gap="$3" alignItems="center">
@@ -207,26 +212,41 @@ export function FAQSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.HelpCircle size={13} color={ui.brandDark} />
-            <Text fontSize={11} fontWeight="700" color={ui.brandDark}>
+            <Icons.HelpCircle size={13} color={ui.brandText} />
+            <Text fontSize={11} fontWeight="700" color={ui.brandText}>
               FAQ
             </Text>
           </XStack>
-          <Text fontSize={28} fontWeight="900" color={ui.text} textAlign="center" lineHeight={36}>
+          <Text fontSize={titleSize} fontWeight="900" color={ui.text} textAlign="center" lineHeight={34}>
             Common questions{' '}
-            <Text fontSize={28} fontWeight="900" color={ui.brand}>
+            <Text fontSize={titleSize} fontWeight="900" color={ui.brand}>
               answered.
             </Text>
           </Text>
-          <Text fontSize={14} color={ui.textSecondary} lineHeight={24} textAlign="center">
+          <Text fontSize={bodySize} color={ui.textSecondary} lineHeight={24} textAlign="center">
             Everything you need to know before you start selling on {BRAND_NAME}.
           </Text>
         </YStack>
 
-        {/* Single-column FAQ list */}
-        <YStack gap="$6">
+        {/* Native stacked FAQ cards */}
+        <YStack gap="$3">
           {FAQS.map((faq, i) => (
-            <FaqRow key={i} q={faq.q} a={faq.a} idx={i} desktop={false} />
+            <YStack
+              key={faq.q}
+              backgroundColor={ui.surface}
+              borderRadius={radius.card}
+              borderWidth={1}
+              borderColor={ui.borderSubtle}
+              padding="$4"
+              gap="$2"
+            >
+              <Text fontSize={15} fontWeight="800" color={ui.text} lineHeight={22}>
+                {i + 1}. {faq.q}
+              </Text>
+              <Text fontSize={14} color={ui.textSecondary} lineHeight={22}>
+                {faq.a}
+              </Text>
+            </YStack>
           ))}
         </YStack>
 
@@ -252,6 +272,7 @@ export function FAQSection() {
             onPress={openWhatsApp}
             cursor="pointer"
             alignItems="center"
+            justifyContent="center"
             gap="$2"
             borderWidth={2}
             borderColor="white"
@@ -259,6 +280,7 @@ export function FAQSection() {
             paddingVertical="$3"
             borderRadius={radius.pill}
             pressStyle={{ opacity: 0.85 }}
+            width="100%"
           >
             <Icons.MessageCircle size={16} color="white" />
             <Text fontWeight="700" color="white" fontSize={14}>

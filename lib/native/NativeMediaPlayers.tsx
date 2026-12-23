@@ -4,8 +4,7 @@ import { useVideoPlayer, VideoView } from 'expo-video'
 import { useEffect, useRef } from 'react'
 import { Image } from 'react-native'
 
-import { Button, YStack } from '~/components/ui'
-
+import { Button, YStack } from '~/components/ui/chrome'
 type NativeVideoFileProps = {
   uri: string
   posterUri?: string | null

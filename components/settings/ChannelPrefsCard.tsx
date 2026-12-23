@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react'
 
-import { Icons, Separator, Spinner, Text, XStack } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import { Separator } from '~/components/ui/Separator'
+import {
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { radius } from '~/config/tokens'
 import type { ChannelNotificationPrefs } from '~/lib/notifications/product-preferences'
 import { useAppUi } from '~/lib/theme/useAppUi'

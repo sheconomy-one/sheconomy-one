@@ -1,13 +1,9 @@
-import { lazy, Suspense, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommerceSection } from '~/commerce/components/CommerceSection'
 import { HomeHeroSlider, buildHomeHeroSlides } from '~/commerce/components/HomeHeroSlider'
-import { InfiniteHorizontalSection } from '~/commerce/components/InfiniteHorizontalSection'
-import { ShopByCategorySection } from '~/commerce/components/ShopByCategorySection'
-import { InfiniteListingSection } from '~/commerce/components/InfiniteListingSection'
-import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import {
   Button,
   Icons,
@@ -17,10 +13,12 @@ import {
   Theme,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { IdleMount } from '~/components/IdleMount'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import { InteractionMount } from '~/components/InteractionMount'
+import { scheduleIdle } from '~/lib/schedule-idle'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { BRAND_THEME, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useCategoriesFeed } from '~/commerce/hooks/useCategoriesFeed'
@@ -30,6 +28,26 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 const HomePersonalizationRails = lazy(() =>
   import('~/commerce/components/HomePersonalizationRails').then((m) => ({
     default: m.HomePersonalizationRails,
+  })),
+)
+const ShopByCategorySection = lazy(() =>
+  import('~/commerce/components/ShopByCategorySection').then((m) => ({
+    default: m.ShopByCategorySection,
+  })),
+)
+const InfiniteListingSection = lazy(() =>
+  import('~/commerce/components/InfiniteListingSection').then((m) => ({
+    default: m.InfiniteListingSection,
+  })),
+)
+const InfiniteHorizontalSection = lazy(() =>
+  import('~/commerce/components/InfiniteHorizontalSection').then((m) => ({
+    default: m.InfiniteHorizontalSection,
+  })),
+)
+const ShopSpotlightCard = lazy(() =>
+  import('~/commerce/components/ShopSpotlightCard').then((m) => ({
+    default: m.ShopSpotlightCard,
   })),
 )
 import {
@@ -95,8 +113,16 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   )
   usePageSeo(homeSeo)
   // Categories are the critical above-fold feed; shops wait until categories settle.
-  const categoriesFeed = useCategoriesFeed(true, data?.categories)
-  const shopsFeed = useShopsFeed(true)
+  const [secondaryFeedsReady, setSecondaryFeedsReady] = useState(Platform.OS !== 'web')
+  useEffect(() => {
+    if (Platform.OS !== 'web') return
+    return scheduleIdle(() => setSecondaryFeedsReady(true), 5200)
+  }, [])
+  const categoriesFeed = useCategoriesFeed(
+    Platform.OS !== 'web' || secondaryFeedsReady,
+    data?.categories,
+  )
+  const shopsFeed = useShopsFeed(secondaryFeedsReady)
 
   const stats = data?.stats ?? EMPTY_STATS
   // Cached native home payloads may predate categories/products hero fields.
@@ -120,8 +146,8 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           categoriesFeed.items.length === 0
         ? 'Some marketplace sections are taking longer than usual.'
         : null
-  const secondaryIdleMs = Platform.OS === 'web' ? 80 : 80
-  const gridsIdleMs = Platform.OS === 'web' ? 160 : 120
+  const secondaryIdleMs = Platform.OS === 'web' ? 1800 : 80
+  const gridsIdleMs = Platform.OS === 'web' ? 5200 : 120
 
   return (
     <FullWidthLayout
@@ -169,27 +195,57 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
         ) : null}
 
         {categoriesFeed.items.length > 0 || categoriesFeed.isLoading ? (
-          <PageSection paddingTop="$2">
-            <ShopByCategorySection
-              categories={categoriesFeed.items}
-              hasMore={categoriesFeed.hasMore}
-              isLoading={categoriesFeed.isLoading}
-              isLoadingMore={categoriesFeed.isLoadingMore}
-              onLoadMore={categoriesFeed.loadMore}
-            />
-          </PageSection>
+          Platform.OS === 'web' ? (
+            <IdleMount
+              timeoutMs={gridsIdleMs}
+              fallback={<YStack width="100%" minHeight={280} />}
+            >
+              <PageSection paddingTop="$2">
+                <Suspense fallback={<YStack width="100%" minHeight={280} />}>
+                  <ShopByCategorySection
+                    categories={categoriesFeed.items}
+                    hasMore={categoriesFeed.hasMore}
+                    isLoading={categoriesFeed.isLoading}
+                    isLoadingMore={categoriesFeed.isLoadingMore}
+                    onLoadMore={categoriesFeed.loadMore}
+                  />
+                </Suspense>
+              </PageSection>
+            </IdleMount>
+          ) : (
+            <PageSection paddingTop="$2">
+              <Suspense fallback={<YStack width="100%" minHeight={280} />}>
+                <ShopByCategorySection
+                  categories={categoriesFeed.items}
+                  hasMore={categoriesFeed.hasMore}
+                  isLoading={categoriesFeed.isLoading}
+                  isLoadingMore={categoriesFeed.isLoadingMore}
+                  onLoadMore={categoriesFeed.loadMore}
+                />
+              </Suspense>
+            </PageSection>
+          )
         ) : null}
 
-        <IdleMount
-          timeoutMs={secondaryIdleMs}
-          fallback={<YStack width="100%" minHeight={72} />}
-        >
-          <Suspense fallback={<YStack width="100%" minHeight={72} />}>
-            <HomePersonalizationRails />
-          </Suspense>
-        </IdleMount>
+        {Platform.OS === 'web' ? (
+          <InteractionMount fallback={<YStack width="100%" minHeight={0} />}>
+            <Suspense fallback={<YStack width="100%" minHeight={0} />}>
+              <HomePersonalizationRails />
+            </Suspense>
+          </InteractionMount>
+        ) : (
+          <IdleMount
+            timeoutMs={secondaryIdleMs}
+            fallback={<YStack width="100%" minHeight={0} />}
+          >
+            <Suspense fallback={<YStack width="100%" minHeight={0} />}>
+              <HomePersonalizationRails />
+            </Suspense>
+          </IdleMount>
+        )}
 
-        <IdleMount timeoutMs={gridsIdleMs} fallback={<YStack width="100%" minHeight={480} />}>
+        <IdleMount timeoutMs={gridsIdleMs} fallback={<YStack width="100%" minHeight={720} />}>
+          <Suspense fallback={<YStack width="100%" minHeight={720} />}>
           <InfiniteListingSection
             kind="physical"
             title="Physical goods"
@@ -197,6 +253,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             actionLabel="See more"
             actionHref={commerceRoutes.browse('physical')}
             inset
+            prefetchNext={false}
           />
 
           <InfiniteListingSection
@@ -206,6 +263,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             actionLabel="See more"
             actionHref={commerceRoutes.browse('digital')}
             inset
+            prefetchNext={false}
           />
 
           <InfiniteListingSection
@@ -215,6 +273,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             actionLabel="See more"
             actionHref={commerceRoutes.browse('featured')}
             inset
+            prefetchNext={false}
           />
 
           <InfiniteListingSection
@@ -223,6 +282,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             actionLabel="See more"
             actionHref={commerceRoutes.browse('trending')}
             inset
+            prefetchNext={false}
           />
 
           {shopsFeed.items.length > 0 ? (
@@ -251,7 +311,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             actionLabel="See more"
             actionHref={commerceRoutes.browse('latest')}
             inset
+            prefetchNext={false}
           />
+          </Suspense>
         </IdleMount>
         {canManageShops ? (
           <PageSection>

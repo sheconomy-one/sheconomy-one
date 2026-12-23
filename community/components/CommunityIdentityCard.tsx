@@ -6,7 +6,13 @@ import { Platform } from 'react-native'
 
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { fetchProfileAnalytics } from '~/community/lib/profile-views'
-import { Avatar, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useProfile } from '~/hooks/useProfile'
 import { pageGradientStyle } from '~/lib/platform/crossStyles'
 import { communityRoutes, routes } from '~/lib/routes'

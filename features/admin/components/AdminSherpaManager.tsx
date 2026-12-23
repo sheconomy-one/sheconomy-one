@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 
-import { Spinner, Text, XStack, YStack } from '~/components/ui'
+import {
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'
 import {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GetProps } from 'tamagui'
 
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { APP_LAYOUT } from '~/lib/layout/constants'

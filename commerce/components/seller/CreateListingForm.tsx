@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ListingComposeAiBar } from '~/commerce/components/vendor/listing-publish/ListingComposeAiBar'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { createSellerListing } from '~/commerce/lib/seller-listings'
 import { serializeListingProductInfo } from '~/commerce/lib/listing-product-info'
 import { GeoSelectField } from '~/components/geo/GeoSelectField'
@@ -11,25 +11,19 @@ import type { Database } from '~/lib/supabase'
 import { uploadListingImages, uploadListingVideos } from '~/lib/supabase/storage-upload'
 import type { PickedImage } from '~/lib/media/pick-image'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { Switch } from '~/components/ui/Switch'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
-  Field,
   Icons,
-  Input,
   Spinner,
-  Switch,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import {
-  countryToOption,
-  getAllGeoCountries,
-  getCountryName,
-  resolveCountryCode,
-} from '~/lib/geo'
+} from '~/components/ui/chrome'
+import { getCountryName, resolveCountryCode } from '~/lib/geo'
+import { countryToOption, getAllGeoCountries } from '~/lib/geo/data'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 

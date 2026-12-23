@@ -54,22 +54,20 @@ import {
   fetchProfileNetworkCounts,
   type UserListKind,
 } from '~/community/lib/user-lists'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Field, Input, TextArea } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Avatar,
   Badge,
   Button,
-  Field,
   Icons,
   Image,
-  Input,
   Spinner,
   Text,
-  TextArea,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
 import { LocationPickerField } from '~/components/geo'
 import { SearchSelectField } from '~/components/forms/SearchSelectField'

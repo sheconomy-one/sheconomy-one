@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { Separator, Text, useAppToast } from '~/components/ui'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Text } from '~/components/ui/chrome'
 import { ChannelPrefsCard } from '~/components/settings/ChannelPrefsCard'
 import { PreferenceRow, SettingsPanel } from '~/components/settings/SettingsPanel'
 import { useSettingsPushSync } from '~/components/settings/useSettingsPushSync'
@@ -9,7 +11,7 @@ import {
   saveCommunityNotificationPrefs,
   type CommunityNotificationPrefs,
 } from '~/lib/notifications/community-preferences'
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 const DEFAULT: CommunityNotificationPrefs = {

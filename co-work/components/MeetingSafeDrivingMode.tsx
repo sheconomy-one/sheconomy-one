@@ -4,7 +4,13 @@ import { PanResponder, useWindowDimensions } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { meetingStageIsHorizontalDrag, meetingStageSwipeDirection } from '~/co-work/lib/meeting-stage-pager'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type MeetingSafeDrivingModeProps = {

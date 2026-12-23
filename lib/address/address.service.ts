@@ -9,11 +9,10 @@
  * these functions directly.
  */
 
-import { getDefaultCountryCode, resolveCountryCode } from '~/lib/geo'
+import { getDefaultCountryCode, resolveCountryCode } from '~/lib/geo/country-code'
 import { supabase } from '~/lib/supabase'
 
 import { toFriendlyAddressError } from '~/lib/address/address.errors'
-import { normalizeAddressInput, validateAddressData } from '~/lib/address/address.validation'
 import {
   ADDRESS_TYPE,
   type Address,
@@ -194,6 +193,9 @@ export async function createAddress(
   input: AddressFormData | AddressInput,
   userId?: string | null,
 ): Promise<AddressServiceResponse<Address>> {
+  const { normalizeAddressInput, validateAddressData } = await import(
+    '~/lib/address/address.validation'
+  )
   const validation = validateAddressData(input)
   if (!validation.isValid) {
     const firstError = Object.values(validation.errors)[0]
@@ -222,6 +224,9 @@ export async function updateAddress(
 ): Promise<AddressServiceResponse<Address>> {
   if (!addressId) return fail('Address ID is required.')
 
+  const { normalizeAddressInput, validateAddressData } = await import(
+    '~/lib/address/address.validation'
+  )
   const validation = validateAddressData(input)
   if (!validation.isValid) {
     const firstError = Object.values(validation.errors)[0]
@@ -306,6 +311,9 @@ export async function createBulkAddresses(
   const resolvedUserId = await resolveUserId(userId)
   if (!resolvedUserId) return fail('Please sign in to add addresses.')
 
+  const { normalizeAddressInput, validateAddressData } = await import(
+    '~/lib/address/address.validation'
+  )
   const rows: ReturnType<typeof toDbRow>[] = []
   for (const input of inputs) {
     const validation = validateAddressData(input)

@@ -1,4 +1,4 @@
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { resetPushPermissionMemory } from '~/lib/notifications/push-auto-prompt'
 import { usePushNotifications } from '~/providers/PushNotificationsProvider'
 

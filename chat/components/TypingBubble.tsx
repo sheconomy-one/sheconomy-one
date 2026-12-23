@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { XStack, YStack } from '~/components/ui'
-
+import { XStack, YStack } from '~/components/ui/chrome'
 /** Left-aligned "typing…" bubble with cycling dots. */
 export function TypingBubble() {
   const chat = useChatTheme()

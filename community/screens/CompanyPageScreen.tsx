@@ -26,17 +26,17 @@ import {
 import { searchJobsByCompany, type JobListing } from '~/community/lib/jobs'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { CommunityPost } from '~/community/lib/community'
+import { Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
 import { LocationPickerField } from '~/components/geo'
 import { communityRoutes } from '~/lib/routes'

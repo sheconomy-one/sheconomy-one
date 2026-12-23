@@ -149,7 +149,7 @@ function productPlaybook(product: AiProduct): string {
     case 'shop':
       return [
         'Manage shop playbook:',
-        '- Hub /vendor/myshop; create shop /create-my-shop after verification.',
+        '- Hub /vendor/myshop; create shop /sellerlanding after verification.',
         '- Catalog: /vendor/products, /vendor/create-listing, /vendor/bundles.',
         '- Orders /vendor/orders; delivery /vendor/delivery.',
         '- Growth: /vendor/analytics, /vendor/customers, /vendor/reviews, /vendor/ads, /vendor/discounts.',
@@ -189,7 +189,7 @@ function productPlaybook(product: AiProduct): string {
       return [
         'Account playbook:',
         '- Settings /settings and /settings/{account|security|notifications|privacy|about|…}.',
-        '- Onboarding: /auth/sign-in → /auth/complete-profile; selling → /create-my-shop.',
+        '- Onboarding: /auth/sign-in → /auth/complete-profile; selling → /sellerlanding.',
         '- Buyer tools: /favorites, /addresses, /payment-methods, /wallet, /orders.',
         '- Help /help and /help/seller; alerts /notifications; blog /blog.',
       ].join('\n')
@@ -1001,7 +1001,7 @@ async function buildGrounding(
         .eq('is_active', true)
       facts.push(`Active listings across owned shops: ${activeListings ?? 0}`)
     } else {
-      facts.push('User has no shops yet. Create one at /create-my-shop.')
+      facts.push('User has no shops yet. Create one at /sellerlanding.')
     }
   }
 

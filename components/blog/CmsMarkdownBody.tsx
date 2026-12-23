@@ -1,6 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 
-import { Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { cleanCmsBody, stripHtml } from '~/lib/cms'
 import { useAppUi } from '~/lib/theme/useAppUi'

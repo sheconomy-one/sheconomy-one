@@ -54,7 +54,7 @@ export const FAQ_FALLBACK: HelpArticle[] = [
     id: 'fallback-shop-create',
     title: 'How do I create a shop?',
     content:
-      'Open Manage shop / Create shop from the menu and complete onboarding. Edit settings anytime from the seller hub.',
+      'Open Create shop from the menu to go to the seller landing page and complete the application. Edit settings anytime from the seller hub.',
     category: 'shop',
     tags: ['seller'],
     helpful_count: 0,

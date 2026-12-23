@@ -1,1 +1,7 @@
-export { SavedPostsScreen as default } from '~/community/screens/SavedPostsScreen'
+import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
+
+export default lazyRouteScreen(() =>
+  import('~/community/screens/SavedPostsScreen').then((module) => ({
+    default: module.SavedPostsScreen,
+  })),
+)

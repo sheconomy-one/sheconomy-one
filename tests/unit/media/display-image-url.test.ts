@@ -23,7 +23,7 @@ describe('display image urls', () => {
     expect(out.startsWith('/api/image?')).toBe(true)
     expect(out).toContain('w=640')
     expect(out).toContain('q=70')
-    expect(out).toContain('v=4')
+    expect(out).toContain('v=5')
     expect(originalUrlFromOptimized(out)).toBe(raw)
     expect(optimizerRetryUrl(out)).toContain('retry=1')
     expect(optimizerRetryUrl(`${out}&retry=1`)).toBeNull()
@@ -127,6 +127,14 @@ describe('display image urls', () => {
     expect(srcSet).toContain('w=480&')
     expect(srcSet).toContain('480w')
     expect(srcSet).not.toContain('w=640')
-    expect(optimizerSizes(optimized)).toContain('50vw')
+    expect(optimizerSizes(optimized)).toContain('180px')
+  })
+
+  it('keeps featured and gallery images on a full-bleed sizes hint', () => {
+    const optimized = withDisplayImageSize(
+      `https://${MEDIA_CDN_HOST}/cms-media/cover.png`,
+      640,
+    )
+    expect(optimizerSizes(optimized)).toContain('100vw')
   })
 })

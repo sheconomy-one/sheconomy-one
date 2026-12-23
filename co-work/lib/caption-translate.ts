@@ -1,6 +1,6 @@
 import type { LiveCaptionLine } from '~/co-work/lib/live-captions'
 import { invokeOwnedAssist } from '~/lib/ai/owned-service'
-import { languageLabel, languageLocale } from '~/lib/locale/region-data'
+import { languageLabel } from '~/lib/locale/region-data'
 
 export type TranslateTextResult = {
   text: string
@@ -204,13 +204,7 @@ function cacheKey(text: string, targetLang: string, sourceLang: string) {
   return `${targetLang}::${sourceLang}::${text}`
 }
 
-/** Normalize region language codes for SpeechRecognition / BCP-47 tags. */
-export function speechRecognitionLocale(languageCode: string, countryCode?: string): string {
-  const fromTable = languageLocale(languageCode)
-  if (fromTable) return fromTable
-  const country = (countryCode || 'US').toUpperCase()
-  return `${languageCode}-${country}`
-}
+export { speechRecognitionLocale } from '~/lib/dictation/speech-locale'
 
 export function captionLanguageName(languageCode: string): string {
   return languageLabel(languageCode) || languageCode.toUpperCase()

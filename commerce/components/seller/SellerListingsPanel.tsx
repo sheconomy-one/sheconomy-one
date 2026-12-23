@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useSellerListings } from '~/commerce/hooks/useSellerListings'
 import { updateSellerListing } from '~/commerce/lib/seller-listings'
 import type { Database } from '~/lib/supabase'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Badge,
   Button,
@@ -15,8 +16,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

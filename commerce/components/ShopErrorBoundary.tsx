@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Text, YStack } from '~/components/ui'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { logger } from '~/lib/api'
 import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 

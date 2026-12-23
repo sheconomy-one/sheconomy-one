@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Platform } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 
-import { AppBottomSheet, Text, XStack, YStack } from '~/components/ui'
-
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 /** LinkedIn-style identity blue (not brand pink). */
 export const VERIFIED_TICK_BLUE = '#0A66C2'
 

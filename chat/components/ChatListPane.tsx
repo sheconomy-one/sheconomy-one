@@ -11,16 +11,15 @@ import {
 } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatSummary } from '~/chat/lib/types'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Icons,
   ListSkeleton,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-
+} from '~/components/ui/chrome'
 type ChatListPaneProps = {
   chats: ChatSummary[]
   isLoading: boolean

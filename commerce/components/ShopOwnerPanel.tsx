@@ -1,5 +1,12 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Avatar, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ProfileLink } from '~/community/components/ProfileLink'

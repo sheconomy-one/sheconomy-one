@@ -1,5 +1,7 @@
-import { CallHistoryScreen } from '~/chat/screens/CallHistoryScreen'
+import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
 
-export default function ChatCallsRoute() {
-  return <CallHistoryScreen />
-}
+export default lazyRouteScreen(() =>
+  import('~/chat/screens/CallHistoryScreen').then((module) => ({
+    default: module.CallHistoryScreen,
+  })),
+)

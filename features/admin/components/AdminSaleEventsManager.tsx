@@ -20,7 +20,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
-import { AppBottomSheet } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import { ImageUploadField } from '~/components/media/ImageUploadField'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'

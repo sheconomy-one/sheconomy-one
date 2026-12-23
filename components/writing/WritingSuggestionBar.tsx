@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 
 import { Text } from '~/components/ui/Text'
-import { fetchWritingIssues, type WritingIssue } from '~/lib/ai'
+import { fetchWritingIssues } from '~/lib/ai/client'
+import type { WritingIssue } from '~/lib/ai/types'
 
 type WritingSuggestionBarProps = {
   value: string

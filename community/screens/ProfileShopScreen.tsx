@@ -7,8 +7,15 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { fetchPublicProfile } from '~/community/lib/network'
 import { fetchProfileShoppableProducts } from '~/community/lib/profile-shoppable-products'
 import type { PostProduct } from '~/community/lib/community'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { getProfileShopShareUrl } from '~/lib/share/urls'

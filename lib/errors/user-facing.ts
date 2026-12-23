@@ -60,6 +60,8 @@ function looksTechnical(message: string): boolean {
   if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(message)) {
     return true
   }
+  // Postgres / RPC codes such as not_authenticated or invalid_shop_name.
+  if (/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(message)) return true
   return false
 }
 

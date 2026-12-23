@@ -10,7 +10,16 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { formatMoneyLabel } from '~/lib/format'
 import { commerceRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
-import { Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Image,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
 export function CommunityProductSuggestionRow({

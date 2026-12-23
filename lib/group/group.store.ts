@@ -7,6 +7,8 @@
 
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch } from '~/lib/store'
 
 import * as groupService from '~/lib/group/group.service'
@@ -602,3 +604,5 @@ export const {
 } = groupSlice.actions
 
 export const groupReducer = groupSlice.reducer
+
+injectReducer('group', groupReducer)

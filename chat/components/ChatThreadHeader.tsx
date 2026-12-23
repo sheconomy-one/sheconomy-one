@@ -2,8 +2,13 @@ import type { PeerPresence } from '~/chat/hooks/usePeerPresence'
 import { formatLastSeen } from '~/chat/lib/time'
 import type { ChatSummary } from '~/chat/lib/types'
 import { useChatTheme } from '~/chat/lib/chat-theme'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
-
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 type ChatThreadHeaderProps = {
   chat: ChatSummary
   presence: PeerPresence

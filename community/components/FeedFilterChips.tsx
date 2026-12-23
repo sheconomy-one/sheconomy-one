@@ -4,9 +4,8 @@ import { useCommunityUi } from '~/community/lib/community-theme'
 import { ShareButton } from '~/components/share/ShareButton'
 import { BRAND_NAME } from '~/config/brand'
 import { getShoppableFeedShareUrl } from '~/lib/share/urls'
-import { HorizontalScrollRow } from '~/components/layout'
-import { Text, XStack } from '~/components/ui'
-
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
+import { Text, XStack } from '~/components/ui/chrome'
 type FeedFilterChipsProps = {
   value: FeedContentFilter | null
   onChange: (value: FeedContentFilter | null) => void

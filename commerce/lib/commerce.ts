@@ -989,54 +989,52 @@ async function fetchListingCoversForCategories(
   const covers = new Map<string, string>()
   if (!categoryIds.length) return covers
 
-  const CONCURRENCY = 8
-  let cursor = 0
+  const uniqueIds = [...new Set(categoryIds.filter(Boolean))]
+  const { data: assignments } = await supabase
+    .from('category_assignments')
+    .select('listing_id, category_id')
+    .in('category_id', uniqueIds)
+    .limit(Math.min(1000, uniqueIds.length * 16))
 
-  async function resolveOne(categoryId: string) {
-    const { data: assignments } = await supabase
-      .from('category_assignments')
-      .select('listing_id')
-      .eq('category_id', categoryId)
-      .limit(16)
+  const listingIdsByCategory = new Map<string, string[]>()
+  const listingIds = new Set<string>()
+  for (const row of assignments ?? []) {
+    if (!row.category_id || !row.listing_id) continue
+    const list = listingIdsByCategory.get(row.category_id) ?? []
+    if (list.length >= 16 || list.includes(row.listing_id)) {
+      listingIdsByCategory.set(row.category_id, list)
+      continue
+    }
+    list.push(row.listing_id)
+    listingIdsByCategory.set(row.category_id, list)
+    listingIds.add(row.listing_id)
+  }
 
-    const listingIds = [...new Set((assignments ?? []).map((row) => row.listing_id).filter(Boolean))]
-    if (!listingIds.length) return
-
+  const imagesByListing = new Map<string, ListingCoverImage[]>()
+  const allListingIds = [...listingIds]
+  for (let i = 0; i < allListingIds.length; i += 80) {
+    const chunk = allListingIds.slice(i, i + 80)
     const { data: images } = await supabase
       .from('listing_images')
       .select('listing_id, image_url, is_primary, display_order')
-      .in('listing_id', listingIds)
-
-    const imagesByListing = new Map<string, ListingCoverImage[]>()
+      .in('listing_id', chunk)
     for (const image of images ?? []) {
       if (!image.listing_id) continue
       const list = imagesByListing.get(image.listing_id) ?? []
       list.push(image)
       imagesByListing.set(image.listing_id, list)
     }
+  }
 
-    // Prefer the best URL across all candidate listings, not just the first.
+  for (const categoryId of uniqueIds) {
     const candidates: string[] = []
-    for (const listingId of listingIds) {
+    for (const listingId of listingIdsByCategory.get(categoryId) ?? []) {
       const url = pickListingCoverUrl(imagesByListing.get(listingId))
       if (url) candidates.push(url)
     }
     candidates.sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
     if (candidates[0]) covers.set(categoryId, candidates[0])
   }
-
-  async function worker() {
-    while (cursor < categoryIds.length) {
-      const index = cursor
-      cursor += 1
-      const categoryId = categoryIds[index]
-      if (categoryId) await resolveOne(categoryId)
-    }
-  }
-
-  await Promise.all(
-    Array.from({ length: Math.min(CONCURRENCY, categoryIds.length) }, () => worker()),
-  )
 
   return covers
 }

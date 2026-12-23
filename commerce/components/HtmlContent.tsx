@@ -1,7 +1,7 @@
 import { createElement, useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { Paragraph, Text, YStack } from '~/components/ui'
+import { Paragraph, Text, YStack } from '~/components/ui/chrome'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
 import { formatListingHtml, htmlToPlainText } from '~/lib/listing-html'
 import { useAppUi } from '~/lib/theme/useAppUi'

@@ -2,8 +2,8 @@ import { useParams } from 'one'
 
 import { RequireAuth } from '~/components/auth/RequireAuth'
 import { OrderDetailScreen } from '~/commerce/screens/OrderDetailScreen'
-import { PageCenter } from '~/components/layout'
-import { Text } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { Text } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export default function OrderDetailRoute() {

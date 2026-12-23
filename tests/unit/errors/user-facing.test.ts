@@ -65,6 +65,13 @@ describe('toUserFacingError', () => {
     )
   })
 
+  it('hides snake_case RPC codes in production', () => {
+    setDev(false)
+    expect(toUserFacingError('not_authenticated')).toBe(
+      'Something went wrong. Please try again shortly.',
+    )
+  })
+
   it('hides postgres constraint text in production', () => {
     setDev(false)
     expect(

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { Icons, Input, XStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import { Icons, XStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

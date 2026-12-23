@@ -10,16 +10,21 @@ import {
 export function useShopReviews(
   shopId?: string,
   stored?: { averageRating?: number | null; totalReviews?: number | null },
+  options?: { enabled?: boolean },
 ) {
+  const enabled = options?.enabled ?? true
   const [reviews, setReviews] = useState<PublicReview[]>([])
   const [computed, setComputed] = useState<ReviewSummary | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!shopId) {
-      setReviews([])
-      setComputed(null)
+    if (!shopId || !enabled) {
+      if (!shopId) {
+        setReviews([])
+        setComputed(null)
+      }
+      setIsLoading(false)
       return
     }
 
@@ -46,7 +51,7 @@ export function useShopReviews(
     return () => {
       active = false
     }
-  }, [shopId])
+  }, [enabled, shopId])
 
   const summary = useMemo(() => {
     if (!computed) {

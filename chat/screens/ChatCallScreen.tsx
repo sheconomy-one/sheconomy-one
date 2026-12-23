@@ -11,8 +11,16 @@ import {
   updateCallStatus,
 } from '~/chat/lib/calls'
 import { CallOverlay } from '~/chat/components/CallOverlay'
-import { Avatar, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { ScreenCenter, ScreenFill } from '~/components/layout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Avatar,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { ScreenCenter, ScreenFill } from '~/components/layout/ScreenFill'
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { MeetingMediaRoom } from '~/co-work/components/MeetingMediaRoom'
 import type { MeetingMediaControls } from '~/co-work/lib/meeting-media-controls'

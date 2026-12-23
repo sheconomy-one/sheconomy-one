@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh } from '~/lib/cache/feed-freshness'
@@ -32,7 +33,9 @@ export function useCachedQuery<T>({
   watchKeys,
 }: UseCachedQueryOptions<T>): CachedQueryResult<T> {
   // Prefer in-memory; disk hydrate happens via warmCriticalAppCaches on boot.
-  const initial = cacheKey ? peekAppCache<T>(cacheKey) : null
+  // Web SSR cannot see the browser cache, so the first paint must stay empty.
+  const initial =
+    Platform.OS !== 'web' && cacheKey ? peekAppCache<T>(cacheKey) : null
   const [data, setData] = useState<T | null>(initial)
   const [isLoading, setIsLoading] = useState(enabled && !initial)
   const [isRefreshing, setIsRefreshing] = useState(false)

@@ -1,17 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Icons, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { AI_NAME } from '~/config/brand'
-import { useContinuousDictation } from '~/hooks/useContinuousDictation'
 import {
   appendTranscript,
   withInterimTranscript,
 } from '~/lib/dictation/append-transcript'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useOptionalRegionPreferences } from '~/lib/locale'
-import { speechRecognitionLocale } from '~/co-work/lib/caption-translate'
+import { speechRecognitionLocale } from '~/lib/dictation/speech-locale'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import {
@@ -19,10 +33,29 @@ import {
   type DictationContextValue,
   type DictationTarget,
 } from '~/providers/dictation-context'
+import type { DictationSpeechApi } from '~/providers/DictationRuntime'
+
+const DictationRuntime = lazy(() =>
+  import('~/providers/DictationRuntime').then((module) => ({
+    default: module.DictationRuntime,
+  })),
+)
+
+const idleSpeech: DictationSpeechApi = {
+  supported: false,
+  listening: false,
+  error: null,
+  start: async () => {},
+  stop: async () => {},
+  toggle: async () => {},
+  clearError: () => {},
+}
 
 /**
  * App-wide SHERPA dictation: speak once mic is on, and text is typed into the
  * focused Input / TextArea in real time (interim + final).
+ *
+ * Speech APIs stay off the first web load and arm on field focus or mic tap.
  */
 export function DictationProvider({ children }: { children: ReactNode }) {
   const toast = useAppToast()
@@ -40,6 +73,13 @@ export function DictationProvider({ children }: { children: ReactNode }) {
   const committedBaseRef = useRef('')
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [interim, setInterim] = useState('')
+  const [armed, setArmed] = useState(Platform.OS !== 'web')
+  const [pendingStart, setPendingStart] = useState(false)
+  const [speech, setSpeech] = useState<DictationSpeechApi>(idleSpeech)
+
+  const arm = useCallback(() => {
+    setArmed(true)
+  }, [])
 
   const applyPartial = useCallback((text: string) => {
     const target = targetRef.current
@@ -57,19 +97,25 @@ export function DictationProvider({ children }: { children: ReactNode }) {
     target.setValue(next)
   }, [])
 
-  const speech = useContinuousDictation({
-    locale,
-    onPartial: applyPartial,
-    onFinal: applyFinal,
-  })
-
-  const focusTarget = useCallback((target: DictationTarget) => {
-    if (target.secure) return
-    targetRef.current = target
-    committedBaseRef.current = target.getValue()
-    setFocusedId(target.id)
-    setInterim('')
+  const handleSpeech = useCallback((next: DictationSpeechApi) => {
+    setSpeech(next)
   }, [])
+
+  const handlePendingStart = useCallback(() => {
+    setPendingStart(false)
+  }, [])
+
+  const focusTarget = useCallback(
+    (target: DictationTarget) => {
+      if (target.secure) return
+      targetRef.current = target
+      committedBaseRef.current = target.getValue()
+      setFocusedId(target.id)
+      setInterim('')
+      arm()
+    },
+    [arm],
+  )
 
   const blurTarget = useCallback((id: string) => {
     if (targetRef.current?.id !== id) return
@@ -86,8 +132,13 @@ export function DictationProvider({ children }: { children: ReactNode }) {
     } else {
       committedBaseRef.current = targetRef.current.getValue()
     }
+    if (!armed || speech === idleSpeech) {
+      arm()
+      setPendingStart(true)
+      return
+    }
     await speech.start()
-  }, [speech, toast])
+  }, [arm, armed, speech, toast])
 
   const stop = useCallback(async () => {
     setInterim('')
@@ -146,6 +197,18 @@ export function DictationProvider({ children }: { children: ReactNode }) {
         style={documentScroll ? ({ flex: '1 0 auto', minHeight: '100dvh' } as const) : undefined}
       >
         {children}
+        {armed ? (
+          <Suspense fallback={null}>
+            <DictationRuntime
+              locale={locale}
+              pendingStart={pendingStart}
+              onPartial={applyPartial}
+              onFinal={applyFinal}
+              onSpeech={handleSpeech}
+              onPendingStartHandled={handlePendingStart}
+            />
+          </Suspense>
+        ) : null}
         {/* No global mic FAB — speak-to-type lives in Input / SHERPA / chat composers. */}
         {speech.supported && speech.listening ? (
           <XStack

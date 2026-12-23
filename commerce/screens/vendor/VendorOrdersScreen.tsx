@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'one'
 
+import { Popover, PopoverContent } from '~/components/ui/Popover'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Avatar,
   Button,
   Icons,
-  Popover,
-  PopoverContent,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { AppLink } from '~/components/navigation/AppLink'
 import { ScreenSearchField } from '~/components/search'
 import { getShadowStyle, radius } from '~/config/tokens'

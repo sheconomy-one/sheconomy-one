@@ -26,7 +26,7 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 function formatCommentTime(value: string, nowMs: number | null) {

@@ -1,4 +1,4 @@
-import { getAllGeoCountries, getCountryByCode } from '~/lib/geo'
+import { getAllGeoCountries, getCountryByCode } from '~/lib/geo/data'
 
 import type { Country } from '~/lib/phone/types'
 

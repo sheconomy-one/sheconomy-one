@@ -1,7 +1,8 @@
 import { useMemo, type CSSProperties } from 'react'
 import { Platform } from 'react-native'
 
-import { XStack } from '~/components/ui'
+import { ViewportMount } from '~/components/ViewportMount'
+import { XStack } from '~/components/ui/chrome'
 import { useOptionalMarketplacePersonalization } from '~/commerce/context/MarketplacePersonalizationContext'
 import { hasListingImages } from '~/lib/listing-images'
 import type { ListingSummary } from '~/lib/supabase/commerce'
@@ -24,6 +25,11 @@ type ListingGridProps = {
    * Keep low (0–2) so grids don't drown the page LCP candidate.
    */
   priorityCount?: number
+  /**
+   * Web first paint: render this many mixed cards, then idle-mount the rest.
+   * SSR and the first client paint must stay in sync.
+   */
+  firstPaintCount?: number
   /** Forwarded to each organic card (e.g. close SHERPA then navigate). */
   onOpenListing?: (listing: ListingSummary) => void
   sponsoredItems?: SponsoredCommerceItem[]
@@ -76,6 +82,7 @@ export function ListingGrid({
   personalize = true,
   showQuickAdd,
   priorityCount = 0,
+  firstPaintCount,
   onOpenListing,
   sponsoredItems = [],
   onSponsoredEvent,
@@ -128,28 +135,48 @@ export function ListingGrid({
       width: '100%',
       alignContent: 'start',
     }
+    const paintCount =
+      typeof firstPaintCount === 'number' && firstPaintCount > 0
+        ? firstPaintCount
+        : mixedListings.length
+    const firstPaint = mixedListings.slice(0, paintCount)
+    const rest = mixedListings.slice(paintCount)
+    const renderEntry = (entry: (typeof mixedListings)[number]) => (
+      <div key={entry.key} style={{ width: '100%', minWidth: 0 }}>
+        {entry.kind === 'organic' ? (
+          <ListingCard
+            listing={entry.item}
+            compact={compact}
+            showQuickAdd={showQuickAdd}
+            priority={priorityByKey.get(entry.key) === true}
+            onOpen={onOpenListing}
+          />
+        ) : (
+          <SponsoredListingCard
+            item={entry.item}
+            compact={compact}
+            onImpression={(item) => onSponsoredEvent?.(item, 'impression')}
+            onClick={(item) => onSponsoredEvent?.(item, 'click')}
+          />
+        )}
+      </div>
+    )
     return (
       <div data-listing-grid="true" style={gridStyle}>
-        {mixedListings.map((entry) => (
-          <div key={entry.key} style={{ width: '100%', minWidth: 0 }}>
-            {entry.kind === 'organic' ? (
-              <ListingCard
-                listing={entry.item}
-                compact={compact}
-                showQuickAdd={showQuickAdd}
-                priority={priorityByKey.get(entry.key) === true}
-                onOpen={onOpenListing}
-              />
-            ) : (
-              <SponsoredListingCard
-                item={entry.item}
-                compact={compact}
-                onImpression={(item) => onSponsoredEvent?.(item, 'impression')}
-                onClick={(item) => onSponsoredEvent?.(item, 'click')}
-              />
-            )}
+        {firstPaint.map(renderEntry)}
+        {rest.length > 0 ? (
+          <div style={{ gridColumn: '1 / -1', width: '100%' }}>
+            <ViewportMount
+              rootMargin="0px"
+              minHeight={Math.ceil(rest.length / 2) * 280}
+              fallback={null}
+            >
+              <div data-listing-grid="true" style={gridStyle}>
+                {rest.map(renderEntry)}
+              </div>
+            </ViewportMount>
           </div>
-        ))}
+        ) : null}
       </div>
     )
   }

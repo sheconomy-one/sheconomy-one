@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'react-native-qrcode-svg'
 
-import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   buildGenderVerificationHandoffUrl,
   createGenderVerificationHandoff,

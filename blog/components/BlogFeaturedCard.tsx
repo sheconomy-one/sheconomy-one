@@ -1,5 +1,17 @@
+import { Platform } from 'react-native'
+
 import { CmsCoverImage } from '~/features/admin/components/CmsCoverImage'
-import { Badge, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { LcpImagePreload } from '~/components/media/LcpImagePreload'
+import { repairCmsMediaUrl } from '~/lib/cms'
+import { withDisplayImageSize } from '~/lib/media/display-image-url'
+import {
+  Badge,
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { getContentCoverUrl, getContentTeaser, type CmsContentDetail } from '~/lib/cms'
@@ -13,11 +25,16 @@ export function BlogFeaturedCard({ post }: { post: CmsContentDetail }) {
   const ui = useAppUi()
   const { isDesktop } = useAppLayout()
   const cover = getContentCoverUrl(post)
+  const lcpHref = cover
+    ? withDisplayImageSize(repairCmsMediaUrl(cover) || cover, { width: 640, quality: 72 })
+    : null
   const teaser = getContentTeaser(post, 250)
-  const readTime = estimateReadTime(post.body || '')
+  const readTime = estimateReadTime(post.body || '', post.read_minutes)
   const authorName = post.author?.full_name || post.author?.username || 'SHEconomy Team'
 
   return (
+    <>
+      {Platform.OS === 'web' ? <LcpImagePreload href={lcpHref} /> : null}
     <XStack
       width="100%"
       flexDirection={isDesktop ? 'row' : 'column'}
@@ -40,7 +57,14 @@ export function BlogFeaturedCard({ post }: { post: CmsContentDetail }) {
         flexShrink={0}
       >
         {cover ? (
-          <CmsCoverImage url={cover} alt={post.title} width="100%" height={isDesktop ? 320 : 240} />
+          <CmsCoverImage
+            url={cover}
+            alt={post.title}
+            width="100%"
+            height={isDesktop ? 320 : 240}
+            loading="eager"
+            fetchPriority="high"
+          />
         ) : (
           <YStack flex={1} height="100%" alignItems="center" justifyContent="center">
             <Icons.FileText size={48} color={ui.brand} />
@@ -101,5 +125,6 @@ export function BlogFeaturedCard({ post }: { post: CmsContentDetail }) {
         </Button>
       </YStack>
     </XStack>
+    </>
   )
 }

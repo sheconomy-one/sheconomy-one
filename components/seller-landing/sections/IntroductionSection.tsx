@@ -1,6 +1,11 @@
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const PROBLEMS = [
@@ -17,12 +22,12 @@ const SOLUTIONS = [
 
 export function IntroductionSection() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const { isWideLayout: isDesktop, gutter, sectionPadY, titleSize, bodySize } = useSellerLandingLayout()
 
   return (
     <YStack
-      paddingVertical={isDesktop ? 80 : 56}
-      paddingHorizontal={isDesktop ? '$8' : '$4'}
+      paddingVertical={sectionPadY}
+      paddingHorizontal={gutter}
       backgroundColor={ui.surfaceMuted}
     >
       <YStack maxWidth={900} alignSelf="center" width="100%" gap="$8">
@@ -36,13 +41,13 @@ export function IntroductionSection() {
             paddingVertical="$1.5"
             borderRadius={radius.pill}
           >
-            <Icons.AlertCircle size={14} color={ui.brandDark} />
-            <Text fontSize={12} fontWeight="700" color={ui.brandDark}>
+            <Icons.AlertCircle size={14} color={ui.brandText} />
+            <Text fontSize={12} fontWeight="700" color={ui.brandText}>
               The Problem
             </Text>
           </XStack>
           <Text
-            fontSize={isDesktop ? 36 : 26}
+            fontSize={titleSize}
             fontWeight="900"
             color={ui.text}
             textAlign="center"
@@ -50,7 +55,7 @@ export function IntroductionSection() {
             Why Women Entrepreneurs Struggle Online
           </Text>
           <Text
-            fontSize={isDesktop ? 17 : 14}
+            fontSize={bodySize}
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}

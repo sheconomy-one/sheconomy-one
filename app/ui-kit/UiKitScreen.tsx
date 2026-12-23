@@ -66,9 +66,21 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
-import { PageScroll } from '~/components/layout'
-
+import { PageScroll } from '~/components/layout/PageScroll'
 import { BRAND_NAME } from '~/config/brand'
+import { useAppUi } from '~/lib/theme/useAppUi'
+
+function MutedText({
+  children,
+  ...props
+}: { children: React.ReactNode } & Omit<React.ComponentProps<typeof Text>, 'color' | 'children'>) {
+  const ui = useAppUi()
+  return (
+    <Text color={ui.textSecondary} {...props}>
+      {children}
+    </Text>
+  )
+}
 
 export default function UiKitTab() {
   return (
@@ -79,10 +91,10 @@ export default function UiKitTab() {
             Component library
           </Badge>
           <H2>{BRAND_NAME} UI Kit</H2>
-          <Text color="$color10">
+          <MutedText>
             Every category from the Tamagui component set, restyled once and reused
             everywhere — web, iOS and Android.
-          </Text>
+          </MutedText>
         </YStack>
 
         <Section title="Forms">
@@ -148,13 +160,22 @@ function FormsDemo() {
         </Field>
 
         <XStack alignItems="center" gap="$2.5">
-          <Checkbox checked={checked} onCheckedChange={(v) => setChecked(!!v)} id="agree" />
+          <Checkbox
+            checked={checked}
+            onCheckedChange={(v) => setChecked(!!v)}
+            id="agree"
+            aria-label="I agree to the terms"
+          />
           <Label htmlFor="agree">I agree to the terms</Label>
         </XStack>
 
         <XStack alignItems="center" justifyContent="space-between">
           <Label>Enable notifications</Label>
-          <Switch checked={switchOn} onCheckedChange={setSwitchOn} />
+          <Switch
+            checked={switchOn}
+            onCheckedChange={setSwitchOn}
+            aria-label="Enable notifications"
+          />
         </XStack>
 
         <YStack gap="$2">
@@ -192,13 +213,23 @@ function FormsDemo() {
 
         <YStack gap="$2">
           <Label>Volume — {slider[0]}%</Label>
-          <Slider value={slider} onValueChange={setSlider} max={100} step={1} />
+          <Slider
+            value={slider}
+            onValueChange={setSlider}
+            max={100}
+            step={1}
+            aria-label="Volume"
+          />
         </YStack>
 
         <YStack gap="$2">
           <Label>Favorite fruit</Label>
           <Select value={fruit} onValueChange={setFruit}>
-            <SelectTrigger width="100%" iconAfter={<Icons.ChevronDown size={16} />}>
+            <SelectTrigger
+              width="100%"
+              iconAfter={<Icons.ChevronDown size={16} />}
+              aria-label="Favorite fruit"
+            >
               <Select.Value placeholder="Choose…" />
             </SelectTrigger>
             <SelectContent>
@@ -244,7 +275,7 @@ function MenusDemo() {
       <ContextMenu>
         <ContextMenu.Trigger>
           <Card width={220} height={64} alignItems="center" justifyContent="center">
-            <Text color="$color10">Right-click / long-press me</Text>
+            <MutedText>Right-click / long-press me</MutedText>
           </Card>
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
@@ -351,10 +382,10 @@ function PanelsDemo() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="one">
-          <Text color="$color10">Overview content goes here.</Text>
+          <MutedText>Overview content goes here.</MutedText>
         </TabsContent>
         <TabsContent value="two">
-          <Text color="$color10">Details content goes here.</Text>
+          <MutedText>Details content goes here.</MutedText>
         </TabsContent>
       </Tabs>
 
@@ -364,7 +395,7 @@ function PanelsDemo() {
             <Text fontWeight="600">What platforms are supported?</Text>
           </AccordionTrigger>
           <AccordionContent>
-            <Text color="$color10">Web, iOS and Android — from one codebase.</Text>
+            <MutedText>Web, iOS and Android — from one codebase.</MutedText>
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="b">
@@ -372,7 +403,7 @@ function PanelsDemo() {
             <Text fontWeight="600">Is it themeable?</Text>
           </AccordionTrigger>
           <AccordionContent>
-            <Text color="$color10">Yes — light, dark, and a full token system.</Text>
+            <MutedText>Yes — light, dark, and a full token system.</MutedText>
           </AccordionContent>
         </AccordionItem>
       </Accordion>
@@ -389,7 +420,7 @@ function SheetDemo() {
         Open sheet
       </Button>
       <AppBottomSheet open={open} onOpenChange={setOpen} title="Bottom sheet">
-        <Text color="$color10">The native modal pattern, on every platform.</Text>
+        <MutedText>The native modal pattern, on every platform.</MutedText>
       </AppBottomSheet>
     </>
   )
@@ -401,17 +432,21 @@ function ContentDemo() {
       <XStack gap="$3" alignItems="center">
         <Avatar name="Grace Hopper" size="$5" />
         <Avatar name="Ada Lovelace" size="$5" />
-        <Avatar src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100" size="$5" />
+        <Avatar
+          name="Member photo"
+          src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100"
+          size="$5"
+        />
       </XStack>
 
       <Card>
         <Text fontWeight="700" fontSize="$5">
           Card
         </Text>
-        <Text color="$color10">
+        <MutedText>
           Cards are the base surface for grouping related content, with optional
           elevation and interactive states.
-        </Text>
+        </MutedText>
       </Card>
 
       <Card padding="$0" overflow="hidden">

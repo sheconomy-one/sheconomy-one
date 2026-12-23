@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { ShareActionRow } from '~/components/share/ShareActionRow'
-import { Icons, Separator, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { brandColors, sheconomyLight } from '~/config/brand-colors'
 import {
   canUseSystemShare,

@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, memo, useRef } from 'react'
-import { Icons, YStack } from '~/components/ui'
+import { Icons, YStack } from '~/components/ui/chrome'
 import { ListingMediaPreview } from '~/components/media/ListingMediaPreview'
 import { listingMediaKind } from '~/commerce/lib/listing-media'
 import {

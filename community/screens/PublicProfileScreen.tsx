@@ -17,8 +17,8 @@ import {
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
-import { FullWidthLayout, PageSection } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { communityRoutes, routes } from '~/lib/routes'

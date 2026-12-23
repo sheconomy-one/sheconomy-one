@@ -9,7 +9,7 @@ import { AutoplayVideo } from '~/components/media/AutoplayVideo'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { parseVideoProvider } from '~/lib/link-preview'
 import { getVideoPosterUrl, videoSrcWithFirstFrame } from '~/lib/media/video-thumbnail'
-import { Icons, Image, YStack } from '~/components/ui'
+import { Icons, Image, YStack } from '~/components/ui/chrome'
 import { rewriteSupabasePublicUrlToCdn } from '~/lib/media/cdn-url'
 
 type PostMediaSlideProps = {

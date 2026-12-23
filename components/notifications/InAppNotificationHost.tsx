@@ -5,7 +5,7 @@ import { resolveMarketplaceTrustNotificationPath } from '~/lib/notifications/mar
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { navigateApp } from '~/lib/platform/navigate'
 import { supabase } from '~/lib/supabase/client'
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { formatSecurityAlertMessage } from '~/lib/notifications/security-alert-copy'
 import { useSupabase } from '~/providers/SupabaseProvider'
 

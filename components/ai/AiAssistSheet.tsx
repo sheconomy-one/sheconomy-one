@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { Input } from '~/components/ui/Input'
 import {
-  AppBottomSheet,
   Button,
   Icons,
-  Input,
   Spinner,
   Text,
   XStack,
   YStack,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { DictationMicButton } from '~/components/ai/DictationMicButton'
 import { SherpaWorkflowCard } from '~/components/ai/SherpaWorkflowCard'
-import { HorizontalScrollRow } from '~/components/layout'
+import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { AI_NAME } from '~/config/brand'
 import { useDictationOptional } from '~/providers/dictation-context'
 import { radius } from '~/config/tokens'
@@ -57,7 +57,7 @@ import { useListingAssistHandlersOptional } from '~/providers/listing-assist-han
 import type { AiRouteContext } from '~/lib/ai'
 import { navigateApp } from '~/lib/platform/navigate'
 import { routes } from '~/lib/routes'
-import { useAppToast } from '~/components/ui/Toast'
+import { useAppToast } from '~/components/ui/useAppToast'
 
 function newLocalId() {
   return `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`

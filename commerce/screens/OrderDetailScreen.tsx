@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { BuyerReturnHub } from '~/commerce/components/BuyerReturnHub'
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { CancelOrderSheet, OrderSupportSheet } from '~/commerce/components/OrderActionSheets'
 import { OrderPackageCard } from '~/commerce/components/OrderPackageCard'
 import { OrderTimeline } from '~/commerce/components/OrderTimeline'
@@ -37,6 +38,7 @@ import {
 import { buildPostPurchaseNudges, type PostPurchaseNudgeItem, type PostPurchaseNudgeSection } from '~/commerce/lib/post-purchase-nudges'
 import { fetchOrderDigitalDownload } from '~/commerce/lib/customer-order-trust'
 import { useCart } from '~/commerce/hooks/useCart'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -45,9 +47,8 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { PageContent } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { PageContent } from '~/components/layout/FullWidthLayout'
 import { shareCustomerOrderInvoice } from '~/lib/orders/order-invoice'
 import { formatOrderAmount, formatOrderDate } from '~/lib/orders/order.utils'
 import type { OrderAddressSummary } from '~/lib/orders/vendor-orders.type'

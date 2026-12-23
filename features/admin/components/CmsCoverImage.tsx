@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { Image, YStack } from '~/components/ui'
+import { Image, YStack } from '~/components/ui/chrome'
 import { repairCmsMediaUrl } from '~/lib/cms'
 
 type CmsCoverImageProps = {
@@ -9,6 +9,8 @@ type CmsCoverImageProps = {
   width?: number | string
   height?: number | string
   borderRadius?: number | string
+  loading?: 'eager' | 'lazy'
+  fetchPriority?: 'high' | 'low' | 'auto'
 }
 
 /**
@@ -21,6 +23,8 @@ export function CmsCoverImage({
   width = '100%',
   height = '100%',
   borderRadius,
+  loading = 'lazy',
+  fetchPriority = 'low',
 }: CmsCoverImageProps) {
   const candidates = useMemo(() => {
     const raw = url?.trim() || ''
@@ -46,6 +50,9 @@ export function CmsCoverImage({
         width="100%"
         height="100%"
         objectFit="cover"
+        loading={loading}
+        fetchPriority={fetchPriority}
+        displayWidth={typeof width === 'number' ? width : fetchPriority === 'high' ? 640 : 480}
         onError={() => {
           if (index < candidates.length - 1) setIndex((i) => i + 1)
         }}

@@ -7,7 +7,7 @@ import {
   listingCardsFromHomeCache,
 } from '~/commerce/lib/listing-recommendations'
 import type { ListingSummary } from '~/commerce/lib/commerce'
-import { PageSection } from '~/components/layout'
+import { PageSection } from '~/components/layout/FullWidthLayout'
 import { commerceRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 

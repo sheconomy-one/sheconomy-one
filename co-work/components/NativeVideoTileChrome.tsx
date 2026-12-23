@@ -2,7 +2,13 @@ import type { ReactNode } from 'react'
 import { Alert, Platform } from 'react-native'
 
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
-import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import {
   useMeetingLiveSignals,
   useParticipantHandRaised,

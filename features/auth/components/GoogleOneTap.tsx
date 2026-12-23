@@ -6,8 +6,7 @@ import {
   isGoogleOneTapSupported,
   promptGoogleOneTap,
 } from '~/features/auth/services/google-one-tap'
-import { useAppToast } from '~/components/ui'
-
+import { useAppToast } from '~/components/ui/useAppToast'
 type GoogleOneTapProps = {
   enabled: boolean
   onSuccess?: () => void

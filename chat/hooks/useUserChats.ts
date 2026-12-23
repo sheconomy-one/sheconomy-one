@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import {
   loadChatListCached,
@@ -6,7 +7,7 @@ import {
   type ChatListCache,
 } from '~/chat/lib/chat-list-cache'
 import type { ChatSummary } from '~/chat/lib/types'
-import { CACHE_KEYS } from '~/lib/bootstrap/app-prefetch'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { peekAppCache } from '~/lib/cache/app-cache'
 import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
 
@@ -16,7 +17,8 @@ import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
  */
 export function useUserChats(userId: string | null | undefined) {
   const cacheKey = userId ? CACHE_KEYS.chatList(userId) : null
-  const initial = cacheKey ? peekAppCache<ChatListCache>(cacheKey) : null
+  const initial =
+    Platform.OS !== 'web' && cacheKey ? peekAppCache<ChatListCache>(cacheKey) : null
   const [chats, setChats] = useState<ChatSummary[]>(initial?.items ?? [])
   const [isLoading, setIsLoading] = useState(!!userId && !initial)
   const [isRefreshing, setIsRefreshing] = useState(false)

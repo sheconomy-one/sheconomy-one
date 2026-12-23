@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { CommercePageHeader, CommercePanel } from '~/commerce/components'
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { AddressDeleteDrawer } from '~/commerce/components/address/AddressDeleteDrawer'
 import { AddressFormDrawer } from '~/commerce/components/address/AddressFormDrawer'
 import { AddressList } from '~/commerce/components/address/AddressList'
 import { AddressStatsPanel } from '~/commerce/components/address/AddressStats'
-import { Button, Icons, Spinner, Tabs, TabsList, TabsTrigger, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Tabs, TabsList, TabsTrigger } from '~/components/ui/Tabs'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { SafeIcon } from '~/commerce/components/SafeIcon'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'

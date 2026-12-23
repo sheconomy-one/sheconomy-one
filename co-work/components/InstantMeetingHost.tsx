@@ -3,7 +3,7 @@ import { Platform, useWindowDimensions } from 'react-native'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
-import { YStack } from '~/components/ui'
+import { YStack } from '~/components/ui/chrome'
 import { useCoWorkUi } from '~/co-work/lib/theme'
 import {
   closeInstantMeetingSession,

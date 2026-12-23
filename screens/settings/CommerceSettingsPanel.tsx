@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react'
 import type { Href } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Separator, Text, XStack, YStack, useAppToast } from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { ChannelPrefsCard } from '~/components/settings/ChannelPrefsCard'
 import { PreferenceRow, SettingsPanel } from '~/components/settings/SettingsPanel'
 import { useSettingsPushSync } from '~/components/settings/useSettingsPushSync'

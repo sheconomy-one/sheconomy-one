@@ -1,5 +1,5 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Text, YStack } from '~/components/ui'
+import { Button, Text, YStack } from '~/components/ui/chrome'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { useAppUi } from '~/lib/theme/useAppUi'
 

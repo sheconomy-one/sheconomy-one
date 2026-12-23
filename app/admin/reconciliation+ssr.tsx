@@ -2,7 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { adminRunReconciliation, logAdminClientAction } from '~/lib/admin/ops'
 import { supabase } from '~/lib/supabase/client'
-import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 

@@ -9,6 +9,8 @@
 
 import { createAsyncThunk, createSlice, current, type PayloadAction } from '@reduxjs/toolkit'
 
+import { injectReducer } from '~/lib/store/inject'
+
 import type { AppDispatch, RootState } from '~/lib/store'
 
 import { PAYMENT_MODE, PAYMENT_STATUS, type PaymentStatus } from '~/lib/orders/order.constants'
@@ -263,3 +265,5 @@ export const selectOrderPayments = (state: RootState) => state.payment.orderPaym
 export const selectPaymentAnalytics = (state: RootState) => state.payment.paymentAnalytics
 export const selectPaymentLoading = (state: RootState) => state.payment.loading
 export const selectPaymentError = (state: RootState) => state.payment.error
+
+injectReducer('payment', paymentReducer)

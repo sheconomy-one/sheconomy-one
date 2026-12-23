@@ -1,4 +1,10 @@
-import { AppBottomSheet, Icons, Text, XStack, YStack } from '~/components/ui'
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 
 import { QUICK_REACTIONS } from '~/chat/lib/emoji'

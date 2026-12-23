@@ -1,10 +1,17 @@
 import { AppLink } from '~/components/navigation/AppLink'
 
-import { CommercePanel } from '~/commerce/components'
+import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { useCart } from '~/commerce/hooks/useCart'
 import { buildCartHomeCards, cartHomeHref } from '~/commerce/lib/cart-home'
 import type { CartHomeCard } from '~/commerce/lib/cart-home'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 export function CartHomeStrip({ inset = false }: { inset?: boolean }) {

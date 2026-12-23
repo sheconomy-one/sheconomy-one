@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
-import { Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme, useMeetingControlPalette } from '~/co-work/lib/theme'
 import type { MeetingAudioQuality } from '~/co-work/lib/meeting-audio-quality'
 

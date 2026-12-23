@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Icons, Text, YStack } from '~/components/ui'
+import { Icons, Text, YStack } from '~/components/ui/chrome'
 import { useMediaDropZone } from '~/hooks/useMediaDropZone'
 import type { MediaDropAccept } from '~/lib/media/files-from-data-transfer'
 import type { PickedImage } from '~/lib/media/pick-image'

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { Input } from '~/components/ui/Input'
+import { Separator } from '~/components/ui/Separator'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Badge,
   Button,
-  ConfirmDialog,
   Icons,
-  Input,
-  Separator,
   Spinner,
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { SurfaceCard } from '~/components/layout'
+} from '~/components/ui/chrome'
+import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { SettingsPanel, SettingsSectionHeading } from '~/components/settings/SettingsPanel'
 import { radius } from '~/config/tokens'
 import { confirmSensitiveAction } from '~/features/auth/services/confirm-sensitive-action'

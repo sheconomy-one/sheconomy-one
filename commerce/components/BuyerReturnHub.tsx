@@ -1,5 +1,12 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Image,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { CommercePanel } from '~/commerce/components/CommercePanel'
 import { OrderIssueCommentsThread } from '~/commerce/components/OrderIssueCommentsThread'
 import {

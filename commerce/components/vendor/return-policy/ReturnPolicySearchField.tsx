@@ -1,4 +1,10 @@
-import { Icons, Input, Text, XStack, YStack } from '~/components/ui'
+import { Input } from '~/components/ui/Input'
+import {
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { RETURN_POLICY_UI_COPY } from '~/lib/return-policy/return-policy-ui.copy'
 import { returnPolicySearchResultsCount } from '~/lib/return-policy/return-policy-ui.utils'

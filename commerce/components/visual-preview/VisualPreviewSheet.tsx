@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'one'
 
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  AppBottomSheet,
   Button,
   Icons,
   Image,
@@ -10,8 +11,7 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
+} from '~/components/ui/chrome'
 import { AI_NAME } from '~/config/brand'
 import { ShareButton } from '~/components/share'
 import {

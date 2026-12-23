@@ -1,9 +1,7 @@
 import type { Href } from 'one'
 import type { ComponentType } from 'react'
 
-import { Icons } from '~/components/ui'
-import { openComposer } from '~/community/lib/composer-store'
-import { openNewChat } from '~/chat/lib/chat-actions-store'
+import { Icons } from '~/components/ui/chrome'
 import type { AccessTier, AppFeature } from '~/lib/auth/access'
 import {
   chatRoutes,
@@ -32,6 +30,7 @@ import {
   isCommunityPath,
   isManageShopPath,
   isCreateShopPath,
+  isSellerLandingPath,
   isCommunityFeedPath,
   isJobsPath,
   isNotificationsPath,
@@ -169,7 +168,8 @@ export function getCommerceMobileTabs({
       href: sellerHref,
       label: sellerKnown ? 'Manage shop' : 'Create shop',
       icon: sellerKnown ? Icons.Settings : Icons.PlusCircle,
-      match: (path) => (sellerKnown ? isManageShopPath(path) : isCreateShopPath(path)),
+      match: (path) =>
+        sellerKnown ? isManageShopPath(path) : isSellerLandingPath(path) || isCreateShopPath(path),
     },
   ]
 }
@@ -309,7 +309,9 @@ export const APP_COMMUNITY_MOBILE_TABS: AppMobileTabItem[] = [
     label: 'Create Post',
     icon: Icons.PlusCircle,
     match: (path) => path.startsWith('/community/create'),
-    onPress: () => openComposer(),
+    onPress: () => {
+      void import('~/community/lib/composer-store').then((module) => module.openComposer())
+    },
   },
   {
     href: communityRoutes.jobs,
@@ -332,7 +334,9 @@ export const APP_CHAT_MOBILE_TABS: AppMobileTabItem[] = [
     label: 'New chat',
     icon: Icons.PenSquare,
     match: () => false,
-    onPress: () => openNewChat(),
+    onPress: () => {
+      void import('~/chat/lib/chat-actions-store').then((module) => module.openNewChat())
+    },
   },
   {
     href: chatRoutes.calls,

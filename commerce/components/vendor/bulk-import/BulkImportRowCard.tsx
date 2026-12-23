@@ -1,4 +1,4 @@
-import { Text, XStack, YStack } from '~/components/ui'
+import { Text, XStack, YStack } from '~/components/ui/chrome'
 import {
   BULK_IMPORT_PUBLISH_STEP_KEYS,
 } from '~/lib/listing/listing-bulk-import.store'

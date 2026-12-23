@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { Field, Icons, Input, Spinner, Text, YStack, useAppToast } from '~/components/ui'
+import { Field, Input } from '~/components/ui/Input'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Icons,
+  Spinner,
+  Text,
+  YStack,
+} from '~/components/ui/chrome'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { LocationFields } from '~/components/geo'
 import { radius } from '~/config/tokens'

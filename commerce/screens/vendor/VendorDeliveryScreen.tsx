@@ -4,8 +4,15 @@ import { useRouter } from 'one'
 
 import { DeliveryErrorBoundary } from '~/commerce/components/DeliveryErrorBoundary'
 import { VendorNoShopState } from '~/commerce/components/vendor/VendorShopGate'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { GETTING_STARTED_STEPS } from '~/lib/vendor-shipping/vendor-shipping.constants'

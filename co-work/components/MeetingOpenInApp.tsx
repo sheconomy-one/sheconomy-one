@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 
-import { Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Icons,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import {
   ANDROID_PACKAGE_ID,

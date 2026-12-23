@@ -6,7 +6,13 @@ import type { Href } from 'one'
 
 import { StaffGuard } from '~/features/admin/StaffGuard'
 import { CMS_NAV_ITEMS } from '~/features/admin/components/cms/cmsNav'
-import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  Icons,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'

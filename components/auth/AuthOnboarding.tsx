@@ -6,7 +6,14 @@ import * as Haptics from 'expo-haptics'
 import { AUTH_ONBOARDING_SLIDES } from '~/components/auth/auth-benefits'
 import { AUTH_LAYOUT, authViewportStyle } from '~/components/auth/auth-layout'
 import { AuthBackButton } from '~/components/auth/AuthBackButton'
-import { BrandGradient, Button, ScrollView, Text, XStack, YStack } from '~/components/ui'
+import {
+  BrandGradient,
+  Button,
+  ScrollView,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { BrandLogo } from '~/components/brand/BrandLogo'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { BRAND_NAME } from '~/config/brand'

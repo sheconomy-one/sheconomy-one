@@ -2,8 +2,8 @@ import { usePathname } from 'one'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
-import { AuthButton } from '~/components/auth'
-import { XStack, YStack } from '~/components/ui'
+import { AuthButton } from '~/components/auth/AuthAccountButton'
+import { XStack, YStack } from '~/components/ui/chrome'
 import { tabBarPositionStyle } from '~/lib/layout/styles'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
@@ -123,9 +123,8 @@ export function AppMobileBottomTabs() {
   function pressTab(tab: AppMobileTabItem) {
     const href = focusPathForTab(tab)
 
-    // Create shop requires Human verification for limited members. An unsettled
-    // profile reads as limited, so navigate and let AppAccessGate rule on it
-    // rather than sending a verified member back to verification.
+    // Create shop opens the public seller landing. Keep the old gated path
+    // handling only if a leftover Create shop href still points at it.
     if (isCreateShopPath(href) && !hasShops && isTierKnown) {
       if (isFemale) {
         // fall through to navigate

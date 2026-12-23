@@ -1,4 +1,11 @@
-import { Avatar, Icons, Paragraph, Text, XStack, YStack } from '~/components/ui'
+import {
+  Avatar,
+  Icons,
+  Paragraph,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { PublicReview, ReviewSummary } from '~/commerce/lib/reviews'
 import { hasVisibleReviews } from '~/commerce/lib/reviews'

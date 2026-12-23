@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState, memo, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, memo, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { useParams } from 'one'
 
 import { AI_NAME } from '~/config/brand'
 import { useAiAssistOptional } from '~/providers/ai-assist-context'
 import { useListingAssistHandlersOptional } from '~/providers/listing-assist-handlers'
-import { createDirectConversation } from '~/chat/lib/chats'
 import { chatRoutes } from '~/lib/routes'
+import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
@@ -15,29 +15,39 @@ import {
   Text,
   XStack,
   YStack,
-  useAppToast,
-} from '~/components/ui'
-import { MediaLightbox } from '~/components/media/MediaLightbox'
+} from '~/components/ui/chrome'
+const AvailableOffersCard = lazy(() =>
+  import('~/commerce/components/AvailableOffersCard').then((module) => ({
+    default: module.AvailableOffersCard,
+  })),
+)
+import { FavoriteButton } from '~/commerce/components/FavoriteButton'
+import { GetItByChip } from '~/commerce/components/GetItByChip'
+import { ListingDetailsPanel } from '~/commerce/components/ListingDetailsPanel'
+import { ListingFulfillmentPanel } from '~/commerce/components/ListingFulfillmentPanel'
+import { ListingImage } from '~/commerce/components/ListingImage'
+import { ListingMobileGallery } from '~/commerce/components/ListingMobileGallery'
 import {
-  AvailableOffersCard,
-  FavoriteButton,
-  GetItByChip,
-  ListingDetailsPanel,
-  ListingFulfillmentPanel,
-  ListingImage,
-  ListingMobileGallery,
   ListingMobileStickyBuyBar,
   LISTING_MOBILE_STICKY_BAR_HEIGHT,
-  ListingPdpAccordions,
-  ListingPriceBlock,
-  ListingQuantityStepper,
-  ListingRecommendationsSections,
-  ListingReturnPolicyCard,
-  ListingSellerCard,
-  ListingShopPolicies,
-  ListingSpecifications,
-  ListingVariantPicker,
-  LowStockHint,
+} from '~/commerce/components/ListingMobileStickyBuyBar'
+import { ListingPdpAccordions } from '~/commerce/components/ListingPdpAccordions'
+import { ListingPriceBlock } from '~/commerce/components/ListingPriceBlock'
+import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
+import { ViewportMount } from '~/components/ViewportMount'
+import { scheduleIdle } from '~/lib/schedule-idle'
+const ListingRecommendationsSections = lazy(() =>
+  import('~/commerce/components/ListingRecommendationsSections').then((module) => ({
+    default: module.ListingRecommendationsSections,
+  })),
+)
+import { ListingReturnPolicyCard } from '~/commerce/components/ListingReturnPolicyCard'
+import { ListingSellerCard } from '~/commerce/components/ListingSellerCard'
+import { ListingShopPolicies } from '~/commerce/components/ListingShopPolicies'
+import { ListingSpecifications } from '~/commerce/components/ListingSpecifications'
+import { ListingVariantPicker } from '~/commerce/components/ListingVariantPicker'
+import { LowStockHint } from '~/commerce/components/LowStockHint'
+import {
   MarketplaceBuyBox,
   MarketplaceCard,
   MarketplaceEmptyState,
@@ -48,14 +58,22 @@ import {
   MarketplacePrimaryButton,
   MarketplaceSecondaryButton,
   MarketplaceTrustNote,
-  RatingSummary,
-  ReviewsSection,
-  ShipsToYouWidget,
-  StockNotifyButton,
-  VerifiedBuyerHighlight,
-  ListingVisualPreviewButtons,
-  ShopActionButtons,
-} from '~/commerce/components'
+} from '~/commerce/components/marketplace-shell'
+import { RatingSummary } from '~/commerce/components/RatingSummary'
+import { ReviewsSection } from '~/commerce/components/ReviewsSection'
+import { ShipsToYouWidget } from '~/commerce/components/ShipsToYouWidget'
+const StockNotifyButton = lazy(() =>
+  import('~/commerce/components/StockNotifyButton').then((module) => ({
+    default: module.StockNotifyButton,
+  })),
+)
+import { VerifiedBuyerHighlight } from '~/commerce/components/ListingTrustSnapshot'
+const ListingVisualPreviewButtons = lazy(() =>
+  import('~/commerce/components/visual-preview/ListingVisualPreviewButtons').then((module) => ({
+    default: module.ListingVisualPreviewButtons,
+  })),
+)
+import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import {
   ListingBundleOffer,
   ListingPreorderNote,
@@ -68,20 +86,17 @@ import { useCart } from '~/commerce/hooks/useCart'
 import { useEmailCommerceActions } from '~/commerce/hooks/useEmailCommerceActions'
 import { useShopFollow } from '~/commerce/hooks/useShopFollow'
 import { recordListingView } from '~/commerce/lib/recently-viewed'
-import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
+import {
+  LISTING_STOREFRONT_METADATA_KEYS as LISTING_METADATA_KEYS,
+  readMetadataBoolean,
+} from '~/lib/listing/listing-storefront-metadata'
 import { effectiveUnitPrice, listingSellingPrice } from '~/lib/listing/product-catalog'
-import { readMetadataBoolean } from '~/commerce/components/vendor/listing-publish/listing-publish.utils'
 import { useListingReviews } from '~/commerce/hooks/useListingReviews'
 import { useCanonicalListingSlug } from '~/commerce/hooks/useCanonicalSlug'
-import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout/FullWidthLayout'
 import { STICKY_RAIL_TOP } from '~/components/layout/sticky'
-import { ShareActionRow, ShareSheet } from '~/components/share'
-import { openComposer } from '~/community/lib/composer-store'
-import { ShareListingSheet } from '~/chat/components/ShareListingSheet'
+import { ShareActionRow } from '~/components/share/ShareActionRow'
 import { listingDetailToChatListing } from '~/chat/lib/listing-message'
-import { CommunityAttributionStrip } from '~/community/components/CommunityAttributionStrip'
-import { PostedAtPriceChip } from '~/community/components/PostedAtPriceChip'
-import { PostSiblingProductsRail } from '~/community/components/PostSiblingProductsRail'
 import { useCommunityListingAttribution } from '~/community/hooks/useCommunityListingAttribution'
 import { radius } from '~/config/tokens'
 import { useListing } from '~/hooks/useListing'
@@ -113,7 +128,7 @@ import { buildListingShopPolicies } from '~/commerce/lib/shop-policies'
 import { buildShopShippingSummary } from '~/commerce/lib/shop-shipping'
 import { buildListingTrustSnapshot } from '~/commerce/lib/listing-trust-snapshot'
 import { mergeReviewSummary } from '~/commerce/lib/reviews'
-import { getShopSlug } from '~/lib/supabase/commerce'
+import { getShopSlug } from '~/commerce/lib/seo-urls'
 import { formatCurrency } from '~/lib/format'
 import { commerceRoutes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
@@ -125,9 +140,39 @@ import { productJsonLd } from '~/lib/seo/json-ld'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
 import { trackCommerceEvent } from '~/lib/analytics'
 import { useSupabase } from '~/providers/SupabaseProvider'
-
 import { BRAND_SHOP_LABEL } from '~/config/brand'
 import { navigateApp } from '~/lib/platform/navigate'
+
+const MediaLightbox = lazy(() =>
+  import('~/components/media/MediaLightbox').then((module) => ({
+    default: module.MediaLightbox,
+  })),
+)
+const ShareListingSheet = lazy(() =>
+  import('~/chat/components/ShareListingSheet').then((module) => ({
+    default: module.ShareListingSheet,
+  })),
+)
+const ShareSheet = lazy(() =>
+  import('~/components/share/ShareSheet').then((module) => ({
+    default: module.ShareSheet,
+  })),
+)
+const CommunityAttributionStrip = lazy(() =>
+  import('~/community/components/CommunityAttributionStrip').then((module) => ({
+    default: module.CommunityAttributionStrip,
+  })),
+)
+const PostedAtPriceChip = lazy(() =>
+  import('~/community/components/PostedAtPriceChip').then((module) => ({
+    default: module.PostedAtPriceChip,
+  })),
+)
+const PostSiblingProductsRail = lazy(() =>
+  import('~/community/components/PostSiblingProductsRail').then((module) => ({
+    default: module.PostSiblingProductsRail,
+  })),
+)
 
 type ListingScreenProps = {
   initial?: ListingLoaderResult | null
@@ -362,15 +407,19 @@ export function ListingScreen({
       return
     }
     let active = true
-    void fetchListingReturnPolicy(listing.id, listing.shop_id)
-      .then((policy) => {
-        if (active) setReturnPolicy(policy)
-      })
-      .catch(() => {
-        if (active) setReturnPolicy(null)
-      })
+    const load = () => {
+      void fetchListingReturnPolicy(listing.id, listing.shop_id)
+        .then((policy) => {
+          if (active) setReturnPolicy(policy)
+        })
+        .catch(() => {
+          if (active) setReturnPolicy(null)
+        })
+    }
+    const cancelIdle = Platform.OS === 'web' ? scheduleIdle(load, 2200) : (load(), () => {})
     return () => {
       active = false
+      cancelIdle()
     }
   }, [listing?.id, listing?.shop_id])
 
@@ -391,7 +440,13 @@ export function ListingScreen({
 
   // Desktop main image auto-carousel (swipe gallery handles phone/tablet itself).
   useEffect(() => {
-    if (useSwipeGallery || sortedImages.length < 2 || galleryLightboxOpen || desktopGalleryPaused) {
+    if (
+      Platform.OS === 'web' ||
+      useSwipeGallery ||
+      sortedImages.length < 2 ||
+      galleryLightboxOpen ||
+      desktopGalleryPaused
+    ) {
       return
     }
     if (
@@ -502,6 +557,7 @@ export function ListingScreen({
         if (!ownerUserId) return { ok: false, error: 'This seller cannot be messaged right now.' }
         if (!user) return { ok: false, error: 'Sign in to message the seller.' }
         if (user.id === ownerUserId) return { ok: false, error: 'This is your shop.' }
+        const { createDirectConversation } = await import('~/chat/lib/chats')
         const { conversationId, error } = await createDirectConversation(ownerUserId)
         if (error || !conversationId) return { ok: false, error: error ?? 'Could not open chat' }
         navigateApp(chatRoutes.conversation(conversationId))
@@ -818,10 +874,12 @@ export function ListingScreen({
       })
       return
     }
-    openComposer({
-      mode: 'text',
-      listingId: listing.id,
-      content: `Check out ${listing.title} on SHEconomy`,
+    void import('~/community/lib/composer-store').then(({ openComposer }) => {
+      openComposer({
+        mode: 'text',
+        listingId: listing.id,
+        content: `Check out ${listing.title} on SHEconomy`,
+      })
     })
   }
   const handleShareToChat = () => {
@@ -853,6 +911,8 @@ export function ListingScreen({
         accessibilityLabel="Share listing"
         onPress={() => setShareMenuOpen(true)}
       />
+      {shareMenuOpen ? (
+      <Suspense fallback={null}>
       <ShareSheet
         open={shareMenuOpen}
         onOpenChange={setShareMenuOpen}
@@ -881,17 +941,21 @@ export function ListingScreen({
           </>
         }
       />
+      </Suspense>
+      ) : null}
     </>
   )
-  const shareListingSheet = (
-    <ShareListingSheet
-      open={shareChatOpen}
-      onOpenChange={setShareChatOpen}
-      currentUserId={user?.id ?? null}
-      listing={chatListing}
-      source="pdp"
-    />
-  )
+  const shareListingSheet = shareChatOpen ? (
+    <Suspense fallback={null}>
+      <ShareListingSheet
+        open={shareChatOpen}
+        onOpenChange={setShareChatOpen}
+        currentUserId={user?.id ?? null}
+        listing={chatListing}
+        source="pdp"
+      />
+    </Suspense>
+  ) : null
 
   const askSherpaButton = ai ? (
     <Button
@@ -1047,7 +1111,9 @@ export function ListingScreen({
       ) : null}
       <ListingPreorderNote metadata={listingMeta} />
       {displayStock != null ? <LowStockHint stock={displayStock} /> : null}
-      <StockNotifyButton listingId={listing.id} outOfStock={outOfStock && !allowPreorder} />
+      <Suspense fallback={null}>
+        <StockNotifyButton listingId={listing.id} outOfStock={outOfStock && !allowPreorder} />
+      </Suspense>
       <ListingBundleOffer
         listingId={listing.id}
         onAddBundle={async (bundleId) => {
@@ -1058,7 +1124,7 @@ export function ListingScreen({
       />
       <ListingReorderScheduleCard listingId={listing.id} metadata={listingMeta} />
       {askSherpaButton}
-      {visualPreviewButtons}
+      <Suspense fallback={null}>{visualPreviewButtons}</Suspense>
     </YStack>
   )
 
@@ -1150,7 +1216,17 @@ export function ListingScreen({
         />
       </MarketplacePdpSection>
 
-      <ListingRecommendationsSections {...recommendationProps} />
+      {Platform.OS === 'web' ? (
+        <ViewportMount rootMargin="64px" minHeight={240} fallback={null}>
+          <Suspense fallback={null}>
+            <ListingRecommendationsSections {...recommendationProps} />
+          </Suspense>
+        </ViewportMount>
+      ) : (
+        <Suspense fallback={null}>
+          <ListingRecommendationsSections {...recommendationProps} />
+        </Suspense>
+      )}
     </YStack>
   )
 
@@ -1228,10 +1304,14 @@ export function ListingScreen({
             <MarketplacePage hasSideRails={false} paddingBottom={0} flush>
               <MarketplaceCard hasSideRails={false} gap="$4">
                 {fromCommunityPost && communityPostId ? (
-                  <CommunityAttributionStrip postId={communityPostId} />
+                  <Suspense fallback={null}>
+                    <CommunityAttributionStrip postId={communityPostId} />
+                  </Suspense>
                 ) : null}
                 {fromCommunityPost && communityPostId && listing?.id ? (
-                  <PostSiblingProductsRail postId={communityPostId} listingId={listing.id} />
+                  <Suspense fallback={null}>
+                    <PostSiblingProductsRail postId={communityPostId} listingId={listing.id} />
+                  </Suspense>
                 ) : null}
 
                 <XStack alignItems="center" justifyContent="space-between" gap="$2" width="100%">
@@ -1258,12 +1338,14 @@ export function ListingScreen({
                     {...salePriceProps}
                   />
                   {fromCommunityPost && communityPostId && listing?.id ? (
-                    <PostedAtPriceChip
-                      listingId={listing.id}
-                      postId={communityPostId}
-                      livePrice={displayPrice}
-                      liveCurrency={currency}
-                    />
+                    <Suspense fallback={null}>
+                      <PostedAtPriceChip
+                        listingId={listing.id}
+                        postId={communityPostId}
+                        livePrice={displayPrice}
+                        liveCurrency={currency}
+                      />
+                    </Suspense>
                   ) : null}
                   {deliveryChipLabel ? <GetItByChip label={deliveryChipLabel} /> : null}
                 </YStack>
@@ -1287,7 +1369,9 @@ export function ListingScreen({
                 {stockAndExtras}
 
                 {returnPolicy ? <ListingReturnPolicyCard policy={returnPolicy} /> : null}
-                <AvailableOffersCard currency={currency} shopId={listing.shop_id} compact />
+                <Suspense fallback={null}>
+                  <AvailableOffersCard currency={currency} shopId={listing.shop_id} compact />
+                </Suspense>
                 <MarketplaceTrustNote>
                   Secure checkout · Buyer protection on eligible orders
                 </MarketplaceTrustNote>
@@ -1393,7 +1477,7 @@ export function ListingScreen({
                     height="100%"
                     objectFit="cover"
                     placeholderIconSize={48}
-                    displaySize={{ width: 1200, height: 1200, quality: 78, resize: 'cover' }}
+                    displaySize={{ width: 800, height: 800, quality: 74, resize: 'cover' }}
                     priority
                   />
                 ) : (
@@ -1407,17 +1491,19 @@ export function ListingScreen({
           </YStack>
         </XStack>
 
-        {sortedImages.length > 0 ? (
-          <MediaLightbox
-            items={sortedImages.map((image) => ({
-              url: image.image_url,
-              kind: listingMediaKind(image.image_url, image.image_type),
-              alt: image.alt_text ?? listing.title,
-            }))}
-            open={galleryLightboxOpen}
-            onOpenChange={setGalleryLightboxOpen}
-            initialIndex={activeImageIndex}
-          />
+        {sortedImages.length > 0 && galleryLightboxOpen ? (
+          <Suspense fallback={null}>
+            <MediaLightbox
+              items={sortedImages.map((image) => ({
+                url: image.image_url,
+                kind: listingMediaKind(image.image_url, image.image_type),
+                alt: image.alt_text ?? listing.title,
+              }))}
+              open={galleryLightboxOpen}
+              onOpenChange={setGalleryLightboxOpen}
+              initialIndex={activeImageIndex}
+            />
+          </Suspense>
         ) : null}
       </MarketplaceCard>
     </PdpStickyColumn>
@@ -1438,10 +1524,14 @@ export function ListingScreen({
         </XStack>
         <MarketplacePdpTitle lines={3}>{listing.title}</MarketplacePdpTitle>
         {fromCommunityPost && communityPostId ? (
-          <CommunityAttributionStrip postId={communityPostId} />
+          <Suspense fallback={null}>
+            <CommunityAttributionStrip postId={communityPostId} />
+          </Suspense>
         ) : null}
         {fromCommunityPost && communityPostId && listing?.id ? (
-          <PostSiblingProductsRail postId={communityPostId} listingId={listing.id} />
+          <Suspense fallback={null}>
+            <PostSiblingProductsRail postId={communityPostId} listingId={listing.id} />
+          </Suspense>
         ) : null}
 
         <RatingSummary summary={reviewSummary} />
@@ -1457,12 +1547,14 @@ export function ListingScreen({
             {...salePriceProps}
           />
           {fromCommunityPost && communityPostId && listing?.id ? (
-            <PostedAtPriceChip
-              listingId={listing.id}
-              postId={communityPostId}
-              livePrice={displayPrice}
-              liveCurrency={currency}
-            />
+            <Suspense fallback={null}>
+              <PostedAtPriceChip
+                listingId={listing.id}
+                postId={communityPostId}
+                livePrice={displayPrice}
+                liveCurrency={currency}
+              />
+            </Suspense>
           ) : null}
           {deliveryChipLabel ? <GetItByChip label={deliveryChipLabel} /> : null}
         </YStack>
@@ -1485,7 +1577,9 @@ export function ListingScreen({
         {stockAndExtras}
 
         {returnPolicy ? <ListingReturnPolicyCard policy={returnPolicy} /> : null}
-        <AvailableOffersCard currency={currency} shopId={listing.shop_id} />
+        <Suspense fallback={null}>
+          <AvailableOffersCard currency={currency} shopId={listing.shop_id} />
+        </Suspense>
 
         <YStack gap="$2.5" width="100%">
           {showInCart ? (

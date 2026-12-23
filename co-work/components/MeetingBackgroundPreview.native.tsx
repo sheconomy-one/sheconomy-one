@@ -34,7 +34,8 @@ import {
   type VirtualBackgroundSelection,
 } from '~/co-work/lib/virtual-backgrounds'
 import { ensureWebRTCGlobals } from '~/lib/webrtc/ensure-globals'
-import { Icons, useAppToast, YStack } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
+import { Icons, YStack } from '~/components/ui/chrome'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { getPresetThumbnailSource } from '~/co-work/lib/virtual-background-presets'
 

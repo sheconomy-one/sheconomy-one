@@ -1,7 +1,7 @@
 import { AI_NAME } from '~/config/brand'
 import type { Href } from 'one'
 
-import { Icons } from '~/components/ui'
+import { Icons } from '~/components/ui/chrome'
 import {
   type AccessTier,
   type AppFeature,

@@ -4,7 +4,7 @@ import { isIncomingCallPush } from '~/chat/lib/incoming-call-push'
 import pushClient from '~/lib/notifications/push-client'
 import { pathFromNotificationUrl } from '~/lib/notifications/push-config'
 import { navigateApp } from '~/lib/platform/navigate'
-import { useAppToast } from '~/components/ui'
+import { useAppToast } from '~/components/ui/useAppToast'
 import { usePushNotifications } from '~/providers/PushNotificationsProvider'
 
 /**

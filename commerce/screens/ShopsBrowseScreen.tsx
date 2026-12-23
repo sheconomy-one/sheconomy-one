@@ -1,21 +1,41 @@
-import { CommercePageHeader } from '~/commerce/components'
+import { lazy, Suspense } from 'react'
+
+import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
 import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { AppLink } from '~/components/navigation/AppLink'
 import { ShopFiltersBar } from '~/commerce/components/ShopFiltersBar'
 import { ShopGrid } from '~/commerce/components/ShopGrid'
 import { useShopsBrowse } from '~/commerce/hooks/useShopsBrowse'
-import { Button, Skeleton, Text, Theme, XStack, YStack } from '~/components/ui'
+import {
+  Button,
+  Skeleton,
+  Text,
+  Theme,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
 import { BRAND_THEME, getShadowStyle, radius } from '~/config/tokens'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
-import { FullWidthLayout, PageSection } from '~/components/layout'
-import { NearbyShopsSection, NearYouLocationChip } from '~/components/location'
-import { SponsoredListingsRail } from '~/commerce/components/SponsoredListingsRail'
+import { IdleMount } from '~/components/IdleMount'
+import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
+import { NearYouLocationChip } from '~/components/location/NearYouLocationChip'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { BRAND_NAME } from '~/config/brand'
 import type { ShopsBrowseLoaderResult } from '~/commerce/lib/shops-browse-loader'
+
+const NearbyShopsSection = lazy(() =>
+  import('~/components/location/NearbyShopsSection').then((module) => ({
+    default: module.NearbyShopsSection,
+  })),
+)
+const SponsoredListingsRail = lazy(() =>
+  import('~/commerce/components/SponsoredListingsRail').then((module) => ({
+    default: module.SponsoredListingsRail,
+  })),
+)
 
 export function ShopsBrowseScreen({
   initialPage = null,
@@ -49,13 +69,17 @@ export function ShopsBrowseScreen({
         />
 
         <NearYouLocationChip />
-        <NearbyShopsSection />
-        <SponsoredListingsRail
-          placement="shop_discovery"
-          title="Sponsored shops"
-          shopOnly
-          limit={2}
-        />
+        <IdleMount timeoutMs={5200} fallback={null}>
+          <Suspense fallback={null}>
+            <NearbyShopsSection />
+            <SponsoredListingsRail
+              placement="shop_discovery"
+              title="Sponsored shops"
+              shopOnly
+              limit={2}
+            />
+          </Suspense>
+        </IdleMount>
 
         {!isLoading && !error && (totalCount > 0 || countries.length > 0) ? (
           <ShopFiltersBar

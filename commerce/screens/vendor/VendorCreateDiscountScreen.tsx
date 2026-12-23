@@ -7,8 +7,16 @@ import {
   DiscountCreateForm,
   type DiscountCreateFormState,
 } from '~/commerce/components/vendor/discount/DiscountCreateForm'
-import { PageCenter } from '~/components/layout'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { PageCenter } from '~/components/layout/FullWidthLayout'
+import { useAppToast } from '~/components/ui/useAppToast'
+import {
+  Button,
+  Icons,
+  Spinner,
+  Text,
+  XStack,
+  YStack,
+} from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { APPLIES_TO, DISCOUNT_FETCH_SCOPE, DISCOUNT_TYPES } from '~/lib/discount/discount.constants'
