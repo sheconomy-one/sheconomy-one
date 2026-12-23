@@ -9,7 +9,7 @@ import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
-const CLASSES_SSR_BUDGET_MS = 2_200
+const CLASSES_SSR_BUDGET_MS = 8_000
 const CLASSES_SSR_CACHE_KEY = '__sheconomyClassesSsrCache'
 const classesSsrRefreshing = new Set<string>()
 

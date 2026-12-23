@@ -10,7 +10,10 @@ import { writeAppCache } from '~/lib/cache/app-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
-const HOME_SSR_BUDGET_MS = 2_200
+// The HTML is CDN-cached with stale-while-revalidate, so visitors rarely wait on
+// this. A short budget shipped `data: null` while the render (which calls the
+// loader again) already had data, and that mismatched page stayed cached.
+const HOME_SSR_BUDGET_MS = 8_000
 const HOME_SSR_CACHE_KEY = '__sheconomyHomeSsrCache'
 let homeSsrRefreshing = false
 

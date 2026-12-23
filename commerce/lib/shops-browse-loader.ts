@@ -23,7 +23,7 @@ export type ShopsBrowseLoaderResult = {
   error: string | null
 }
 
-const SHOPS_SSR_BUDGET_MS = 2_200
+const SHOPS_SSR_BUDGET_MS = 8_000
 const SHOPS_SSR_CACHE_KEY = '__sheconomyShopsSsrCache'
 let shopsSsrRefreshing = false
 
