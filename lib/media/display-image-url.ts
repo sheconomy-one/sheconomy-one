@@ -19,6 +19,8 @@ export const STAGING_PREVIEW_ORIGIN =
   'https://sheconomy-one-git-staging-sanjeev-shuklas-projects.vercel.app'
 
 export const IMAGE_OPTIMIZER_PATH = '/api/image'
+/** Vercel's platform optimizer; `images` in `.vercel/output/config.json` must list every width. */
+export const VERCEL_IMAGE_PATH = '/_vercel/image'
 /** Bump when a bad `/api/image` response was cached (for example a 500 with immutable headers). */
 export const IMAGE_OPTIMIZER_CACHE_VERSION = '5'
 
@@ -42,7 +44,11 @@ export function snapDisplayWidth(width: number): number {
 
 export function isOptimizedImageUrl(url: string | null | undefined): boolean {
   if (!url) return false
-  return url.includes(`${IMAGE_OPTIMIZER_PATH}?`)
+  return url.includes(`${IMAGE_OPTIMIZER_PATH}?`) || url.includes(`${VERCEL_IMAGE_PATH}?`)
+}
+
+function isVercelImageUrl(url: string): boolean {
+  return url.includes(`${VERCEL_IMAGE_PATH}?`)
 }
 
 export function originalUrlFromOptimized(url: string | null | undefined): string | null {
@@ -51,12 +57,40 @@ export function originalUrlFromOptimized(url: string | null | undefined): string
     const parsed = url.startsWith('http')
       ? new URL(url)
       : new URL(url, 'https://sheconomy.local')
-    if (parsed.pathname !== IMAGE_OPTIMIZER_PATH) return null
-    const source = parsed.searchParams.get('u')
+    const param =
+      parsed.pathname === IMAGE_OPTIMIZER_PATH
+        ? 'u'
+        : parsed.pathname === VERCEL_IMAGE_PATH
+          ? 'url'
+          : null
+    if (!param) return null
+    const source = parsed.searchParams.get(param)
     return source?.trim() || null
   } catch {
     return null
   }
+}
+
+function isLocalHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.local') ||
+    /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)
+  )
+}
+
+/**
+ * Web on Vercel uses the platform optimizer (native resize, WebP, cache that
+ * survives deploys). Local dev servers have no `/_vercel/image`, and the server
+ * and browser must agree so SSR image URLs hydrate cleanly.
+ */
+function usesVercelImageOptimizer(): boolean {
+  if (Platform.OS !== 'web') return false
+  if (typeof window === 'undefined') {
+    return typeof process !== 'undefined' && process.env.VERCEL === '1'
+  }
+  return !isLocalHost(window.location.hostname)
 }
 
 export function isOptimizableMediaUrl(url: string | null | undefined): boolean {
@@ -146,6 +180,9 @@ export function withDisplayImageSize(
   if (!width || !isOptimizableMediaUrl(cdn)) return cdn
 
   const quality = readQuality(size)
+  if (usesVercelImageOptimizer()) {
+    return `${VERCEL_IMAGE_PATH}?url=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
+  }
   const origin = optimizerOrigin()
   // Production web still answers `/api/image` with the SPA HTML shell, so native
   // store builds load the CloudFront original instead of a blank card.
@@ -157,7 +194,8 @@ export function withDisplayImageSize(
 
 /** Retry an optimizer URL once so a poisoned browser cache entry is skipped. */
 export function optimizerRetryUrl(url: string | null | undefined): string | null {
-  if (!url || !isOptimizedImageUrl(url)) return null
+  // A failed platform image skips the retry and falls back to the CloudFront original.
+  if (!url || !isOptimizedImageUrl(url) || isVercelImageUrl(url)) return null
   if (/[?&]retry=1(?:&|$)/.test(url)) return null
   return `${url}${url.includes('?') ? '&' : '?'}retry=1`
 }

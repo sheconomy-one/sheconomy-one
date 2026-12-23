@@ -29,6 +29,23 @@ describe('display image urls', () => {
     expect(optimizerRetryUrl(`${out}&retry=1`)).toBeNull()
   })
 
+  it('uses the Vercel image optimizer for web SSR on Vercel', () => {
+    const previous = process.env.VERCEL
+    process.env.VERCEL = '1'
+    try {
+      const raw = `https://${MEDIA_CDN_HOST}/listing-images/shop/photo.jpg`
+      const out = withDisplayImageSize(raw, { width: 480, quality: 70 })
+      expect(out).toBe(`/_vercel/image?url=${encodeURIComponent(raw)}&w=480&q=70`)
+      expect(originalUrlFromOptimized(out)).toBe(raw)
+      expect(optimizerRetryUrl(out)).toBeNull()
+      expect(optimizerSrcSet(out)).toContain('/_vercel/image?url=')
+      expect(optimizerSrcSet(out)).toContain('w=320&q=70 320w')
+    } finally {
+      if (previous === undefined) delete process.env.VERCEL
+      else process.env.VERCEL = previous
+    }
+  })
+
   it('rewrites legacy Supabase object URLs through CloudFront first', () => {
     const raw =
       'https://zsaqrrzwygzwrlzgymxk.supabase.co/storage/v1/object/public/post-media/listings/x.jpg'

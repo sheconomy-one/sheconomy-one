@@ -61,6 +61,15 @@ function patchVercelOutputConfig() {
     ...withoutSitemap,
   ]
 
+  // Enables `/_vercel/image` for web display images. `sizes` must match
+  // DISPLAY_IMAGE_WIDTHS in lib/media/display-image-url.ts.
+  config.images = {
+    sizes: [160, 320, 480, 640, 800, 960, 1280, 1600],
+    domains: ['dfasp73o8frrg.cloudfront.net'],
+    formats: ['image/webp'],
+    minimumCacheTTL: 2_678_400,
+  }
+
   writeFileSync(configPath, `${JSON.stringify(config)}\n`)
   console.log(
     `[patch-vercel-output] patched routes for /assets, filesystem, and /sitemap.xml` +

@@ -709,6 +709,8 @@ if (typeof g.Response !== 'function') {
         env.EXPO_PUBLIC_AI_SERVICE_URL?.trim() || '',
       ),
       'process.env.ONE_SERVER_URL': JSON.stringify(appOrigin),
+      // SSR picks `/_vercel/image` only on Vercel builds (see lib/media/display-image-url.ts).
+      'process.env.VERCEL': JSON.stringify(process.env.VERCEL?.trim() || ''),
       'process.env.ONE_CACHE_KEY': JSON.stringify(env.ONE_CACHE_KEY?.trim() || '202607151'),
       'import.meta.env.ONE_CACHE_KEY': JSON.stringify(env.ONE_CACHE_KEY?.trim() || '202607151'),
     },
