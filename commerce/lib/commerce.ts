@@ -949,6 +949,14 @@ function categoryArtworkUrl(url: string | null | undefined): string | null {
   return trimmed
 }
 
+function listingCoverCandidateUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim()
+  if (!trimmed) return null
+  return trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')
+    ? trimmed
+    : null
+}
+
 function coverUrlScore(url: string): number {
   if (url.includes('/categories_media/')) return 100
   if (url.includes('supabase.co') && url.includes('listing-images')) return 90
@@ -970,7 +978,8 @@ function pickListingCoverUrl(images: ListingCoverImage[] | null | undefined): st
     .map((image) => {
       const normalized = normalizeListingImageUrl(image.image_url)
       return {
-        url: categoryArtworkUrl(normalized) ?? categoryArtworkUrl(image.image_url),
+        // Legacy `/images/product/` thumbnails score lowest but beat an icon-only tile.
+        url: listingCoverCandidateUrl(normalized) ?? listingCoverCandidateUrl(image.image_url),
         primary: Boolean(image.is_primary),
         order: image.display_order ?? 0,
       }
@@ -1015,12 +1024,17 @@ async function fetchListingCoversForCategories(
 
   const imagesByListing = new Map<string, ListingCoverImage[]>()
   const allListingIds = [...listingIds]
-  for (let i = 0; i < allListingIds.length; i += 80) {
-    const chunk = allListingIds.slice(i, i + 80)
-    const { data: images } = await supabase
-      .from('listing_images')
-      .select('listing_id, image_url, is_primary, display_order')
-      .in('listing_id', chunk)
+  const chunks: string[][] = []
+  for (let i = 0; i < allListingIds.length; i += 80) chunks.push(allListingIds.slice(i, i + 80))
+  const chunkResults = await Promise.all(
+    chunks.map((chunk) =>
+      supabase
+        .from('listing_images')
+        .select('listing_id, image_url, is_primary, display_order')
+        .in('listing_id', chunk),
+    ),
+  )
+  for (const { data: images } of chunkResults) {
     for (const image of images ?? []) {
       if (!image.listing_id) continue
       const list = imagesByListing.get(image.listing_id) ?? []
@@ -1156,20 +1170,24 @@ async function countCategoryTreeListings(categoryId: string): Promise<number> {
 }
 
 const STOREFRONT_CATEGORY_TTL_MS = 5 * 60 * 1000
-/** v7: await capped cover crawl again (v6 async enrich left tiles without images). */
-const STOREFRONT_CATEGORY_CACHE_VERSION = 7
-let storefrontCategoryCache: {
+/** v8: covers are filled per rail page so later aisles get photos too. */
+const STOREFRONT_CATEGORY_CACHE_VERSION = 8
+type StorefrontCategoryCache = {
   version: number
   items: CategorySummary[]
   expiresAt: number
-} | null = null
+  byId: Map<string, CategoryRailRow>
+  countById: Map<string, number>
+  /** Aisles whose listing-photo cover lookup already ran. */
+  coverChecked: Set<string>
+  coverPending: Map<string, Promise<void>>
+}
+let storefrontCategoryCache: StorefrontCategoryCache | null = null
 /** Dedupe concurrent homeLoader + useCategoriesFeed cold loads. */
 let storefrontCategoryInflight: Promise<{
   items: CategorySummary[]
   error: string | null
 }> | null = null
-/** Only enrich covers for the first N aisles — home shows 4 featured + a short rail. */
-const STOREFRONT_COVER_AISLE_LIMIT = 8
 /** Fewer descendant probes per aisle (was 16) — enough for a cover, less network. */
 const STOREFRONT_COVER_DESCENDANT_LIMIT = 4
 
@@ -1375,15 +1393,55 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
     }
     const deduped = [...dedupedByName.values()].sort(sortCategoryRailRows)
 
-    // Parent aisles rarely store curated art — covers come from listing photos.
-    // Await a capped crawl before return so Shop-by-category doesn't paint sparkles;
-    // fire-and-forget enrich never updates useCategoriesFeed React state.
+    const items = deduped.map((row) => {
+      const parentId = row.parent_id?.trim() || null
+      const parentName = parentId ? byId.get(parentId)?.category ?? null : null
+      return toCategorySummary(row, parentName)
+    })
+
+    storefrontCategoryCache = {
+      version: STOREFRONT_CATEGORY_CACHE_VERSION,
+      items,
+      expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
+      byId,
+      countById,
+      coverChecked: new Set(),
+      coverPending: new Map(),
+    }
+    return { items, error: null }
+  })()
+
+  try {
+    return await storefrontCategoryInflight
+  } finally {
+    storefrontCategoryInflight = null
+  }
+}
+
+/**
+ * Parent aisles rarely store curated art, so covers come from listing photos.
+ * Awaited per rail page (not fire-and-forget) so tiles never paint sparkles,
+ * and only for the aisles that page shows so first paint stays cheap.
+ */
+async function ensureStorefrontCategoryCovers(from: number, to: number): Promise<void> {
+  const cache = storefrontCategoryCache
+  if (!cache) return
+  const rangeKey = `${from}:${to}`
+  const pending = cache.coverPending.get(rangeKey)
+  if (pending) return pending
+
+  const task = (async () => {
+    const { byId, countById, coverChecked } = cache
+    const rows = cache.items
+      .slice(from, to)
+      .filter((item) => !coverChecked.has(item.category_id))
+      .map((item) => byId.get(item.category_id))
+      .filter((row): row is CategoryRailRow => Boolean(row))
+    if (!rows.length) return
+
     const coverSeedIds = new Set<string>()
-    let coverBudget = 0
-    for (const row of deduped) {
+    for (const row of rows) {
       if (categoryArtworkUrl(row.category_image_url)) continue
-      if (coverBudget >= STOREFRONT_COVER_AISLE_LIMIT) break
-      coverBudget += 1
       coverSeedIds.add(row.category_id)
       for (const descendantId of descendantIdsWithDirectProducts(
         row.category_id,
@@ -1396,8 +1454,7 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
     }
     const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
 
-    const needsTreeCover = deduped
-      .slice(0, 4)
+    const needsTreeCover = rows
       .filter((row) => {
         if (categoryArtworkUrl(row.category_image_url)) return false
         if (listingCovers.get(row.category_id)) return false
@@ -1407,33 +1464,31 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
       .map((row) => row.category_id)
     const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
 
-    const items = deduped.map((row) => {
-      const parentId = row.parent_id?.trim() || null
-      const parentName = parentId ? byId.get(parentId)?.category ?? null : null
-      const coverCandidates = [
+    const coverById = new Map<string, string>()
+    for (const row of rows) {
+      coverChecked.add(row.category_id)
+      const best = [
         categoryArtworkUrl(row.category_image_url),
         listingCovers.get(row.category_id) ?? null,
         bestCoverFromDescendants(row.category_id, byId, listingCovers),
         treeCovers.get(row.category_id) ?? null,
       ]
         .filter((value): value is string => Boolean(value))
-        .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))
-      return toCategorySummary(row, parentName, coverCandidates[0] ?? null)
-    })
-
-    storefrontCategoryCache = {
-      version: STOREFRONT_CATEGORY_CACHE_VERSION,
-      items,
-      expiresAt: Date.now() + STOREFRONT_CATEGORY_TTL_MS,
+        .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))[0]
+      if (best) coverById.set(row.category_id, best)
     }
-    return { items, error: null }
+    if (!coverById.size) return
+    cache.items = cache.items.map((item) => {
+      const cover = coverById.get(item.category_id)
+      return cover ? { ...item, category_image_url: cover } : item
+    })
   })()
+    // Tiles keep their curated art or icon; never fail the rail on a cover miss.
+    .catch(() => {})
+    .finally(() => cache.coverPending.delete(rangeKey))
 
-  try {
-    return await storefrontCategoryInflight
-  } finally {
-    storefrontCategoryInflight = null
-  }
+  cache.coverPending.set(rangeKey, task)
+  return task
 }
 
 /** Home category rail — top-level browse chips, load-more paginated. */
@@ -1441,13 +1496,15 @@ export async function fetchCategoriesPage(
   page: number,
   pageSize = CATEGORY_RAIL_PAGE_SIZE,
 ): Promise<PaginatedResult<CategorySummary>> {
-  const { items: categories, error } = await loadStorefrontCategories()
+  const { error } = await loadStorefrontCategories()
 
   if (error) {
     return { items: [], page, pageSize, hasMore: false, error }
   }
 
   const from = page * pageSize
+  await ensureStorefrontCategoryCovers(from, from + pageSize)
+  const categories = storefrontCategoryCache?.items ?? []
   const items = categories.slice(from, from + pageSize)
 
   return {
@@ -1464,7 +1521,10 @@ export async function fetchStorefrontCategories(): Promise<{
   items: CategorySummary[]
   error: string | null
 }> {
-  return loadStorefrontCategories()
+  const result = await loadStorefrontCategories()
+  if (result.error) return result
+  await ensureStorefrontCategoryCovers(0, CATEGORY_RAIL_PAGE_SIZE)
+  return { items: storefrontCategoryCache?.items ?? result.items, error: null }
 }
 
 function listingImageUrls(items: ListingSummary[], limit = 6): string[] {
