@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react'
 import { useLoader } from 'one'
 
-import { homeLoader, HomeScreen } from '~/commerce/screens/HomeScreen'
+import { homeLoader, HomeScreen, type HomeBootstrapData } from '~/commerce/screens/HomeScreen'
 
 export async function loader() {
   return homeLoader()
@@ -12,11 +13,41 @@ export async function loader() {
  */
 export default function StoreHomePage() {
   const result = useLoader(loader)
+  const ssrData = result?.data ?? null
+  const [clientData, setClientData] = useState<HomeBootstrapData | null>(null)
+  const [recovering, setRecovering] = useState(!ssrData)
+
+  // The SSR loader gives up after its time budget on cold functions and ships
+  // `data: null`; without this the hero and stats stay empty for the session.
+  useEffect(() => {
+    if (ssrData) return
+    let cancelled = false
+    setRecovering(true)
+    void Promise.all([
+      import('~/commerce/lib/commerce'),
+      import('~/lib/bootstrap/home-feed-cache'),
+    ])
+      .then(async ([{ fetchHomeBootstrap }, { seedHomeFeedCaches }]) => {
+        const { data, feedSeeds } = await fetchHomeBootstrap()
+        if (cancelled || !data) return
+        if (feedSeeds) seedHomeFeedCaches(feedSeeds)
+        setClientData(data)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setRecovering(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [ssrData])
+
+  const data = ssrData ?? clientData
   return (
     <HomeScreen
-      data={result?.data ?? null}
-      error={result?.error ?? null}
-      loading={false}
+      data={data}
+      error={data ? null : (result?.error ?? null)}
+      loading={!data && recovering}
     />
   )
 }

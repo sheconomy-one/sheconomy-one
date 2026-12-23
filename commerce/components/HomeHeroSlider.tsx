@@ -267,6 +267,12 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
     [slides.length, viewportWidth],
   )
 
+  const slideKey = slides.map((slide) => slide.id).join('|')
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false })
+    setActiveIndex(0)
+  }, [slideKey])
+
   useEffect(() => {
     if (!showNav || paused || !viewportWidth) return
     const timer = setInterval(() => {

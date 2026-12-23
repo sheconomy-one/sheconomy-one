@@ -16,7 +16,6 @@ import {
 } from '~/components/ui/chrome'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { IdleMount } from '~/components/IdleMount'
-import { InteractionMount } from '~/components/InteractionMount'
 import { scheduleIdle } from '~/lib/schedule-idle'
 import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { BRAND_THEME, radius } from '~/config/tokens'
@@ -112,16 +111,14 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     [],
   )
   usePageSeo(homeSeo)
-  // Categories are the critical above-fold feed; shops wait until categories settle.
+  // Categories sit right under the hero, so they load with the page; shops are
+  // further down and wait until the first paint has settled.
   const [secondaryFeedsReady, setSecondaryFeedsReady] = useState(Platform.OS !== 'web')
   useEffect(() => {
     if (Platform.OS !== 'web') return
-    return scheduleIdle(() => setSecondaryFeedsReady(true), 5200)
+    return scheduleIdle(() => setSecondaryFeedsReady(true), 1200)
   }, [])
-  const categoriesFeed = useCategoriesFeed(
-    Platform.OS !== 'web' || secondaryFeedsReady,
-    data?.categories,
-  )
+  const categoriesFeed = useCategoriesFeed(true, data?.categories)
   const shopsFeed = useShopsFeed(secondaryFeedsReady)
 
   const stats = data?.stats ?? EMPTY_STATS
@@ -146,8 +143,8 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           categoriesFeed.items.length === 0
         ? 'Some marketplace sections are taking longer than usual.'
         : null
-  const secondaryIdleMs = Platform.OS === 'web' ? 1800 : 80
-  const gridsIdleMs = Platform.OS === 'web' ? 5200 : 120
+  const secondaryIdleMs = Platform.OS === 'web' ? 600 : 80
+  const gridsIdleMs = Platform.OS === 'web' ? 1200 : 120
 
   return (
     <FullWidthLayout
@@ -195,54 +192,27 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
         ) : null}
 
         {categoriesFeed.items.length > 0 || categoriesFeed.isLoading ? (
-          Platform.OS === 'web' ? (
-            <IdleMount
-              timeoutMs={gridsIdleMs}
-              fallback={<YStack width="100%" minHeight={280} />}
-            >
-              <PageSection paddingTop="$2">
-                <Suspense fallback={<YStack width="100%" minHeight={280} />}>
-                  <ShopByCategorySection
-                    categories={categoriesFeed.items}
-                    hasMore={categoriesFeed.hasMore}
-                    isLoading={categoriesFeed.isLoading}
-                    isLoadingMore={categoriesFeed.isLoadingMore}
-                    onLoadMore={categoriesFeed.loadMore}
-                  />
-                </Suspense>
-              </PageSection>
-            </IdleMount>
-          ) : (
-            <PageSection paddingTop="$2">
-              <Suspense fallback={<YStack width="100%" minHeight={280} />}>
-                <ShopByCategorySection
-                  categories={categoriesFeed.items}
-                  hasMore={categoriesFeed.hasMore}
-                  isLoading={categoriesFeed.isLoading}
-                  isLoadingMore={categoriesFeed.isLoadingMore}
-                  onLoadMore={categoriesFeed.loadMore}
-                />
-              </Suspense>
-            </PageSection>
-          )
+          <PageSection paddingTop="$2">
+            <Suspense fallback={<YStack width="100%" minHeight={280} />}>
+              <ShopByCategorySection
+                categories={categoriesFeed.items}
+                hasMore={categoriesFeed.hasMore}
+                isLoading={categoriesFeed.isLoading}
+                isLoadingMore={categoriesFeed.isLoadingMore}
+                onLoadMore={categoriesFeed.loadMore}
+              />
+            </Suspense>
+          </PageSection>
         ) : null}
 
-        {Platform.OS === 'web' ? (
-          <InteractionMount fallback={<YStack width="100%" minHeight={0} />}>
-            <Suspense fallback={<YStack width="100%" minHeight={0} />}>
-              <HomePersonalizationRails />
-            </Suspense>
-          </InteractionMount>
-        ) : (
-          <IdleMount
-            timeoutMs={secondaryIdleMs}
-            fallback={<YStack width="100%" minHeight={0} />}
-          >
-            <Suspense fallback={<YStack width="100%" minHeight={0} />}>
-              <HomePersonalizationRails />
-            </Suspense>
-          </IdleMount>
-        )}
+        <IdleMount
+          timeoutMs={secondaryIdleMs}
+          fallback={<YStack width="100%" minHeight={0} />}
+        >
+          <Suspense fallback={<YStack width="100%" minHeight={0} />}>
+            <HomePersonalizationRails />
+          </Suspense>
+        </IdleMount>
 
         <IdleMount timeoutMs={gridsIdleMs} fallback={<YStack width="100%" minHeight={720} />}>
           <Suspense fallback={<YStack width="100%" minHeight={720} />}>

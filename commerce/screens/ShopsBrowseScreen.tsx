@@ -69,7 +69,7 @@ export function ShopsBrowseScreen({
         />
 
         <NearYouLocationChip />
-        <IdleMount timeoutMs={5200} fallback={null}>
+        <IdleMount timeoutMs={1200} fallback={null}>
           <Suspense fallback={null}>
             <NearbyShopsSection />
             <SponsoredListingsRail
