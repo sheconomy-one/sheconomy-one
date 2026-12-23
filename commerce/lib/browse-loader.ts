@@ -17,7 +17,7 @@ import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { slimStorefrontListingSummary } from '~/lib/listing/listing-storefront-metadata'
 import {
-  readSsrMemoryCache,
+  readSsrCache,
   writeSsrMemoryCache,
 } from '~/lib/ssr/ssr-memory-cache'
 
@@ -71,7 +71,12 @@ export async function browseLoader({
 
   try {
     if (typeof window === 'undefined') {
-      const hit = readSsrMemoryCache(browseSsrCache().get(kind), (result) => result.items.length > 0)
+      const hit = await readSsrCache(
+        browseSsrCache().get(kind),
+        `browse:${kind}`,
+        (result) => result.items.length > 0,
+        (entry) => browseSsrCache().set(kind, entry),
+      )
       if (hit) {
         if (hit.stale && !browseSsrRefreshing.has(kind)) {
           browseSsrRefreshing.add(kind)
@@ -105,7 +110,7 @@ async function browseLoaderFresh(kind: BrowseFeedKind): Promise<BrowseLoaderResu
     kind,
   }
   if (typeof window === 'undefined' && result.items.length) {
-    browseSsrCache().set(kind, writeSsrMemoryCache(result))
+    browseSsrCache().set(kind, writeSsrMemoryCache(result, `browse:${kind}`))
   }
   return result
 }

@@ -6,6 +6,7 @@ import {
   seedNativeLoaderCache,
 } from '~/lib/bootstrap/native-loader-cache'
 import { peekAppCache, readAppCache } from '~/lib/cache/app-cache'
+import { rememberRouteResult } from '~/lib/cache/route-disk-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type LoaderResult<T> = {
@@ -17,6 +18,8 @@ type LoaderResult<T> = {
 type UseNativeLoaderOptions = {
   /** Stable cache key — enables prefetch + instant replay on revisit. */
   cacheKey?: string
+  /** Keep the last good result on disk for the next app launch. Defaults to true. */
+  persist?: boolean
 }
 
 /**
@@ -29,7 +32,9 @@ export function useNativeLoader<T>(
   loader: () => Promise<T>,
   options: UseNativeLoaderOptions = {},
 ): LoaderResult<T> {
-  const { cacheKey } = options
+  const { cacheKey, persist = true } = options
+  const persistRef = useRef(persist)
+  persistRef.current = persist
   const cached = cacheKey ? readNativeLoaderCache<T>(cacheKey) : undefined
   const diskPeek = !cached?.data && cacheKey ? peekAppCache<T>(cacheKey) : null
   const loaderRef = useRef(loader)
@@ -53,7 +58,11 @@ export function useNativeLoader<T>(
       setLoading(false)
     }
 
-    const run = () => loaderRef.current()
+    const run = () =>
+      loaderRef.current().then((value) => {
+        if (cacheKey && persistRef.current) void rememberRouteResult(cacheKey, value)
+        return value
+      })
 
     const attachPromise = (promise?: Promise<T>) => {
       if (!promise) return

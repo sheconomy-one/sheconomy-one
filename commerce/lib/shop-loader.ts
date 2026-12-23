@@ -26,7 +26,7 @@ import {
 } from '~/commerce/lib/commerce'
 import { slimStorefrontListingSummary } from '~/lib/listing/listing-storefront-metadata'
 import {
-  readSsrMemoryCache,
+  readSsrCache,
   writeSsrMemoryCache,
 } from '~/lib/ssr/ssr-memory-cache'
 
@@ -252,7 +252,7 @@ async function loadShopFresh(slug: string, path?: string | null): Promise<ShopLo
   }
   publishShopSeo(result, slug, path)
   if (typeof window === 'undefined' && result.data) {
-    shopSsrCache().set(slug, writeSsrMemoryCache(result))
+    shopSsrCache().set(slug, writeSsrMemoryCache(result, `shop:${slug}`))
   }
   return result
 }
@@ -264,7 +264,12 @@ export async function shopLoader({
   const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
   if (!slug) return { data: null, error: 'Shop not found', listings: EMPTY_SHOP_LISTINGS }
   if (typeof window === 'undefined') {
-    const hit = readSsrMemoryCache(shopSsrCache().get(slug), (result) => Boolean(result.data))
+    const hit = await readSsrCache(
+      shopSsrCache().get(slug),
+      `shop:${slug}`,
+      (result) => Boolean(result.data),
+      (entry) => shopSsrCache().set(slug, entry),
+    )
     if (hit) {
       publishShopSeo(hit.result, slug, path)
       if (hit.stale && !shopSsrRefreshing.has(slug)) {

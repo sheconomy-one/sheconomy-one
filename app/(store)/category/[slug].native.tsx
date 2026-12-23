@@ -23,7 +23,10 @@ export default function CategoryNativePage() {
           }),
         ).toString(),
       }),
-    { cacheKey: slug ? `route:category:${slug}` : undefined },
+    {
+      cacheKey: slug ? `route:category:${slug}` : undefined,
+      persist: Object.keys(filters).length === 0,
+    },
   )
 
   return (
