@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/chrome'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { IdleMount } from '~/components/IdleMount'
+import { ViewportMount } from '~/components/ViewportMount'
 import { scheduleIdle } from '~/lib/schedule-idle'
 import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { BRAND_THEME, radius } from '~/config/tokens'
@@ -144,7 +145,6 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
         ? 'Some marketplace sections are taking longer than usual.'
         : null
   const secondaryIdleMs = Platform.OS === 'web' ? 600 : 80
-  const gridsIdleMs = Platform.OS === 'web' ? 1200 : 120
 
   return (
     <FullWidthLayout
@@ -214,7 +214,11 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           </Suspense>
         </IdleMount>
 
-        <IdleMount timeoutMs={gridsIdleMs} fallback={<YStack width="100%" minHeight={720} />}>
+        <ViewportMount
+          rootMargin="800px"
+          minHeight={720}
+          fallback={<YStack width="100%" minHeight={720} />}
+        >
           <Suspense fallback={<YStack width="100%" minHeight={720} />}>
           <InfiniteListingSection
             kind="physical"
@@ -284,7 +288,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             prefetchNext={false}
           />
           </Suspense>
-        </IdleMount>
+        </ViewportMount>
         {canManageShops ? (
           <PageSection>
             <YStack
