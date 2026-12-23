@@ -67,7 +67,7 @@ describe('display image urls', () => {
     try {
       const raw = `https://${MEDIA_CDN_HOST}/listing-images/shop/photo.jpg`
       const out = withDisplayImageSize(raw, 320)
-      expect(out.startsWith('https://sheconomy-one-git-develop-sanjeev-shuklas-projects.vercel.app/api/image?')).toBe(
+      expect(out.startsWith('https://sheconomy-one-git-develop-sanjeev-shuklas-projects.vercel.app/_vercel/image?url=')).toBe(
         true,
       )
     } finally {
@@ -90,7 +90,7 @@ describe('display image urls', () => {
       const out = withDisplayImageSize(raw, 320)
       expect(
         out.startsWith(
-          'https://sheconomy-one-git-develop-sanjeev-shuklas-projects.vercel.app/api/image?',
+          'https://sheconomy-one-git-develop-sanjeev-shuklas-projects.vercel.app/_vercel/image?url=',
         ),
       ).toBe(true)
     } finally {
@@ -100,7 +100,7 @@ describe('display image urls', () => {
     }
   })
 
-  it('keeps native production images on CloudFront while /api/image is unavailable', async () => {
+  it('sends native production images through the production Vercel image optimizer', async () => {
     const { Platform } = await import('react-native')
     const previousOs = Platform.OS
     const previousEnv = process.env.EXPO_PUBLIC_APP_ENV
@@ -110,7 +110,9 @@ describe('display image urls', () => {
     process.env.EXPO_PUBLIC_WEB_APP_URL = 'https://www.sheconomy.in'
     try {
       const raw = `https://${MEDIA_CDN_HOST}/listing-images/shop/photo.jpg`
-      expect(withDisplayImageSize(raw, 320)).toBe(raw)
+      expect(withDisplayImageSize(raw, 320)).toBe(
+        `https://www.sheconomy.in/_vercel/image?url=${encodeURIComponent(raw)}&w=320&q=72`,
+      )
     } finally {
       Platform.OS = previousOs
       process.env.EXPO_PUBLIC_APP_ENV = previousEnv
