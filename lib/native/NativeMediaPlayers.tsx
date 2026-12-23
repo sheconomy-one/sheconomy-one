@@ -23,7 +23,7 @@ export function NativeVideoFile({
   onEnded,
   onDurationMs,
 }: NativeVideoFileProps) {
-  const player = useVideoPlayer(uri, (instance) => {
+  const player = useVideoPlayer({ uri, useCaching: true }, (instance) => {
     instance.loop = false
   })
   const onEndedRef = useRef(onEnded)

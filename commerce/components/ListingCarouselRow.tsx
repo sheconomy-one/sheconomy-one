@@ -1,3 +1,6 @@
+import { useEffect, useMemo } from 'react'
+
+import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
 import { ScrollView, XStack, YStack } from '~/components/ui/chrome'
 import type { ListingSummary } from '~/lib/supabase/commerce'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -13,9 +16,14 @@ type ListingCarouselRowProps = {
 /** Horizontal listing row for product detail recommendations. */
 export function ListingCarouselRow({ listings, compact = true }: ListingCarouselRowProps) {
   const { listingCardWidth: cardWidth } = useAppLayout()
-  const visible = listings.filter((listing) =>
-    hasListingImages(listing.image_urls, listing.image_url),
+  const visible = useMemo(
+    () => listings.filter((listing) => hasListingImages(listing.image_urls, listing.image_url)),
+    [listings],
   )
+
+  useEffect(() => {
+    prefetchListingCardImages(visible)
+  }, [visible])
 
   if (!visible.length) return null
 
