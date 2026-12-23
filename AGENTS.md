@@ -9,4 +9,8 @@ Resolve the signed-in user from the session. Ignore client user and shop IDs.
 Develop on `develop` against developer Supabase first. Do not deploy production
 or merge to `main` without the release gate.
 
+Branch flow is always `develop` → `staging` → `main`. `develop` never merges
+directly into `main`; only `staging` may open a PR into `main`, and only
+`develop` may merge into `staging`.
+
 See `docs/sherpa/PROGRESS.md` and `.cursor/rules/sherpa-*.mdc`.
