@@ -232,9 +232,23 @@ export async function fetchAiSuggestions(
   return rankAiSuggestions(rows, accepted)
 }
 
+/** Signed-in listing chat uses the live model; the owned host only has a fixed product template. */
+async function invokeListingChat<T>(body: Record<string, unknown>): Promise<T> {
+  const { data } = await supabase.auth.getSession()
+  if (!data.session?.access_token) return invokeAiAssist<T>(body)
+  try {
+    const live = await invokeEdgeAssist<T & { answer?: string }>(body)
+    if (typeof live?.answer === 'string' && live.answer.trim()) return live
+  } catch {
+    // Fall through to the owned host.
+  }
+  return invokeAiAssist<T>(body)
+}
+
 export async function sendAiMessage(params: SendAiMessageParams): Promise<SendAiMessageResult> {
   const route = routeSherpaAgent(params.message, params.product, params.contextPage)
-  const result = await invokeAiAssist<SendAiMessageResult>({
+  const invoke = params.contextPage === 'listing' ? invokeListingChat : invokeAiAssist
+  const result = await invoke<SendAiMessageResult>({
     action: 'chat',
     product: params.product,
     message: withLanguageReplyHint(withListingPriceHint(params.message, params.context)),
