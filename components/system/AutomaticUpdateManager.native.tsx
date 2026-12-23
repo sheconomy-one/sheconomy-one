@@ -19,8 +19,8 @@ import { UPDATE_CHECK_STARTUP_DELAY_MS } from '~/lib/updates/constants'
 
 /**
  * Native (iOS / Android) OTA manager — checks on launch and resume and
- * downloads silently. Optional updates go live on the next app open; only
- * critical updates restart the running app. Keeps running while ForceUpdateGate blocks
+ * downloads silently. Optional updates reload while the app is in the
+ * background; only critical updates restart the app in front of the member. Keeps running while ForceUpdateGate blocks
  * the app, so fixes still reach installs below the minimum store version.
  */
 export function AutomaticUpdateManager() {
@@ -31,6 +31,15 @@ export function AutomaticUpdateManager() {
   const [pendingUpdateId, setPendingUpdateId] = useState<string | null>(null)
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const pendingRef = useRef<{ updateId: string | null } | null>(null)
+
+  const applyWhileAway = useCallback(async () => {
+    const pending = pendingRef.current
+    if (!pending) return
+    pendingRef.current = null
+    const outcome = await applyDownloadedUpdate(depsRef.current, pending.updateId)
+    if (outcome === 'failed') setStatus('failed')
+  }, [])
 
   const check = useCallback(async (force = false) => {
     const deps = depsRef.current
@@ -61,8 +70,12 @@ export function AutomaticUpdateManager() {
         setPendingUpdateId(result.updateId)
         setCritical(result.critical)
         // Restarting mid-session looks like the app opening twice. Optional
-        // updates stay downloaded and expo-updates launches them next cold start.
-        if (!shouldApplyDownloadedUpdateNow(result)) break
+        // updates wait until the member leaves the app, then reload unseen.
+        if (!shouldApplyDownloadedUpdateNow(result)) {
+          pendingRef.current = { updateId: result.updateId }
+          if (AppState.currentState === 'background') void applyWhileAway()
+          break
+        }
         setBusy(true)
         setStatus('restarting')
         const outcome = await applyDownloadedUpdate(deps, result.updateId)
@@ -114,6 +127,7 @@ export function AutomaticUpdateManager() {
       if (lastState.match(/inactive|background/) && next === 'active') {
         void check(false)
       }
+      if (next === 'background') void applyWhileAway()
       lastState = next
     })
 
@@ -123,7 +137,7 @@ export function AutomaticUpdateManager() {
       if (timer) clearTimeout(timer)
       subscription.remove()
     }
-  }, [check])
+  }, [check, applyWhileAway])
 
   async function handleRestart() {
     const deps = depsRef.current
