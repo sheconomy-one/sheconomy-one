@@ -127,7 +127,7 @@ export const LISTING_PUBLISH_COPY = {
   CLEAR_ALL: 'Clear All',
   LAST_SAVED_PREFIX: 'Last saved:',
   LAST_SAVED_NEVER: 'Not saved yet',
-  IMAGES_REQUIRED_BANNER: 'Images Required: Please upload at least 3 high-quality product images to proceed with listing.',
+  IMAGES_REQUIRED_BANNER: '1 photo is enough to publish. Add 3 or more (front, detail, in use) to help buyers decide.',
   IMAGE_GUIDELINES: [
     'Use clean, neutral backgrounds.',
     'Upload at least 2000px on the longest side.',

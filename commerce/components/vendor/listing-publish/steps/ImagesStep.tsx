@@ -11,7 +11,7 @@ import {
   LISTING_PUBLISH_COPY,
   LISTING_PUBLISH_IMAGE_HINTS,
 } from '../listing-publish.constants'
-import { readVariationTempKey, variationOptionLabel } from '../listing-publish.utils'
+import { normalizePrimary, readVariationTempKey, variationOptionLabel } from '../listing-publish.utils'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ImagesStepProps = {
@@ -35,17 +35,14 @@ export function ImagesStep({ ui, formData, errors, onChangeImages, onApplyAiDraf
     .filter((option): option is { key: string; label: string } => Boolean(option))
 
   const handlePick = useCallback(async (variantKey: string | null = null) => {
+    if (isPicking) return
     setIsPicking(true)
     try {
       const picked = await pickImages({ multiple: true, maxCount: 12 })
       if (!picked.length) return
 
-      const next = [...images]
-      for (const file of picked) {
-        next.push(pickedToDraft(file, next.length, variantKey))
-      }
-      normalizePrimary(next)
-      onChangeImages(next)
+      const added = picked.map((file, index) => pickedToDraft(file, images.length + index, variantKey))
+      onChangeImages(normalizePrimary([...images, ...added]))
     } catch (error) {
       toast.show('Could not add images', {
         tone: 'danger',
@@ -54,7 +51,7 @@ export function ImagesStep({ ui, formData, errors, onChangeImages, onApplyAiDraf
     } finally {
       setIsPicking(false)
     }
-  }, [images, onChangeImages, toast])
+  }, [images, isPicking, onChangeImages, toast])
 
   function assignVariant(index: number, key: string) {
     const next = images.map((image, imageIndex) => {
@@ -62,14 +59,11 @@ export function ImagesStep({ ui, formData, errors, onChangeImages, onApplyAiDraf
       if (key === 'all') return { ...image, variant_temp_key: null, variation_id: null }
       return { ...image, variant_temp_key: key, variation_id: null, is_primary: false }
     })
-    normalizePrimary(next)
-    onChangeImages(next)
+    onChangeImages(normalizePrimary(next))
   }
 
   function removeAt(index: number) {
-    const next = images.filter((_, i) => i !== index)
-    normalizePrimary(next)
-    onChangeImages(next)
+    onChangeImages(normalizePrimary(images.filter((_, i) => i !== index)))
   }
 
   function setPrimary(index: number) {
@@ -287,14 +281,4 @@ function pickedToDraft(picked: PickedImage, order: number, variantKey: string | 
     variant_temp_key: variantKey,
     variation_id: null,
   }
-}
-
-function normalizePrimary(images: ListingImageDraft[]) {
-  images.forEach((img, index) => {
-    img.display_order = index
-    if (img.variant_temp_key) img.is_primary = false
-  })
-  const shared = images.filter((img) => !img.variant_temp_key)
-  if (!shared.length) return
-  if (!shared.some((img) => img.is_primary)) shared[0].is_primary = true
 }

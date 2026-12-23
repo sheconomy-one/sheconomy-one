@@ -626,7 +626,7 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
       ) : null}
       {status === 'payu_pending' ? (
         <Text fontSize={13} color={ui.textSecondary}>
-          Details sent to PayU. Selling unlocks when verification finishes.
+          Details sent to PayU. Payouts release when verification finishes.
         </Text>
       ) : null}
 

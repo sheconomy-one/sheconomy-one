@@ -64,6 +64,7 @@ import {
   mergeListingMetadata,
   listingUsesVariantPricing,
   newVariationDraft,
+  stepForListingField,
   updateListingMetadataField,
   validateFullPublishForm,
   validatePublishStep,
@@ -76,6 +77,16 @@ import { DetailsStep } from '~/commerce/components/vendor/listing-publish/steps/
 import { ImagesStep } from '~/commerce/components/vendor/listing-publish/steps/ImagesStep'
 import { PricingStep } from '~/commerce/components/vendor/listing-publish/steps/PricingStep'
 import { SeoStep } from '~/commerce/components/vendor/listing-publish/steps/SeoStep'
+
+const PRODUCT_INFO_ERROR_FIELDS = [
+  'brand',
+  'generic_name',
+  'manufacturer_name',
+  'manufacturer_address',
+  'country_of_origin',
+  'key_features',
+  'expiry_date',
+] as const
 
 export function VendorListingPublishScreen() {
   return (
@@ -201,12 +212,30 @@ function VendorListingPublishContent() {
     }
   }, [dispatch])
 
+  const clearFieldErrors = useCallback(
+    (fields: string[]) => {
+      setStepErrors((prev) => {
+        if (!fields.some((field) => field in prev)) return prev
+        const next = { ...prev }
+        for (const field of fields) delete next[field]
+        return next
+      })
+      if (fields.some((field) => field in validation.errors)) {
+        const errors = { ...validation.errors }
+        for (const field of fields) delete errors[field]
+        dispatch(validateForm({ isValid: Object.keys(errors).length === 0, errors }))
+      }
+    },
+    [dispatch, validation.errors],
+  )
+
   const updateField = useCallback(
     <K extends keyof ListingFormData>(field: K, value: ListingFormData[K]) => {
       dispatch(updateListingField({ field, value }))
       setLastSavedAt(new Date().toISOString())
+      clearFieldErrors(field === 'product_info' ? [...PRODUCT_INFO_ERROR_FIELDS] : [String(field)])
     },
-    [dispatch],
+    [clearFieldErrors, dispatch],
   )
 
   const updateMetadata = useCallback(
@@ -218,8 +247,9 @@ function VendorListingPublishContent() {
       )
       dispatch(updateListingField({ field: 'listing_metadata', value: next }))
       setLastSavedAt(new Date().toISOString())
+      clearFieldErrors([key])
     },
-    [dispatch, formData.listing_metadata],
+    [clearFieldErrors, dispatch, formData.listing_metadata],
   )
 
   const handleChangeType = useCallback(
@@ -319,24 +349,37 @@ function VendorListingPublishContent() {
     [dispatch, formData],
   )
 
+  /** Shows every error and opens the first step that has one, so nothing fails out of view. */
+  const showInvalidForm = useCallback(
+    (errors: Record<string, string>) => {
+      setStepErrors(errors)
+      const [firstField, firstMessage] = Object.entries(errors)[0] ?? []
+      const step = firstField ? stepForListingField(firstField) : activeStep
+      const stepLabel = LISTING_PUBLISH_STEPS.find((row) => row.id === step)?.label
+      if (step !== activeStep) setActiveStep(step)
+      toast.show(stepLabel ? `Check ${stepLabel}` : 'Finish required fields', {
+        tone: 'danger',
+        message: firstMessage ?? 'Please complete required fields.',
+        duration: 6000,
+      })
+    },
+    [activeStep, toast],
+  )
+
   const saveDraft = useCallback(async () => {
     if (!shop?.id) {
       toast.show('No shop selected', { tone: 'danger', message: 'Create a shop before adding products.' })
       return
     }
 
-    const priced = withVariantListingPrice(formData)
-    const full = validateFullPublishForm(priced)
-    if (!full.isValid) {
-      setStepErrors(full.errors)
-      toast.show('Fix validation errors', {
-        tone: 'danger',
-        message: Object.values(full.errors)[0] ?? 'Please complete required fields.',
-      })
-      return
-    }
-
     try {
+      const priced = withVariantListingPrice(formData)
+      const full = validateFullPublishForm(priced)
+      if (!full.isValid) {
+        showInvalidForm(full.errors)
+        return
+      }
+
       if (isEditMode && editListingId) {
         const payload = formDataToPublishPayload(priced, shop.id)
         await dispatch(
@@ -372,7 +415,7 @@ function VendorListingPublishContent() {
         message: toFriendlyListingError(error),
       })
     }
-  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, toast])
+  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, showInvalidForm, toast])
 
   const publishListingNow = useCallback(async () => {
     if (!shop?.id) {
@@ -380,18 +423,14 @@ function VendorListingPublishContent() {
       return
     }
 
-    const priced = withVariantListingPrice(formData)
-    const full = validateFullPublishForm(priced)
-    if (!full.isValid) {
-      setStepErrors(full.errors)
-      toast.show('Fix validation errors', {
-        tone: 'danger',
-        message: Object.values(full.errors)[0] ?? 'Please complete required fields.',
-      })
-      return
-    }
-
     try {
+      const priced = withVariantListingPrice(formData)
+      const full = validateFullPublishForm(priced)
+      if (!full.isValid) {
+        showInvalidForm(full.errors)
+        return
+      }
+
       if (isEditMode && editListingId) {
         const images = await ensureImageBlobsForPublish(priced.images)
         const payload = formDataToPublishPayload({ ...priced, images }, shop.id)
@@ -431,7 +470,7 @@ function VendorListingPublishContent() {
         message: toFriendlyListingError(error),
       })
     }
-  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, toast])
+  }, [dispatch, editListingId, formData, isEditMode, router, shop?.id, showInvalidForm, toast])
 
   const isSaving = isUpdating || publishProgress.isPublishing
 

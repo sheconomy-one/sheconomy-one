@@ -20,15 +20,16 @@ function joinedText(parts: Array<string | null | undefined>): string {
     .trim()
 }
 
-function isHardReject(result: Verdict | null | undefined): boolean {
+const SEXUAL_REASON = /sex|nsfw|porn|nud|explicit|adult|erotic|csam|minor/i
+
+/**
+ * Only sexual content is a hard block — it is the only thing the member is told to fix.
+ * Spam, link, or promotion verdicts (e.g. a YouTube or shop link) must not stop a post.
+ */
+export function isHardReject(result: Verdict | null | undefined): boolean {
   if (!result || result.verdict !== 'rejected') return false
   const reasons = (result.reasons || []).map(String)
-  // Infrastructure / parse failures must not block member uploads.
-  if (reasons.length === 0) return true
-  if (reasons.every((reason) => reason === 'moderation_unavailable' || reason === 'unreadable')) {
-    return false
-  }
-  return true
+  return reasons.some((reason) => SEXUAL_REASON.test(reason))
 }
 
 /** Returns the member-facing block message, or null when the text can be saved. */

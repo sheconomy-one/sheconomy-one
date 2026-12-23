@@ -11,6 +11,7 @@ import type {
 } from '~/lib/listing/listing.type'
 import { LISTING_TYPES } from '~/lib/listing/listing.type'
 import { generateListingSlug } from '~/lib/listing/listing.utils'
+import { validateListingQuality } from '~/lib/listing/listing-quality'
 import {
   validateCategoryData,
   validateListingCore,
@@ -97,6 +98,20 @@ export function pickedImagesToDrafts(images: PickedImage[]): ListingImageDraft[]
   }))
 }
 
+/** Returns new drafts — images already in the Redux store are frozen and throw on write. */
+export function normalizePrimary(images: ListingImageDraft[]): ListingImageDraft[] {
+  const next = images.map((img, index) => ({
+    ...img,
+    display_order: index,
+    is_primary: img.variant_temp_key ? false : Boolean(img.is_primary),
+  }))
+  const firstShared = next.findIndex((img) => !img.variant_temp_key)
+  if (firstShared >= 0 && !next.some((img) => img.is_primary)) {
+    next[firstShared] = { ...next[firstShared]!, is_primary: true }
+  }
+  return next
+}
+
 export function listingImagesToDrafts(images: ListingImage[]): ListingImageDraft[] {
   return images
     .slice()
@@ -148,6 +163,7 @@ export function buildFormFromListingDetails(
     stock: listing.stock ?? 0,
     sku: listing.sku ?? '',
     weight: listing.weight ?? null,
+    product_info: (listing.product_info as Record<string, unknown> | null) ?? {},
     dimensions: (listing.dimensions as Record<string, unknown>) ?? {},
     shipping_required: listing.shipping_required ?? true,
     digital_file_url: listing.digital_file_url ?? '',
@@ -233,6 +249,12 @@ export function validatePublishStep(
           errors.variations = 'Enter a selling price for each option. The first option is the price buyers see first.'
         }
       }
+      const quality = validateListingQuality(formData)
+      for (const [field, message] of Object.entries(quality.errors)) {
+        if (stepForListingField(field) === LISTING_PUBLISH_STEP_IDS.DETAILS && !errors[field]) {
+          errors[field] = message
+        }
+      }
       break
     }
     case LISTING_PUBLISH_STEP_IDS.PRICING: {
@@ -272,6 +294,25 @@ export function validatePublishStep(
   }
 
   return { isValid: Object.keys(errors).length === 0, errors, warnings }
+}
+
+const FIELD_STEP: Record<string, ListingPublishStepId> = {
+  title: LISTING_PUBLISH_STEP_IDS.BASIC,
+  description: LISTING_PUBLISH_STEP_IDS.BASIC,
+  listing_type: LISTING_PUBLISH_STEP_IDS.BASIC,
+  tags: LISTING_PUBLISH_STEP_IDS.BASIC,
+  price: LISTING_PUBLISH_STEP_IDS.PRICING,
+  mrp: LISTING_PUBLISH_STEP_IDS.PRICING,
+  categories: LISTING_PUBLISH_STEP_IDS.CATEGORIES,
+  images: LISTING_PUBLISH_STEP_IDS.IMAGES,
+  slug: LISTING_PUBLISH_STEP_IDS.SEO,
+  meta_title: LISTING_PUBLISH_STEP_IDS.SEO,
+  meta_description: LISTING_PUBLISH_STEP_IDS.SEO,
+}
+
+/** Wizard step that owns a validation field. Anything unlisted lives on Details. */
+export function stepForListingField(field: string): ListingPublishStepId {
+  return FIELD_STEP[field.split('.')[0] ?? field] ?? LISTING_PUBLISH_STEP_IDS.DETAILS
 }
 
 export function validateFullPublishForm(formData: ListingFormData): StepValidationResult {
