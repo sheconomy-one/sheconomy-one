@@ -101,6 +101,10 @@ import { useCommunityListingAttribution } from '~/community/hooks/useCommunityLi
 import { radius } from '~/config/tokens'
 import { useListing } from '~/hooks/useListing'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import {
+  LISTING_DESKTOP_GALLERY_DISPLAY_SIZE,
+  prefetchListingGalleryImages,
+} from '~/commerce/lib/images/prefetch-listing-images'
 import type { ListingLoaderResult } from '~/commerce/lib/listing-loader'
 import {
   buildListingSpecifications,
@@ -468,6 +472,11 @@ export function ListingScreen({
   ])
 
   const galleryUrls = useMemo(() => sortedImages.map((image) => image.image_url), [sortedImages])
+
+  useEffect(() => {
+    if (useSwipeGallery || galleryUrls.length < 2) return
+    return scheduleIdle(() => prefetchListingGalleryImages(galleryUrls, { desktop: true }), 1200)
+  }, [galleryUrls, useSwipeGallery])
 
   const activeImage = useMemo(
     () => sortedImages[activeImageIndex] ?? sortedImages[0],
@@ -1477,7 +1486,7 @@ export function ListingScreen({
                     height="100%"
                     objectFit="cover"
                     placeholderIconSize={48}
-                    displaySize={{ width: 800, height: 800, quality: 74, resize: 'cover' }}
+                    displaySize={LISTING_DESKTOP_GALLERY_DISPLAY_SIZE}
                     priority
                   />
                 ) : (

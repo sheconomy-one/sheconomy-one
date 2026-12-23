@@ -1,4 +1,4 @@
-export function useVideoPlayer(_uri?: string) {
+export function useVideoPlayer(_source?: string | { uri: string; useCaching?: boolean }) {
   return {}
 }
 
