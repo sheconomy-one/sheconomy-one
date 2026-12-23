@@ -22,6 +22,10 @@ import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingImage } from '~/commerce/components/ListingImage'
 import { listingMediaKind } from '~/commerce/lib/listing-media'
 import { getListingImageUrl } from '~/commerce/lib/images/listing-image-url'
+import {
+  LISTING_GALLERY_DISPLAY_SIZE,
+  prefetchListingGalleryImages,
+} from '~/commerce/lib/images/prefetch-listing-images'
 import { LcpImagePreload } from '~/components/media/LcpImagePreload'
 import { scheduleIdle } from '~/lib/schedule-idle'
 
@@ -144,6 +148,12 @@ export function ListingMobileGallery({
     return scheduleIdle(() => setNeighborsReady(true), 1800)
   }, [])
 
+  const galleryKey = images.map((image) => image.image_url).join('|')
+  useEffect(() => {
+    if (!galleryKey) return
+    return scheduleIdle(() => prefetchListingGalleryImages(galleryKey.split('|')), 1200)
+  }, [galleryKey])
+
   useEffect(() => {
     return () => {
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current)
@@ -262,7 +272,7 @@ export function ListingMobileGallery({
                     height="100%"
                     objectFit="cover"
                     placeholderIconSize={48}
-                    displaySize={{ width: 640, height: 640, quality: 72, resize: 'cover' }}
+                    displaySize={LISTING_GALLERY_DISPLAY_SIZE}
                     priority={index === 0}
                   />
                 ) : (

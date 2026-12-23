@@ -28,6 +28,10 @@ import { LISTING_STOREFRONT_METADATA_KEYS as LISTING_METADATA_KEYS } from '~/lib
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingBadge } from '~/commerce/components/ListingBadge'
 import { ListingImage } from '~/commerce/components/ListingImage'
+import {
+  LISTING_CARD_DISPLAY_SIZE,
+  prefetchListingGalleryImages,
+} from '~/commerce/lib/images/prefetch-listing-images'
 import { ListingPriceBlock } from '~/commerce/components/ListingPriceBlock'
 import { ListingTypeBadge } from '~/commerce/components/ListingTypeBadge'
 import { StarRating } from '~/commerce/components/StarRating'
@@ -161,7 +165,13 @@ export const ListingCard = memo(function ListingCard({
     buildListingFulfillmentInputFromSummary(listing),
   )
 
-  const warmListing = () => warmListingRoute(listing, listingSlug)
+  const warmListing = () => {
+    // Same 1021px cutoff as the `gtMd` breakpoint that switches ListingScreen to the desktop gallery.
+    const desktop =
+      Platform.OS === 'web' && typeof window !== 'undefined' && window.innerWidth > 1020
+    prefetchListingGalleryImages(imageUrls, { desktop })
+    warmListingRoute(listing, listingSlug)
+  }
   const openListing = () => {
     warmListing()
     onOpen?.(listing)
@@ -202,7 +212,7 @@ export const ListingCard = memo(function ListingCard({
         width="100%"
         height="100%"
         objectFit="cover"
-        displaySize={{ width: 320, height: 320, quality: 62, resize: 'cover' }}
+        displaySize={LISTING_CARD_DISPLAY_SIZE}
         priority={priority}
         onLoad={() => setPreviewImageReady(true)}
       />

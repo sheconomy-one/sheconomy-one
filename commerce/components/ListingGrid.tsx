@@ -1,6 +1,7 @@
-import { useMemo, type CSSProperties } from 'react'
+import { useEffect, useMemo, type CSSProperties } from 'react'
 import { Platform } from 'react-native'
 
+import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
 import { ViewportMount } from '~/components/ViewportMount'
 import { XStack } from '~/components/ui/chrome'
 import { useOptionalMarketplacePersonalization } from '~/commerce/context/MarketplacePersonalizationContext'
@@ -97,6 +98,10 @@ export function ListingGrid({
     if (!personalize || !marketplace) return filtered
     return marketplace.personalizeListings(filtered, { sort: true })
   }, [listings, marketplace, personalize])
+
+  useEffect(() => {
+    prefetchListingCardImages(visibleListings)
+  }, [visibleListings])
 
   const mixedListings = useMemo(
     () =>
