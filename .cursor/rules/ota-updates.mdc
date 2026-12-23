@@ -10,7 +10,13 @@ After committing JS/asset changes:
 1. **Development / staging** — push OTA to `development` or `preview` when the
    user asks to verify on device, or when shipping those channels.
 2. **Production** — **never** auto-publish. Only when the user explicitly asks
-   to ship production OTA (or runs Actions → EAS Update (production)).
+ to ship production OTA, and then **only** by dispatching the workflow:
+ `gh workflow run eas-update-production.yml --ref main`. Never run
+ `eas update --channel production` from a laptop: the local `.env` is the
+ developer one, and Expo bakes its `EXPO_PUBLIC_SUPABASE_URL` /
+ `EXPO_PUBLIC_APP_ENV` into the bundle, pointing production phones at the
+ developer database. (This happened once; it was rolled back with
+ `eas update:republish`.)
 
 ```bash
 NODE_OPTIONS="--max-old-space-size=8192" yarn eas update \
