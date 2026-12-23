@@ -15,7 +15,6 @@ import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/lib/platform/open-i
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAppUi } from '~/lib/theme/useAppUi'
-import { motion } from '~/lib/theme/motion'
 import { feedback } from '~/lib/platform/feedback'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
 import { radius } from '~/config/tokens'
@@ -457,20 +456,18 @@ function HeroSlidePanel({ slide, width, height, density, isActive, ui }: HeroSli
           gap={isDesktop ? '$4' : isPhone ? '$1.5' : '$3'}
           maxWidth={isDesktop ? 520 : 720}
           justifyContent={isDesktop ? 'center' : 'flex-end'}
-          {...motion.fadeUp}
           opacity={isActive ? 1 : 0.92}
         >
+          {/* No enter animation or backdrop blur here: inside the horizontal
+              pager, Chrome left the copy unpainted or offset after the transition. */}
           <XStack
             alignSelf="flex-start"
             paddingHorizontal={isPhone ? 9 : 12}
             paddingVertical={isPhone ? 3 : 6}
             borderRadius={radius.pill}
-            backgroundColor="rgba(255,255,255,0.14)"
+            backgroundColor="rgba(255,255,255,0.18)"
             borderWidth={1}
             borderColor="rgba(255,255,255,0.22)"
-            {...(Platform.OS === 'web'
-              ? { style: { backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } }
-              : {})}
           >
             <Text
               fontSize={isPhone ? 9 : 11}
@@ -668,13 +665,10 @@ function HeroThumbStrip({ images }: { images: string[] }) {
       gap={10}
       padding={10}
       borderRadius={radius.card}
-      backgroundColor="rgba(255,255,255,0.1)"
+      backgroundColor="rgba(255,255,255,0.14)"
       borderWidth={1}
       borderColor="rgba(255,255,255,0.18)"
       flexShrink={0}
-      {...(Platform.OS === 'web'
-        ? { style: { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } }
-        : {})}
     >
       {thumbs.map((url, index) => (
         <YStack
