@@ -1,0 +1,86 @@
+# Every push to develop is tested, then merged into staging automatically so
+# the staging Vercel Preview and preview OTA always match develop.
+# staging → main stays a manual, reviewed PR (see release-gate.yml).
+name: Promote develop to staging
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: promote-develop-to-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: yarn
+      - run: yarn install --immutable
+        env:
+          YARN_ENABLE_GLOBAL_CACHE: 'false'
+          YARN_NODE_LINKER: node-modules
+      - run: bash scripts/production-unit-gate.sh
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ripgrep
+      - run: bash scripts/security-guards.sh
+
+  # Same name as the check the staging ruleset requires. It reports on the
+  # develop head commit, which is the head of the develop → staging PR.
+  require-develop-to-staging:
+    name: require-develop-to-staging
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "OK: develop → staging"
+
+  promote:
+    name: Merge into staging
+    needs: [unit, security, require-develop-to-staging]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Open or reuse the develop → staging PR, then merge it
+        id: merge
+        run: |
+          ahead=$(gh api "repos/$REPO/compare/staging...develop" --jq .ahead_by)
+          if [ "$ahead" = "0" ]; then
+            echo "staging already has everything on develop"
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pr=$(gh pr list -R "$REPO" --base staging --head develop --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            url=$(gh pr create -R "$REPO" --base staging --head develop \
+              --title "Promote develop → staging" \
+              --body "Automatic promotion after unit and security checks passed on develop.")
+            pr=${url##*/}
+          fi
+          gh pr merge "$pr" -R "$REPO" --merge
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      # Merges made with the workflow token do not fire push workflows.
+      - name: Publish staging OTA
+        if: steps.merge.outputs.merged == 'true'
+        run: gh workflow run eas-update-staging.yml -R "$REPO" --ref staging

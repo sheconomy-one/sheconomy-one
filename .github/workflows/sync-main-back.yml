@@ -1,0 +1,48 @@
+# After a staging → main merge, main gains a "Merge pull request" commit that
+# develop and staging never see, so the next staging → main PR shows as behind.
+# Merge main back into develop (and from there into staging) to keep all three aligned.
+name: Sync main back to develop
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: sync-main-back
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Merge main into develop
+        id: sync
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "develop already contains main"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git merge --no-edit origin/main -m "Sync main back into develop"
+          git push origin HEAD:develop
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with the workflow token do not fire push workflows.
+      - name: Promote to staging
+        if: steps.sync.outputs.pushed == 'true'
+        run: gh workflow run promote-develop-to-staging.yml -R "$GITHUB_REPOSITORY" --ref develop
