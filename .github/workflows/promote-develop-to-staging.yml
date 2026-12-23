@@ -51,7 +51,7 @@ jobs:
     name: require-develop-to-staging
     runs-on: ubuntu-latest
     steps:
-      - run: echo "OK: develop → staging"
+      - run: echo "develop → staging allowed"
 
   promote:
     name: Merge into staging
