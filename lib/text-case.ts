@@ -10,8 +10,9 @@ const MINOR_WORDS = new Set([
 
 /** Stay uppercase even when the whole string arrived in caps. */
 const ACRONYMS = new Set([
-  'AC', 'AI', 'B2B', 'DIY', 'DVD', 'EV', 'FAQ', 'GST', 'HD', 'ID', 'IT', 'LED', 'LLP',
-  'MRP', 'NGO', 'OTG', 'PC', 'PVC', 'SHG', 'SUV', 'TV', 'UAE', 'UK', 'USA', 'USB',
+  'AC', 'AI', 'B2B', 'CBSE', 'DIY', 'DVD', 'EV', 'FAQ', 'GST', 'HD', 'HDPE', 'ICSE', 'ID',
+  'IT', 'LED', 'LLP', 'MRP', 'NGO', 'NGOS', 'OTG', 'PC', 'PVC', 'SHG', 'SHGS', 'SUV', 'TV',
+  'UAE', 'UK', 'UPVC', 'USA', 'USB',
   'XL', 'XS', 'XXL', 'XXXL', '2XL', '3XL', '4XL',
 ])
 
@@ -40,10 +41,11 @@ function casePart(part: string, shouting: boolean, minor: boolean): string {
     return part.replace(bare, bare.toUpperCase())
   }
   if (!shouting) {
-    // Brand styling the seller chose: NAMEG, SOULOVE, iPhone, eBay, McCain.
-    if (bare.length > 1 && isAllCaps(bare)) return part
+    // Short caps are usually acronyms (MDF, KG, MP); longer caps words are shouting.
+    if (bare.length > 1 && bare.length <= 3 && isAllCaps(bare)) return part
+    // Intentional mixed styling: iPhone, eBay, McCain.
     if (/^\p{Ll}\p{Lu}/u.test(bare)) return part
-    if (UPPER.test(bare.slice(1))) return capitalizeFirstLetter(part)
+    if (UPPER.test(bare.slice(1)) && LOWER.test(bare)) return capitalizeFirstLetter(part)
   }
   const lower = part.toLocaleLowerCase()
   if (minor) return lower
