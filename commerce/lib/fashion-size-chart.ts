@@ -123,16 +123,48 @@ export function isSizeVariationGroup(name?: string | null): boolean {
   return true
 }
 
+/** 18" x 18", 12 x 16 in, 30 cm, A4, 500 ml, 250 g — product dimensions, not body sizes. */
+const DIMENSION_VALUE =
+  /\d\s*[x×*]\s*\d|\d\s*(?:"|”|''|in(?:ch(?:es)?)?\b|cm\b|mm\b|ft\b|feet\b|m\b|ml\b|l\b|ltr\b|g\b|gm\b|kg\b|oz\b|lbs?\b)|^a[0-6]$/i
+
+const APPAREL_SIZE_LABEL =
+  /^(?:xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl|free(?:size)?|onesize|small|medium|large|x-?large|extralarge|plus(?:size)?)$/i
+
+function isDimensionValue(value: string): boolean {
+  return DIMENSION_VALUE.test(value.trim())
+}
+
+/** S / M / XL, Free Size, UK 7, waist 28, kids 2-3 years. */
+function isApparelSizeValue(value: string): boolean {
+  const raw = value.trim()
+  if (!raw || isDimensionValue(raw)) return false
+  if (/^\d+\s*-\s*\d+\s*(?:y|yrs?|years?|m|months?)$/i.test(raw)) return true
+  const label = normalizeSizeLabel(raw)
+  if (APPAREL_SIZE_LABEL.test(label)) return true
+  if (/^\d{1,2}(?:\.5)?$/.test(label)) {
+    const n = Number(label)
+    return (n >= 1 && n <= 13) || (n >= 24 && n <= 56)
+  }
+  return false
+}
+
 /**
- * Show the generic size chart whenever the listing has a size selector.
- * Seller-uploaded charts are not required — we always fall back to the
- * standard guide (category only picks which template).
+ * Show the standard size guide when the size selector is about fit: a fashion
+ * category, or values that look like body/shoe sizes. A "Size" axis holding
+ * dimensions (paintings, frames, jars) gets no clothing chart. Category can be a
+ * numeric id, so the values decide when it is not a named fashion category.
  */
 export function shouldShowSizeChart(opts: {
   category?: string | null
   hasSizeGroup?: boolean
+  sizeValues?: string[]
 }): boolean {
-  return Boolean(opts.hasSizeGroup)
+  if (!opts.hasSizeGroup) return false
+  const values = (opts.sizeValues ?? []).map((v) => String(v ?? '').trim()).filter(Boolean)
+  if (values.length && values.every(isDimensionValue)) return false
+  if (isFashionCategory(opts.category)) return true
+  if (!values.length) return true
+  return values.some(isApparelSizeValue)
 }
 
 const WOMEN_TOPS: FashionSizeChart = {

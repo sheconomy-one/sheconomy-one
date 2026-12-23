@@ -43,6 +43,7 @@ export function ListingVariantPicker({
   const showChart = shouldShowSizeChart({
     category,
     hasSizeGroup: Boolean(sizeGroup),
+    sizeValues,
   })
   const chart: FashionSizeChart | null = showChart
     ? resolveFashionSizeChart(category, sizeValues)
