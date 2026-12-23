@@ -12,6 +12,8 @@ export { homeLoader as loader }
 export default function StoreHomeScreen() {
   const { data: result, loading, error: loadError } = useNativeLoader(homeLoader, {
     cacheKey: CACHE_KEYS.home,
+    // homeLoader persists this key itself; keep it out of the bounded route cache.
+    persist: false,
   })
 
   return (

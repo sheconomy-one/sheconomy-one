@@ -16,10 +16,7 @@ import { productJsonLd } from '~/lib/seo/json-ld'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
-import {
-  readSsrMemoryCache,
-  writeSsrMemoryCache,
-} from '~/lib/ssr/ssr-memory-cache'
+import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 import { supabase } from '~/lib/supabase'
 import type { Json, Tables } from '~/lib/supabase'
 
@@ -488,14 +485,21 @@ export async function listingLoader({
   if (!slug) return { data: null, error: 'Listing not found' }
   try {
     if (typeof window === 'undefined') {
-      const hit = readSsrMemoryCache(listingSsrCache().get(slug), (result) => Boolean(result.data))
+      const hit = await readSsrCache(
+        listingSsrCache().get(slug),
+        `listing:${slug}`,
+        (result) => Boolean(result.data),
+        (entry) => listingSsrCache().set(slug, entry),
+      )
       if (hit) {
         publishListingSeo(hit.result, slug, path)
         if (hit.stale && !listingSsrRefreshing.has(slug)) {
           listingSsrRefreshing.add(slug)
           void Promise.all([fetchListingDetail(slug), primeSsrCommerceMoney()])
             .then(([result]) => {
-              if (result.data) listingSsrCache().set(slug, writeSsrMemoryCache(result))
+              if (result.data) {
+                listingSsrCache().set(slug, writeSsrMemoryCache(result, `listing:${slug}`))
+              }
             })
             .finally(() => listingSsrRefreshing.delete(slug))
         }
@@ -504,7 +508,7 @@ export async function listingLoader({
     }
     const [result] = await Promise.all([fetchListingDetail(slug), primeSsrCommerceMoney()])
     if (typeof window === 'undefined' && result.data) {
-      listingSsrCache().set(slug, writeSsrMemoryCache(result))
+      listingSsrCache().set(slug, writeSsrMemoryCache(result, `listing:${slug}`))
     }
     publishListingSeo(result, slug, path)
     return result

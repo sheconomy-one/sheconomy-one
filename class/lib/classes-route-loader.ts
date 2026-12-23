@@ -7,7 +7,7 @@ import type { MediaTab } from '~/class/lib/media-tab'
 import { writeAppCache } from '~/lib/cache/app-cache'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
-import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
+import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
 const CLASSES_SSR_BUDGET_MS = 8_000
 const CLASSES_SSR_CACHE_KEY = '__sheconomyClassesSsrCache'
@@ -41,9 +41,11 @@ export async function classesRouteLoader(
   )
 
   if (typeof window === 'undefined') {
-    const hit = readSsrMemoryCache(
+    const hit = await readSsrCache(
       classesSsrCache().get(mediaType),
+      `classes:${mediaType}`,
       (result) => result.programs.length > 0 || result.categories.length > 0,
+      (entry) => classesSsrCache().set(mediaType, entry),
     )
     if (hit) {
       if (hit.stale && !classesSsrRefreshing.has(mediaType)) {
@@ -81,7 +83,7 @@ async function classesRouteLoaderFresh(mediaType: MediaTab): Promise<ClassesBoot
     void writeAppCache(classesBootstrapKey(mediaType), bootstrap)
     void seedClassesPaginatedFromBootstrap(mediaType, bootstrap)
     if (typeof window === 'undefined') {
-      classesSsrCache().set(mediaType, writeSsrMemoryCache(bootstrap))
+      classesSsrCache().set(mediaType, writeSsrMemoryCache(bootstrap, `classes:${mediaType}`))
     }
   }
 

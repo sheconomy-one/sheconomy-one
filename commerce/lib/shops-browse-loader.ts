@@ -10,7 +10,7 @@ import { toUserFacingError } from '~/lib/errors/user-facing'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import {
-  readSsrMemoryCache,
+  readSsrCache,
   writeSsrMemoryCache,
 } from '~/lib/ssr/ssr-memory-cache'
 
@@ -41,7 +41,14 @@ export async function shopsBrowseLoader(): Promise<ShopsBrowseLoaderResult> {
   publishSsrPageSeo(pageSeo({ title: 'Discover Shops' }), '/shops')
 
   if (typeof window === 'undefined') {
-    const hit = readSsrMemoryCache(shopsSsrCache().current, (result) => result.items.length > 0)
+    const hit = await readSsrCache(
+      shopsSsrCache().current,
+      'shops-browse',
+      (result) => result.items.length > 0,
+      (entry) => {
+        shopsSsrCache().current = entry
+      },
+    )
     if (hit) {
       if (hit.stale && !shopsSsrRefreshing) {
         shopsSsrRefreshing = true
@@ -99,7 +106,7 @@ async function shopsBrowseLoaderFresh(): Promise<ShopsBrowseLoaderResult> {
       : null,
   }
   if (typeof window === 'undefined' && payload.items.length) {
-    shopsSsrCache().current = writeSsrMemoryCache(payload)
+    shopsSsrCache().current = writeSsrMemoryCache(payload, 'shops-browse')
   }
   return payload
 }

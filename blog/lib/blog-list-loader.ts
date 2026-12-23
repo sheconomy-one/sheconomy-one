@@ -1,6 +1,6 @@
 import { getContentTeaser, listContents, type CmsContentDetail, type CmsPaginationMeta } from '~/lib/cms'
 import { estimateReadTime } from '~/blog/lib/blog-utils'
-import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
+import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
 export type BlogListBootstrap = {
   items: CmsContentDetail[]
@@ -32,7 +32,14 @@ function blogSsrCache(): { current?: BlogSsrCacheEntry } {
 /** Public blog index payload so the first HTML includes articles and cover images. */
 export async function blogListLoader(): Promise<BlogListBootstrap> {
   if (typeof window === 'undefined') {
-    const hit = readSsrMemoryCache(blogSsrCache().current, (result) => result.items.length > 0)
+    const hit = await readSsrCache(
+      blogSsrCache().current,
+      'blog-list',
+      (result) => result.items.length > 0,
+      (entry) => {
+        blogSsrCache().current = entry
+      },
+    )
     if (hit) {
       if (hit.stale && !blogSsrRefreshing) {
         blogSsrRefreshing = true
@@ -64,7 +71,7 @@ async function blogListLoaderFresh(): Promise<BlogListBootstrap> {
   }
 
   if (typeof window === 'undefined' && payload.items.length) {
-    blogSsrCache().current = writeSsrMemoryCache(payload)
+    blogSsrCache().current = writeSsrMemoryCache(payload, 'blog-list')
   }
 
   return payload

@@ -8,13 +8,14 @@ import { seedHomeFeedCaches } from '~/lib/bootstrap/home-feed-cache'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { writeAppCache } from '~/lib/cache/app-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
-import { readSsrMemoryCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
+import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
 // The HTML is CDN-cached with stale-while-revalidate, so visitors rarely wait on
 // this. A short budget shipped `data: null` while the render (which calls the
 // loader again) already had data, and that mismatched page stayed cached.
 const HOME_SSR_BUDGET_MS = 8_000
 const HOME_SSR_CACHE_KEY = '__sheconomyHomeSsrCache'
+const HOME_SHARED_CACHE_KEY = 'home'
 let homeSsrRefreshing = false
 
 type HomeLoaderPayload = {
@@ -62,13 +63,22 @@ export async function homeLoader() {
     return loadHomePayload()
   }
 
-  const hit = readSsrMemoryCache(homeSsrCache().current, (result) => Boolean(result.data))
+  const hit = await readSsrCache(
+    homeSsrCache().current,
+    HOME_SHARED_CACHE_KEY,
+    (result) => Boolean(result.data),
+    (entry) => {
+      homeSsrCache().current = entry
+    },
+  )
   if (hit) {
     if (hit.stale && !homeSsrRefreshing) {
       homeSsrRefreshing = true
       void loadHomePayload()
         .then((payload) => {
-          if (payload.data) homeSsrCache().current = writeSsrMemoryCache(payload)
+          if (payload.data) {
+            homeSsrCache().current = writeSsrMemoryCache(payload, HOME_SHARED_CACHE_KEY)
+          }
         })
         .finally(() => {
           homeSsrRefreshing = false
@@ -87,7 +97,9 @@ export async function homeLoader() {
 
   void pending
     .then((payload) => {
-      if (payload.data) homeSsrCache().current = writeSsrMemoryCache(payload)
+      if (payload.data) {
+        homeSsrCache().current = writeSsrMemoryCache(payload, HOME_SHARED_CACHE_KEY)
+      }
     })
     .catch(() => {})
 
