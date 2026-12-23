@@ -46,6 +46,14 @@ a staging- or production-shaped smoke.
 
 ## Hard bans
 
+- **`develop` never merges directly into `main`.** Every change reaches `main`
+ only through `staging`: `develop` → `staging` → `main`. Do not open, merge,
+ or suggest a `develop` → `main` (or feature → `main`) PR, and do not push,
+ cherry-pick, or fast-forward commits onto `main`. GitHub enforces this: the
+ `main` ruleset requires a PR plus the `require-staging-to-main` check, which
+ fails for any head branch other than `staging`, with no bypass.
+- Nothing merges into `staging` except from `develop` (`require-develop-to-staging`).
+
 - Do not run destructive SQL, `reset`, seed wipes, or experimental migrations
   against production.
 - Do not point Preview/Development at production Supabase.
