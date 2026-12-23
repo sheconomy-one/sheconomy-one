@@ -225,6 +225,16 @@ export async function dismissOptionalUpdate(
   })
 }
 
+/**
+ * Only critical updates interrupt a running session. Everything else waits:
+ * expo-updates launches the downloaded bundle on the next cold start.
+ */
+export function shouldApplyDownloadedUpdateNow(
+  result: Extract<UpdateCheckResult, { kind: 'downloaded' }>,
+): boolean {
+  return result.critical
+}
+
 export function shouldPromptForDownloadedUpdate(
   result: Extract<UpdateCheckResult, { kind: 'downloaded' }>,
   metadata: UpdateMetadata,
