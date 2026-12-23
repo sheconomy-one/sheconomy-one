@@ -52,6 +52,7 @@ import {
   type ShopRow,
 } from './crm-helpers'
 
+import { toTitleCase } from '~/lib/text-case'
 type IconComp = ComponentType<{ size?: number; color?: string }>
 
 function sourceIcon(source: string | null | undefined): { Icon: IconComp; color: string } {
@@ -1026,7 +1027,7 @@ function SellerLeadsCRM() {
                     </YStack>
                     <YStack flex={1} minWidth={0} gap="$1">
                       <Text fontSize={18} fontWeight="700" color="#0F172A" numberOfLines={1}>
-                        {selectedLead.full_name || 'N/A'}
+                        {toTitleCase(selectedLead.full_name) || 'N/A'}
                       </Text>
                       <Text fontSize={13} color="#64748B">
                         @{selectedLead.username}
@@ -1291,7 +1292,7 @@ function SellerLeadsCRM() {
                             <Avatar src={shopData.logo_url} name={shopData.shop_name} size="$5" />
                             <YStack flex={1} minWidth={0}>
                               <Text fontWeight="700" color="#1E293B" numberOfLines={1}>
-                                {shopData.shop_name}
+                                {toTitleCase(shopData.shop_name)}
                               </Text>
                               <XStack gap="$2" flexWrap="wrap" marginTop={4}>
                                 <YStack

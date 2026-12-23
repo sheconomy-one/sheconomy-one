@@ -40,6 +40,7 @@ import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
 
+import { toTitleCase } from '~/lib/text-case'
 type ConversationInfoSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -753,7 +754,7 @@ function AddMembersView({
                 <Avatar size="$4" name={candidate.fullName} src={candidate.avatarUrl ?? undefined} />
                 <YStack flex={1} minWidth={0}>
                   <Text fontSize={15} fontWeight="600" color={theme.text} numberOfLines={1}>
-                    {candidate.fullName}
+                    {toTitleCase(candidate.fullName)}
                   </Text>
                   {candidate.headline || candidate.username ? (
                     <Text fontSize={13} color={theme.textMuted} numberOfLines={1}>

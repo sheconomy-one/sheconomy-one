@@ -58,6 +58,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 export function FavoritesScreen() {
   const ui = useAppUi()
   const { hasSideRails } = useAppLayout()
@@ -457,7 +458,7 @@ export function FavoritesScreen() {
             {items.slice(0, 20).map((item) => (
               <XStack key={item.id} alignItems="center" gap="$2" justifyContent="space-between">
                 <Text flex={1} fontSize={13} color={ui.textSecondary} numberOfLines={1}>
-                  {item.title}
+                  {toTitleCase(item.title)}
                 </Text>
                 <Button
                   size="$2"
@@ -559,10 +560,10 @@ function RestockAlertSection({
         >
           <YStack flex={1} minWidth={220} gap="$1.5">
             <Text fontSize={14} fontWeight="800" color={ui.text}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
             <Text fontSize={12.5} color={ui.textSecondary}>
-              {item.shopName ?? 'Shop'} ·{' '}
+              {toTitleCase(item.shopName) || 'Shop'} ·{' '}
               {item.state === 'back_in_stock'
                 ? `Back in stock${item.stock ? ` · ${item.stock} available` : ''}`
                 : item.state === 'inactive'

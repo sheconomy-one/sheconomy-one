@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
+import { toTitleCase } from '~/lib/text-case'
 function formatViewedAt(value: string, nowMs: number | null) {
   if (nowMs == null) return ''
   const diff = nowMs - new Date(value).getTime()
@@ -82,7 +83,7 @@ export function ProfileViewersStrip() {
                 <Avatar name={viewer.fullName} src={viewer.avatarUrl ?? undefined} size="$4" />
                 <YStack flex={1} minWidth={0} gap={2}>
                   <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-                    {viewer.fullName}
+                    {toTitleCase(viewer.fullName)}
                   </Text>
                   {viewer.headline ? (
                     <Text fontSize={12} color={communityUi.textMuted} numberOfLines={2}>

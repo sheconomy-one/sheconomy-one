@@ -20,6 +20,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { toTitleCase } from '~/lib/text-case'
 type NewChatSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -212,7 +213,7 @@ export function NewChatSheet({
                   </YStack>
                   <YStack flex={1} minWidth={0}>
                     <Text fontSize={15} fontWeight="600" color={theme.text} numberOfLines={1}>
-                      {candidate.fullName}
+                      {toTitleCase(candidate.fullName)}
                     </Text>
                     {candidate.headline || candidate.username ? (
                       <Text fontSize={13} color={theme.textMuted} numberOfLines={1}>

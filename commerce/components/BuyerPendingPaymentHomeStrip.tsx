@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function BuyerPendingPaymentHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useBuyerPendingPaymentHome()
@@ -69,7 +70,7 @@ function BuyerPendingPaymentHomeRow({ card }: { card: BuyerPendingPaymentHomeCar
             Payment pending · #{card.orderNumber}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
-            {card.shopNames}
+            {toTitleCase(card.shopNames)}
           </Text>
           <Text fontSize={13} color={ui.textSecondary} numberOfLines={1}>
             {card.amountLabel}

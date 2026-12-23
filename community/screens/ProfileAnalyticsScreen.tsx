@@ -30,6 +30,7 @@ import { communityRoutes, routes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 function formatViewedAt(value: string) {
   const date = new Date(value)
   const diff = Date.now() - date.getTime()
@@ -167,7 +168,7 @@ export function ProfileAnalyticsScreen() {
                       />
                       <YStack flex={1} gap={2} minWidth={0}>
                         <Text fontSize={15} fontWeight="600" color={communityUi.text} numberOfLines={1}>
-                          {viewer.fullName}
+                          {toTitleCase(viewer.fullName)}
                         </Text>
                         {viewer.headline ? (
                           <Text fontSize={13} color={communityUi.textMuted} numberOfLines={1}>

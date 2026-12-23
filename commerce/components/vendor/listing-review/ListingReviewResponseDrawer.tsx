@@ -34,6 +34,7 @@ import { formatListingReviewDate } from '~/lib/listing-reviews/listing-reviews.u
 import { parseListingReviewReplyCreate } from '~/lib/listing-reviews/listing-reviews.validation'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 const PANEL_WIDTH = 560
 
 type ListingReviewResponseDrawerProps = {
@@ -174,7 +175,7 @@ export function ListingReviewResponseDrawer({
                 <YStack flex={1} gap={4}>
                   <XStack alignItems="center" gap="$2" flexWrap="wrap">
                     <Text fontSize={14} fontWeight="700" color={ui.text}>
-                      {reviewerName}
+                      {toTitleCase(reviewerName)}
                     </Text>
                     {review.is_verified_purchase ? (
                       <XStack alignItems="center" gap={4}>
@@ -192,7 +193,7 @@ export function ListingReviewResponseDrawer({
               <XStack alignItems="center" gap="$2">
                 <Icons.Package size={13} color={ui.textMuted} />
                 <Text fontSize={12} color={ui.textSecondary} fontWeight="600" numberOfLines={2}>
-                  {productTitle}
+                  {toTitleCase(productTitle)}
                 </Text>
               </XStack>
 

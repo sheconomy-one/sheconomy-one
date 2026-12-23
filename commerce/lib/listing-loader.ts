@@ -9,6 +9,7 @@ import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { escapeIlikePattern } from '~/lib/url/like'
+import { toTitleCase } from '~/lib/text-case'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo, plainSnippet } from '~/lib/seo/seo-helpers'
 import { productJsonLd } from '~/lib/seo/json-ld'
@@ -278,7 +279,17 @@ async function fetchListingCore(filter: {
     return { data: null, error: 'Listing not found' }
   }
 
-  return { data: data as unknown as ListingRow, error: null }
+  return { data: withDisplayCase(data as unknown as ListingRow), error: null }
+}
+
+function withDisplayCase(listing: ListingRow): ListingRow {
+  return {
+    ...listing,
+    title: toTitleCase(listing.title) || listing.title,
+    shops: listing.shops
+      ? { ...listing.shops, shop_name: toTitleCase(listing.shops.shop_name) || listing.shops.shop_name }
+      : listing.shops,
+  }
 }
 
 /** Attach shop shipping rails after first paint (separate from core PDP query). */
@@ -394,7 +405,7 @@ export function listingRowFromSummary(listing: {
   return {
     id: listing.id,
     slug: listing.slug ?? null,
-    title: listing.title,
+    title: toTitleCase(listing.title) || listing.title,
     description: null,
     price: listing.price,
     listing_type: listing.listing_type,
@@ -435,7 +446,7 @@ export function listingRowFromSummary(listing: {
     shops: listing.shop_id
       ? {
           id: listing.shop_id,
-          shop_name: listing.shop_name ?? 'Shop',
+          shop_name: toTitleCase(listing.shop_name) || 'Shop',
           logo_url: null,
           shop_currency: listing.currency ?? 'INR',
           verified: listing.shop_verified ?? null,

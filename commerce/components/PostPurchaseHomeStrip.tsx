@@ -14,6 +14,7 @@ import {
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function PostPurchaseHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { items, hasItems } = usePostPurchaseHomeNudges()
@@ -76,7 +77,7 @@ function PostPurchaseHomeRow({ item }: { item: PostPurchaseNudgeItem }) {
             {item.label}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {item.title}
+            {toTitleCase(item.title)}
           </Text>
           <Text fontSize={12} color={ui.textSecondary} numberOfLines={2}>
             {item.detail}

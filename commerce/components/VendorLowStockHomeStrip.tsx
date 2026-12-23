@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function VendorLowStockHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useVendorLowStockHome()
@@ -69,7 +70,7 @@ function VendorLowStockHomeRow({ card }: { card: VendorLowStockHomeCard }) {
             {card.stock <= 0 ? 'Out of stock' : `${card.stock} left`}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
         </YStack>
         <Icons.ChevronRight size={18} color={ui.textMuted} />

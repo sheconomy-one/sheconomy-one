@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function VendorReviewsHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useVendorReviewsHome()
@@ -69,7 +70,7 @@ function VendorReviewsHomeRow({ card }: { card: VendorReviewsHomeCard }) {
             {card.rating.toFixed(1)} stars{card.verified ? ' · Verified purchase' : ''}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
-            {card.listingTitle}
+            {toTitleCase(card.listingTitle)}
           </Text>
           <Text fontSize={13} color={ui.textSecondary} numberOfLines={2}>
             {card.preview}

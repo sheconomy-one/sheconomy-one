@@ -7,6 +7,7 @@ import {
 import type { ProfileSuggestion } from '~/community/lib/network'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type SuggestProfileRowProps = {
   profile: ProfileSuggestion
   onPress: () => void
@@ -31,7 +32,7 @@ export function SuggestProfileRow({ profile, onPress }: SuggestProfileRowProps) 
       <Avatar name={displayName} src={profile.avatar_url ?? undefined} size="$3" />
       <YStack flex={1} minWidth={0}>
         <Text fontSize={14} fontWeight="600" color={ui.text} numberOfLines={1}>
-          {displayName}
+          {toTitleCase(displayName)}
         </Text>
         {profile.headline ? (
           <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>

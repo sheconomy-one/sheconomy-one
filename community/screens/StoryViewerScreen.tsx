@@ -31,6 +31,7 @@ import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { chatRoutes, communityRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 const TEXT_IMAGE_SLIDE_MS = 5000
 const VIDEO_MAX_SLIDE_MS = 30000
 const HOLD_MS = 180
@@ -548,7 +549,7 @@ export function StoryViewerScreen() {
               <Avatar name={viewer.full_name} src={viewer.avatar_url ?? undefined} size="$3" />
               <YStack flex={1} gap={2}>
                 <Text fontWeight="600" color={communityUi.text}>
-                  {viewer.full_name}
+                  {toTitleCase(viewer.full_name)}
                 </Text>
                 <Text fontSize={12} color={communityUi.textMuted}>
                   {formatViewedAt(viewer.viewed_at)}

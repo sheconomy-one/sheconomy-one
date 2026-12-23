@@ -25,6 +25,7 @@ import { formatMoneyLabel } from '~/lib/format'
 import { commerceRoutes, communityRoutes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
 
+import { toTitleCase } from '~/lib/text-case'
 export function PickUpAgainStrip() {
   const communityUi = useCommunityUi()
   const { cards, loading, hasCards } = useSavedPostRevisit()
@@ -150,7 +151,7 @@ function PickUpAgainCardItem({ card }: { card: PickUpAgainCard }) {
               </Text>
             </XStack>
             <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={2}>
-              {card.title}
+              {toTitleCase(card.title)}
             </Text>
             {card.subtitle ? (
               <Text fontSize={12} color={communityUi.textMuted} numberOfLines={2}>

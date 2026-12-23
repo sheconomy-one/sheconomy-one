@@ -14,6 +14,7 @@ import {
 import { vendorRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function VendorDraftListingsHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useVendorDraftsHome()
@@ -75,7 +76,7 @@ function VendorDraftHomeRow({ card }: { card: VendorDraftHomeCard }) {
             Draft
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
         </YStack>
         <Icons.ChevronRight size={18} color={ui.textMuted} />

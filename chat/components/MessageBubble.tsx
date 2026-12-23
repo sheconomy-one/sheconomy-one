@@ -28,6 +28,7 @@ import { communityRoutes } from '~/lib/routes'
 import { pressNavigate } from '~/components/navigation/AppLink'
 import { isReactionStickerValue } from '~/lib/emoji/reaction-stickers'
 
+import { toTitleCase } from '~/lib/text-case'
 type MessageBubbleProps = {
   message: ChatMessage
   isOwn: boolean
@@ -348,7 +349,7 @@ export const MessageBubble = memo(function MessageBubble({
         >
           {!isOwn && senderName ? (
             <Text fontSize={12.5} fontWeight="700" color={nameColor ?? chat.brand} numberOfLines={1}>
-              {senderName}
+              {toTitleCase(senderName)}
             </Text>
           ) : null}
 

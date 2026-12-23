@@ -24,6 +24,7 @@ import { commerceRoutes } from '~/lib/routes'
 import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopHeroProps = {
   shopId: string
   shopName: string
@@ -108,7 +109,7 @@ export function ShopHero({
         <Crumb href={commerceRoutes.shops} label="Shops" />
         <Icons.ChevronRight size={12} color={ui.textMuted} />
         <Text fontSize={13} color={ui.text} fontWeight="600" numberOfLines={1} flexShrink={1}>
-          {shopName}
+          {toTitleCase(shopName)}
         </Text>
       </XStack>
 
@@ -214,7 +215,7 @@ export function ShopHero({
               lineHeight={isDesktop ? 34 : 30}
               flexShrink={1}
             >
-              {shopName}
+              {toTitleCase(shopName)}
             </Text>
             {verified ? <VerifiedTick kind="shop" subjectName={shopName} size="md" /> : null}
           </XStack>

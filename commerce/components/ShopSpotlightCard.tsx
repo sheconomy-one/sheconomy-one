@@ -21,6 +21,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { StarRating } from '~/commerce/components/StarRating'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopSpotlightCardProps = {
   shop: ShopSummary
   /** Stretch to fill grid cell width/height on browse pages. */
@@ -149,7 +150,7 @@ export function ShopSpotlightCard({ shop, fill = false, priority = false }: Shop
           justifyContent="flex-start"
         >
           <Text fontWeight="700" fontSize={14} numberOfLines={2} color={ui.text} letterSpacing={-0.2} lineHeight={18}>
-            {shop.shop_name}
+            {toTitleCase(shop.shop_name)}
           </Text>
           {location ? (
             <XStack gap={4} alignItems="center">

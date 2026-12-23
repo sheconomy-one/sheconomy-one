@@ -2,6 +2,7 @@ import { Platform } from 'react-native'
 import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { getListingCardTitle } from '~/lib/format'
+import { toSentenceCase, toTitleCase } from '~/lib/text-case'
 import {
   getListingImageUrls,
   hasListingImages,
@@ -348,8 +349,8 @@ export function mapListingRow(listing: ListingRow): ListingSummary {
   return {
     id: listing.id,
     slug: listing.slug ?? null,
-    title: listing.title,
-    card_title: cardTitle,
+    title: toTitleCase(listing.title) || listing.title,
+    card_title: toTitleCase(cardTitle) || cardTitle,
     price: listing.price,
     mrp: listing.mrp ?? null,
     price_includes_tax: listing.price_includes_tax ?? true,
@@ -365,7 +366,7 @@ export function mapListingRow(listing: ListingRow): ListingSummary {
     image_url: imageUrls[0] ?? null,
     image_urls: imageUrls,
     images,
-    shop_name: listing.shops?.shop_name ?? null,
+    shop_name: toTitleCase(listing.shops?.shop_name) || null,
     shop_id: listing.shop_id ?? null,
     shop_slug: listing.shops?.slug ?? null,
     shop_owner_user_id: listing.shops?.user_id ?? null,
@@ -768,6 +769,8 @@ function mapShopSummaryRow(
   const { shop_addresses: _address, ...shop } = row
   return {
     ...shop,
+    shop_name: toTitleCase(shop.shop_name) || shop.shop_name,
+    shop_description: shop.shop_description ? toSentenceCase(shop.shop_description) : null,
     average_rating: toNullableNumber(shop.average_rating),
     total_reviews: toNullableNumber(shop.total_reviews),
     city: address?.city ?? null,

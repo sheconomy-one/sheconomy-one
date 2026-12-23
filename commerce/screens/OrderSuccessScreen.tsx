@@ -47,6 +47,7 @@ import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { trackCommerceEvent } from '~/lib/analytics'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAYMENT_POLL_MS = 2500
 const PAYMENT_POLL_MAX = 12
 
@@ -397,7 +398,7 @@ export function OrderSuccessScreen() {
                         Order #{order.order_number}
                       </Text>
                       <Text fontSize={13} color={ui.textSecondary}>
-                        {order.shop_name ?? 'Shop'}
+                        {toTitleCase(order.shop_name) || 'Shop'}
                         {order.item_count ? ` · ${order.item_count} items` : ''}
                       </Text>
                       <Text fontSize={12} color={ui.textMuted}>

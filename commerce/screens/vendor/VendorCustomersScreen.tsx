@@ -37,6 +37,7 @@ import { useVendorCurrency } from '~/hooks/useVendorCurrency'
 import { useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 const FILTERS = [
   { id: 'all' as const, label: 'All' },
   { id: 'champion' as const, label: 'Champions' },
@@ -197,7 +198,7 @@ export function VendorCustomersScreen() {
                 >
                   <XStack justifyContent="space-between" gap="$2">
                     <Text fontWeight="800" color={ui.text} flex={1}>
-                      {row.display_name}
+                      {toTitleCase(row.display_name)}
                     </Text>
                     <Text fontSize={12} color={ui.textSecondary}>
                       {rfmSegmentLabel(row.rfm_segment)}
@@ -224,7 +225,7 @@ export function VendorCustomersScreen() {
             borderRadius={16}
           >
             <Text fontSize={20} fontWeight="800" color={ui.text}>
-              {selected.display_name}
+              {toTitleCase(selected.display_name)}
             </Text>
             <Text fontSize={13} color={ui.textSecondary}>
               {selected.username ? `@${selected.username}` : 'No handle'} ·{' '}

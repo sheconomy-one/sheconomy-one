@@ -33,6 +33,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { navigateApp } from '~/lib/platform/navigate'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 
+import { toTitleCase } from '~/lib/text-case'
 type Props = { groupId: string }
 
 function formatDate(value: string | null) {
@@ -80,7 +81,7 @@ function ShopOrderCard({
           )}
           <YStack flex={1} gap={2} minWidth={0}>
             <Text fontWeight="800" fontSize={15} color={ui.text} numberOfLines={1}>
-              {shop.shop_name}
+              {toTitleCase(shop.shop_name)}
             </Text>
             <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
               Order #{shop.order_number}
@@ -110,7 +111,7 @@ function ShopOrderCard({
         {shop.items.map((item) => (
           <XStack key={item.id} justifyContent="space-between" gap="$2">
             <Text fontSize={13} color={ui.text} flex={1} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
               <Text color={ui.textMuted}> × {item.quantity}</Text>
             </Text>
             <Text fontSize={13} fontWeight="600" color={ui.text}>

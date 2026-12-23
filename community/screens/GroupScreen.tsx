@@ -51,6 +51,7 @@ import { getGroupShareUrl } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
+import { toTitleCase } from '~/lib/text-case'
 const TABS = [
   { id: 'discussion', label: 'Discussion' },
   { id: 'about', label: 'About' },
@@ -369,7 +370,7 @@ export function GroupScreen() {
                     <Avatar name={request.full_name} src={request.avatar_url ?? undefined} size="$3" />
                     <YStack>
                       <Text fontSize={14} fontWeight="600" color={communityUi.text}>
-                        {request.full_name}
+                        {toTitleCase(request.full_name)}
                       </Text>
                       <Text fontSize={12} color={communityUi.textMuted}>
                         {request.headline || 'Requested to join'}

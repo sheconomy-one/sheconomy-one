@@ -20,6 +20,7 @@ import type { ShopReviewWithRelations } from '~/lib/shop-review/shop-review.type
 import { formatShopReviewDate } from '~/lib/shop-review/shop-review.utils'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopReviewListItemProps = {
   ui: AppUiTokens
   review: ShopReviewWithRelations
@@ -101,7 +102,7 @@ export function ShopReviewListItem({
           <YStack flex={1} minWidth={0} gap={4}>
             <XStack alignItems="center" gap="$2" flexWrap="wrap">
               <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
-                {reviewerName}
+                {toTitleCase(reviewerName)}
               </Text>
               {review.is_verified_purchase ? (
                 <XStack

@@ -30,6 +30,7 @@ import { getCreatorHubShareUrl } from '~/lib/share'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type CreatorHubScreenProps = {
   username: string
 }
@@ -219,7 +220,7 @@ export function CreatorHubScreen({ username }: CreatorHubScreenProps) {
           <YStack alignItems="center" gap={4}>
             <XStack alignItems="center" gap="$2">
               <Text fontSize={24} fontWeight="800" color={ui.text} textAlign="center">
-                {displayName}
+                {toTitleCase(displayName)}
               </Text>
               {profile.blue_verified ? (
                 <VerifiedTick kind="identity" subjectName={displayName} size="md" />

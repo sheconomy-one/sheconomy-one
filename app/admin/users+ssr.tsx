@@ -39,6 +39,7 @@ import { phone as phoneValidator } from '~/lib/validation/phone-validator'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase, type Tables, type TablesInsert, type TablesUpdate } from '~/lib/supabase'
 
+import { toTitleCase } from '~/lib/text-case'
 type ProfileRow = Tables<'profiles'>
 type ProfileInsert = TablesInsert<'profiles'>
 type ProfileUpdate = TablesUpdate<'profiles'>
@@ -919,7 +920,7 @@ function ShopLinkRow({ shop, onPress }: { shop: ShopRow; onPress: () => void }) 
       )}
       <YStack flex={1} minWidth={0}>
         <Text fontWeight="800" color="$color12" numberOfLines={1}>
-          {shop.shop_name}
+          {toTitleCase(shop.shop_name)}
         </Text>
         <Text color="$color10" fontSize={12} numberOfLines={1}>
           {shop.slug ? `/shop/${shop.slug}` : shop.id}

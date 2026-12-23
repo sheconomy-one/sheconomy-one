@@ -4,6 +4,7 @@ import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
 import { isUuid, slugifyTitle } from '~/commerce/lib/seo-urls'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { escapeIlikePattern } from '~/lib/url/like'
+import { toTitleCase } from '~/lib/text-case'
 import {
   normalizeShopAddress,
   type ShopAddress,
@@ -94,6 +95,7 @@ function mapShopRow(row: ShopRow): ShopDetail {
   const { shop_addresses, ...shop } = row
   return {
     ...shop,
+    shop_name: toTitleCase(shop.shop_name) || shop.shop_name,
     owner: null,
     address: normalizeShopAddress(shop_addresses),
   }

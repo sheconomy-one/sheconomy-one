@@ -41,6 +41,7 @@ import { getEventShareUrl } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
+import { toTitleCase } from '~/lib/text-case'
 type Tab = 'about' | 'attendees'
 
 export function EventDetailScreen() {
@@ -258,7 +259,7 @@ export function EventDetailScreen() {
                     <Avatar name={attendee.full_name} src={attendee.avatar_url ?? undefined} size="$4" />
                     <YStack flex={1} gap={2}>
                       <Text fontSize={15} fontWeight="600" color={communityUi.text}>
-                        {attendee.full_name}
+                        {toTitleCase(attendee.full_name)}
                       </Text>
                       <Text fontSize={13} color={communityUi.textMuted} numberOfLines={1}>
                         {attendee.headline || 'Attending'}

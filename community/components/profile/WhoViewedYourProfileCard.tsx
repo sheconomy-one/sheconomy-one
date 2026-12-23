@@ -23,6 +23,7 @@ import { communityRoutes } from '~/lib/routes'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 function formatViewedAt(value: string, nowMs: number | null) {
   const date = new Date(value)
   if (nowMs == null) {
@@ -177,7 +178,7 @@ export function WhoViewedYourProfileCard({
                 <YStack flex={1} gap={2} minWidth={0}>
                   <ProfileLink userId={viewer.viewerId} username={viewer.username}>
                     <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
-                      {viewer.fullName}
+                      {toTitleCase(viewer.fullName)}
                     </Text>
                   </ProfileLink>
                   {viewer.headline ? (

@@ -38,6 +38,7 @@ import type { OrderAddressSummary, OrderStatusLog } from '~/lib/orders/vendor-or
 import { readSessionValue, writeSessionValue } from '~/lib/platform/storage'
 import { supabase, type Json, type Tables } from '~/lib/supabase'
 
+import { toTitleCase } from '~/lib/text-case'
 export type CustomerOrderItemRow = Tables<'order_items'> & {
   listings?: {
     id: string
@@ -247,7 +248,7 @@ function mapOrderItem(row: CustomerOrderItemRow): CustomerOrderItem {
   return {
     id: row.id,
     listing_id: row.listing_id,
-    product_title: row.product_title,
+    product_title: toTitleCase(row.product_title) || row.product_title,
     product_sku: row.product_sku,
     quantity: row.quantity,
     unit_price: row.unit_price,
@@ -264,7 +265,7 @@ function mapOrderItem(row: CustomerOrderItemRow): CustomerOrderItem {
     listing_type: listing?.listing_type ?? null,
     image_url: primaryImageUrl(listing?.listing_images),
     shop_id: shop?.id ?? row.vendor_id,
-    shop_name: shop?.shop_name ?? null,
+    shop_name: toTitleCase(shop?.shop_name) || null,
     shop_slug: shop?.slug ?? null,
     variant_id: variantIdFromDetails(row.variation_details),
     available_stock: listing?.stock ?? null,
@@ -340,7 +341,7 @@ function mapDetail(
     payments,
     issues,
     refunds,
-    shop_name: shopNames.join(', ') || null,
+    shop_name: shopNames.map(toTitleCase).join(', ') || null,
     payment_status: (primaryPayment?.payment_status as PaymentStatus | null) ?? null,
     payment_mode: (primaryPayment?.payment_mode as PaymentMode | null) ?? null,
   }
@@ -429,7 +430,7 @@ export async function fetchCustomerOrdersByIds(
       total_amount: Number(row.total_amount ?? 0),
       estimated_delivery_date: row.estimated_delivery_date,
       created_at: row.created_at,
-      shop_name: shopNames.join(', ') || null,
+      shop_name: shopNames.map(toTitleCase).join(', ') || null,
       item_count: items.length,
       payment_status: payments[0]?.payment_status ?? null,
       payment_mode: payments[0]?.payment_mode ?? null,

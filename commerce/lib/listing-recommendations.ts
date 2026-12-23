@@ -11,6 +11,7 @@ import {
 } from '~/commerce/lib/commerce'
 import { idsFromOwnedRank, type OwnedRankKind } from '~/lib/ai/owned-service'
 
+import { toTitleCase } from '~/lib/text-case'
 const DEFAULT_LIMIT = Platform.OS === 'web' ? 12 : 6
 
 function cacheKey(
@@ -151,8 +152,8 @@ async function refreshRelated(
           items.push({
             id: row.id,
             slug: row.slug ?? null,
-            title: row.title,
-            card_title: row.title,
+            title: toTitleCase(row.title) || row.title,
+            card_title: toTitleCase(row.title) || row.title,
             price: Number(row.price),
             listing_type: 'physical',
             average_rating: null,
@@ -168,7 +169,7 @@ async function refreshRelated(
                 alt_text: row.title,
               },
             ],
-            shop_name: row.shop_name ?? null,
+            shop_name: toTitleCase(row.shop_name) || null,
             shop_id: null,
             category: null,
             created_at: null,

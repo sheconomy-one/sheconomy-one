@@ -55,6 +55,7 @@ import { getVendorOrderActions, type VendorOrderAction } from '~/commerce/compon
 import { VendorAddTrackingDrawer, type TrackingFormValues } from '~/commerce/screens/vendor/VendorAddTrackingDrawer'
 import { VendorOrderDetailDrawer } from '~/commerce/screens/vendor/VendorOrderDetailDrawer'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAGE_SIZE = 10
 
 type StatusFilter = OrderStatus | 'all'
@@ -550,7 +551,7 @@ function OrderRow({ ui, item, role, updating, isLast, onOpen, onAdvance }: RowPr
         <Avatar size="$2" name={customer?.full_name ?? 'Customer'} />
         <YStack flex={1} minWidth={0} gap={1}>
           <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
-            {customer?.full_name ?? 'Customer'}
+            {toTitleCase(customer?.full_name) || 'Customer'}
           </Text>
           <Text fontSize={11.5} color={ui.textMuted} numberOfLines={1}>
             {customer?.email ?? customer?.phone ?? '—'}
@@ -647,7 +648,7 @@ function OrderCard({ ui, item, role, updating, onOpen, onAdvance }: CardProps) {
           <Avatar size="$2" name={customer?.full_name ?? 'Customer'} />
           <YStack flex={1} minWidth={0}>
             <Text fontSize={12.5} fontWeight="700" color={ui.text} numberOfLines={1}>
-              {customer?.full_name ?? 'Customer'}
+              {toTitleCase(customer?.full_name) || 'Customer'}
             </Text>
             <Text fontSize={11} color={ui.textMuted} numberOfLines={1}>
               {formatOrderDate(item.created_at)}

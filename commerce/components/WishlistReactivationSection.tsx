@@ -17,6 +17,7 @@ import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 type WishlistReactivationSectionProps = {
   section: WishlistReactivationSectionType
   onMoveToCart: (item: WishlistReactivationItem) => void
@@ -116,7 +117,7 @@ function WishlistRow({
 
           <AppLink href={commerceRoutes.listing(item.slug ?? item.id)} asChild>
             <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           </AppLink>
 
@@ -135,7 +136,7 @@ function WishlistRow({
             ) : null}
             {item.shop_name ? (
               <Text fontSize={12} color={ui.textSecondary}>
-                {item.shop_name}
+                {toTitleCase(item.shop_name)}
               </Text>
             ) : null}
           </XStack>

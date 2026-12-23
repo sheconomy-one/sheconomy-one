@@ -14,6 +14,7 @@ import {
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function PendingReviewsHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = usePendingReviewsHome()
@@ -75,7 +76,7 @@ function PendingReviewHomeRow({ card }: { card: PendingReviewHomeCard }) {
             Leave a review
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
           <Text fontSize={13} color={ui.textSecondary} numberOfLines={2}>
             {card.detail}

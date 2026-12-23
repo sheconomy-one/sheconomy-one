@@ -46,6 +46,7 @@ import {
 } from '~/commerce/screens/vendor/vendor-listings-shared'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAGE_SIZE = 10
 
 type TypeFilter = ListingType | 'all'
@@ -767,7 +768,7 @@ function ProductTableRow({
         </YStack>
         <YStack flex={1} minWidth={0} gap={2}>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
-            {row.title}
+            {toTitleCase(row.title)}
           </Text>
           <Text fontSize={11.5} color={ui.textMuted} fontWeight="600">
             SKU: {row.sku?.trim() || listingSkuFallback(row.slug, row.id)}
@@ -899,7 +900,7 @@ function ProductMobileCard({
       <YStack flex={1} minWidth={0} gap="$1.5">
         <XStack alignItems="flex-start" justifyContent="space-between" gap="$2">
           <Text flex={1} fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {row.title}
+            {toTitleCase(row.title)}
           </Text>
           <YStack onPress={(e) => e?.stopPropagation?.()}>
             <ProductListingActionsMenu ui={ui} row={row} actions={actions} />

@@ -17,6 +17,7 @@ import {
 } from '~/components/ui/chrome'
 import { communityRoutes } from '~/lib/routes'
 
+import { toTitleCase } from '~/lib/text-case'
 export function ProfessionalSpotlightStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips, isAuthenticated } = useCommunityFeedHeader()
@@ -63,7 +64,7 @@ export function ProfessionalSpotlightStrip() {
               <YStack flex={1} minWidth={0} gap={2}>
                 <ProfileLink userId={card.userId} username={card.username}>
                   <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-                    {card.fullName}
+                    {toTitleCase(card.fullName)}
                   </Text>
                 </ProfileLink>
                 {card.headline ? (

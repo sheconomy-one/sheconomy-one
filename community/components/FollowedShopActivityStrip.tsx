@@ -25,6 +25,7 @@ import {
 } from '~/components/ui/chrome'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 export function FollowedShopActivityStrip() {
   const communityUi = useCommunityUi()
   const { cards, loading, hasCards } = useFollowedShopActivity()
@@ -156,7 +157,7 @@ function FollowedShopActivityCardItem({ card }: { card: FollowedShopActivityCard
               </Text>
             </XStack>
             <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={2}>
-              {card.title}
+              {toTitleCase(card.title)}
             </Text>
             <XStack gap={6} alignItems="center" flexWrap="wrap">
               <Text fontSize={12} fontWeight="700" color={communityUi.text}>

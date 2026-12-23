@@ -1,5 +1,6 @@
 import type { CartItemRow } from '~/commerce/lib/cart'
 
+import { toTitleCase } from '~/lib/text-case'
 /**
  * Marketplace multi-vendor key for a cart line.
  * `cart_items.shop_id` is the seller/shop unit used for split checkout & settlement.
@@ -28,7 +29,7 @@ export function groupCartItemsBySeller(items: CartItemRow[]): CartSellerGroup[] 
     map.set(sellerId, {
       seller_id: sellerId,
       shop_id: item.shop_id,
-      shop_name: item.shop_name || 'Shop',
+      shop_name: toTitleCase(item.shop_name) || 'Shop',
       items: [item],
     })
   }

@@ -56,6 +56,7 @@ import {
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 
+import { toTitleCase } from '~/lib/text-case'
 function formatPostPrice(price: number | null, currency: string | null) {
   if (price == null) return 'Free'
   return formatMoneyLabel(price, currency ?? 'INR')
@@ -474,7 +475,7 @@ function PostProductCard({
             color={communityUi.text}
             numberOfLines={multi ? 1 : 2}
           >
-            {product.title}
+            {toTitleCase(product.title)}
           </Text>
           {unavailable ? (
             <Text fontSize={12} fontWeight="600" color={communityUi.textMuted}>
@@ -501,7 +502,7 @@ function PostProductCard({
                 ) : null}
                 {product.shopName ? (
                   <Text fontSize={11} color={communityUi.textMuted} numberOfLines={1} flexShrink={1}>
-                    {product.shopName}
+                    {toTitleCase(product.shopName)}
                   </Text>
                 ) : null}
               </XStack>

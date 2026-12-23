@@ -22,6 +22,7 @@ import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type ShopSellerBuyBoxProps = {
   shopId: string
   shopName: string
@@ -139,7 +140,7 @@ export function ShopSellerBuyBox({
         </YStack>
         <YStack flex={1} gap={2} minWidth={0}>
           <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={2}>
-            {shopName}
+            {toTitleCase(shopName)}
           </Text>
           <Text fontSize={12} color={ui.textMuted}>
             {listingsCount == null

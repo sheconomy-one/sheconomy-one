@@ -89,6 +89,7 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 type ProfileHeaderActions =
   | ReactNode
   | ((helpers: { openUserList: (kind: UserListKind) => void }) => ReactNode)
@@ -735,7 +736,7 @@ function ProfileHero({
         <YStack gap="$2" marginTop="$3">
           <XStack gap="$2" alignItems="center" flexWrap="wrap">
             <Text fontSize={26} fontWeight="700" color={ui.text} letterSpacing={-0.4}>
-              {displayName}
+              {toTitleCase(displayName)}
             </Text>
             {profile.blue_verified ? (
               <VerifiedTick kind="identity" subjectName={displayName} size="md" />
@@ -1527,7 +1528,7 @@ function FounderShopCard({
             SHOP
           </Text>
           <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={1}>
-            {shop.shop_name}
+            {toTitleCase(shop.shop_name)}
           </Text>
           <Text fontSize={12} color={ui.textMuted} numberOfLines={2}>
             Storefront for this founder

@@ -11,6 +11,7 @@ import { summarizeTopProduct } from '~/lib/sales-analytics/sales-analytics-ui.ut
 import type { VendorTopProductRow } from '~/lib/sales-analytics/sales-analytics.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 type SalesAnalyticsTopProductsPanelProps = {
   ui: AppUiTokens
   products: VendorTopProductRow[]
@@ -77,7 +78,7 @@ export function SalesAnalyticsTopProductsPanel({
           </YStack>
           <YStack flex={1} minWidth={0} gap="$1">
             <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-              {product.product_title ?? 'Untitled product'}
+              {toTitleCase(product.product_title) || 'Untitled product'}
             </Text>
             <Text fontSize={12} color={ui.textMuted}>
               {summarizeTopProduct(product)}

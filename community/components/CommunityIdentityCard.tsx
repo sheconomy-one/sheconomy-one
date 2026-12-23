@@ -17,6 +17,7 @@ import { useProfile } from '~/hooks/useProfile'
 import { pageGradientStyle } from '~/lib/platform/crossStyles'
 import { communityRoutes, routes } from '~/lib/routes'
 
+import { toTitleCase } from '~/lib/text-case'
 /** professional profile identity card for the community left rail. */
 export function CommunityIdentityCard() {
   const communityUi = useCommunityUi()
@@ -113,7 +114,7 @@ export function CommunityIdentityCard() {
             />
             <YStack gap={2}>
               <Text fontSize={15} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-                {displayName}
+                {toTitleCase(displayName)}
               </Text>
               {profile.headline ? (
                 <Text fontSize={12} color={communityUi.textMuted} numberOfLines={2} lineHeight={16}>

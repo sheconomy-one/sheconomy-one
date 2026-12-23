@@ -15,6 +15,7 @@ import { useOptionalUserLocation } from '~/lib/location/UserLocationContext'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { getShopSlug } from '~/lib/supabase/commerce'
 
+import { toTitleCase } from '~/lib/text-case'
 type NearbyShopsSectionProps = {
   maxDistanceKm?: number
   title?: string
@@ -126,7 +127,7 @@ export function NearbyShopsSection({
               </YStack>
               <YStack flex={1} minWidth={0} gap={2}>
                 <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
-                  {shop.shop_name}
+                  {toTitleCase(shop.shop_name)}
                 </Text>
                 <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
                   {[shop.city, shop.state].filter(Boolean).join(', ')}

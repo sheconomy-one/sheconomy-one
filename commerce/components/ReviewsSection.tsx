@@ -16,6 +16,7 @@ import { RatingSummary } from '~/commerce/components/RatingSummary'
 import { SectionTitle } from '~/commerce/components/SectionTitle'
 import { StarRating } from '~/commerce/components/StarRating'
 
+import { toTitleCase } from '~/lib/text-case'
 type ReviewsSectionProps = {
   title: string
   summary: ReviewSummary
@@ -108,7 +109,7 @@ function ReviewCard({ review }: { review: PublicReview }) {
         <Avatar name={review.reviewerName} src={review.reviewerAvatarUrl ?? undefined} size="$3" />
         <YStack flex={1} gap={2}>
           <Text fontSize={14} fontWeight="600" color={ui.text}>
-            {review.reviewerName}
+            {toTitleCase(review.reviewerName)}
           </Text>
           <XStack gap="$2" alignItems="center" flexWrap="wrap">
             <StarRating rating={review.rating} size={12} />

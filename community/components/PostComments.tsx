@@ -29,6 +29,7 @@ import {
 } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 function formatCommentTime(value: string, nowMs: number | null) {
   const date = new Date(value)
   if (nowMs == null) {
@@ -449,7 +450,7 @@ function CommentRow({
                 cursor="pointer"
                 numberOfLines={1}
               >
-                {comment.authorName}
+                {toTitleCase(comment.authorName)}
               </Text>
             </ProfileLink>
             {!canEdit ? (

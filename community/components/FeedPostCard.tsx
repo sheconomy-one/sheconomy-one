@@ -70,6 +70,7 @@ import { CongratulateSheet } from '~/community/components/CongratulateSheet'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 
+import { toTitleCase } from '~/lib/text-case'
 const PostActionSheets = lazy(() =>
   import('~/community/components/PostActionSheets').then((module) => ({
     default: module.PostActionSheets,
@@ -283,7 +284,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     numberOfLines={1}
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {authorName}
+                    {toTitleCase(authorName)}
                   </Text>
                 </AppLink>
               ) : post.group ? (
@@ -296,7 +297,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     numberOfLines={1}
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {authorName}
+                    {toTitleCase(authorName)}
                   </Text>
                 </AppLink>
               ) : (
@@ -309,7 +310,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     numberOfLines={1}
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {authorName}
+                    {toTitleCase(authorName)}
                   </Text>
                 </ProfileLink>
               )}
@@ -1272,7 +1273,7 @@ function OriginalPostEmbed({
           />
           <YStack flex={1} gap={2} minWidth={0}>
             <Text fontSize={13} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-              {original.authorName}
+              {toTitleCase(original.authorName)}
             </Text>
             {original.authorHeadline ? (
               <Text fontSize={12} color={communityUi.textMuted} numberOfLines={1}>

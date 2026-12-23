@@ -22,6 +22,7 @@ import { commerceRoutes, chatRoutes, appRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type ListingSellerCardProps = {
   shopId: string
   shopName: string
@@ -107,7 +108,7 @@ export function ListingSellerCard({
           <YStack flex={1} minWidth={0} gap={3}>
             <XStack alignItems="center" gap="$1.5" flexWrap="wrap">
               <Text fontWeight="700" fontSize={16} color={ui.text} numberOfLines={1}>
-                {shopName}
+                {toTitleCase(shopName)}
               </Text>
               {verified ? <VerifiedTick kind="shop" subjectName={shopName} size="md" /> : null}
             </XStack>

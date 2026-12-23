@@ -46,6 +46,7 @@ import { usePageSeo } from '~/components/seo/RouteSeo'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 
+import { toTitleCase } from '~/lib/text-case'
 const BASE_TABS = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
@@ -424,7 +425,7 @@ export function CompanyPageScreen() {
                     </ProfileLink>
                     <YStack flex={1} gap={2} minWidth={0}>
                       <Text fontSize={15} fontWeight="600" color={communityUi.text}>
-                        {follower.full_name}
+                        {toTitleCase(follower.full_name)}
                       </Text>
                       <Text fontSize={13} color={communityUi.textMuted} numberOfLines={1}>
                         {follower.headline || BRAND_MEMBER_LABEL}

@@ -23,6 +23,7 @@ import { getJobShareUrl } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
+import { toTitleCase } from '~/lib/text-case'
 export function JobDetailScreen() {
   const communityUi = useCommunityUi()
   const { id } = useParams<{ id: string }>()
@@ -272,7 +273,7 @@ export function JobDetailScreen() {
                     <Avatar name={applicant.full_name} src={applicant.avatar_url || undefined} size="$3" />
                     <YStack flex={1} minWidth={0}>
                       <Text fontWeight="600" color={communityUi.text}>
-                        {applicant.full_name}
+                        {toTitleCase(applicant.full_name)}
                       </Text>
                       <Text fontSize={12} color={communityUi.textMuted}>
                         {applicant.status}

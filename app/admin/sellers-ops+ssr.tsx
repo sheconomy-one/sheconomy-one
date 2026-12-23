@@ -13,6 +13,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { formatCurrency } from '~/lib/format'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 type SellerRow = Awaited<ReturnType<typeof adminListSellers>>['data'] extends {
   sellers: infer S
 }
@@ -81,7 +82,7 @@ export default function AdminSellersOpsPage() {
             >
               <XStack justifyContent="space-between" gap="$3" flexWrap="wrap">
                 <Text fontWeight="800" fontSize={15} color={ui.text}>
-                  {shop.shop_name ?? 'Shop'}
+                  {toTitleCase(shop.shop_name) || 'Shop'}
                 </Text>
                 <Text fontSize={12} color={ui.textMuted}>
                   {shop.verified ? 'Verified' : 'Unverified'}

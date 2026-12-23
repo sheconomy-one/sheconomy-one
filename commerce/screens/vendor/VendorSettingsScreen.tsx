@@ -69,6 +69,7 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { appRoutes, vendorRoutes } from '~/lib/routes'
 import type { Href } from 'one'
 
+import { toTitleCase } from '~/lib/text-case'
 type IconType = (typeof Icons)[keyof typeof Icons]
 
 /** Ordered week (Mon → Sun) with the storage keys used in `shop_hours`. */
@@ -885,7 +886,7 @@ function MyShopInvitesPanel({ ui }: { ui: AppUiTokens }) {
         >
           <YStack flex={1} minWidth={0}>
             <Text fontSize={14} fontWeight="600" color={ui.text} numberOfLines={1}>
-              {invite.shop_name}
+              {toTitleCase(invite.shop_name)}
             </Text>
             <Text fontSize={12} color={ui.textMuted}>
               Role: {invite.role} · invited{' '}

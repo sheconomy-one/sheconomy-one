@@ -67,6 +67,7 @@ import {
 } from '~/commerce/components/vendor/vendor-fulfillment-actions'
 import { VendorFulfillmentDetailDrawer } from '~/commerce/screens/vendor/VendorFulfillmentDetailDrawer'
 
+import { toTitleCase } from '~/lib/text-case'
 const PAGE_SIZE = 10
 
 type StatusFilter = FulfillmentStatus | 'all'
@@ -337,7 +338,7 @@ export function VendorFulfillmentsPanel({
               </Text>
               <Icons.ChevronRight size={13} color={ui.textMuted} />
               <Text fontSize={12} fontWeight="700" color={ui.brand} numberOfLines={1}>
-                {shopName}
+                {toTitleCase(shopName)}
               </Text>
             </XStack>
             <XStack alignItems="center" gap="$2">
@@ -741,7 +742,7 @@ function FulfillmentRow({ ui, fulfillment, submitting, selected, isLast, onOpen,
           #{item?.orders?.order_number ?? fulfillment.fulfillment_number ?? '—'}
         </Text>
         <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
-          {item?.product_title ?? 'Product'}
+          {toTitleCase(item?.product_title) || 'Product'}
         </Text>
         <Text fontSize={11.5} color={ui.textMuted} numberOfLines={1}>
           {outstandingQuantity(fulfillment)} of {fulfillment.quantity_to_fulfill ?? 0} outstanding
@@ -891,7 +892,7 @@ function FulfillmentCard({ ui, fulfillment, submitting, selected, onOpen, onActi
             #{item?.orders?.order_number ?? fulfillment.fulfillment_number ?? '—'}
           </Text>
           <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-            {item?.product_title ?? 'Product'}
+            {toTitleCase(item?.product_title) || 'Product'}
           </Text>
           <Text fontSize={11.5} color={ui.textMuted} numberOfLines={2}>
             {display.description}

@@ -15,6 +15,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { toTitleCase } from '~/lib/text-case'
 export function NetworkSentRevisitStrip() {
   const communityUi = useCommunityUi()
   const { hideSidebarRedundantStrips, isAuthenticated } = useCommunityFeedHeader()
@@ -82,7 +83,7 @@ function NetworkSentRevisitCardItem({ card }: { card: NetworkSentRevisitCard }) 
             </Text>
           </XStack>
           <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={2} textAlign="center">
-            {card.fullName}
+            {toTitleCase(card.fullName)}
           </Text>
           {card.headline ? (
             <Text fontSize={12} color={communityUi.textMuted} numberOfLines={2} textAlign="center">

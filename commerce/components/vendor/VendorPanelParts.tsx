@@ -22,6 +22,7 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import { commerceRoutes } from '~/lib/routes'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
+import { toTitleCase } from '~/lib/text-case'
 type IconType = (typeof Icons)[keyof typeof Icons]
 
 // ============================================================================
@@ -120,7 +121,7 @@ export function VendorPanelHeader({
             <>
               <Icons.ChevronRight size={13} color={ui.textMuted} />
               <Text fontSize={12} fontWeight="700" color={ui.brand} numberOfLines={1}>
-                {shopName}
+                {toTitleCase(shopName)}
               </Text>
             </>
           ) : null}

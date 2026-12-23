@@ -76,6 +76,7 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 const SUMMARY_WIDTH = 340
 
 export function CartScreen() {
@@ -811,7 +812,7 @@ function SavedForLaterRow({
               cursor="pointer"
               hoverStyle={{ color: c.linkHover }}
             >
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           </AppLink>
           {item.variant_name ? (
@@ -925,7 +926,7 @@ function CartRow({
               cursor="pointer"
               hoverStyle={{ color: c.linkHover }}
             >
-              {item.title}
+              {toTitleCase(item.title)}
             </Text>
           </AppLink>
 

@@ -16,6 +16,7 @@ import {
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { radius } from '~/config/tokens'
 
+import { toTitleCase } from '~/lib/text-case'
 /** Phone rows cannot fit avatar + name + Follow + Connected (or Ignore + Accept). */
 const STACK_ACTIONS_BELOW_WIDTH = 520
 
@@ -101,7 +102,7 @@ export function UserListItem({
                 cursor="pointer"
                 hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
               >
-                {member.full_name}
+                {toTitleCase(member.full_name)}
               </Text>
               {member.blue_verified ? (
                 <VerifiedTick kind="identity" subjectName={member.full_name} size="sm" />

@@ -36,6 +36,7 @@ import { buildListingFulfillmentInputFromSummary, getListingCardFulfillmentLabel
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { formatRating } from '~/lib/format'
 
+import { toTitleCase } from '~/lib/text-case'
 function warmListingRoute(listing: ListingSummary, slug: string) {
   if (Platform.OS === 'web' || !listing.id) return
   const cacheKey = `route:listing:${listing.id}`
@@ -373,7 +374,7 @@ export const ListingCard = memo(function ListingCard({
                 ? { role: 'link' as const }
                 : { accessibilityRole: 'link' as const })}
             >
-              {listing.shop_name}
+              {toTitleCase(listing.shop_name)}
             </Text>
           ) : (
             <AppLink
@@ -389,13 +390,13 @@ export const ListingCard = memo(function ListingCard({
                 cursor="pointer"
                 hoverStyle={{ color: ui.brand }}
               >
-                {listing.shop_name}
+                {toTitleCase(listing.shop_name)}
               </Text>
             </AppLink>
           )
         ) : (
           <Text fontSize={13} color={ui.textMuted} numberOfLines={1} fontWeight="600" paddingHorizontal={2}>
-            {listing.shop_name}
+            {toTitleCase(listing.shop_name)}
           </Text>
         )
       ) : null}

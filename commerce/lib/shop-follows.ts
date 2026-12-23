@@ -1,5 +1,6 @@
 import { supabase } from '~/lib/supabase/client'
 
+import { toTitleCase } from '~/lib/text-case'
 export type FollowedShopSummary = {
   id: string
   shop_name: string
@@ -116,7 +117,7 @@ export async function fetchFollowedShops(
       if (!shop) return null
       return {
         id: shop.id,
-        shop_name: shop.shop_name ?? 'Shop',
+        shop_name: toTitleCase(shop.shop_name) || 'Shop',
         slug: shop.slug ?? null,
         logo_url: shop.logo_url ?? null,
         shop_description: shop.shop_description ?? null,

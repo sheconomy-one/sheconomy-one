@@ -43,6 +43,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { getOrderStatusDisplay } from '~/lib/orders/order.utils'
 import { navigateApp } from '~/lib/platform/navigate'
 
+import { toTitleCase } from '~/lib/text-case'
 type OrderStatusFilter = 'all' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
 
 const ORDER_FILTERS: Array<{ id: OrderStatusFilter; label: string }> = [
@@ -341,7 +342,7 @@ export function OrderHistoryScreen() {
                         {order.order_number ? `Order #${order.order_number}` : 'Order'}
                       </Text>
                       <Text fontSize={13} color={ui.textSecondary} numberOfLines={2}>
-                        {order.shop_names ?? 'Sheconomy shop'}
+                        {toTitleCase(order.shop_names) || 'Sheconomy shop'}
                         {order.item_count ? ` · ${order.item_count} items` : ''}
                       </Text>
                       {order.tracking_numbers ? (

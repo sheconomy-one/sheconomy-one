@@ -13,6 +13,7 @@ import {
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function BuyerListingInquiryHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useBuyerListingInquiriesHome()
@@ -69,7 +70,7 @@ function BuyerListingInquiryRow({ card }: { card: BuyerListingInquiryCard }) {
             {card.badge}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
           <Text fontSize={13} color={ui.textSecondary} numberOfLines={2}>
             {card.preview}

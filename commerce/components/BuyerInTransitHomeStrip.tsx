@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/chrome'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export function BuyerInTransitHomeStrip({ inset = false }: { inset?: boolean }) {
   const ui = useAppUi()
   const { cards, hasCards } = useBuyerInTransitHome()
@@ -69,7 +70,7 @@ function BuyerInTransitHomeRow({ card }: { card: BuyerInTransitHomeCard }) {
             {card.statusLabel} · #{card.orderNumber}
           </Text>
           <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
-            {card.shopNames}
+            {toTitleCase(card.shopNames)}
           </Text>
           <Text fontSize={13} color={ui.textSecondary} numberOfLines={2}>
             {card.detail}

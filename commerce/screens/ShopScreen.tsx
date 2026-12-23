@@ -42,6 +42,7 @@ import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
+import { toTitleCase } from '~/lib/text-case'
 const OptionSearchSheet = lazy(() =>
   import('~/components/search/OptionSearchSheet').then((module) => ({
     default: module.OptionSearchSheet,
@@ -392,7 +393,7 @@ export function ShopScreen(
                         : `${listingsCount}${listingsFeed.hasMore ? '+' : ''} result${listingsCount === 1 ? '' : 's'}`}{' '}
                       for{' '}
                       <Text fontWeight="600" color={ui.text}>
-                        {shop.shop_name}
+                        {toTitleCase(shop.shop_name)}
                       </Text>
                     </Text>
                   </YStack>

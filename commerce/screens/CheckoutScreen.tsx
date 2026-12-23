@@ -111,6 +111,7 @@ import {
   settleCheckoutWithWallet,
 } from '~/lib/wallet/platform-wallet'
 
+import { toTitleCase } from '~/lib/text-case'
 const SUMMARY_WIDTH = 320
 
 export function CheckoutScreen() {
@@ -1663,7 +1664,7 @@ export function CheckoutScreen() {
                       <XStack alignItems="center" gap="$2">
                         <SafeIcon icon={Icons.Store} size={14} color={c.secondary} />
                         <Text fontSize={13} color={c.text} fontWeight="600">
-                          {shop.shopName}
+                          {toTitleCase(shop.shopName)}
                         </Text>
                       </XStack>
                       <ShopRatingBadge info={shopHeaders.get(shop.shopId)} />
@@ -1703,7 +1704,7 @@ export function CheckoutScreen() {
                               </YStack>
                               <YStack flex={1} minWidth={0}>
                                 <Text fontSize={13} color={c.text} numberOfLines={2}>
-                                  {item.title}
+                                  {toTitleCase(item.title)}
                                 </Text>
                                 <Text fontSize={12} color={c.secondary}>
                                   Qty: {item.quantity}

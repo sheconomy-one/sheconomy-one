@@ -14,6 +14,7 @@ import {
 } from '~/components/ui/chrome'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 
+import { toTitleCase } from '~/lib/text-case'
 const STACK_ACTIONS_BELOW_WIDTH = 520
 
 type MemberRowProps = {
@@ -80,7 +81,7 @@ export function MemberRow({
                 cursor="pointer"
                 hoverStyle={{ textDecorationLine: 'underline', color: communityUi.brand }}
               >
-                {member.full_name}
+                {toTitleCase(member.full_name)}
               </Text>
               {member.blue_verified ? (
                 <VerifiedTick kind="identity" subjectName={member.full_name} size="sm" />

@@ -25,6 +25,7 @@ import { PostMediaCarousel } from '~/community/components/PostMediaCarousel'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 /**
  * LinkedIn-style article reader — full-width headline + body with engagement below.
  */
@@ -200,7 +201,7 @@ export function ArticleDetailScreen() {
               </ProfileLink>
               <YStack flex={1} minWidth={0}>
                 <Text fontSize={15} fontWeight="700" color={communityUi.text} numberOfLines={1}>
-                  {authorName}
+                  {toTitleCase(authorName)}
                 </Text>
                 {post.author?.headline ? (
                   <Text fontSize={13} color={communityUi.textMuted} numberOfLines={1}>

@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
 
+import { toTitleCase } from '~/lib/text-case'
 export function WishlistActivityStrip() {
   const communityUi = useCommunityUi()
   const { cards, hasCards } = useWishlistActivity()
@@ -96,7 +97,7 @@ function WishlistActivityCardItem({ card }: { card: WishlistActivityCard }) {
             </Text>
           </XStack>
           <Text fontSize={14} fontWeight="700" color={communityUi.text} numberOfLines={2}>
-            {card.title}
+            {toTitleCase(card.title)}
           </Text>
           <XStack gap={6} alignItems="center" flexWrap="wrap">
             <Text fontSize={12} fontWeight="700" color={communityUi.text}>

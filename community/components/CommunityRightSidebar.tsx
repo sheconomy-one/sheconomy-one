@@ -26,6 +26,7 @@ import { scheduleIdle } from '~/lib/schedule-idle'
 import { communityRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+import { toTitleCase } from '~/lib/text-case'
 type CommunitySidebarPin = 'document' | 'viewport'
 
 export function CommunityRightSidebar({ pin = 'document' }: { pin?: CommunitySidebarPin }) {
@@ -219,7 +220,7 @@ export function CommunityRightSidebar({ pin = 'document' }: { pin?: CommunitySid
                     />
                   </YStack>
                   <Text fontSize={14} fontWeight="500" color={communityUi.text} numberOfLines={1} flex={1}>
-                    {member.full_name}
+                    {toTitleCase(member.full_name)}
                   </Text>
                 </XStack>
               </ProfileLink>

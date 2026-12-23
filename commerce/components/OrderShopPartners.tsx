@@ -15,6 +15,7 @@ import {
 } from '~/commerce/lib/shop-commerce'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { toTitleCase } from '~/lib/text-case'
 export type OrderShopEntry = {
   shopId: string
   shopName: string
@@ -85,7 +86,7 @@ export function OrderShopPartners({
               <XStack alignItems="center" gap="$2">
                 <SafeIcon icon={Icons.Store} size={15} color={ui.brand} />
                 <Text fontWeight="600" fontSize={14} color={ui.text} numberOfLines={1} flex={1}>
-                  {shop.shopName}
+                  {toTitleCase(shop.shopName)}
                 </Text>
               </XStack>
 

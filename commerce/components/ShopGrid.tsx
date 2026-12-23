@@ -7,6 +7,7 @@ import { getShopSlug } from '~/commerce/lib/seo-urls'
 import { ViewportMount } from '~/components/ViewportMount'
 import { XStack } from '~/components/ui/chrome'
 import { commerceRoutes } from '~/lib/routes'
+import { toTitleCase } from '~/lib/text-case'
 type ShopGridProps = {
   shops: ShopSummary[]
   columns?: 1 | 2 | 3 | 4 | 5 | 6
@@ -81,7 +82,7 @@ export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
                 href={String(commerceRoutes.shop(getShopSlug(shop)))}
                 tabIndex={-1}
               >
-                {shop.shop_name}
+                {toTitleCase(shop.shop_name)}
               </a>
             ))}
           </nav>

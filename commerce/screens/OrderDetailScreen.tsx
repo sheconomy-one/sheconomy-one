@@ -64,6 +64,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
 
+import { toTitleCase } from '~/lib/text-case'
 function addressLines(address: OrderAddressSummary | null | undefined): string[] {
   if (!address) return []
   return [
@@ -607,12 +608,12 @@ export function OrderDetailScreen({ orderId }: OrderDetailScreenProps) {
                         {item.listing_slug ? (
                           <AppLink href={commerceRoutes.listing(item.listing_slug)} asChild>
                             <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-                              {item.product_title}
+                              {toTitleCase(item.product_title)}
                             </Text>
                           </AppLink>
                         ) : (
                           <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={2}>
-                            {item.product_title}
+                            {toTitleCase(item.product_title)}
                           </Text>
                         )}
                         <Text fontSize={12} color={ui.textMuted}>

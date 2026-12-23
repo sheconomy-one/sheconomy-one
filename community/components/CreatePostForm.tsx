@@ -82,6 +82,7 @@ import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { maxLength, optionalUrl } from '~/lib/validation'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
+import { toTitleCase } from '~/lib/text-case'
 const MAX_POST_LENGTH = 3000
 const MAX_ARTICLE_LENGTH = 12000
 const MAX_POLL_OPTIONS = 4
@@ -1073,7 +1074,7 @@ export function CreatePostForm({
           <Avatar name={displayName} src={profile?.avatar_url ?? undefined} size="$5" />
           <YStack gap={4} flex={1}>
             <Text fontSize={16} fontWeight="700" color={communityUi.text}>
-              {displayName}
+              {toTitleCase(displayName)}
             </Text>
             <XStack
               alignSelf="flex-start"
@@ -2257,7 +2258,7 @@ function AttachedProductRow({
       </YStack>
       <YStack flex={1} gap={2} minWidth={0}>
         <Text fontSize={14} fontWeight="600" color={communityUi.text} numberOfLines={1}>
-          {product.title}
+          {toTitleCase(product.title)}
         </Text>
         <Text fontSize={12} color={communityUi.textMuted} numberOfLines={1}>
           {[formatListingPrice(product.price, product.currency), product.shopName].filter(Boolean).join(' · ')}
