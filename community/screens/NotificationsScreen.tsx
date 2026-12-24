@@ -19,6 +19,7 @@ import {
 } from '~/community/lib/notifications'
 import { ScreenSearchField } from '~/components/search'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
+import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { filterBySearchQuery } from '~/lib/search'
 import { useCommunityUi } from '~/community/lib/community-theme'
@@ -133,6 +134,8 @@ export function NotificationsScreen() {
     if (!user?.id || !cacheKey) return
     let cancelled = false
     void (async () => {
+      if (Platform.OS !== 'web') await ensureAppCacheHydrated()
+      if (cancelled) return
       const cached =
         peekAppCache<NotificationsCache>(cacheKey) ??
         (await readAppCache<NotificationsCache>(cacheKey))

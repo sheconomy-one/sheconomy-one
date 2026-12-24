@@ -7,7 +7,7 @@ import { clearAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cach
  */
 
 export const MAX_ROUTE_DISK_ENTRIES = 40
-const INDEX_KEY = 'route-disk-cache:index'
+export const ROUTE_DISK_INDEX_KEY = 'route-disk-cache:index'
 
 let queue: Promise<void> = Promise.resolve()
 
@@ -33,10 +33,10 @@ export function rememberRouteResult<T>(key: string, value: T): Promise<void> {
   if (!isCacheableRouteResult(value)) return queue
   queue = queue
     .then(async () => {
-      const current = (await readAppCache<string[]>(INDEX_KEY)) ?? []
+      const current = (await readAppCache<string[]>(ROUTE_DISK_INDEX_KEY)) ?? []
       const { index, evicted } = nextRouteDiskIndex(Array.isArray(current) ? current : [], key)
       await writeAppCache(key, value)
-      await writeAppCache(INDEX_KEY, index)
+      await writeAppCache(ROUTE_DISK_INDEX_KEY, index)
       await Promise.all(evicted.map((k) => clearAppCache(k)))
     })
     .catch(() => {})

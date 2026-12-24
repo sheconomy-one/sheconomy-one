@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
+import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh, markFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
@@ -311,6 +312,8 @@ export function usePaginatedFeed<T extends { id: string }>({
     void (async () => {
       let hasCached = false
       if (cacheKey) {
+        if (Platform.OS !== 'web') await ensureAppCacheHydrated()
+        if (cancelled) return
         const cached =
           initialDataSnapshot ??
           peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) ??
