@@ -2,7 +2,6 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
-import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { YStack } from '~/components/ui/chrome'
 import { InteractionMount } from '~/components/InteractionMount'
 import { AppAccessGate } from '~/components/auth/AppAccessGate'
@@ -339,7 +338,7 @@ export function AppShell({ children }: AppShellProps) {
                     zIndex: 0,
                   }}
                 >
-                  <Suspense fallback={<SoftLoadFallback />}>{children}</Suspense>
+                  {children}
                 </div>
                 <WarmTopTabRoutes />
                 {showCommerceFooter ? <CommerceDesktopFooter /> : null}
@@ -384,7 +383,7 @@ export function AppShell({ children }: AppShellProps) {
                       zIndex: 0,
                     }}
                   >
-                    <Suspense fallback={<SoftLoadFallback />}>{children}</Suspense>
+                    {children}
                   </div>
                 ) : (
                   <YStack
@@ -398,7 +397,7 @@ export function AppShell({ children }: AppShellProps) {
                     zIndex={0}
                     role="main"
                   >
-                    <Suspense fallback={<SoftLoadFallback />}>{children}</Suspense>
+                    {children}
                   </YStack>
                 )}
                 <WarmTopTabRoutes />
