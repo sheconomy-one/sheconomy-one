@@ -17,7 +17,7 @@ import {
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type GenderVerificationHandoffPanelProps = {
-  onVerified: () => void
+  onVerified: (outcome: { isFemale: boolean }) => void
   onClose: () => void
   /** Present when this computer has a camera and can run the check itself. */
   onUseCamera?: () => void
@@ -76,7 +76,7 @@ export function GenderVerificationHandoffPanel({
             finished = true
             if (timer) clearInterval(timer)
             setStatus('Verified')
-            onVerifiedRef.current()
+            onVerifiedRef.current({ isFemale: poll.genderDetected === true })
           }
         })()
       }, 2000)

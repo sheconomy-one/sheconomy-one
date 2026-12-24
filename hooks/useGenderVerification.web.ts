@@ -34,8 +34,13 @@ import {
   summarizeGenderSamples,
 } from '~/lib/gender-verification'
 
+export type GenderVerificationOutcome = {
+  /** True when the completed check read female and unlocks the full app. */
+  isFemale: boolean
+}
+
 type UseGenderVerificationOptions = {
-  onVerified?: () => void
+  onVerified?: (outcome: GenderVerificationOutcome) => void
   /** Phone opened this attempt from a desktop QR code. */
   handoffToken?: string | null
 }
@@ -48,6 +53,7 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
   const [blinkCount, setBlinkCount] = useState(0)
   const [instruction, setInstruction] = useState('Start when you are ready')
   const [diagnostics, setDiagnostics] = useState<VerificationDiagnostics | null>(null)
+  const [verifiedFemale, setVerifiedFemale] = useState<boolean | null>(null)
   const [tracking, setTracking] = useState<FaceTrackingStatus>({
     faceDetected: false,
     faceCentered: false,
@@ -219,6 +225,7 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
         }
 
         const submittedLivenessScore = Math.max(livenessScore, avgLive)
+        const detectedFemale = verdict.status === 'pass'
         const {
           result,
           error: submitError,
@@ -227,7 +234,7 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
           sessionId: activeSessionId,
           detectedBlinks,
           livenessScore: submittedLivenessScore,
-          genderDetected: verdict.status === 'pass',
+          genderDetected: detectedFemale,
           genderConfidence: verdict.femaleScore,
           handoffToken: handoffTokenRef.current,
           clientMetrics: {
@@ -245,15 +252,14 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
         sessionIdRef.current = submittedSessionId
 
         if (submitError) throw new Error(submitError)
-        if (verdict.status === 'fail') {
-          throw createGenderVerificationError(GENDER_ERROR_CODES.NOT_ELIGIBLE)
-        }
         if (!result?.ok) throw new Error(result?.message ?? 'Verification failed.')
 
+        const isFemale = result.genderDetected ?? detectedFemale
         stopCamera()
+        setVerifiedFemale(isFemale)
         setPhase('success')
-        setInstruction('Verified successfully')
-        onVerified?.()
+        setInstruction(isFemale ? 'Verified successfully' : 'Verification saved')
+        onVerified?.({ isFemale })
         return 'done'
       } catch (submitFailure) {
         const message =
@@ -429,6 +435,7 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
 
     setError(null)
     setDiagnostics(null)
+    setVerifiedFemale(null)
     setSoftRetrying(false)
     clearSoftRetryTimer()
     setPhase('loading')
@@ -544,6 +551,7 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
     setSoftRetrying(false)
     setBlinkCount(0)
     setDiagnostics(null)
+    setVerifiedFemale(null)
     setError(null)
     setPhase('idle')
     setInstruction('Start when you are ready')
@@ -585,6 +593,7 @@ export function useGenderVerification({ onVerified, handoffToken }: UseGenderVer
     tracking,
     softRetrying,
     diagnostics,
+    verifiedFemale,
     containerRef,
     start,
     reset,

@@ -1,4 +1,3 @@
-import { Platform } from 'react-native'
 import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { getListingCardTitle } from '~/lib/format'
@@ -1462,26 +1461,36 @@ async function ensureStorefrontCategoryCovers(from: number, to: number): Promise
         return true
       })
       .map((row) => row.category_id)
-    const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
 
-    const coverById = new Map<string, string>()
-    for (const row of rows) {
-      coverChecked.add(row.category_id)
-      const best = [
-        categoryArtworkUrl(row.category_image_url),
-        listingCovers.get(row.category_id) ?? null,
-        bestCoverFromDescendants(row.category_id, byId, listingCovers),
-        treeCovers.get(row.category_id) ?? null,
-      ]
-        .filter((value): value is string => Boolean(value))
-        .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))[0]
-      if (best) coverById.set(row.category_id, best)
+    const applyCovers = (treeCovers: Map<string, string>) => {
+      const coverById = new Map<string, string>()
+      for (const row of rows) {
+        coverChecked.add(row.category_id)
+        const best = [
+          categoryArtworkUrl(row.category_image_url),
+          listingCovers.get(row.category_id) ?? null,
+          bestCoverFromDescendants(row.category_id, byId, listingCovers),
+          treeCovers.get(row.category_id) ?? null,
+        ]
+          .filter((value): value is string => Boolean(value))
+          .sort((a, b) => coverUrlScore(b) - coverUrlScore(a))[0]
+        if (best) coverById.set(row.category_id, best)
+      }
+      if (!coverById.size) return
+      cache.items = cache.items.map((item) => {
+        const cover = coverById.get(item.category_id)
+        return cover ? { ...item, category_image_url: cover } : item
+      })
     }
-    if (!coverById.size) return
-    cache.items = cache.items.map((item) => {
-      const cover = coverById.get(item.category_id)
-      return cover ? { ...item, category_image_url: cover } : item
-    })
+
+    // Listing photos unblock the rail. Parent-aisle tree walks are extra
+    // round trips, so they fill in after the first paint instead of holding it.
+    applyCovers(new Map())
+    if (needsTreeCover.length) {
+      void fetchTreeListingCoversForCategories(needsTreeCover).then((treeCovers) => {
+        applyCovers(treeCovers)
+      })
+    }
   })()
     // Tiles keep their curated art or icon; never fail the rail on a cover miss.
     .catch(() => {})
@@ -1672,20 +1681,14 @@ export async function fetchHomeBootstrap(): Promise<{
       settledFeed(() => fetchListingFeedPage('featured', 0)),
     ])
 
+  // One wave: home cards need shops and feeds together. A second native wave
+  // added a full round trip before the first screen could paint.
   const bootstrapResults = await (async () => {
-    if (Platform.OS === 'web') {
-      const [statsResult, shops, feeds] = await Promise.all([
-        fetchStats(),
-        fetchShops(),
-        fetchFeeds(),
-      ])
-      return [statsResult, shops, ...feeds] as const
-    }
-
-    // Keep native requests in two waves; concurrent Supabase reads can race
-    // with FileReader on physical iOS devices.
-    const [statsResult, shops] = await Promise.all([fetchStats(), fetchShops()])
-    const feeds = await fetchFeeds()
+    const [statsResult, shops, feeds] = await Promise.all([
+      fetchStats(),
+      fetchShops(),
+      fetchFeeds(),
+    ])
     return [statsResult, shops, ...feeds] as const
   })()
 

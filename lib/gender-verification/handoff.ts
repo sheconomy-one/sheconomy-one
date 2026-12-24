@@ -10,6 +10,8 @@ export type GenderVerificationHandoff = {
 export type GenderVerificationHandoffStatus = {
   status: 'pending' | 'opened' | 'verified' | 'expired' | 'missing' | 'unknown'
   failureReason: string | null
+  /** Female flag after a completed phone check. */
+  genderDetected?: boolean | null
 }
 
 /** Phones and tablets do the camera check themselves. Computers show a QR code. */
@@ -62,7 +64,11 @@ export async function pollGenderVerificationHandoff(id: string): Promise<GenderV
     p_id: id,
   } as never)
   if (error) return { status: 'unknown', failureReason: error.message }
-  const row = data as { status?: string; failure_reason?: string | null } | null
+  const row = data as {
+    status?: string
+    failure_reason?: string | null
+    gender_detected?: boolean | null
+  } | null
   const status = row?.status
   if (
     status === 'pending' ||
@@ -71,7 +77,11 @@ export async function pollGenderVerificationHandoff(id: string): Promise<GenderV
     status === 'expired' ||
     status === 'missing'
   ) {
-    return { status, failureReason: row?.failure_reason ?? null }
+    return {
+      status,
+      failureReason: row?.failure_reason ?? null,
+      genderDetected: typeof row?.gender_detected === 'boolean' ? row.gender_detected : null,
+    }
   }
   return { status: 'unknown', failureReason: null }
 }

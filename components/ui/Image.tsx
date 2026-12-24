@@ -9,7 +9,6 @@ import {
   optimizerRetryUrl,
   optimizerSizes,
   optimizerSrcSet,
-  originalUrlFromOptimized,
   withDisplayImageSize,
 } from '~/lib/media/display-image-url'
 
@@ -147,11 +146,8 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
         setActiveUri((current) => (current === retry ? current : retry))
         return
       }
-      const original = originalUrlFromOptimized(typeof activeUri === 'string' ? activeUri : undefined)
-      if (original && original !== activeUri) {
-        setActiveUri((current) => (current === original ? current : original))
-        return
-      }
+      // A failed resize must not download the CloudFront original. Those files
+      // are often several megabytes and stall every card behind them.
       // CloudFront-only delivery — do not fall back to Supabase Storage.
       if (typeof onError === 'function') {
         ;(onError as (event?: unknown) => void)(event)

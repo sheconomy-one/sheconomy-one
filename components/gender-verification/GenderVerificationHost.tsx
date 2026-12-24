@@ -7,7 +7,7 @@ import { GenderDeniedModal } from '~/components/gender-verification/GenderDenied
 import { GenderVerificationModal } from '~/components/gender-verification/GenderVerificationModal'
 import { requiresGenderVerification } from '~/config/route-protection.config'
 import { useProfile } from '~/hooks/useProfile'
-import { hasVerifiedFemaleAccess } from '~/lib/auth/access'
+import { canAccessPath, hasVerifiedFemaleAccess } from '~/lib/auth/access'
 import { isSafeReturnPath } from '~/lib/auth/redirect'
 import { GENDER_VERIFICATION_PROMPT } from '~/lib/gender-verification'
 import { buildVerificationDeniedRedirect, isHumanVerificationIntentPath } from '~/lib/gender-verification/denied-redirect'
@@ -308,11 +308,11 @@ export function GenderVerificationHost({ suspended = false }: { suspended?: bool
     }
   }, [closeVerificationFlow, pathname])
 
-  const handleVerified = useCallback(() => {
-    // Apply the new access synchronously for every consumer — a tab press that
-    // races the refetch must not be treated as unverified.
+  const handleVerified = useCallback((outcome: { isFemale: boolean }) => {
+    // Apply the detected result synchronously — a tab press that races the
+    // refetch must not treat a completed male check as full access.
     if (profile?.id) {
-      patchSessionProfile(profile.id, { is_verified: true, gender: true })
+      patchSessionProfile(profile.id, { is_verified: true, gender: outcome.isFemale })
     } else {
       refreshProfiles()
     }
@@ -321,9 +321,12 @@ export function GenderVerificationHost({ suspended = false }: { suspended?: bool
 
     void readVerificationReturnTo().then((returnTo) => {
       void clearVerificationReturnTo()
-      if (isSafeReturnPath(returnTo)) {
-        replaceApp(returnTo as Href)
+      if (!isSafeReturnPath(returnTo)) return
+      if (!outcome.isFemale && !canAccessPath('male', returnTo, true)) {
+        replaceApp(commerceRoutes.home)
+        return
       }
+      replaceApp(returnTo as Href)
     })
   }, [closeVerificationFlow, profile?.id])
 

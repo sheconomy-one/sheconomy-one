@@ -85,8 +85,8 @@ export function summarizeGenderSamples(
     return { status: 'pass', femaleScore, femaleRatio, samples: usable.length }
   }
 
-  // Mostly-male but close to the line: ask for another round instead of a
-  // final "not a woman" that would store gender = false.
+  // Mostly-male but close to the line: ask for another round instead of storing
+  // a male result from an unclear read.
   if (femaleScore >= options.threshold - options.borderlineBand) {
     return { status: 'insufficient', femaleScore, femaleRatio, samples: usable.length }
   }

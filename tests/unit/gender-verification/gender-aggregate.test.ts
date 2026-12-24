@@ -20,22 +20,26 @@ const female = (confidence: number): GenderSample => ({ isFemale: true, confiden
 const male = (confidence: number): GenderSample => ({ isFemale: false, confidence })
 
 /**
- * Mirror of the server pass rule in
- * `complete_gender_verification_session`. `profiles.gender` is the female
- * boolean; access also needs blinks and liveness. Confidence is stored, not gated.
+ * Mirror of the server completion rule in
+ * `complete_gender_verification_session`. A live blink check completes for
+ * either gender. `profiles.gender` is the female boolean and decides full access.
  */
-function serverWouldVerify(input: {
+function serverWouldComplete(input: {
   detectedBlinks: number
   livenessScore: number
-  genderDetected: boolean
-  genderConfidence: number
 }): boolean {
   return (
     input.detectedBlinks >= GENDER_VERIFICATION.requiredBlinks &&
-    input.livenessScore >= GENDER_VERIFICATION.minLivenessScore &&
-    input.genderDetected === true &&
-    input.genderConfidence >= 0
+    input.livenessScore >= GENDER_VERIFICATION.minLivenessScore
   )
+}
+
+function serverWouldUnlockFullAccess(input: {
+  detectedBlinks: number
+  livenessScore: number
+  genderDetected: boolean
+}): boolean {
+  return serverWouldComplete(input) && input.genderDetected === true
 }
 
 describe('femaleProbability', () => {
@@ -190,38 +194,49 @@ describe('persona runs (client verdict → server bar)', () => {
     expect(verdict.status).toBe('pass')
     expect(verdict.femaleScore).not.toBeNull()
 
-    const verified = serverWouldVerify({
-      detectedBlinks: GENDER_VERIFICATION.requiredBlinks,
-      livenessScore: 0.82,
-      genderDetected: true,
-      genderConfidence: verdict.femaleScore ?? 0,
-    })
-    expect(verified).toBe(true)
+    expect(
+      serverWouldUnlockFullAccess({
+        detectedBlinks: GENDER_VERIFICATION.requiredBlinks,
+        livenessScore: 0.82,
+        genderDetected: true,
+      }),
+    ).toBe(true)
   })
 
-  it('male user: a run of mostly-male frames fails the client verdict and never reaches a passing score', () => {
+  it('male user: a live run of mostly-male frames completes verification without full access', () => {
     const samples = [male(0.9), male(0.86), female(0.55), male(0.91), male(0.88), male(0.84)]
     const verdict = summarizeGenderSamples(samples, AGG)
 
     expect(verdict.status).toBe('fail')
-
-    const verified = serverWouldVerify({
-      detectedBlinks: GENDER_VERIFICATION.requiredBlinks,
-      livenessScore: 0.82,
-      genderDetected: false,
-      genderConfidence: verdict.femaleScore ?? 0,
-    })
-    expect(verified).toBe(false)
+    expect(
+      serverWouldComplete({
+        detectedBlinks: GENDER_VERIFICATION.requiredBlinks,
+        livenessScore: 0.82,
+      }),
+    ).toBe(true)
+    expect(
+      serverWouldUnlockFullAccess({
+        detectedBlinks: GENDER_VERIFICATION.requiredBlinks,
+        livenessScore: 0.82,
+        genderDetected: false,
+      }),
+    ).toBe(false)
   })
 
-  it('a non-female result never verifies, however strong the liveness read', () => {
-    const verified = serverWouldVerify({
-      detectedBlinks: GENDER_VERIFICATION.requiredBlinks + 5,
-      livenessScore: 1,
-      genderDetected: false,
-      genderConfidence: 0.4,
-    })
-    expect(verified).toBe(false)
+  it('a male result completes the live check and stays off full access', () => {
+    expect(
+      serverWouldComplete({
+        detectedBlinks: GENDER_VERIFICATION.requiredBlinks + 5,
+        livenessScore: 1,
+      }),
+    ).toBe(true)
+    expect(
+      serverWouldUnlockFullAccess({
+        detectedBlinks: GENDER_VERIFICATION.requiredBlinks + 5,
+        livenessScore: 1,
+        genderDetected: false,
+      }),
+    ).toBe(false)
   })
 
   it('a female label under the old confidence floor still verifies', () => {
@@ -231,11 +246,10 @@ describe('persona runs (client verdict → server bar)', () => {
     )
     expect(verdict.status).toBe('pass')
     expect(
-      serverWouldVerify({
+      serverWouldUnlockFullAccess({
         detectedBlinks: GENDER_VERIFICATION.requiredBlinks,
         livenessScore: 0.82,
         genderDetected: true,
-        genderConfidence: verdict.femaleScore ?? 0,
       }),
     ).toBe(true)
   })

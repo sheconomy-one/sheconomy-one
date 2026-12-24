@@ -8,6 +8,8 @@ export type CompleteVerificationResult = {
   ok: boolean
   message: string
   verified?: boolean
+  /** Female flag written by the server. True unlocks the full app. */
+  genderDetected?: boolean
 }
 
 export type CompleteVerificationInput = {
@@ -87,6 +89,8 @@ export async function completeGenderVerificationSession(input: CompleteVerificat
           (ok ? 'Verification complete.' : 'Verification failed.'),
       ),
       verified: ok,
+      genderDetected:
+        typeof payload?.gender_detected === 'boolean' ? payload.gender_detected : undefined,
     } satisfies CompleteVerificationResult,
     error: null as string | null,
   }
