@@ -166,8 +166,8 @@ export function ListingBrowseView({
             listings={items}
             columns={gridColumns as 2 | 3 | 4 | 5 | 6}
             showQuickAdd={showQuickAdd}
-            priorityCount={2}
-            firstPaintCount={4}
+            priorityCount={4}
+            firstPaintCount={8}
             sponsoredItems={sponsoredItems}
             onSponsoredEvent={onSponsoredEvent}
           />

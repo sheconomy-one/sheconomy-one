@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import { qualityFromNetInfo, setNetworkQuality } from '~/lib/connectivity/network-quality'
 import { resolveOnline } from '~/lib/connectivity/resolve-online'
 
 type ConnectivityContextValue = {
@@ -57,6 +58,7 @@ export function ConnectivityProvider({ children }: { children: ReactNode }) {
       const online = resolveOnline(state)
       setIsOnline(online)
       setIsInternetReachable(state.isInternetReachable)
+      setNetworkQuality(qualityFromNetInfo(state, online))
 
       if (!online) {
         wasOfflineRef.current = true

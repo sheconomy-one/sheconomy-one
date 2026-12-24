@@ -22,6 +22,7 @@ import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import {
   Avatar,
   Button,
+  CardGridSkeleton,
   EmptyState,
   Icons,
   Spinner,
@@ -840,11 +841,7 @@ export function UnifiedSearchScreen({
 
         {!gated && query && scope !== 'listings' && !(aiMode && aiResultKind !== 'listing') ? (
           <YStack gap="$5" width="100%" minHeight={200}>
-            {loading ? (
-              <YStack paddingVertical="$8" alignItems="center">
-                <Spinner size="large" />
-              </YStack>
-            ) : null}
+            {loading ? <CardGridSkeleton count={6} /> : null}
             {error ? (
               <Text color={ui.danger}>
                 {toUserFacingError(error, 'Search is unavailable right now. Please try again.')}

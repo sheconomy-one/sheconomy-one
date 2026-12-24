@@ -4,6 +4,8 @@ import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { CategorySummary } from '~/lib/supabase/commerce'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { withDisplayImageSize } from '~/lib/media/display-image-url'
+import { prefetchImages } from '~/lib/media/image-prefetch'
 
 import {
   CategoryChip,
@@ -96,6 +98,14 @@ export function ShopByCategorySection({
       onLoadMore()
     }
   }, [categories.length, hasMore, isLoading, isLoadingMore, onLoadMore])
+
+  useEffect(() => {
+    prefetchImages(
+      categories
+        .slice(0, FEATURED_COUNT)
+        .map((category) => withDisplayImageSize(category.category_image_url, 320)),
+    )
+  }, [categories])
 
   if (categories.length === 0) {
     if (!isLoading) return null

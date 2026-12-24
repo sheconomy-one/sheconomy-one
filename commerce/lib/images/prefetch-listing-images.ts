@@ -5,6 +5,10 @@ import {
 import { getListingImageUrls } from '~/lib/listing-images'
 import { prefetchImages } from '~/lib/media/image-prefetch'
 import { isVideoMediaUrl } from '~/community/lib/post-media'
+import {
+  getNetworkQuality,
+  shouldSkipBackgroundPrefetch,
+} from '~/lib/connectivity/network-quality'
 
 /** Must match the `displaySize` ListingCard renders. */
 export const LISTING_CARD_DISPLAY_SIZE: ListingImageDisplaySize = {
@@ -46,10 +50,12 @@ function displayUrls(urls: string[], size: ListingImageDisplaySize): string[] {
 
 /** First card image for every listing in a grid or rail. */
 export function prefetchListingCardImages(listings: ReadonlyArray<ListingImageSource>): void {
+  if (shouldSkipBackgroundPrefetch()) return
   const first = listings
     .map((listing) => getListingImageUrls(listing.image_urls, listing.image_url)[0])
     .filter((url): url is string => Boolean(url))
-  prefetchImages(displayUrls(first, LISTING_CARD_DISPLAY_SIZE))
+  const limit = getNetworkQuality() === 'moderate' ? 6 : first.length
+  prefetchImages(displayUrls(first.slice(0, limit), LISTING_CARD_DISPLAY_SIZE))
 }
 
 /** Product-page gallery photos, ahead of opening the listing. */
@@ -57,7 +63,9 @@ export function prefetchListingGalleryImages(
   urls: ReadonlyArray<string | null | undefined>,
   options: { desktop?: boolean } = {},
 ): void {
+  if (shouldSkipBackgroundPrefetch()) return
   const clean = urls.filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
   const size = options.desktop ? LISTING_DESKTOP_GALLERY_DISPLAY_SIZE : LISTING_GALLERY_DISPLAY_SIZE
-  prefetchImages(displayUrls(clean.slice(0, GALLERY_PREFETCH_LIMIT), size))
+  const limit = getNetworkQuality() === 'moderate' ? 2 : GALLERY_PREFETCH_LIMIT
+  prefetchImages(displayUrls(clean.slice(0, limit), size))
 }

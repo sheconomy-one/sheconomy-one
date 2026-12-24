@@ -3,6 +3,7 @@ import { Platform } from 'react-native'
 
 import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 import { FEED_FRESH_MS, isFeedFresh, markFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { toUserFacingError } from '~/lib/errors/user-facing'
@@ -22,7 +23,7 @@ type PrefetchBuffer<T> = {
 }
 
 /** Start next-page prefetch after first paint. Web waits longer so Lighthouse TTI can settle. */
-const PREFETCH_IDLE_MS = Platform.OS === 'web' ? 8000 : 80
+const PREFETCH_IDLE_MS = Platform.OS === 'web' ? 1800 : 400
 /** Debounce only enough to collapse FlashList fling storms. */
 const LOAD_MORE_DEBOUNCE_MS = 120
 
@@ -64,12 +65,11 @@ export function usePaginatedFeed<T extends { id: string }>({
         : null,
     [initialData],
   )
-  // Web SSR HTML and the first client paint must match. In-memory cache is
-  // process-local, so a warm server cache would otherwise hydrate against an
-  // empty browser cache and throw React #418. Native can paint cache immediately.
+  // Web SSR HTML and the first client paint must match. After hydrate, SPA tab
+  // switches can paint the last session cache instead of waiting on the network.
   const initialSnapshot =
     initialDataSnapshot ??
-    (Platform.OS !== 'web' && cacheKey ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null)
+    (cacheKey && canPaintFeedCache() ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null)
   const [items, setItems] = useState<T[]>(initialSnapshot?.items ?? [])
   const [page, setPage] = useState(initialSnapshot?.page ?? 0)
   const [hasMore, setHasMore] = useState(initialSnapshot?.hasMore ?? true)

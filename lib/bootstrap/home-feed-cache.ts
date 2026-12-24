@@ -28,6 +28,7 @@ export function seedHomeFeedCaches(input: {
   physical: PaginatedResult<ListingSummary>
   digital: PaginatedResult<ListingSummary>
   trending: PaginatedResult<ListingSummary>
+  featured: PaginatedResult<ListingSummary>
   categories: PaginatedResult<CategorySummary>
 }): void {
   if (!input.shops.error) {
@@ -41,6 +42,9 @@ export function seedHomeFeedCaches(input: {
   }
   if (!input.trending.error) {
     void writeAppCache(CACHE_KEYS.listingFeed('trending'), toSnapshot(input.trending))
+  }
+  if (!input.featured.error) {
+    void writeAppCache(CACHE_KEYS.listingFeed('featured'), toSnapshot(input.featured))
   }
   if (!input.categories.error) {
     void writeAppCache(CACHE_KEYS.categories, toSnapshot(input.categories))
@@ -58,5 +62,8 @@ export function seedHomeFeedCaches(input: {
   }
   if (!input.trending.error && input.trending.items.length > 0) {
     markFeedFresh(CACHE_KEYS.listingFeed('trending'))
+  }
+  if (!input.featured.error && input.featured.items.length > 0) {
+    markFeedFresh(CACHE_KEYS.listingFeed('featured'))
   }
 }

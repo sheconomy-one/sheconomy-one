@@ -11,6 +11,7 @@ import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache } from '~/lib/cache/app-cache'
 import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
+import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 
 /**
  * Loads the signed-in user's conversation list and keeps it fresh via realtime.
@@ -19,7 +20,7 @@ import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
 export function useUserChats(userId: string | null | undefined) {
   const cacheKey = userId ? CACHE_KEYS.chatList(userId) : null
   const initial =
-    Platform.OS !== 'web' && cacheKey ? peekAppCache<ChatListCache>(cacheKey) : null
+    cacheKey && canPaintFeedCache() ? peekAppCache<ChatListCache>(cacheKey) : null
   const [chats, setChats] = useState<ChatSummary[]>(initial?.items ?? [])
   const [isLoading, setIsLoading] = useState(!!userId && !initial)
   const [isRefreshing, setIsRefreshing] = useState(false)

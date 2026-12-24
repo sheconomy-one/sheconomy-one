@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname } from 'one'
 import { Platform } from 'react-native'
 
@@ -7,7 +7,6 @@ import { useAccess } from '~/hooks/useAccess'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
 import { navigateApp } from '~/lib/platform/navigate'
-import { afterNextPaint } from '~/lib/schedule-idle'
 import { useAppUi, useIsDarkTheme } from '~/lib/theme/useAppUi'
 
 import { APP_CENTER_NAV, getAppColors } from '~/components/navigation/app/config'
@@ -39,7 +38,6 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
   const showMobileLabels = isMobile
   // Optimistic highlight so tab presses feel instant while the route settles.
   const [pendingPath, setPendingPath] = useState<string | null>(null)
-  const cancelPendingNav = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     setPendingPath(null)
@@ -47,43 +45,32 @@ export function AppCenterNavTabs({ variant = 'desktop', compact = false }: AppCe
 
   const activePath = pendingPath ?? pathname
 
-  function scheduleNav(run: () => void) {
-    cancelPendingNav.current?.()
-    cancelPendingNav.current = afterNextPaint(() => {
-      cancelPendingNav.current = null
-      run()
-    })
-  }
-
   function pressNavItem(item: (typeof APP_CENTER_NAV)[number]) {
     const href = String(item.href)
 
     if (item.match(pathname)) {
-      cancelPendingNav.current?.()
-      cancelPendingNav.current = null
       setPendingPath(null)
       return
     }
 
     const intent = resolveFeatureNavIntent(href, item.feature)
+    warmProductTabRoute(href)
 
     if (intent.kind === 'verify') {
-      scheduleNav(() => openHumanVerification({ returnTo: intent.returnTo }))
+      openHumanVerification({ returnTo: intent.returnTo })
       return
     }
     if (intent.kind === 'sign-in') {
-      scheduleNav(() => navigateApp(buildSignInUrl(intent.href)))
+      navigateApp(buildSignInUrl(intent.href))
       return
     }
 
     setPendingPath(href)
-    scheduleNav(() => {
-      if (shouldCollapseMeetingBeforeNavigate()) {
-        collapseLiveMeetingForBrowsing({ href: intent.href })
-        return
-      }
-      navigateApp(intent.href)
-    })
+    if (shouldCollapseMeetingBeforeNavigate()) {
+      collapseLiveMeetingForBrowsing({ href: intent.href })
+      return
+    }
+    navigateApp(intent.href)
   }
 
   return (

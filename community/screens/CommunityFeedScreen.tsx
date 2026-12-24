@@ -10,7 +10,7 @@ import { CommunityShell } from '~/community/components/CommunityShell'
 import { FeedPostCard } from '~/community/components/FeedPostCard'
 import { SponsoredPostImpressionBoundary } from '~/community/components/SponsoredPostImpressionBoundary'
 import type { FeedSort } from '~/community/components/FeedSortBar'
-import type { FeedContentFilter } from '~/community/lib/community'
+import type { FeedContentFilter, PaginatedPostsResult } from '~/community/lib/community'
 import { trackCommunityFeedShoppableFilter } from '~/community/lib/community-commerce-analytics'
 import { openComposer } from '~/community/lib/composer-store'
 import { useCommunityFeed } from '~/community/hooks/useCommunityFeed'
@@ -37,7 +37,11 @@ const FEED_LIST_BOTTOM_PAD =
  */
 const USE_FLASH_LIST = !isWebRuntime()
 
-export function CommunityFeedScreen() {
+export function CommunityFeedScreen({
+  initialPage = null,
+}: {
+  initialPage?: PaginatedPostsResult | null
+} = {}) {
   const [sort, setSort] = useState<FeedSort>('recent')
   const shoppableParam = useQueryParam('shoppable')
   const [contentFilter, setContentFilter] = useState<FeedContentFilter | null>(null)
@@ -59,7 +63,12 @@ export function CommunityFeedScreen() {
   const { hasDualSideRails } = useAppLayout()
   const { setScrollY } = useAppBarScroll()
   const { items, isLoading, isLoadingMore, isRefreshing, hasMore, error, loadMore, refresh, removeItem, patchItem } =
-    useCommunityFeed(true, sort, contentFilter ?? undefined)
+    useCommunityFeed(
+      true,
+      sort,
+      contentFilter ?? undefined,
+      sort === 'recent' && !contentFilter ? initialPage : null,
+    )
   const { sections, refresh: refreshSuggestions } = useCommunitySuggestions(4)
   const { items: sponsoredItems, refresh: refreshSponsored } = useSponsoredFeed(!contentFilter)
   const showingCached = items.length > 0 && !!error

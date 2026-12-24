@@ -5,7 +5,9 @@ import {
 } from '~/commerce/lib/commerce'
 import { DEFAULT_SHOP_BROWSE_FILTERS } from '~/commerce/lib/shop-filters'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
-import { writeAppCache } from '~/lib/cache/app-cache'
+import { hydrateAppCache, peekAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { peekRouteCache } from '~/lib/cache/route-cache'
+import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
@@ -37,8 +39,45 @@ function shopsSsrCache(): { current?: ShopsSsrCacheEntry } {
   return g[SHOPS_SSR_CACHE_KEY]!
 }
 
+export function peekShopsBrowseCache(): ShopsBrowseLoaderResult | null {
+  const cached = peekRouteCache<ShopsBrowseLoaderResult>(CACHE_KEYS.shopsBrowse)
+  if (cached?.items?.length) return cached
+  const page = peekRouteCache<{
+    items: ShopSummary[]
+    page: number
+    hasMore: boolean
+  }>(`${CACHE_KEYS.shopsBrowse}:${DEFAULT_SHOP_BROWSE_FILTERS.sort}:${DEFAULT_SHOP_BROWSE_FILTERS.country}`)
+  if (!page?.items?.length) return null
+  return {
+    items: page.items,
+    page: page.page,
+    pageSize: COMMERCE_PAGE_SIZE,
+    hasMore: page.hasMore,
+    totalCount: page.items.length,
+    error: null,
+  }
+}
+
 export async function shopsBrowseLoader(): Promise<ShopsBrowseLoaderResult> {
   publishSsrPageSeo(pageSeo({ title: 'Discover Shops' }), '/shops')
+
+  const clientHit = peekShopsBrowseCache()
+  if (clientHit) {
+    void shopsBrowseLoaderFresh()
+    return clientHit
+  }
+
+  if (typeof window !== 'undefined' && canPaintFeedCache()) {
+    await hydrateAppCache([
+      CACHE_KEYS.shopsBrowse,
+      `${CACHE_KEYS.shopsBrowse}:${DEFAULT_SHOP_BROWSE_FILTERS.sort}:${DEFAULT_SHOP_BROWSE_FILTERS.country}`,
+    ])
+    const hydrated = peekAppCache<ShopsBrowseLoaderResult>(CACHE_KEYS.shopsBrowse)
+    if (hydrated?.items?.length) {
+      void shopsBrowseLoaderFresh()
+      return hydrated
+    }
+  }
 
   if (typeof window === 'undefined') {
     const hit = await readSsrCache(
@@ -104,6 +143,9 @@ async function shopsBrowseLoaderFresh(): Promise<ShopsBrowseLoaderResult> {
     error: result.error
       ? toUserFacingError(result.error, 'We couldn’t load shops right now. Please try again shortly.')
       : null,
+  }
+  if (payload.items.length) {
+    void writeAppCache(CACHE_KEYS.shopsBrowse, payload)
   }
   if (typeof window === 'undefined' && payload.items.length) {
     shopsSsrCache().current = writeSsrMemoryCache(payload, 'shops-browse')

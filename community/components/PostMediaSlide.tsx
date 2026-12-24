@@ -127,7 +127,7 @@ export function PostMediaSlide({
               src={videoSrcWithFirstFrame(mediaUrl)}
               muted
               playsInline
-              preload="metadata"
+              preload="none"
               style={{ width: '100%', height: '100%', objectFit: fit, backgroundColor: '#000' }}
             />
           ) : (

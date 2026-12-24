@@ -9,6 +9,7 @@ import { lazy, Suspense } from 'react'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { InteractionMount } from '~/components/InteractionMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { WebCacheBoot } from '~/components/navigation/WebCacheBoot'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
@@ -520,6 +521,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                               <AiAssistProvider>
                                 <AppErrorBoundary scope="HomeRoute">
                                   <RouteSeoProvider>
+                                    <WebCacheBoot />
                                     <AppShell>{children}</AppShell>
                                     <InteractionMount>
                                       <YStack
@@ -581,6 +583,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                   <ConnectivityProvider>
                                     <AppErrorBoundary scope="AppShell">
                                       <RouteSeoProvider>
+                                        {Platform.OS === 'web' ? <WebCacheBoot /> : null}
                                         {Platform.OS === 'web' ? (
                                           <InteractionMount>
                                             <AppGlobalHosts />

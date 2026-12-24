@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  getListingImageFallbackUrl,
   getListingImageUrl,
+  LISTING_IMAGE_PLACEHOLDER,
   withListingImageDisplaySize,
 } from '~/commerce/lib/images/listing-image-url'
 import { originalUrlFromOptimized } from '~/lib/media/display-image-url'
@@ -55,5 +57,12 @@ describe('listing image display sizing', () => {
     expect(originalUrlFromOptimized(sized)).toBe(raw)
     expect(getListingImageUrl(raw, undefined, { width: 640, height: 640 })).toBe(sized)
     expect(sized.includes('supabase.co')).toBe(false)
+  })
+
+  it('does not fall back to the CloudFront original after a failed resize', () => {
+    const raw = 'https://dfasp73o8frrg.cloudfront.net/listing-images/shop/photo.jpg'
+    expect(getListingImageFallbackUrl(raw, { width: 480, height: 480 })).toBe(
+      LISTING_IMAGE_PLACEHOLDER,
+    )
   })
 })

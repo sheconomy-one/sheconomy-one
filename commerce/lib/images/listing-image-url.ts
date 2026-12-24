@@ -172,37 +172,12 @@ export function getListingImageUrl(
 
 /**
  * Get a fallback URL to try when the primary image fails to load.
- * CloudFront-only — never return a Supabase Storage URL.
+ * Never retry the CloudFront original — those files are often several
+ * megabytes and stall every card behind them.
  */
 export function getListingImageFallbackUrl(
-  rawUrl: string | null | undefined,
+  _rawUrl?: string | null,
   _size?: ListingImageDisplaySize | null,
 ): string {
-  if (!rawUrl) return LISTING_IMAGE_PLACEHOLDER
-
-  const url = rawUrl.trim()
-  if (!url) return LISTING_IMAGE_PLACEHOLDER
-
-  if (isHttpUrl(url)) {
-    try {
-      const parsed = new URL(url)
-
-      if (needsProxy(parsed.hostname)) {
-        return LISTING_IMAGE_PLACEHOLDER
-      }
-
-      const cdn = rewriteSupabasePublicUrlToCdn(url)
-      if (cdn && cdn !== url) return cdn
-
-      if (parsed.hostname === CLOUDFRONT_CDN_HOST) {
-        return url
-      }
-
-      return url
-    } catch {
-      return LISTING_IMAGE_PLACEHOLDER
-    }
-  }
-
-  return toCdnPublicUrl('listing-images', url)
+  return LISTING_IMAGE_PLACEHOLDER
 }

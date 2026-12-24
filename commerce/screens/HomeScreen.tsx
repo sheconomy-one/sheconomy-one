@@ -6,9 +6,9 @@ import { CommerceSection } from '~/commerce/components/CommerceSection'
 import { HomeHeroSlider, buildHomeHeroSlides } from '~/commerce/components/HomeHeroSlider'
 import {
   Button,
+  CardGridSkeleton,
   Icons,
   Paragraph,
-  Spinner,
   Text,
   Theme,
   XStack,
@@ -81,6 +81,86 @@ const EMPTY_STATS: CommerceStats = {
   digital_listings: 0,
 }
 
+function HomeListingRails({
+  stats,
+  shopsFeed,
+}: {
+  stats: CommerceStats
+  shopsFeed: ReturnType<typeof useShopsFeed>
+}) {
+  return (
+    <>
+      <InfiniteListingSection
+        kind="physical"
+        title="Physical goods"
+        subtitle={`${formatCount(stats.physical_listings)} active listings`}
+        actionLabel="See more"
+        actionHref={commerceRoutes.browse('physical')}
+        inset
+        prefetchNext={false}
+      />
+
+      <InfiniteListingSection
+        kind="digital"
+        title="Instant delivery"
+        subtitle={`${formatCount(stats.digital_listings)} active listings`}
+        actionLabel="See more"
+        actionHref={commerceRoutes.browse('digital')}
+        inset
+        prefetchNext={false}
+      />
+
+      <InfiniteListingSection
+        kind="featured"
+        title="Recommended for you"
+        subtitle="Ranked by your activity, location, and demand"
+        actionLabel="See more"
+        actionHref={commerceRoutes.browse('featured')}
+        inset
+        prefetchNext={false}
+      />
+
+      <InfiniteListingSection
+        kind="trending"
+        title="Popular right now"
+        actionLabel="See more"
+        actionHref={commerceRoutes.browse('trending')}
+        inset
+        prefetchNext={false}
+      />
+
+      {shopsFeed.items.length > 0 ? (
+        <PageSection>
+          <CommerceSection title="Shops to explore" actionLabel="See more" actionHref={commerceRoutes.shops}>
+            <InfiniteHorizontalSection
+              hasMore={shopsFeed.hasMore}
+              isLoadingMore={shopsFeed.isLoadingMore}
+              onLoadMore={shopsFeed.loadMore}
+            >
+              {shopsFeed.items.map((shop) => (
+                <ShopSpotlightCard key={shop.id} shop={shop} />
+              ))}
+            </InfiniteHorizontalSection>
+          </CommerceSection>
+        </PageSection>
+      ) : shopsFeed.isLoading && shopsFeed.items.length === 0 ? (
+        <PageSection>
+          <CardGridSkeleton count={2} />
+        </PageSection>
+      ) : null}
+
+      <InfiniteListingSection
+        kind="latest"
+        title="New arrivals"
+        actionLabel="See more"
+        actionHref={commerceRoutes.browse('latest')}
+        inset
+        prefetchNext={false}
+      />
+    </>
+  )
+}
+
 const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
   shops: [],
   physical: [],
@@ -114,10 +194,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   usePageSeo(homeSeo)
   // Categories sit right under the hero, so they load with the page; shops are
   // further down and wait until the first paint has settled.
-  const [secondaryFeedsReady, setSecondaryFeedsReady] = useState(Platform.OS !== 'web')
+  const [secondaryFeedsReady, setSecondaryFeedsReady] = useState(false)
   useEffect(() => {
-    if (Platform.OS !== 'web') return
-    return scheduleIdle(() => setSecondaryFeedsReady(true), 1200)
+    return scheduleIdle(() => setSecondaryFeedsReady(true), Platform.OS === 'web' ? 400 : 250)
   }, [])
   const categoriesFeed = useCategoriesFeed(true, data?.categories)
   const shopsFeed = useShopsFeed(secondaryFeedsReady)
@@ -144,7 +223,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           categoriesFeed.items.length === 0
         ? 'Some marketplace sections are taking longer than usual.'
         : null
-  const secondaryIdleMs = Platform.OS === 'web' ? 600 : 80
+  const secondaryIdleMs = Platform.OS === 'web' ? 250 : 200
 
   return (
     <FullWidthLayout
@@ -214,81 +293,32 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           </Suspense>
         </IdleMount>
 
-        <ViewportMount
-          rootMargin="800px"
-          minHeight={720}
-          fallback={<YStack width="100%" minHeight={720} />}
-        >
-          <Suspense fallback={<YStack width="100%" minHeight={720} />}>
-          <InfiniteListingSection
-            kind="physical"
-            title="Physical goods"
-            subtitle={`${formatCount(stats.physical_listings)} active listings`}
-            actionLabel="See more"
-            actionHref={commerceRoutes.browse('physical')}
-            inset
-            prefetchNext={false}
-          />
-
-          <InfiniteListingSection
-            kind="digital"
-            title="Instant delivery"
-            subtitle={`${formatCount(stats.digital_listings)} active listings`}
-            actionLabel="See more"
-            actionHref={commerceRoutes.browse('digital')}
-            inset
-            prefetchNext={false}
-          />
-
-          <InfiniteListingSection
-            kind="featured"
-            title="Recommended for you"
-            subtitle="Ranked by your activity, location, and demand"
-            actionLabel="See more"
-            actionHref={commerceRoutes.browse('featured')}
-            inset
-            prefetchNext={false}
-          />
-
-          <InfiniteListingSection
-            kind="trending"
-            title="Popular right now"
-            actionLabel="See more"
-            actionHref={commerceRoutes.browse('trending')}
-            inset
-            prefetchNext={false}
-          />
-
-          {shopsFeed.items.length > 0 ? (
-            <PageSection>
-              <CommerceSection title="Shops to explore" actionLabel="See more" actionHref={commerceRoutes.shops}>
-                <InfiniteHorizontalSection
-                  hasMore={shopsFeed.hasMore}
-                  isLoadingMore={shopsFeed.isLoadingMore}
-                  onLoadMore={shopsFeed.loadMore}
-                >
-                  {shopsFeed.items.map((shop) => (
-                    <ShopSpotlightCard key={shop.id} shop={shop} />
-                  ))}
-                </InfiniteHorizontalSection>
-              </CommerceSection>
-            </PageSection>
-          ) : shopsFeed.isLoading && shopsFeed.items.length === 0 ? (
-            <PageSection>
-              <Spinner size="small" />
-            </PageSection>
-          ) : null}
-
-          <InfiniteListingSection
-            kind="latest"
-            title="New arrivals"
-            actionLabel="See more"
-            actionHref={commerceRoutes.browse('latest')}
-            inset
-            prefetchNext={false}
-          />
-          </Suspense>
-        </ViewportMount>
+        {Platform.OS === 'web' ? (
+          <ViewportMount
+            rootMargin="800px"
+            minHeight={720}
+            fallback={<YStack width="100%" minHeight={720} />}
+          >
+            <Suspense fallback={<YStack width="100%" minHeight={720} />}>
+              <HomeListingRails stats={stats} shopsFeed={shopsFeed} />
+            </Suspense>
+          </ViewportMount>
+        ) : (
+          <IdleMount
+            timeoutMs={200}
+            fallback={<YStack width="100%" minHeight={720} />}
+          >
+            <ViewportMount
+              rootMargin="160px"
+              minHeight={720}
+              fallback={<YStack width="100%" minHeight={720} />}
+            >
+              <Suspense fallback={<YStack width="100%" minHeight={720} />}>
+                <HomeListingRails stats={stats} shopsFeed={shopsFeed} />
+              </Suspense>
+            </ViewportMount>
+          </IdleMount>
+        )}
         {canManageShops ? (
           <PageSection>
             <YStack

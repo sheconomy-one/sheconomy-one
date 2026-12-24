@@ -13,6 +13,7 @@ import {
   isCommercePath,
   isCommunityPath,
   routes,
+  vendorRoutes,
 } from '~/lib/routes'
 
 /** Root section landings — no back control while browsing section home. */
@@ -61,11 +62,16 @@ export function getMobileBackFallback(pathname: string): Href {
     return commerceRoutes.home
   }
   if (
-    pathname.startsWith('/vendor') ||
+    pathname === '/vendor' ||
+    pathname === '/vendor/myshop' ||
+    pathname.startsWith('/vendor/myshop/') ||
     pathname.startsWith('/create-my-shop') ||
     pathname.startsWith('/sellerlanding')
   ) {
     return commerceRoutes.home
+  }
+  if (pathname.startsWith('/vendor')) {
+    return vendorRoutes.myShop
   }
   if (pathname.startsWith('/settings/')) {
     return routes.settings

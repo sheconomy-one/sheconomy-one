@@ -1,4 +1,4 @@
-import { forwardRef, useMemo, useState } from 'react'
+import { forwardRef, useEffect, useMemo, useState } from 'react'
 import { Image as ExpoImage } from 'expo-image'
 import { type StyleProp, type ViewStyle } from 'react-native'
 import type { GetProps } from 'tamagui'
@@ -89,6 +89,14 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
   const activeSrc = failed ? undefined : displaySrc
   const loaded = Boolean(activeSrc) && loadedFor === activeSrc
   const showImage = !!activeSrc && !failed
+
+  useEffect(() => {
+    if (!activeSrc || loaded) return
+    // A decode that never finishes (HTML optimizer miss, truncated bytes) used
+    // to leave a garbled tile. Fall back to initials and keep the rest of the UI.
+    const timer = setTimeout(() => setFailedFor(activeSrc), 2800)
+    return () => clearTimeout(timer)
+  }, [activeSrc, loaded])
 
   const trimmedName = name?.trim() || ''
   const initials = trimmedName

@@ -38,6 +38,7 @@ import { StarRating } from '~/commerce/components/StarRating'
 import { useOptionalMarketplacePersonalization } from '~/commerce/context/MarketplacePersonalizationContext'
 import { buildListingFulfillmentInputFromSummary, getListingCardFulfillmentLabel } from '~/commerce/lib/listing-fulfillment'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { getNetworkQuality } from '~/lib/connectivity/network-quality'
 import { formatRating } from '~/lib/format'
 
 import { toTitleCase } from '~/lib/text-case'
@@ -121,6 +122,7 @@ export const ListingCard = memo(function ListingCard({
   // Auto-rotate on native. Web waits for hover so first paint does not download every extra photo.
   useEffect(() => {
     if (Platform.OS === 'web') return
+    if (getNetworkQuality() !== 'fast') return
     if (!canCarousel || carouselPaused || !previewImageReady) return
     if (
       typeof window !== 'undefined' &&

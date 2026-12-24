@@ -37,18 +37,20 @@ export function scheduleIdle(run: () => void, timeoutMs = 2500): () => void {
       // `timeoutMs` is a minimum wait on web. requestIdleCallback's timeout is a
       // deadline, so idle pages were mounting home grids ~1–2s in and competing
       // with LCP. Hold secondary work until the delay has actually elapsed.
-      if (Platform.OS === 'web' && delayMs >= 500) {
+      // Honor the requested delay on every platform. Native used to cap waits
+      // at 300ms, so a 2500ms bootstrap prefetch ran during first paint.
+      if (delayMs >= 500) {
         timer = setTimeout(safeRun, delayMs)
         return
       }
-      timer = setTimeout(safeRun, Math.min(delayMs, 300))
+      timer = setTimeout(safeRun, delayMs)
     })
     // Keep home rails/grids from staying unmounted when rAF is stalled.
     fallback = setTimeout(safeRun, delayMs + 48)
     return clear
   }
 
-  timer = setTimeout(safeRun, Math.min(delayMs, 300))
+  timer = setTimeout(safeRun, delayMs)
   return clear
 }
 

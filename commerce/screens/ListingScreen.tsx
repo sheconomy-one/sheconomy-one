@@ -1225,17 +1225,11 @@ export function ListingScreen({
         />
       </MarketplacePdpSection>
 
-      {Platform.OS === 'web' ? (
-        <ViewportMount rootMargin="64px" minHeight={240} fallback={null}>
-          <Suspense fallback={null}>
-            <ListingRecommendationsSections {...recommendationProps} />
-          </Suspense>
-        </ViewportMount>
-      ) : (
+      <ViewportMount rootMargin="64px" minHeight={240} fallback={null}>
         <Suspense fallback={null}>
           <ListingRecommendationsSections {...recommendationProps} />
         </Suspense>
-      )}
+      </ViewportMount>
     </YStack>
   )
 

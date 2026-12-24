@@ -2,6 +2,8 @@ import { Platform } from 'react-native'
 
 import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
+import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
+import { scheduleIdle } from '~/lib/schedule-idle'
 import { seedNativeLoaderCache } from '~/lib/bootstrap/native-loader-cache'
 import { hydrateAppCache, hydrateAppCacheSync, peekAppCache, readAppCache } from '~/lib/cache/app-cache'
 import { ROUTE_DISK_INDEX_KEY } from '~/lib/cache/route-disk-cache'
@@ -18,6 +20,7 @@ export const CRITICAL_APP_CACHE_KEYS = [
   CACHE_KEYS.listingFeed('latest'),
   `${CACHE_KEYS.community}:recent`,
   `${CACHE_KEYS.shopsBrowse}:rating_high:all`,
+  CACHE_KEYS.shopsBrowse,
   CACHE_KEYS.classesVideo,
   CACHE_KEYS.classesAudio,
   `${CACHE_KEYS.classesVideo}:all:all`,
@@ -34,23 +37,23 @@ type ListingFeedSnapshot = {
 
 function prefetchCachedListingImages(): void {
   if (Platform.OS === 'web') return
-  const feeds = [
-    CACHE_KEYS.listingFeed('physical'),
-    CACHE_KEYS.listingFeed('digital'),
-    CACHE_KEYS.listingFeed('trending'),
-    CACHE_KEYS.listingFeed('featured'),
-    CACHE_KEYS.listingFeed('latest'),
-  ]
-  for (const key of feeds) {
-    const snapshot = peekAppCache<ListingFeedSnapshot>(key)
-    if (snapshot?.items?.length) prefetchListingCardImages(snapshot.items)
-  }
+  if (shouldSkipBackgroundPrefetch()) return
+  // Only the first home rail — warming every feed at launch starved category photos.
+  scheduleIdle(() => {
+    const snapshot = peekAppCache<ListingFeedSnapshot>(CACHE_KEYS.listingFeed('physical'))
+    if (snapshot?.items?.length) prefetchListingCardImages(snapshot.items.slice(0, 4))
+  }, 1800)
 }
 
 function seedNativeRoutesFromMemory(routeKeys: string[]): void {
   const home = peekAppCache(CACHE_KEYS.home)
   if (home != null) seedNativeLoaderCache(CACHE_KEYS.home, home)
-  for (const key of routeKeys) {
+  for (const key of [
+    CACHE_KEYS.shopsBrowse,
+    CACHE_KEYS.classesVideo,
+    CACHE_KEYS.classesAudio,
+    ...routeKeys,
+  ]) {
     const value = peekAppCache(key)
     if (value != null) seedNativeLoaderCache(key, value)
   }

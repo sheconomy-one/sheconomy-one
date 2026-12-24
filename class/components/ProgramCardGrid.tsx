@@ -3,9 +3,11 @@ import type { Href } from 'one'
 
 import { ProgramCard } from '~/class/components/ProgramCard'
 import type { Program } from '~/class/lib/programs'
+import { IdleMount } from '~/components/IdleMount'
 import { ViewportMount } from '~/components/ViewportMount'
 import { XStack, YStack } from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
+import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
 
 type ProgramCardGridProps = {
   programs: Program[]
@@ -84,11 +86,19 @@ export function ProgramCardGrid({
         {cards(first, 0)}
       </XStack>
       {rest.length ? (
-        <ViewportMount rootMargin="0px" minHeight={220} fallback={<YStack width="100%" minHeight={220} />}>
-          <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
-            {cards(rest, cap)}
-          </XStack>
-        </ViewportMount>
+        shouldSkipBackgroundPrefetch() ? (
+          <ViewportMount rootMargin="480px" minHeight={220} fallback={<YStack width="100%" minHeight={220} />}>
+            <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
+              {cards(rest, cap)}
+            </XStack>
+          </ViewportMount>
+        ) : (
+          <IdleMount timeoutMs={600} fallback={<YStack width="100%" minHeight={220} />}>
+            <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
+              {cards(rest, cap)}
+            </XStack>
+          </IdleMount>
+        )
       ) : null}
     </YStack>
   )
