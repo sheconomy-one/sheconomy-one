@@ -8,7 +8,8 @@ import {
 } from '~/chat/lib/chat-list-cache'
 import type { ChatSummary } from '~/chat/lib/types'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
-import { peekAppCache } from '~/lib/cache/app-cache'
+import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
+import { peekAppCache, readAppCache } from '~/lib/cache/app-cache'
 import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
 
 /**
@@ -72,8 +73,10 @@ export function useUserChats(userId: string | null | undefined) {
 
     let cancelled = false
     void (async () => {
-      const cached = peekAppCache<ChatListCache>(cacheKey)
+      if (Platform.OS !== 'web') await ensureAppCacheHydrated()
       if (cancelled) return
+      const cached =
+        peekAppCache<ChatListCache>(cacheKey) ?? (await readAppCache<ChatListCache>(cacheKey))
       if (cached) {
         applyCache(cached)
         setIsLoading(false)

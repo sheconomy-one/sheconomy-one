@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
+import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
@@ -96,6 +97,8 @@ export function useCachedQuery<T>({
 
     let cancelled = false
     void (async () => {
+      if (Platform.OS !== 'web') await ensureAppCacheHydrated()
+      if (cancelled) return
       const cached = peekAppCache<T>(cacheKey) ?? (await readAppCache<T>(cacheKey))
       if (cancelled) return
       if (cached !== null) {

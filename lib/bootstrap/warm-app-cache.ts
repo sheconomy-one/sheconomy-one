@@ -1,8 +1,10 @@
 import { Platform } from 'react-native'
 
+import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { seedNativeLoaderCache } from '~/lib/bootstrap/native-loader-cache'
-import { hydrateAppCache, hydrateAppCacheSync, peekAppCache } from '~/lib/cache/app-cache'
+import { hydrateAppCache, hydrateAppCacheSync, peekAppCache, readAppCache } from '~/lib/cache/app-cache'
+import { ROUTE_DISK_INDEX_KEY } from '~/lib/cache/route-disk-cache'
 
 /** Keys that make cold start feel instant when restored from disk. */
 export const CRITICAL_APP_CACHE_KEYS = [
@@ -12,28 +14,76 @@ export const CRITICAL_APP_CACHE_KEYS = [
   CACHE_KEYS.listingFeed('physical'),
   CACHE_KEYS.listingFeed('digital'),
   CACHE_KEYS.listingFeed('trending'),
+  CACHE_KEYS.listingFeed('featured'),
+  CACHE_KEYS.listingFeed('latest'),
   `${CACHE_KEYS.community}:recent`,
+  `${CACHE_KEYS.shopsBrowse}:rating_high:all`,
+  CACHE_KEYS.classesVideo,
+  CACHE_KEYS.classesAudio,
+  `${CACHE_KEYS.classesVideo}:all:all`,
+  `${CACHE_KEYS.classesAudio}:all:all`,
+  ROUTE_DISK_INDEX_KEY,
 ] as const
 
 let warmed = false
+let hydratePromise: Promise<void> | null = null
+
+type ListingFeedSnapshot = {
+  items?: Array<{ image_urls?: string[] | null; image_url?: string | null }>
+}
+
+function prefetchCachedListingImages(): void {
+  if (Platform.OS === 'web') return
+  const feeds = [
+    CACHE_KEYS.listingFeed('physical'),
+    CACHE_KEYS.listingFeed('digital'),
+    CACHE_KEYS.listingFeed('trending'),
+    CACHE_KEYS.listingFeed('featured'),
+    CACHE_KEYS.listingFeed('latest'),
+  ]
+  for (const key of feeds) {
+    const snapshot = peekAppCache<ListingFeedSnapshot>(key)
+    if (snapshot?.items?.length) prefetchListingCardImages(snapshot.items)
+  }
+}
+
+function seedNativeRoutesFromMemory(routeKeys: string[]): void {
+  const home = peekAppCache(CACHE_KEYS.home)
+  if (home != null) seedNativeLoaderCache(CACHE_KEYS.home, home)
+  for (const key of routeKeys) {
+    const value = peekAppCache(key)
+    if (value != null) seedNativeLoaderCache(key, value)
+  }
+}
 
 /**
  * Hydrate memory cache from disk and seed native route loaders.
  * Safe to call multiple times; runs once per JS runtime.
  */
 export function warmCriticalAppCaches(): void {
-  if (warmed) return
-  warmed = true
+  void ensureAppCacheHydrated()
+}
 
-  if (Platform.OS === 'web') {
-    hydrateAppCacheSync([...CRITICAL_APP_CACHE_KEYS])
-    return
-  }
+/** Resolves after the last session's disk cache is in memory. */
+export function ensureAppCacheHydrated(): Promise<void> {
+  if (hydratePromise) return hydratePromise
 
-  void hydrateAppCache([...CRITICAL_APP_CACHE_KEYS]).then(() => {
-    const home = peekAppCache(CACHE_KEYS.home)
-    if (home != null) {
-      seedNativeLoaderCache(CACHE_KEYS.home, home)
+  hydratePromise = (async () => {
+    if (warmed && Platform.OS === 'web') return
+    warmed = true
+
+    if (Platform.OS === 'web') {
+      hydrateAppCacheSync([...CRITICAL_APP_CACHE_KEYS])
+      return
     }
-  })
+
+    await hydrateAppCache([...CRITICAL_APP_CACHE_KEYS])
+    const index = (await readAppCache<string[]>(ROUTE_DISK_INDEX_KEY)) ?? []
+    const routeKeys = Array.isArray(index) ? index.filter((key) => typeof key === 'string') : []
+    if (routeKeys.length) await hydrateAppCache(routeKeys)
+    seedNativeRoutesFromMemory(routeKeys)
+    prefetchCachedListingImages()
+  })().catch(() => {})
+
+  return hydratePromise
 }

@@ -14,10 +14,10 @@ import {
   fetchListingFeedPage,
   fetchShopsBrowsePage,
 } from '~/commerce/lib/commerce'
-import { peekAppCache, prefetchAppCache, hydrateAppCache } from '~/lib/cache/app-cache'
+import { peekAppCache, prefetchAppCache } from '~/lib/cache/app-cache'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { prefetchNativeLoader, readNativeLoaderCache } from '~/lib/bootstrap/native-loader-cache'
-import { CRITICAL_APP_CACHE_KEYS, warmCriticalAppCaches } from '~/lib/bootstrap/warm-app-cache'
+import { ensureAppCacheHydrated, warmCriticalAppCaches } from '~/lib/bootstrap/warm-app-cache'
 import { fetchCategoriesPage, fetchShopsPage } from '~/lib/supabase/commerce'
 import { scheduleIdle } from '~/lib/schedule-idle'
 
@@ -104,7 +104,7 @@ export function startDeferredTabPrefetch(): void {
 /** Native cold start — prefetch after disk hydrate completes. */
 export function startNativeBootstrapPrefetch(): void {
   if (Platform.OS === 'web') return
-  void hydrateAppCache([...CRITICAL_APP_CACHE_KEYS]).finally(() => {
+  void ensureAppCacheHydrated().finally(() => {
     startCoreTabPrefetch()
   })
 }
