@@ -17,7 +17,7 @@ import {
 } from '~/community/lib/post-visibility'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
-export const COMMUNITY_PAGE_SIZE = 20
+export const COMMUNITY_PAGE_SIZE = 12
 
 export type CommunityAuthor = {
   full_name: string | null
@@ -741,9 +741,16 @@ async function enrichPostsWithOriginals(posts: CommunityPost[]): Promise<Communi
   if (!data?.length) return posts
 
   const userIds = [...new Set(data.map((row) => row.user_id).filter(Boolean))] as string[]
-  const { data: profiles } = userIds.length
-    ? await supabase.from('profiles').select('id, username').in('id', userIds)
-    : { data: [] as Array<{ id: string; username: string | null }> }
+  const originalMetaIds = data.map((row) => row.id as string)
+  const [{ data: profiles }, { data: mediaRows }] = await Promise.all([
+    userIds.length
+      ? supabase.from('profiles').select('id, username').in('id', userIds)
+      : Promise.resolve({ data: [] as Array<{ id: string; username: string | null }> }),
+    supabase
+      .from('posts')
+      .select('id, image_url, image_urls, media_urls, video_url, video_urls, post_data')
+      .in('id', originalMetaIds),
+  ])
   const usernameById = new Map((profiles ?? []).map((p) => [p.id, p.username]))
 
   const originals = data.map((row) => ({
@@ -762,11 +769,6 @@ async function enrichPostsWithOriginals(posts: CommunityPost[]): Promise<Communi
     createdAt: row.created_at,
   })) satisfies OriginalPostPreview[]
 
-  const originalMetaIds = originals.map((row) => row.id)
-  const { data: mediaRows } = await supabase
-    .from('posts')
-    .select('id, image_url, image_urls, media_urls, video_url, video_urls, post_data')
-    .in('id', originalMetaIds)
   const mediaById = new Map((mediaRows ?? []).map((row) => [row.id, row]))
 
   const byId = new Map(
@@ -806,25 +808,34 @@ async function enrichPostsWithOriginals(posts: CommunityPost[]): Promise<Communi
 async function enrichPosts(posts: CommunityPost[]): Promise<CommunityPost[]> {
   if (!posts.length) return posts
 
-  const [withMeta, withUsernames] = await Promise.all([
+  const [withMeta, withUsernames, withOriginals] = await Promise.all([
     enrichPostsWithPostMeta(posts),
     enrichPostsWithUsernames(posts),
+    enrichPostsWithOriginals(posts),
   ])
   const merged = posts.map((post, index) => ({
     ...withMeta[index],
     author: withUsernames[index].author ?? withMeta[index].author,
+    originalPost: withOriginals[index].originalPost ?? withMeta[index].originalPost,
   }))
 
   const [withContext, withPolls] = await Promise.all([
     enrichPostsWithContext(merged),
     enrichPostsWithPolls(merged),
   ])
-  const withContextPolls = merged.map((post, index) => ({
+  return merged.map((post, index) => ({
     ...withContext[index],
     poll: withPolls[index].poll ?? null,
+    originalPost: post.originalPost,
   }))
+}
 
-  return enrichPostsWithOriginals(withContextPolls)
+async function finalizeFeedPosts(posts: CommunityPost[]): Promise<CommunityPost[]> {
+  if (!posts.length) return posts
+  const sessionReady = supabase.auth.getSession()
+  const enriched = await enrichPosts(posts)
+  await sessionReady
+  return applyFeedExclusions(enriched)
 }
 
 /** Feed content filter used by the "Post type" pill on the main feed. */
@@ -959,8 +970,7 @@ async function fetchPostsPage(
   }
 
   const mapped = ((data ?? []) as PostRow[]).map((row) => mapPost(row))
-  const enriched = await enrichPosts(mapped)
-  let items = await applyFeedExclusions(enriched)
+  let items = await finalizeFeedPosts(mapped)
 
   if (filter?.feed === 'shoppable') {
     items = items.filter((post) => (post.products?.length ?? 0) > 0)
@@ -1017,7 +1027,7 @@ async function fetchFilteredPostsPage(
   }
 
   const mapped = ((data ?? []) as PostRow[]).map((row) => mapPost(row))
-  const items = await applyFeedExclusions(await enrichPosts(mapped))
+  const items = await finalizeFeedPosts(mapped)
 
   return {
     items,
@@ -1090,7 +1100,8 @@ export async function fetchPostById(id: string): Promise<ApiResult<CommunityPost
   if (!data) return fail('Post not found.')
 
   const mapped = mapPost(data as PostRow)
-  const [post] = await restrictPostsByAudience(await enrichPosts([mapped]))
+  const [enriched] = await enrichPosts([mapped])
+  const [post] = await restrictPostsByAudience(enriched ? [enriched] : [])
   if (!post) return fail('Post not found.')
   return ok(post)
 }
@@ -1150,7 +1161,7 @@ export async function fetchHashtagFeedPage(
   }
 
   const mapped = ((data ?? []) as PostRow[]).map((row) => mapPost(row))
-  let items = await applyFeedExclusions(await enrichPosts(mapped))
+  let items = await finalizeFeedPosts(mapped)
 
   if (options?.shoppableOnly) {
     items = items.filter((post) => (post.products?.length ?? 0) > 0 || Boolean(post.product))

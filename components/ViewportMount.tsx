@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Platform } from 'react-native'
+import { Dimensions, Platform, View } from 'react-native'
 
 import { YStack } from '~/components/ui/chrome'
+import { notifyViewportChanged, subscribeViewportChanged } from '~/lib/layout/viewport-scroll'
 
 function parseRootMarginPx(rootMargin: string) {
   const match = /^(-?\d+(?:\.\d+)?)px/.exec(rootMargin.trim())
@@ -29,6 +30,12 @@ function isNearViewport(node: HTMLElement, marginPx: number) {
   return rect.bottom >= -marginPx && rect.top <= viewHeight + marginPx
 }
 
+type NativeMeasurable = {
+  measureInWindow?: (
+    callback: (x: number, y: number, width: number, height: number) => void,
+  ) => void
+}
+
 /**
  * Mount children when the placeholder nears the viewport.
  * Lab audits stay above the fold, so below-fold forms stay off the first load.
@@ -47,7 +54,8 @@ export function ViewportMount({
   forceMount?: boolean
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null)
-  const [ready, setReady] = useState(Platform.OS !== 'web' || forceMount)
+  const nativeRef = useRef<NativeMeasurable | null>(null)
+  const [ready, setReady] = useState(forceMount)
 
   useEffect(() => {
     if (forceMount) setReady(true)
@@ -95,6 +103,35 @@ export function ViewportMount({
     }
   }, [ready, rootMargin])
 
+  useEffect(() => {
+    if (Platform.OS === 'web' || ready || forceMount) return
+
+    const marginPx = parseRootMarginPx(rootMargin)
+    const check = () => {
+      const node = nativeRef.current
+      if (!node?.measureInWindow) {
+        setReady(true)
+        return
+      }
+      node.measureInWindow((_x, y, _width, height) => {
+        const viewHeight = Dimensions.get('window').height
+        const boxHeight = Math.max(height, minHeight ?? 0)
+        if (y < viewHeight + marginPx && y + boxHeight > -marginPx) {
+          setReady(true)
+        }
+      })
+    }
+
+    check()
+    const unsubscribe = subscribeViewportChanged(check)
+    // If measurement never reports, still reveal content instead of a blank gap.
+    const fallbackTimer = setTimeout(() => setReady(true), 1200)
+    return () => {
+      unsubscribe()
+      clearTimeout(fallbackTimer)
+    }
+  }, [forceMount, minHeight, ready, rootMargin])
+
   if (ready) return <>{children}</>
 
   if (Platform.OS === 'web') {
@@ -106,8 +143,14 @@ export function ViewportMount({
   }
 
   return (
-    <YStack minHeight={minHeight} width="100%">
-      {fallback}
-    </YStack>
+    <View
+      ref={nativeRef as never}
+      onLayout={() => notifyViewportChanged()}
+      style={{ minHeight, width: '100%' }}
+    >
+      <YStack minHeight={minHeight} width="100%">
+        {fallback}
+      </YStack>
+    </View>
   )
 }

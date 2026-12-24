@@ -26,3 +26,17 @@ describe('settings mobile back', () => {
     expect(getMobileBackFallback('/settings')).toBe('/community')
   })
 })
+
+describe('seller dashboard mobile back', () => {
+  it('shows back on Manage Shop and nested seller screens', () => {
+    expect(shouldShowMobileBack('/vendor')).toBe(true)
+    expect(shouldShowMobileBack('/vendor/myshop')).toBe(true)
+    expect(shouldShowMobileBack('/vendor/orders')).toBe(true)
+  })
+
+  it('leaves Manage Shop to marketplace home, and nested seller pages to the shop hub', () => {
+    expect(getMobileBackFallback('/vendor/myshop')).toBe('/')
+    expect(getMobileBackFallback('/vendor')).toBe('/')
+    expect(getMobileBackFallback('/vendor/orders')).toBe('/vendor/myshop')
+  })
+})

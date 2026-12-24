@@ -83,7 +83,7 @@ export function CategoryChip({
             src={category.category_image_url}
             icon={category.category_icon}
             width={isFeatured || !width ? '100%' : width}
-            height={isFeatured || !height ? '100%' : height}
+            height={height || '100%'}
             alt={category.category}
             priority={priority}
           />

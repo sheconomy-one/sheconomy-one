@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import type { Href } from 'one'
 
-import { Spinner, Text, YStack } from '~/components/ui/chrome'
+import { CardGridSkeleton, Text, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { PageSection } from '~/components/layout/FullWidthLayout'
 import type { ListingFeedKind, ListingSummary, PaginatedResult } from '~/lib/supabase/commerce'
@@ -82,8 +82,8 @@ export function InfiniteListingSection({
 
   if (isLoading) {
     return wrap(
-      <YStack width="100%" alignItems="center" paddingVertical="$4">
-        <Spinner size="small" />
+      <YStack width="100%" paddingVertical="$2">
+        <CardGridSkeleton count={4} />
       </YStack>,
     )
   }

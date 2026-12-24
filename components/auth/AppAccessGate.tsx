@@ -103,8 +103,12 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
   const guestCanBrowseWhileAuthLoads = !isAuthenticated && guestCanBrowsePath
 
   if (isLoading) {
-    // Authenticated but profile still loading — don't paint women-first / create-shop trees.
+    // A cached profile can grant women-first tabs immediately. Unknown rows
+    // still wait so male members never flash Community or Chat.
     if (isAuthenticated && pathNeedsAuthOrVerify(pathname)) {
+      if (isProfileKnown && canAccessPath(pathname)) {
+        return <Shell documentScroll={useDocumentScroll}>{children}</Shell>
+      }
       return <Loading />
     }
     if (isAuthenticated || guestCanBrowseWhileAuthLoads || guestCanBrowsePath) {

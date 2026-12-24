@@ -1,10 +1,12 @@
 import { Image as ExpoImage } from 'expo-image'
 import { Platform } from 'react-native'
 
-/** Session cap so long scrolls cannot queue unbounded downloads. */
-const MAX_PREFETCHED = 400
+import {
+  getNetworkQuality,
+  shouldSkipBackgroundPrefetch,
+} from '~/lib/connectivity/network-quality'
+
 const WEB_CONCURRENCY = 4
-const NATIVE_BATCH = 12
 
 const seen = new Set<string>()
 const webQueue: string[] = []
@@ -13,11 +15,22 @@ let nativeQueue: string[] = []
 let nativeScheduled = false
 
 function onSlowConnection(): boolean {
+  if (shouldSkipBackgroundPrefetch(getNetworkQuality())) return true
   if (Platform.OS !== 'web' || typeof navigator === 'undefined') return false
   const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
     .connection
   if (!connection) return false
-  return connection.saveData === true || /(^|-)2g$/.test(connection.effectiveType ?? '')
+  return connection.saveData === true || /(^|-)(2g|3g)$/.test(connection.effectiveType ?? '')
+}
+
+function prefetchCap(): number {
+  const quality = getNetworkQuality()
+  if (quality === 'moderate') return 36
+  return 96
+}
+
+function nativeBatchSize(): number {
+  return getNetworkQuality() === 'moderate' ? 4 : 6
 }
 
 function whenIdle(task: () => void): void {
@@ -46,8 +59,9 @@ function pumpWeb(): void {
 
 function flushNative(): void {
   nativeScheduled = false
-  const batch = nativeQueue.slice(0, NATIVE_BATCH)
-  nativeQueue = nativeQueue.slice(NATIVE_BATCH)
+  const batchSize = nativeBatchSize()
+  const batch = nativeQueue.slice(0, batchSize)
+  nativeQueue = nativeQueue.slice(batchSize)
   if (batch.length) {
     void ExpoImage.prefetch(batch, 'memory-disk')
       .catch(() => false)
@@ -71,7 +85,7 @@ export function prefetchImages(urls: ReadonlyArray<string | null | undefined>): 
   for (const raw of urls) {
     const url = typeof raw === 'string' ? raw.trim() : ''
     if (!/^https?:\/\//.test(url) && !url.startsWith('/_vercel/image')) continue
-    if (seen.has(url) || seen.size >= MAX_PREFETCHED) continue
+    if (seen.has(url) || seen.size >= prefetchCap()) continue
     seen.add(url)
     fresh.push(url)
   }

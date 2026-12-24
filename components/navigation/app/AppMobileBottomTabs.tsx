@@ -1,5 +1,5 @@
 import { usePathname } from 'one'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { AuthButton } from '~/components/auth/AuthAccountButton'
@@ -8,7 +8,6 @@ import { tabBarPositionStyle } from '~/lib/layout/styles'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
 import { navigateApp } from '~/lib/platform/navigate'
-import { afterNextPaint } from '~/lib/schedule-idle'
 import { isCreateShopPath } from '~/lib/routes'
 import { mobileTabBarDockStyle } from '~/lib/theme/surfaces'
 import { useAccess } from '~/hooks/useAccess'
@@ -50,19 +49,10 @@ export function AppMobileBottomTabs() {
   const hasShops = shops.length > 0
   // Optimistic highlight so tab presses feel instant while the route settles.
   const [pendingPath, setPendingPath] = useState<string | null>(null)
-  const cancelPendingNav = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     setPendingPath(null)
   }, [pathname])
-
-  function scheduleNav(run: () => void) {
-    cancelPendingNav.current?.()
-    cancelPendingNav.current = afterNextPaint(() => {
-      cancelPendingNav.current = null
-      run()
-    })
-  }
 
   const activePath = pendingPath ?? pathname
 
@@ -129,28 +119,25 @@ export function AppMobileBottomTabs() {
       if (isFemale) {
         // fall through to navigate
       } else if (isAuthenticated) {
-        scheduleNav(() => openHumanVerification({ returnTo: href }))
+        openHumanVerification({ returnTo: href })
         return
       } else {
-        scheduleNav(() => navigateApp(buildSignInUrl(href)))
+        navigateApp(buildSignInUrl(href))
         return
       }
     }
 
     if (tab.match ? tab.match(pathname) : pathname === tab.href) {
-      cancelPendingNav.current?.()
-      cancelPendingNav.current = null
       setPendingPath(null)
       return
     }
+    warmProductTabRoute(href)
     setPendingPath(href)
-    scheduleNav(() => {
-      if (shouldCollapseMeetingBeforeNavigate()) {
-        collapseLiveMeetingForBrowsing({ href })
-        return
-      }
-      navigateApp(tab.href)
-    })
+    if (shouldCollapseMeetingBeforeNavigate()) {
+      collapseLiveMeetingForBrowsing({ href })
+      return
+    }
+    navigateApp(tab.href)
   }
 
   return (

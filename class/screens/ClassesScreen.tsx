@@ -269,7 +269,7 @@ export function ClassesScreen({
         </YStack>
       ) : hasActiveFilters ? (
         <YStack gap="$4" width="100%">
-          <ProgramCardGrid programs={programs} priorityCount={1} firstPaintCount={2} />
+          <ProgramCardGrid programs={programs} priorityCount={4} firstPaintCount={4} />
           <LoadMoreSentinel
             hasMore={feed.hasMore}
             isLoadingMore={feed.isLoadingMore}
@@ -288,8 +288,8 @@ export function ClassesScreen({
                 thumbnail_url: null,
               }}
               programs={featuredForTab}
-              priorityCount={1}
-              firstPaintCount={2}
+              priorityCount={4}
+              firstPaintCount={4}
             />
           ) : null}
 
@@ -306,7 +306,7 @@ export function ClassesScreen({
               return (
                 <IdleMount
                   key={row.category.id}
-                  timeoutMs={1600}
+                  timeoutMs={800}
                   fallback={<YStack width="100%" minHeight={220} />}
                 >
                   {rowNode}

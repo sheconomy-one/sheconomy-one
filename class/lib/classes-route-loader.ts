@@ -4,7 +4,9 @@ import {
   seedClassesPaginatedFromBootstrap,
 } from '~/class/lib/classes-bootstrap-cache'
 import type { MediaTab } from '~/class/lib/media-tab'
-import { writeAppCache } from '~/lib/cache/app-cache'
+import { hydrateAppCache, peekAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { peekRouteCache } from '~/lib/cache/route-cache'
+import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
@@ -24,6 +26,12 @@ function classesSsrCache(): Map<string, { at: number; result: ClassesBootstrapDa
   return created
 }
 
+export function peekClassesRouteCache(mediaType: MediaTab): ClassesBootstrapData | null {
+  const cached = peekRouteCache<ClassesBootstrapData>(classesBootstrapKey(mediaType))
+  if (cached && (cached.programs.length > 0 || cached.categories.length > 0)) return cached
+  return null
+}
+
 export async function classesRouteLoader(
   mediaType: MediaTab,
   path: string,
@@ -39,6 +47,21 @@ export async function classesRouteLoader(
     }),
     path,
   )
+
+  const clientHit = peekClassesRouteCache(mediaType)
+  if (clientHit) {
+    void classesRouteLoaderFresh(mediaType)
+    return clientHit
+  }
+
+  if (typeof window !== 'undefined' && canPaintFeedCache()) {
+    await hydrateAppCache([classesBootstrapKey(mediaType)])
+    const hydrated = peekAppCache<ClassesBootstrapData>(classesBootstrapKey(mediaType))
+    if (hydrated && (hydrated.programs.length > 0 || hydrated.categories.length > 0)) {
+      void classesRouteLoaderFresh(mediaType)
+      return hydrated
+    }
+  }
 
   if (typeof window === 'undefined') {
     const hit = await readSsrCache(

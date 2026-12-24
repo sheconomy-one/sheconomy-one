@@ -489,8 +489,8 @@ export function ShopScreen(
                     <ListingGrid
                       listings={sortedListings}
                       columns={gridColumns}
-                      priorityCount={2}
-                      firstPaintCount={4}
+                      priorityCount={4}
+                      firstPaintCount={8}
                     />
                     <LoadMoreSentinel
                       hasMore={listingsFeed.hasMore}

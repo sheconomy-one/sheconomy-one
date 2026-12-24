@@ -4,8 +4,10 @@ import { Platform } from 'react-native'
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import type { ShopSummary } from '~/commerce/lib/commerce'
 import { getShopSlug } from '~/commerce/lib/seo-urls'
+import { IdleMount } from '~/components/IdleMount'
 import { ViewportMount } from '~/components/ViewportMount'
-import { XStack } from '~/components/ui/chrome'
+import { XStack, YStack } from '~/components/ui/chrome'
+import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
 import { commerceRoutes } from '~/lib/routes'
 import { toTitleCase } from '~/lib/text-case'
 type ShopGridProps = {
@@ -41,13 +43,20 @@ export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
       alignContent: 'start',
       alignItems: 'stretch',
     }
-    // Phone viewport shows about two cards. Keep the rest off first paint/hydration.
-    const firstPaintCount = 4
+    // First paint covers a phone viewport plus the next row. Remaining cards
+    // mount shortly after so the shops tab fills in under 3s without a scroll.
+    const firstPaintCount = 8
     const firstPaint = shops.slice(0, firstPaintCount)
     const rest = shops.slice(firstPaintCount)
+    const restMinHeight = Math.ceil(rest.length / 2) * 216
     const renderShop = (shop: ShopSummary, index: number) => (
       <div key={shop.id} style={{ width: '100%', minWidth: 0, alignSelf: 'stretch' }}>
-        <ShopSpotlightCard shop={shop} fill priority={index < 2} />
+        <ShopSpotlightCard shop={shop} fill priority={index < 4} />
+      </div>
+    )
+    const restGrid = (
+      <div data-shop-grid="true" style={gridStyle}>
+        {rest.map((shop, index) => renderShop(shop, index + firstPaintCount))}
       </div>
     )
     return (
@@ -56,11 +65,19 @@ export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
           {firstPaint.map((shop, index) => renderShop(shop, index))}
           {rest.length > 0 ? (
             <div style={{ gridColumn: '1 / -1', width: '100%' }}>
-              <ViewportMount rootMargin="0px" minHeight={Math.ceil(rest.length / 2) * 216} fallback={null}>
-                <div data-shop-grid="true" style={gridStyle}>
-                  {rest.map((shop, index) => renderShop(shop, index + firstPaintCount))}
-                </div>
-              </ViewportMount>
+              {shouldSkipBackgroundPrefetch() ? (
+                <ViewportMount
+                  rootMargin="480px"
+                  minHeight={restMinHeight}
+                  fallback={<YStack width="100%" minHeight={restMinHeight} />}
+                >
+                  {restGrid}
+                </ViewportMount>
+              ) : (
+                <IdleMount timeoutMs={600} fallback={<YStack width="100%" minHeight={restMinHeight} />}>
+                  {restGrid}
+                </IdleMount>
+              )}
             </div>
           ) : null}
         </div>
@@ -103,7 +120,7 @@ export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
           maxWidth={columns === 1 ? '100%' : undefined}
           alignSelf="stretch"
         >
-          <ShopSpotlightCard shop={shop} fill priority={index < 2} />
+          <ShopSpotlightCard shop={shop} fill priority={index < 6} />
         </XStack>
       ))}
     </XStack>

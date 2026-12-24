@@ -10,6 +10,7 @@ import { usePullToRefresh } from '~/hooks/usePullToRefresh'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { notifyViewportChanged } from '~/lib/layout/viewport-scroll'
 
 type PageScrollProps = {
   children: React.ReactNode
@@ -62,6 +63,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     setScrollY(event.nativeEvent.contentOffset.y)
+    notifyViewportChanged()
   }
 
   const useDocumentScroll = Platform.OS === 'web' && isDesktopWeb

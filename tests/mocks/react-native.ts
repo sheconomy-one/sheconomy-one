@@ -37,3 +37,7 @@ export const AppState = {
   currentState: 'active',
   addEventListener: () => ({ remove: () => {} }),
 }
+
+export const Dimensions = {
+  get: (_dim: string) => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
+}
