@@ -5,6 +5,7 @@ import {
   readNativeLoaderCache,
   seedNativeLoaderCache,
 } from '~/lib/bootstrap/native-loader-cache'
+import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache } from '~/lib/cache/app-cache'
 import { rememberRouteResult } from '~/lib/cache/route-disk-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
@@ -83,6 +84,9 @@ export function useNativeLoader<T>(
           .catch((err) => finish(null, toUserFacingError(err)))
         return
       }
+
+      await ensureAppCacheHydrated()
+      if (cancelled) return
 
       let entry = readNativeLoaderCache<T>(cacheKey)
 
