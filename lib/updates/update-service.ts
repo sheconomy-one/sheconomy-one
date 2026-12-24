@@ -227,7 +227,7 @@ export async function dismissOptionalUpdate(
 
 /**
  * Only critical updates interrupt a running session. Everything else waits
- * until the app is in the background, or the next cold start.
+ * for the next cold start, which expo-updates launches from the downloaded bundle.
  */
 export function shouldApplyDownloadedUpdateNow(
   result: Extract<UpdateCheckResult, { kind: 'downloaded' }>,
