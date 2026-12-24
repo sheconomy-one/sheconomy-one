@@ -184,7 +184,7 @@ eas submit --profile production
 eas update --channel production --message "Production update"
 ```
 
-Clients check on launch (`ON_LOAD`) and again when returning from background. Compatible updates download silently; users restart via the in-app prompt (critical updates cannot be dismissed).
+Clients check on launch (`ON_LOAD`) and again when returning from background. Compatible updates download silently and go live on the next cold start. The running app is not reloaded, so members never see an update loader and shared links stay on the linked screen. Critical updates cannot be dismissed.
 
 ## Rollback procedure
 

@@ -19,9 +19,10 @@ import { UPDATE_CHECK_STARTUP_DELAY_MS } from '~/lib/updates/constants'
 
 /**
  * Native (iOS / Android) OTA manager — checks on launch and resume and
- * downloads silently. Optional updates reload while the app is in the
- * background; only critical updates restart the app in front of the member. Keeps running while ForceUpdateGate blocks
- * the app, so fixes still reach installs below the minimum store version.
+ * downloads silently. Optional updates stay on disk and expo-updates launches
+ * them on the next cold start. Reloading while the app is backgrounded shows
+ * the update screen on the next open and drops a shared link onto home.
+ * Only critical updates restart the running app.
  */
 export function AutomaticUpdateManager() {
   const depsRef = useRef(createNativeUpdateServiceDeps())
@@ -31,15 +32,6 @@ export function AutomaticUpdateManager() {
   const [pendingUpdateId, setPendingUpdateId] = useState<string | null>(null)
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const pendingRef = useRef<{ updateId: string | null } | null>(null)
-
-  const applyWhileAway = useCallback(async () => {
-    const pending = pendingRef.current
-    if (!pending) return
-    pendingRef.current = null
-    const outcome = await applyDownloadedUpdate(depsRef.current, pending.updateId)
-    if (outcome === 'failed') setStatus('failed')
-  }, [])
 
   const check = useCallback(async (force = false) => {
     const deps = depsRef.current
@@ -69,13 +61,10 @@ export function AutomaticUpdateManager() {
         setStatus('downloaded')
         setPendingUpdateId(result.updateId)
         setCritical(result.critical)
-        // Restarting mid-session looks like the app opening twice. Optional
-        // updates wait until the member leaves the app, then reload unseen.
-        if (!shouldApplyDownloadedUpdateNow(result)) {
-          pendingRef.current = { updateId: result.updateId }
-          if (AppState.currentState === 'background') void applyWhileAway()
-          break
-        }
+        // Optional updates wait for the next cold start. expo-updates already
+        // selected the downloaded bundle, so a hard close and reopen picks it up
+        // with no extra reload.
+        if (!shouldApplyDownloadedUpdateNow(result)) break
         setBusy(true)
         setStatus('restarting')
         const outcome = await applyDownloadedUpdate(deps, result.updateId)
@@ -127,7 +116,6 @@ export function AutomaticUpdateManager() {
       if (lastState.match(/inactive|background/) && next === 'active') {
         void check(false)
       }
-      if (next === 'background') void applyWhileAway()
       lastState = next
     })
 
@@ -137,7 +125,7 @@ export function AutomaticUpdateManager() {
       if (timer) clearTimeout(timer)
       subscription.remove()
     }
-  }, [check, applyWhileAway])
+  }, [check])
 
   async function handleRestart() {
     const deps = depsRef.current
