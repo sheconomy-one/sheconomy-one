@@ -405,6 +405,26 @@ function NativeFileAutoplay({
   muted: boolean
   objectFit: 'cover' | 'contain'
 }) {
+  // Poster first. Creating the player downloads the video even while paused.
+  if (!shouldPlay) {
+    return posterUri ? (
+      <Image src={posterUri} width="100%" height="100%" objectFit="cover" alt="" />
+    ) : null
+  }
+  return (
+    <NativeFilePlayer uri={uri} muted={muted} objectFit={objectFit} />
+  )
+}
+
+function NativeFilePlayer({
+  uri,
+  muted,
+  objectFit,
+}: {
+  uri: string
+  muted: boolean
+  objectFit: 'cover' | 'contain'
+}) {
   const player = useVideoPlayer({ uri, useCaching: true }, (instance) => {
     instance.loop = true
     instance.muted = true
@@ -416,16 +436,11 @@ function NativeFileAutoplay({
 
   useEffect(() => {
     try {
-      if (shouldPlay) player.play()
-      else player.pause()
+      player.play()
     } catch {
       // ignore
     }
-  }, [shouldPlay, player])
-
-  if (!shouldPlay && posterUri) {
-    return <Image src={posterUri} width="100%" height="100%" objectFit="cover" alt="" />
-  }
+  }, [player])
 
   return (
     <VideoView

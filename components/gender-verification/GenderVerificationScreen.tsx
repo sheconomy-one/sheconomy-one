@@ -53,18 +53,18 @@ export function GenderVerificationScreen({
 
   const verification = useGenderVerification({
     handoffToken,
-    onVerified: () => {
+    onVerified: (outcome) => {
       if (handoffToken) {
         refreshProfiles()
         return
       }
       if (profile?.id) {
-        patchSessionProfile(profile.id, { gender: true, is_verified: true })
+        patchSessionProfile(profile.id, { gender: outcome.isFemale, is_verified: true })
       } else {
         refreshProfiles()
       }
       setTimeout(() => {
-        router.push(communityRoutes.home)
+        router.push(outcome.isFemale ? communityRoutes.home : commerceRoutes.home)
       }, 1100)
     },
   })
@@ -95,14 +95,14 @@ export function GenderVerificationScreen({
   const diagnosticsLine = diagnostics ? formatVerificationDiagnostics(diagnostics) : null
   const qualityTips = (diagnostics?.issues ?? []).map((issue) => FACE_QUALITY_TIPS[issue])
 
-  const finishOnThisDevice = () => {
+  const finishOnThisDevice = (outcome: { isFemale: boolean }) => {
     if (profile?.id) {
-      patchSessionProfile(profile.id, { gender: true, is_verified: true })
+      patchSessionProfile(profile.id, { gender: outcome.isFemale, is_verified: true })
     } else {
       refreshProfiles()
     }
     setTimeout(() => {
-      router.push(communityRoutes.home)
+      router.push(outcome.isFemale ? communityRoutes.home : commerceRoutes.home)
     }, 600)
   }
 
@@ -278,7 +278,9 @@ export function GenderVerificationScreen({
                 <Text fontSize={13} color={ui.textMuted} textAlign="center">
                   {handoffToken
                     ? 'You can close this page and return to the device where you started.'
-                    : `Taking you to ${BRAND_NAME}…`}
+                    : verification.verifiedFemale === false
+                      ? 'Verification is saved. Commerce, Classes, and Co-Work stay available.'
+                      : `Taking you to ${BRAND_NAME}…`}
                 </Text>
               </YStack>
             ) : (

@@ -42,8 +42,8 @@ type GenderVerificationModalProps = {
   dismissible?: boolean
   /** Dismiss / skip verification (continue with limited access). */
   onClose: () => void
-  /** Fired once the member is verified — the host refreshes the profile here. */
-  onVerified: () => void
+  /** Fired once the live check completes. Female unlocks the full app. */
+  onVerified: (outcome: { isFemale: boolean }) => void
 }
 
 /**
@@ -176,7 +176,7 @@ function VerificationFlow({
   fillHeight,
 }: {
   onClose: () => void
-  onVerified: () => void
+  onVerified: (outcome: { isFemale: boolean }) => void
   footerPad: number
   fillHeight: boolean
 }) {
@@ -255,7 +255,9 @@ function VerificationFlow({
             You’re verified!
           </Text>
           <Text fontSize={14} color={ui.textMuted} textAlign="center" maxWidth={360} lineHeight={20}>
-            Full access to the {BRAND_NAME} community, chat, and seller tools is now unlocked.
+            {verification.verifiedFemale === false
+              ? 'Verification is saved. Commerce, Classes, and Co-Work stay available.'
+              : `Full access to the ${BRAND_NAME} community, chat, and seller tools is now unlocked.`}
           </Text>
           <Button tone="primary" size="$4" borderRadius={radius.pill} width="100%" onPress={onClose}>
             Continue
