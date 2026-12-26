@@ -42,32 +42,37 @@ function samePathOnly(href: string): boolean {
 
 function isNavigatorNotReadyError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
-  return /navigate before mounting the Root Layout|Root Layout/i.test(message)
+  return (
+    /navigate before mounting the Root Layout|Root Layout/i.test(message) ||
+    /navigation object hasn't been initialized/i.test(message) ||
+    /Cannot read properties of undefined \(reading 'key'\)/i.test(message)
+  )
 }
+
+const NAV_READY_RETRY_MS = 50
+const NAV_READY_RETRY_LIMIT = 20
 
 function pushTarget(target: Href): void {
   // Push immediately on every platform. Deferring with startTransition made
   // category/product clicks feel dead under load (gesture lost before paint).
-  const go = () => {
+  const go = (attempt = 0) => {
     // Intentionally identical on web, iOS, and Android: One/Expo `router.push`.
     // Never falls back to window.location — that hard-reloads the SPA shell.
-    try {
-      const outcome = router.push(target)
-      if (outcome && typeof (outcome as Promise<unknown>).then === 'function') {
-        void (outcome as Promise<unknown>).catch((error: unknown) => {
-          if (isNavigatorNotReadyError(error)) {
-            setTimeout(go, 50)
-            return
-          }
-          console.warn('[navigateApp] navigation failed', target, error)
-        })
-      }
-    } catch (error) {
-      if (isNavigatorNotReadyError(error)) {
-        setTimeout(go, 50)
+    const retryOrWarn = (error: unknown) => {
+      if (isNavigatorNotReadyError(error) && attempt < NAV_READY_RETRY_LIMIT) {
+        setTimeout(() => go(attempt + 1), NAV_READY_RETRY_MS)
         return
       }
       console.warn('[navigateApp] navigation failed', target, error)
+    }
+
+    try {
+      const outcome = router.push(target)
+      if (outcome && typeof (outcome as Promise<unknown>).then === 'function') {
+        void (outcome as Promise<unknown>).catch(retryOrWarn)
+      }
+    } catch (error) {
+      retryOrWarn(error)
     }
   }
 
