@@ -503,65 +503,8 @@ function AppProviders({ children }: { children: React.ReactNode }) {
     )
   }
 
-  // Web home: keep SHErpa available immediately. Defer push/analytics hosts until after LCP.
-  if (Platform.OS === 'web' && isHomeRoute) {
-    return (
-      <ReduxProvider>
-        <SupabaseProvider>
-          <RegionPreferencesProvider>
-            <UserLocationProvider>
-              <CurrencyRatesProvider>
-                <SchemeProvider>
-                  <ThemedApp>
-                    <CartProvider>
-                      <FavoritesProvider>
-                        <MarketplacePersonalizationProvider>
-                          <ConnectivityProvider>
-                            <DictationProvider>
-                              <AiAssistProvider>
-                                <AppErrorBoundary scope="HomeRoute">
-                                  <RouteSeoProvider>
-                                    <WebCacheBoot />
-                                    <AppShell>{children}</AppShell>
-                                    <InteractionMount>
-                                      <YStack
-                                        position="fixed"
-                                        top={0}
-                                        left={0}
-                                        right={0}
-                                        bottom={0}
-                                        zIndex={80}
-                                        pointerEvents="box-none"
-                                        width="100%"
-                                        height="100%"
-                                      >
-                                        <ScreenZoomProvider>
-                                          <ScreenZoomRoot>
-                                            <PushNotificationsProvider>
-                                              <AppGlobalHosts />
-                                            </PushNotificationsProvider>
-                                          </ScreenZoomRoot>
-                                        </ScreenZoomProvider>
-                                      </YStack>
-                                    </InteractionMount>
-                                  </RouteSeoProvider>
-                                </AppErrorBoundary>
-                              </AiAssistProvider>
-                            </DictationProvider>
-                          </ConnectivityProvider>
-                        </MarketplacePersonalizationProvider>
-                      </FavoritesProvider>
-                    </CartProvider>
-                  </ThemedApp>
-                </SchemeProvider>
-              </CurrencyRatesProvider>
-            </UserLocationProvider>
-          </RegionPreferencesProvider>
-        </SupabaseProvider>
-      </ReduxProvider>
-    )
-  }
-
+  // Keep one web product tree for Home and every other tab. Switching provider
+  // trees remounts Slot, so the next tab push can land on a blank screen.
   return (
     <ReduxProvider>
       <SupabaseProvider>
