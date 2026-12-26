@@ -3,6 +3,7 @@ import { Platform } from 'react-native'
 
 import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 import { FEED_FRESH_MS, isFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { useOnReconnect } from '~/providers/ConnectivityProvider'
@@ -34,9 +35,8 @@ export function useCachedQuery<T>({
   watchKeys,
 }: UseCachedQueryOptions<T>): CachedQueryResult<T> {
   // Prefer in-memory; disk hydrate happens via warmCriticalAppCaches on boot.
-  // Web SSR cannot see the browser cache, so the first paint must stay empty.
-  const initial =
-    Platform.OS !== 'web' && cacheKey ? peekAppCache<T>(cacheKey) : null
+  // Web SSR and the first hydrated document stay empty so markup matches.
+  const initial = cacheKey && canPaintFeedCache() ? peekAppCache<T>(cacheKey) : null
   const [data, setData] = useState<T | null>(initial)
   const [isLoading, setIsLoading] = useState(enabled && !initial)
   const [isRefreshing, setIsRefreshing] = useState(false)

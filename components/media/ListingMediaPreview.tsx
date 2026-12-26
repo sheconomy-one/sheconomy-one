@@ -83,6 +83,7 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
         muted={muted}
         controls={controls}
         playsInline
+        preload="none"
         loop={!controls}
         style={{
           width: typeof width === 'number' ? width : '100%',

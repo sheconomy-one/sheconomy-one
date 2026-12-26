@@ -6,7 +6,8 @@ import { DEFAULT_DESCRIPTION, SITE_NAME } from '~/lib/seo/seo'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { seedHomeFeedCaches } from '~/lib/bootstrap/home-feed-cache'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
-import { writeAppCache } from '~/lib/cache/app-cache'
+import { hydrateAppCache, peekAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { peekRouteCache } from '~/lib/cache/route-cache'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
 
@@ -18,9 +19,14 @@ const HOME_SSR_CACHE_KEY = '__sheconomyHomeSsrCache'
 const HOME_SHARED_CACHE_KEY = 'home'
 let homeSsrRefreshing = false
 
-type HomeLoaderPayload = {
+export type HomeLoaderPayload = {
   data: Awaited<ReturnType<typeof fetchHomeBootstrap>>['data']
   error: string | null
+}
+
+export function peekHomeLoaderCache(): HomeLoaderPayload | null {
+  const cached = peekRouteCache<HomeLoaderPayload>(CACHE_KEYS.home)
+  return cached?.data ? cached : null
 }
 
 type HomeSsrCacheEntry = { at: number; result: HomeLoaderPayload }
@@ -60,7 +66,19 @@ export async function homeLoader() {
   )
 
   if (Platform.OS !== 'web') {
+    await hydrateAppCache([CACHE_KEYS.home])
+    const cached = peekAppCache<HomeLoaderPayload>(CACHE_KEYS.home)
+    if (cached?.data) {
+      void loadHomePayload()
+      return cached
+    }
     return loadHomePayload()
+  }
+
+  const clientHit = peekHomeLoaderCache()
+  if (clientHit) {
+    void loadHomePayload()
+    return clientHit
   }
 
   const hit = await readSsrCache(

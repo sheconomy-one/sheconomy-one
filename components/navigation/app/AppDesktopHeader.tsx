@@ -66,8 +66,11 @@ export function AppDesktopHeader() {
         gap="$3"
       >
         <XStack alignItems="center" gap="$2" flex={1} minWidth={0} overflow="visible">
-          {showBack ? <AppHeaderBackButton /> : null}
-          <NavLogo compact href={commerceRoutes.home} />
+          {showBack ? (
+            <AppHeaderBackButton />
+          ) : (
+            <NavLogo compact href={commerceRoutes.home} />
+          )}
           <YStack flex={1} minWidth={120} justifyContent="center" overflow="visible">
             <AppSearchField compact />
           </YStack>

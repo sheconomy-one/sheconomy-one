@@ -533,6 +533,7 @@ export type HomeBootstrapFeedSeeds = {
   physical: PaginatedResult<ListingSummary>
   digital: PaginatedResult<ListingSummary>
   trending: PaginatedResult<ListingSummary>
+  featured: PaginatedResult<ListingSummary>
   categories: PaginatedResult<CategorySummary>
 }
 
@@ -1744,7 +1745,7 @@ export async function fetchHomeBootstrap(): Promise<{
       ...(categories.error ? {} : { categories }),
     },
     error: null,
-    feedSeeds: { shops, physical, digital, trending, categories },
+    feedSeeds: { shops, physical, digital, trending, featured, categories },
   }
 }
 

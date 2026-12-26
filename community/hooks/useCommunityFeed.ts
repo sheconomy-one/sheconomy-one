@@ -6,6 +6,7 @@ import {
   type CommunityPost,
   type FeedContentFilter,
   type FeedSort,
+  type PaginatedPostsResult,
 } from '~/community/lib/community'
 
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
@@ -18,6 +19,7 @@ export function useCommunityFeed(
   enabled = true,
   sort: FeedSort = 'recent',
   feed?: FeedContentFilter,
+  initialData?: PaginatedPostsResult | null,
 ) {
   const fetchPage = useCallback(
     (page: number) => fetchCommunityFeedPage(page, undefined, sort, feed),
@@ -28,5 +30,6 @@ export function useCommunityFeed(
     fetchPage,
     enabled,
     cacheKey: communityCacheKey(sort, feed),
+    initialData: initialData && !initialData.error ? initialData : undefined,
   })
 }

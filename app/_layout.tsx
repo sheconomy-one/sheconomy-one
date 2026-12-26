@@ -9,6 +9,7 @@ import { lazy, Suspense } from 'react'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { InteractionMount } from '~/components/InteractionMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { WebCacheBoot } from '~/components/navigation/WebCacheBoot'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
@@ -502,64 +503,8 @@ function AppProviders({ children }: { children: React.ReactNode }) {
     )
   }
 
-  // Web home: keep SHErpa available immediately. Defer push/analytics hosts until after LCP.
-  if (Platform.OS === 'web' && isHomeRoute) {
-    return (
-      <ReduxProvider>
-        <SupabaseProvider>
-          <RegionPreferencesProvider>
-            <UserLocationProvider>
-              <CurrencyRatesProvider>
-                <SchemeProvider>
-                  <ThemedApp>
-                    <CartProvider>
-                      <FavoritesProvider>
-                        <MarketplacePersonalizationProvider>
-                          <ConnectivityProvider>
-                            <DictationProvider>
-                              <AiAssistProvider>
-                                <AppErrorBoundary scope="HomeRoute">
-                                  <RouteSeoProvider>
-                                    <AppShell>{children}</AppShell>
-                                    <InteractionMount>
-                                      <YStack
-                                        position="fixed"
-                                        top={0}
-                                        left={0}
-                                        right={0}
-                                        bottom={0}
-                                        zIndex={80}
-                                        pointerEvents="box-none"
-                                        width="100%"
-                                        height="100%"
-                                      >
-                                        <ScreenZoomProvider>
-                                          <ScreenZoomRoot>
-                                            <PushNotificationsProvider>
-                                              <AppGlobalHosts />
-                                            </PushNotificationsProvider>
-                                          </ScreenZoomRoot>
-                                        </ScreenZoomProvider>
-                                      </YStack>
-                                    </InteractionMount>
-                                  </RouteSeoProvider>
-                                </AppErrorBoundary>
-                              </AiAssistProvider>
-                            </DictationProvider>
-                          </ConnectivityProvider>
-                        </MarketplacePersonalizationProvider>
-                      </FavoritesProvider>
-                    </CartProvider>
-                  </ThemedApp>
-                </SchemeProvider>
-              </CurrencyRatesProvider>
-            </UserLocationProvider>
-          </RegionPreferencesProvider>
-        </SupabaseProvider>
-      </ReduxProvider>
-    )
-  }
-
+  // Keep one web product tree for Home and every other tab. Switching provider
+  // trees remounts Slot, so the next tab push can land on a blank screen.
   return (
     <ReduxProvider>
       <SupabaseProvider>
@@ -581,6 +526,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                   <ConnectivityProvider>
                                     <AppErrorBoundary scope="AppShell">
                                       <RouteSeoProvider>
+                                        {Platform.OS === 'web' ? <WebCacheBoot /> : null}
                                         {Platform.OS === 'web' ? (
                                           <InteractionMount>
                                             <AppGlobalHosts />

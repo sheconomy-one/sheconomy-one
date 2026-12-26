@@ -380,7 +380,7 @@ function WebFileAutoplay({
     muted,
     playsInline: true,
     loop: true,
-    preload: 'metadata',
+    preload: 'none',
     poster: poster ?? undefined,
     controls: false,
     style: {

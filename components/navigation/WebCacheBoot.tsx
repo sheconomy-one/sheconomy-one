@@ -1,0 +1,23 @@
+import { useEffect } from 'react'
+
+import { scheduleAppBootstrapPrefetch } from '~/lib/bootstrap/app-prefetch'
+import { warmCriticalAppCaches } from '~/lib/bootstrap/warm-app-cache'
+import { markWebAppHydrated } from '~/lib/cache/web-hydrate'
+import { useSupabase } from '~/providers/SupabaseProvider'
+
+warmCriticalAppCaches()
+
+/**
+ * Always-on web boot: first client paint has committed, so later tab mounts
+ * can reuse cache. Prefetch starts here instead of waiting for deferred hosts.
+ */
+export function WebCacheBoot() {
+  const { user } = useSupabase()
+
+  useEffect(() => {
+    markWebAppHydrated()
+    return scheduleAppBootstrapPrefetch(user?.id ?? null)
+  }, [user?.id])
+
+  return null
+}

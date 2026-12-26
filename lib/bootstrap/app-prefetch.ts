@@ -20,6 +20,10 @@ import { prefetchNativeLoader, readNativeLoaderCache } from '~/lib/bootstrap/nat
 import { ensureAppCacheHydrated, warmCriticalAppCaches } from '~/lib/bootstrap/warm-app-cache'
 import { fetchCategoriesPage, fetchShopsPage } from '~/lib/supabase/commerce'
 import { scheduleIdle } from '~/lib/schedule-idle'
+import {
+  getNetworkQuality,
+  shouldSkipBackgroundPrefetch,
+} from '~/lib/connectivity/network-quality'
 
 export { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 
@@ -51,24 +55,24 @@ export function startCoreTabPrefetch(): void {
     return toPageSnapshot(result.items, 0, result.hasMore)
   })
 
-  // Shops + core listing feeds are seeded by homeLoader — only prefetch gaps.
+  // Shops + core listing feeds are seeded by homeLoader — only prefetch gaps
+  // after first paint so category photos keep the radio.
   scheduleIdle(() => {
-    if (deferredStarted) return
+    if (shouldSkipBackgroundPrefetch()) {
+      startDeferredTabPrefetch()
+      return
+    }
     if (!peekAppCache(CACHE_KEYS.shops)) {
       prefetchAppCache(CACHE_KEYS.shops, async () => {
         const result = await fetchShopsPage(0, COMMERCE_HORIZONTAL_PAGE_SIZE)
         return toPageSnapshot(result.items, 0, result.hasMore)
       })
     }
-    for (const kind of ['physical', 'digital', 'trending'] as const) {
-      const key = CACHE_KEYS.listingFeed(kind)
-      if (peekAppCache(key)) continue
-      prefetchAppCache(key, async () => {
-        const result = await fetchListingFeedPage(kind, 0)
-        return toPageSnapshot(result.items, 0, result.hasMore)
-      })
-    }
-    for (const kind of ['featured', 'latest'] as const) {
+    const kinds =
+      getNetworkQuality() === 'moderate'
+        ? (['physical'] as const)
+        : (['physical', 'digital', 'trending', 'featured', 'latest'] as const)
+    for (const kind of kinds) {
       const key = CACHE_KEYS.listingFeed(kind)
       if (peekAppCache(key)) continue
       prefetchAppCache(key, async () => {
@@ -77,23 +81,28 @@ export function startCoreTabPrefetch(): void {
       })
     }
     startDeferredTabPrefetch()
-  })
+  }, 900)
 }
 
 /** Lower priority: shops browse + class shells (after first paint / idle). */
 export function startDeferredTabPrefetch(): void {
   if (deferredStarted) return
   deferredStarted = true
+  if (shouldSkipBackgroundPrefetch()) return
 
   prefetchAppCache(`${CACHE_KEYS.shopsBrowse}:rating_high:all`, async () => {
     const result = await fetchShopsBrowsePage(0, COMMERCE_PAGE_SIZE, { sort: 'rating_high' })
     return toPageSnapshot(result.items, 0, result.hasMore)
   })
+  void import('~/commerce/lib/shops-browse-loader').then((module) => module.shopsBrowseLoader())
   prefetchAppCache(CACHE_KEYS.classesVideo, async () => {
     const bootstrap = await fetchClassesBootstrap('video')
     await seedClassesPaginatedFromBootstrap('video', bootstrap)
     return bootstrap
   })
+  void import('~/class/lib/classes-route-loader').then((module) =>
+    module.classesRouteLoader('video', '/class'),
+  )
   prefetchAppCache(CACHE_KEYS.classesAudio, async () => {
     const bootstrap = await fetchClassesBootstrap('audio')
     await seedClassesPaginatedFromBootstrap('audio', bootstrap)
@@ -135,26 +144,14 @@ export function scheduleAppBootstrapPrefetch(userId?: string | null): () => void
   }
 
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const onInteract = () => {
-      window.removeEventListener('pointerdown', onInteract)
-      window.removeEventListener('keydown', onInteract)
-      window.removeEventListener('scroll', onInteract)
-      runPrefetch()
-    }
-    window.addEventListener('pointerdown', onInteract, { once: true, passive: true })
-    window.addEventListener('keydown', onInteract, { once: true })
-    window.addEventListener('scroll', onInteract, { once: true, passive: true })
-    const fallback = window.setTimeout(runPrefetch, 60_000)
+    const fallback = window.setTimeout(runPrefetch, 400)
     return () => {
       cancelled = true
       window.clearTimeout(fallback)
-      window.removeEventListener('pointerdown', onInteract)
-      window.removeEventListener('keydown', onInteract)
-      window.removeEventListener('scroll', onInteract)
     }
   }
 
-  const cancelIdle = scheduleIdle(runPrefetch, 2500)
+  const cancelIdle = scheduleIdle(runPrefetch, 900)
 
   return () => {
     cancelled = true

@@ -1,13 +1,15 @@
-import { useLoader } from 'one'
-
-import { shopsBrowseLoader } from '~/commerce/lib/shops-browse-loader'
+import { shopsBrowseLoader, peekShopsBrowseCache } from '~/commerce/lib/shops-browse-loader'
 import { ShopsBrowseScreen } from '~/commerce/screens/ShopsBrowseScreen'
+import { SpaLoaderScreen } from '~/components/navigation/SpaLoaderScreen'
 
 export async function loader() {
   return shopsBrowseLoader()
 }
 
 export default function ShopsBrowsePage() {
-  const data = useLoader(loader)
-  return <ShopsBrowseScreen initialPage={data} />
+  return (
+    <SpaLoaderScreen loader={loader} readCache={peekShopsBrowseCache}>
+      {(data) => <ShopsBrowseScreen initialPage={data} />}
+    </SpaLoaderScreen>
+  )
 }

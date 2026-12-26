@@ -82,8 +82,11 @@ export function AppMobileHeader({ minimal = false }: AppMobileHeaderProps) {
           animation={headerAnim}
         >
           <XStack flexShrink={0} alignItems="center" gap="$1.5" minHeight={36}>
-            {showBack ? <AppHeaderBackButton /> : null}
-            <NavLogo compact href={commerceRoutes.home} />
+            {showBack ? (
+              <AppHeaderBackButton />
+            ) : (
+              <NavLogo compact href={commerceRoutes.home} />
+            )}
           </XStack>
 
           {isSettings ? (

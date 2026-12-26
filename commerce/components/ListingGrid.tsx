@@ -2,8 +2,10 @@ import { useEffect, useMemo, type CSSProperties } from 'react'
 import { Platform } from 'react-native'
 
 import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
+import { IdleMount } from '~/components/IdleMount'
 import { ViewportMount } from '~/components/ViewportMount'
-import { XStack } from '~/components/ui/chrome'
+import { XStack, YStack } from '~/components/ui/chrome'
+import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
 import { useOptionalMarketplacePersonalization } from '~/commerce/context/MarketplacePersonalizationContext'
 import { hasListingImages } from '~/lib/listing-images'
 import type { ListingSummary } from '~/lib/supabase/commerce'
@@ -171,15 +173,26 @@ export function ListingGrid({
         {firstPaint.map(renderEntry)}
         {rest.length > 0 ? (
           <div style={{ gridColumn: '1 / -1', width: '100%' }}>
-            <ViewportMount
-              rootMargin="0px"
-              minHeight={Math.ceil(rest.length / 2) * 280}
-              fallback={null}
-            >
-              <div data-listing-grid="true" style={gridStyle}>
-                {rest.map(renderEntry)}
-              </div>
-            </ViewportMount>
+            {shouldSkipBackgroundPrefetch() ? (
+              <ViewportMount
+                rootMargin="480px"
+                minHeight={Math.ceil(rest.length / 2) * 280}
+                fallback={<YStack width="100%" minHeight={Math.ceil(rest.length / 2) * 280} />}
+              >
+                <div data-listing-grid="true" style={gridStyle}>
+                  {rest.map(renderEntry)}
+                </div>
+              </ViewportMount>
+            ) : (
+              <IdleMount
+                timeoutMs={600}
+                fallback={<YStack width="100%" minHeight={Math.ceil(rest.length / 2) * 280} />}
+              >
+                <div data-listing-grid="true" style={gridStyle}>
+                  {rest.map(renderEntry)}
+                </div>
+              </IdleMount>
+            )}
           </div>
         ) : null}
       </div>

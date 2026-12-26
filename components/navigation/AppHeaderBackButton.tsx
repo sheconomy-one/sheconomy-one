@@ -6,18 +6,20 @@ import { useAppBackNavigation } from '~/hooks/useAppBackNavigation'
 type AppHeaderBackButtonProps = {
   /** Force-hide even when the route would normally show back. */
   hidden?: boolean
+  /** Show even when the route is treated as a section root (seller console). */
+  force?: boolean
 }
 
 /**
  * Shared header back control for web, iOS, and Android.
  * Uses soft SPA navigation (history when possible, section fallback otherwise).
  */
-export function AppHeaderBackButton({ hidden = false }: AppHeaderBackButtonProps) {
+export function AppHeaderBackButton({ hidden = false, force = false }: AppHeaderBackButtonProps) {
   const ui = useAppUi()
   const colors = getAppColors(ui)
   const { showBack, goBack } = useAppBackNavigation()
 
-  if (hidden || !showBack) return null
+  if (hidden || (!force && !showBack)) return null
 
   return (
     <Button

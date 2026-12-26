@@ -21,6 +21,7 @@ import { ScreenSearchField } from '~/components/search'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 import { filterBySearchQuery } from '~/lib/search'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import {
@@ -52,7 +53,7 @@ export function NotificationsScreen() {
   const { user } = useSupabase()
   const cacheKey = user?.id ? CACHE_KEYS.notifications(user.id) : null
   const initial =
-    Platform.OS !== 'web' && cacheKey ? peekAppCache<NotificationsCache>(cacheKey) : null
+    cacheKey && canPaintFeedCache() ? peekAppCache<NotificationsCache>(cacheKey) : null
   const [items, setItems] = useState<AppNotification[]>(initial?.items ?? [])
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(initial?.hasMore ?? false)

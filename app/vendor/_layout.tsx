@@ -22,6 +22,7 @@ import { loadMyShops } from '~/lib/shop/shop.store'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { AppHeaderBackButton } from '~/components/navigation/AppHeaderBackButton'
 import { VendorKycRequiredBanner } from '~/commerce/components/vendor/VendorKycRequiredBanner'
 import { VendorSidebar } from '~/commerce/components/vendor/VendorSidebar'
 import {
@@ -30,8 +31,6 @@ import {
   type VendorNavItem,
 } from '~/commerce/components/vendor/vendor-nav'
 import { useShopPayuKyc } from '~/commerce/hooks/useShopPayuKyc'
-import { commerceRoutes } from '~/lib/routes'
-import { navigateApp } from '~/lib/platform/navigate'
 
 const EXPANDED_WIDTH = 268
 const COLLAPSED_WIDTH = 80
@@ -130,32 +129,19 @@ export function VendorLayout() {
 
           {/* Main column */}
           <YStack flex={1} minWidth={0} minHeight={0}>
-            {/* Compact top bar — the sidebar replaces its menu button when shown */}
-            {!hasSideRails ? (
+            {/* Compact top bar on phones/tablets — marketplace header is hidden in Manage Shop. */}
+            {!isDesktop ? (
               <XStack
                 minHeight={TOPBAR_HEIGHT}
-                paddingHorizontal="$4"
+                paddingHorizontal="$3"
                 alignItems="center"
-                gap="$3"
+                gap="$2"
                 backgroundColor={ui.surface}
                 borderBottomWidth={1}
                 borderBottomColor={ui.borderSubtle}
                 style={getShadowStyle('sm')}
               >
-                <YStack
-                  width={40}
-                  height={40}
-                  borderRadius={radius.chip}
-                  alignItems="center"
-                  justifyContent="center"
-                  cursor="pointer"
-                  animation="quick"
-                  hoverStyle={{ backgroundColor: ui.surfaceMuted }}
-                  pressStyle={{ opacity: 0.7 }}
-                  onPress={() => setDrawerOpen(true)}
-                >
-                  <Icons.Menu size={22} color={ui.text} />
-                </YStack>
+                <AppHeaderBackButton force />
                 <YStack flex={1} minWidth={0}>
                   <Text fontSize={16} fontWeight="800" color={ui.text} letterSpacing={-0.2} numberOfLines={1}>
                     {active.label}
@@ -164,23 +150,24 @@ export function VendorLayout() {
                     {currentShop?.shop_name?.trim() || 'Manage shop'}
                   </Text>
                 </YStack>
-                <YStack
-                  width={40}
-                  height={40}
-                  borderRadius={999}
-                  alignItems="center"
-                  justifyContent="center"
-                  backgroundColor={ui.surfaceMuted}
-                  cursor="pointer"
-                  animation="quick"
-                  hoverStyle={{ backgroundColor: ui.chip }}
-                  pressStyle={{ opacity: 0.75, scale: 0.96 }}
-                  onPress={() => navigateApp(commerceRoutes.home)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close manage shop and go to marketplace home"
-                >
-                  <Icons.X size={22} color={ui.text} />
-                </YStack>
+                {!hasSideRails ? (
+                  <YStack
+                    width={40}
+                    height={40}
+                    borderRadius={radius.chip}
+                    alignItems="center"
+                    justifyContent="center"
+                    cursor="pointer"
+                    animation="quick"
+                    hoverStyle={{ backgroundColor: ui.surfaceMuted }}
+                    pressStyle={{ opacity: 0.7 }}
+                    onPress={() => setDrawerOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Open manage shop menu"
+                  >
+                    <Icons.Menu size={22} color={ui.text} />
+                  </YStack>
+                ) : null}
               </XStack>
             ) : null}
 
