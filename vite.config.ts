@@ -442,6 +442,32 @@ export function parseWebBuildErrors(input) {
     });`,
               )
             },
+            // Route import failures currently render `default: () => null` (blank tab).
+            // Reload once so a deploy cannot leave Chat → Community empty.
+            'dist/esm/router/useViteRoutes.mjs': (contents) => {
+              if (!contents || contents.includes('sheconomy-stale-chunk-recover')) return
+              return contents.replace(
+                /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
+                `console.error(\`Error loading route\`, id, err, new Error().stack);
+        // sheconomy-stale-chunk-recover: blank route → reload current deploy
+        try { globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__?.(err); } catch {}
+        loadedRoutes[id] = {
+          default: () => null
+        };`,
+              )
+            },
+            'dist/cjs/router/useViteRoutes.cjs': (contents) => {
+              if (!contents || contents.includes('sheconomy-stale-chunk-recover')) return
+              return contents.replace(
+                /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
+                `console.error(\`Error loading route\`, id, err, new Error().stack);
+        // sheconomy-stale-chunk-recover: blank route → reload current deploy
+        try { globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__?.(err); } catch {}
+        loadedRoutes[id] = {
+          default: () => null
+        };`,
+              )
+            },
             // Never hard-reload the SPA shell when One marks a deploy "stale".
             // Also never block tab/link navigation on cold preload waterfalls (100+ modules).
             // NOTE: vxrn skips re-patch when file mtime matches stats — build sets VXRN_FORCE_PATCH=1.
