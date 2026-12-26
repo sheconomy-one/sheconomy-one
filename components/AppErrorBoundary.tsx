@@ -6,6 +6,7 @@ import { logger } from '~/lib/api'
 import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 import { appRoutes } from '~/lib/routes'
 import { replaceApp } from '~/lib/platform/navigate'
+import { recoverStaleChunk } from '~/lib/platform/recover-stale-chunk'
 
 type Props = {
   children: ReactNode
@@ -191,6 +192,7 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    if (Platform.OS === 'web' && recoverStaleChunk(error)) return
     if (Platform.OS === 'web' && isBenignDomMutationError(error)) {
       logger.warn('Recovered from benign DOM mutation error', {
         scope: this.props.scope,

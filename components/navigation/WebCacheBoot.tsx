@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { scheduleAppBootstrapPrefetch } from '~/lib/bootstrap/app-prefetch'
 import { warmCriticalAppCaches } from '~/lib/bootstrap/warm-app-cache'
 import { markWebAppHydrated } from '~/lib/cache/web-hydrate'
+import { clearStaleChunkReloadGuard } from '~/lib/platform/recover-stale-chunk'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 warmCriticalAppCaches()
@@ -16,6 +17,7 @@ export function WebCacheBoot() {
 
   useEffect(() => {
     markWebAppHydrated()
+    clearStaleChunkReloadGuard()
     return scheduleAppBootstrapPrefetch(user?.id ?? null)
   }, [user?.id])
 
