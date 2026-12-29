@@ -8,9 +8,10 @@ import {
   recordSherpaLearning,
   recordSmartSuggestionFeedback,
 } from '~/lib/ai/learning'
+import { isUsableLiveSherpaChat } from '~/lib/ai/live-chat'
 import { routeSherpaAgent } from '~/lib/ai/orchestrator'
 import { isGenericFallbackDraft } from '~/lib/ai/post-draft-guards'
-import { invokeOwnedAssist } from '~/lib/ai/owned-service'
+import { hedgeRequest, invokeOwnedAssist, isOwnedHostUnverified } from '~/lib/ai/owned-service'
 import { helpHref } from '~/lib/help/types'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { supabase } from '~/lib/supabase'
@@ -173,8 +174,24 @@ const EDGE_FALLBACK_ACTIONS = new Set([
   'translate',
 ])
 
+const HEDGED_ACTIONS = new Set([
+  'ai_search',
+  'suggestions',
+  'post_suggestions',
+  'shop_draft',
+  'meeting_draft',
+])
+const OWNED_HEDGE_MS = 3_000
+
 async function invokeAiAssist<T>(body: Record<string, unknown>): Promise<T> {
   const action = String(body.action ?? '')
+  if (HEDGED_ACTIONS.has(action) && (await isOwnedHostUnverified())) {
+    const owned = invokeOwnedAssist<T>(body).then((result) => {
+      if (!result) throw new Error(`${AI_NAME} is unavailable right now.`)
+      return result
+    })
+    return hedgeRequest(owned, () => invokeEdgeAssist<T>(body), OWNED_HEDGE_MS)
+  }
   try {
     const owned = await invokeOwnedAssist<T>(body)
     if (owned) return owned
@@ -232,23 +249,30 @@ export async function fetchAiSuggestions(
   return rankAiSuggestions(rows, accepted)
 }
 
-/** Signed-in listing chat uses the live model; the owned host only has a fixed product template. */
-async function invokeListingChat<T>(body: Record<string, unknown>): Promise<T> {
-  const { data } = await supabase.auth.getSession()
-  if (!data.session?.access_token) return invokeAiAssist<T>(body)
+/**
+ * Every SHErpa chat uses the live model first. The owned `/v1/assist` host stays
+ * the compatible fallback, and catalog templates are rejected.
+ */
+async function invokeLiveChat<T extends { answer?: string; sessionId?: string }>(
+  body: Record<string, unknown>,
+): Promise<T> {
+  const message = String(body.message ?? '')
   try {
-    const live = await invokeEdgeAssist<T & { answer?: string }>(body)
-    if (typeof live?.answer === 'string' && live.answer.trim()) return live
+    const live = await invokeEdgeAssist<T>(body, { timeoutMs: 32_000 })
+    if (isUsableLiveSherpaChat(live, message)) return live
   } catch {
     // Fall through to the owned host.
   }
-  return invokeAiAssist<T>(body)
+  const owned = await invokeAiAssist<T>(body)
+  if (!isUsableLiveSherpaChat(owned, message)) {
+    throw new Error(`${AI_NAME} could not generate a response. Try again in a moment.`)
+  }
+  return owned
 }
 
 export async function sendAiMessage(params: SendAiMessageParams): Promise<SendAiMessageResult> {
   const route = routeSherpaAgent(params.message, params.product, params.contextPage)
-  const invoke = params.contextPage === 'listing' ? invokeListingChat : invokeAiAssist
-  const result = await invoke<SendAiMessageResult>({
+  const result = await invokeLiveChat<SendAiMessageResult>({
     action: 'chat',
     product: params.product,
     message: withLanguageReplyHint(withListingPriceHint(params.message, params.context)),

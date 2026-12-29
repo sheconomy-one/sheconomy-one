@@ -1,6 +1,7 @@
 import { listingImageDraftToDataUrl } from '~/commerce/lib/listing-image-data-url'
 import { fitImageForPostCard } from '~/lib/media/fit-post-image'
 import type { PickedImage } from '~/lib/media/pick-image'
+import { isNativeRuntime } from '~/lib/platform/capabilities'
 
 /** Convert an attached create-post photo into a vision-safe data URL. */
 export async function postPhotoToDataUrl(photo: PickedImage): Promise<string> {
@@ -53,6 +54,15 @@ export async function dataUrlToPostPhoto(
   const match = /^data:([^;]+);base64,(.+)$/i.exec(dataUrl.trim())
   if (!match) throw new Error('SHERPA did not return a usable image.')
   const mimeType = match[1] || 'image/jpeg'
+
+  if (isNativeRuntime()) {
+    // Native cannot build a Blob from raw bytes, so stage the image as a file.
+    const FileSystem = await import('expo-file-system/legacy')
+    const ext = mimeType.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg'
+    const uri = `${FileSystem.cacheDirectory}sherpa-post-${Date.now()}.${ext}`
+    await FileSystem.writeAsStringAsync(uri, match[2], { encoding: FileSystem.EncodingType.Base64 })
+    return fitImageForPostCard({ uri, mimeType, fileName })
+  }
 
   if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
     const blob = new Blob([bytesFromBase64(match[2])], { type: mimeType })

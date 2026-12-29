@@ -138,7 +138,7 @@ export function VendorOrderDetailDrawer({
   const panelPositionStyle = overlayPanelStyle()
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={onClose}>
       <YStack
         backgroundColor="rgba(0,0,0,0.5)"
         zIndex={100000}
@@ -496,7 +496,7 @@ function DrawerBody({
         {/* Customer */}
         <Section ui={ui} label="Customer Details">
           <XStack gap="$3" alignItems="center">
-            <Avatar size="$4" name={customer?.full_name ?? 'Customer'} />
+            <Avatar size="$4" name={customer?.full_name ?? 'Customer'} src={customer?.avatar_url} />
             <YStack flex={1} minWidth={0} gap={2}>
               <Text fontSize={14} fontWeight="800" color={ui.text} numberOfLines={1}>
                 {toTitleCase(customer?.full_name) || 'Customer'}

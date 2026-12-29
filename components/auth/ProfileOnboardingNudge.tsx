@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'one'
 import { useDispatch, useSelector } from 'react-redux'
 
@@ -11,6 +11,7 @@ import {
 import { needsProfileOnboarding } from '~/features/auth/services/onboarding'
 import {
   enrichProfileFromAuth,
+  fetchOnboardingProfile,
   type OnboardingProfile,
 } from '~/features/auth/services/profile-enrichment'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -34,6 +35,7 @@ export function ProfileOnboardingNudge() {
   const { user, isLoading } = useSupabase()
   const show = useSelector((s: RootState) => s.profileCompletion.showBasicProfileModal)
   const [profile, setProfile] = useState<OnboardingProfile | null>(null)
+  const enrichedFor = useRef<string | null>(null)
 
   useEffect(() => {
     if (isLoading || !user?.id) {
@@ -44,7 +46,14 @@ export function ProfileOnboardingNudge() {
 
     let cancelled = false
     void (async () => {
-      const { profile: row } = await enrichProfileFromAuth(user)
+      let row: OnboardingProfile | null
+      if (enrichedFor.current === user.id) {
+        row = await fetchOnboardingProfile(user.id)
+      } else {
+        const result = await enrichProfileFromAuth(user)
+        row = result.profile
+        if (row && !result.error) enrichedFor.current = user.id
+      }
       if (cancelled || !row) return
       setProfile(row)
       const needs = needsProfileOnboarding(row)

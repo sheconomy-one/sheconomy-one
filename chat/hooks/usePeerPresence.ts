@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { isPresenceOnline } from '~/chat/lib/presence'
 import { supabase } from '~/lib/supabase/client'
 
 export type PeerPresence = {
@@ -36,7 +37,7 @@ export function usePeerPresence(
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled || !data) return
-        setPresence({ isOnline: !!data.is_online, lastSeen: data.last_seen ?? null })
+        setPresence({ isOnline: isPresenceOnline(data.is_online, data.last_seen), lastSeen: data.last_seen ?? null })
       })
 
     const channel = supabase
@@ -46,7 +47,7 @@ export function usePeerPresence(
         { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${otherUserId}` },
         (payload) => {
           const row = payload.new as { is_online?: boolean; last_seen?: string | null }
-          setPresence({ isOnline: !!row.is_online, lastSeen: row.last_seen ?? null })
+          setPresence({ isOnline: isPresenceOnline(row.is_online, row.last_seen), lastSeen: row.last_seen ?? null })
         },
       )
       .subscribe()

@@ -3,6 +3,7 @@ import { Linking, Platform, Share } from 'react-native'
 import { BRAND_NAME } from '~/config/brand'
 import { toPublicShareUrl } from '~/config/app-origin'
 import { copyToClipboard } from '~/lib/platform/clipboard'
+import { openWebTab } from '~/lib/platform/openWebTab'
 
 import type { SharePayload } from '~/lib/share/types'
 
@@ -72,20 +73,8 @@ export async function openShareTarget(
   const targetUrl = buildShareTargetUrl(key, payload)
 
   if (Platform.OS === 'web') {
-    if (typeof window === 'undefined') return false
-    // mailto: must use navigation / anchor — window.open is often blocked.
-    if (key === 'email') {
-      const anchor = document.createElement('a')
-      anchor.href = targetUrl
-      anchor.rel = 'noopener'
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      return true
-    }
     // Never assign window.location — that unloads the SPA. Open in a new context.
-    const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer')
-    return Boolean(opened)
+    return openWebTab(targetUrl)
   }
 
   try {
@@ -113,7 +102,7 @@ export async function shareViaSystem(
     try {
       // iOS appends `url` to the share item itself. Including it in `message`
       // as well produces the duplicated meeting links seen in WhatsApp.
-      await Share.share(
+      const result = await Share.share(
         Platform.OS === 'ios'
           ? {
               title: shareTitle,
@@ -125,7 +114,7 @@ export async function shareViaSystem(
               message: trimmedText ? `${trimmedText}\n${url}` : url,
             },
       )
-      return 'shared'
+      return result?.action === Share.dismissedAction ? 'cancelled' : 'shared'
     } catch {
       // user cancelled or unavailable
     }
@@ -139,8 +128,8 @@ export async function shareViaSystem(
         url,
       })
       return 'shared'
-    } catch {
-      // user cancelled
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return 'cancelled'
     }
   }
 

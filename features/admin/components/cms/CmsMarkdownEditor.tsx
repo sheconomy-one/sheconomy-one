@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Platform } from 'react-native'
 
 import { Input, TextArea } from '~/components/ui/Input'
 import {
@@ -158,9 +159,10 @@ function MarkdownPreview({ source }: { source: string }) {
               key={`img-${key++}`}
               source={{ uri: imgMatch[2] }}
               width="100%"
+              height={Platform.OS === 'web' ? undefined : 220}
               maxHeight={280}
               borderRadius={radius.card}
-              resizeMode="cover"
+              objectFit="cover"
               alt={imgMatch[1] || 'Image'}
             />,
           )

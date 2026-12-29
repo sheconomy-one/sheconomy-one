@@ -266,10 +266,10 @@ export function DiscountBogoPanel({
               <SelectContent zIndex={300001}>
                 <SelectViewport>
                   <SelectItem index={0} value={BOGO_GET_DISCOUNT_TYPES.FREE}>
-                    {DISCOUNT_UI_COPY.form.bogoGetFree}
+                    <Select.ItemText>{DISCOUNT_UI_COPY.form.bogoGetFree}</Select.ItemText>
                   </SelectItem>
                   <SelectItem index={1} value={BOGO_GET_DISCOUNT_TYPES.PERCENTAGE}>
-                    {DISCOUNT_UI_COPY.form.bogoGetPercent}
+                    <Select.ItemText>{DISCOUNT_UI_COPY.form.bogoGetPercent}</Select.ItemText>
                   </SelectItem>
                 </SelectViewport>
               </SelectContent>

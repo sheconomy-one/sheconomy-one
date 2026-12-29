@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 
 import { useRouter } from 'one'
 
@@ -308,10 +308,7 @@ export function VendorFulfillmentsPanel({
       toast.show('No ready rows selected', { tone: 'info' })
       return
     }
-    await Share.share({
-      title: 'Fulfillment ship list',
-      message: csv,
-    })
+    await exportCsv('Fulfillment ship list', csv)
   }
 
   const total = pagination.total
@@ -668,6 +665,7 @@ function FulfillmentsTable({ ui, fulfillments, submitting, selectedIds, onOpen, 
           isLast={index === fulfillments.length - 1}
           onOpen={onOpen}
           onAction={onAction}
+          onBuyLabel={onBuyLabel}
           onToggleSelected={onToggleSelected}
         />
       ))}
@@ -701,10 +699,11 @@ type RowProps = {
   isLast: boolean
   onOpen: (fulfillment: EnrichedFulfillment) => void
   onAction: (fulfillment: EnrichedFulfillment, action: VendorFulfillmentAction) => void
+  onBuyLabel: (fulfillment: EnrichedFulfillment) => void
   onToggleSelected: (id: string) => void
 }
 
-function FulfillmentRow({ ui, fulfillment, submitting, selected, isLast, onOpen, onAction, onToggleSelected }: RowProps) {
+function FulfillmentRow({ ui, fulfillment, submitting, selected, isLast, onOpen, onAction, onBuyLabel, onToggleSelected }: RowProps) {
   const item = fulfillment.order_items
   const actions = inlineActions(fulfillment)
   const control = getFulfillmentControlRow(fulfillment)

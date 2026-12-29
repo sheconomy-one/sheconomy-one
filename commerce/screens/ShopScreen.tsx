@@ -31,7 +31,6 @@ import type { ShopLoaderResult } from '~/commerce/lib/shop-loader'
 import { hasVisibleReviews } from '~/commerce/lib/reviews'
 import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { formatShopCountry } from '~/commerce/lib/shop-location'
-import { ViewportMount } from '~/components/ViewportMount'
 import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
 import { StickyRail } from '~/components/layout/StickyRail'
 import { getShadowStyle, radius } from '~/config/tokens'
@@ -307,7 +306,8 @@ export function ShopScreen(
           shopSlug={shopSlug}
         />
 
-        {shop.owner ? (
+        {/* With side rails the founder already sits in the seller box. */}
+        {shop.owner && (!hasSideRails || tab === 'reviews') ? (
           <PageSection paddingTop="$3" paddingBottom="$0">
             <ShopOwnerPanel
               owner={shop.owner}
@@ -496,22 +496,21 @@ export function ShopScreen(
                       hasMore={listingsFeed.hasMore}
                       isLoadingMore={listingsFeed.isLoadingMore}
                       onLoadMore={listingsFeed.loadMore}
+                      failed={!!listingsFeed.error}
                     />
                     {!listingsFeed.hasMore ? <LoadMoreEnd /> : null}
                   </YStack>
                 )}
 
                 {shop.owner?.id ? (
-                  <ViewportMount rootMargin="64px" minHeight={180} fallback={null}>
-                    <Suspense fallback={null}>
-                      <ShopCommunityProductsSection
-                        shopId={shop.id}
-                        ownerUserId={shop.owner.id}
-                        ownerHandle={shop.owner?.username ?? shopSlug}
-                        shopName={shop.shop_name}
-                      />
-                    </Suspense>
-                  </ViewportMount>
+                  <Suspense fallback={null}>
+                    <ShopCommunityProductsSection
+                      shopId={shop.id}
+                      ownerUserId={shop.owner.id}
+                      ownerHandle={shop.owner?.username ?? shopSlug}
+                      shopName={shop.shop_name}
+                    />
+                  </Suspense>
                 ) : null}
               </YStack>
 

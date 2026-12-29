@@ -6,7 +6,7 @@ import { WebOnlyStyle } from '~/components/platform/WebOnlyStyle'
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { MentionInput } from '~/community/components/MentionInput'
 import { PostAudiencePicker } from '~/community/components/PostAudiencePicker'
-import { PostComments } from '~/community/components/PostComments'
+import { PostCommentComposer, PostComments } from '~/community/components/PostComments'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { RepostPreviewCard } from '~/community/components/RepostPreviewCard'
 import type { usePostEngagement } from '~/community/hooks/usePostEngagement'
@@ -59,6 +59,7 @@ import { useSupabase } from '~/providers/SupabaseProvider'
 
 
 import { BRAND_NAME } from '~/config/brand'
+import { toTitleCase } from '~/lib/text-case'
 import { navigateApp } from '~/lib/platform/navigate'
 
 type Engagement = ReturnType<typeof usePostEngagement>
@@ -84,12 +85,12 @@ export function PostActionSheets({
   const ui = useAppUi()
   const toast = useAppToast()
   const { user } = useSupabase()
-  const [sendOpen, setSendOpen] = useState(false)
-  const [shareOpen, setShareOpen] = useState(false)
+  // Secondary sheets share `activeSheet`: this component unmounts when it is null.
+  const sendOpen = engagement.activeSheet === 'send'
   const [isFeaturing, setIsFeaturing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [savingAction, setSavingAction] = useState(false)
-  const [organizeOpen, setOrganizeOpen] = useState(false)
+  const organizeOpen = engagement.activeSheet === 'organize'
   const [collectionName, setCollectionName] = useState('Saved')
   const [saveNotes, setSaveNotes] = useState('')
   const [editDraft, setEditDraft] = useState(post.content)
@@ -125,6 +126,7 @@ export function PostActionSheets({
   const repostEncodedRef = useRef('')
   const shareUrl = getPostShareUrl(post.id)
   const authorName = post.author?.full_name || post.author?.username || 'member'
+  const authorFirstName = toGivenName(authorName)
   const isOwnPost = !!user?.id && user.id === post.user_id
   const authorFollow = useProfileFollow(isOwnPost ? null : post.user_id)
   const canEditPost =
@@ -142,7 +144,7 @@ export function PostActionSheets({
 
   function openSaveOrganizer() {
     setCollectionName((current) => current.trim() || 'Saved')
-    setOrganizeOpen(true)
+    void engagement.openSheet('organize')
   }
 
   function requireAuth(action: string) {
@@ -202,7 +204,6 @@ export function PostActionSheets({
         return
       }
       setSaved(true)
-      setOrganizeOpen(false)
       engagement.closeSheet()
       toast.show('Saved post updated', {
         tone: 'success',
@@ -218,8 +219,7 @@ export function PostActionSheets({
       engagement.closeSheet()
       return
     }
-    setSendOpen(true)
-    engagement.closeSheet()
+
   }, [engagement.activeSheet, user?.id])
 
   async function copyLink() {
@@ -269,7 +269,7 @@ export function PostActionSheets({
                   : undefined
               }
             >
-              <Text fontSize={40}>{reaction.emoji}</Text>
+              <Text fontSize={40} lineHeight={50}>{reaction.emoji}</Text>
               <Text fontSize={12} fontWeight="600" color={communityUi.textMuted}>
                 {reaction.label}
               </Text>
@@ -340,10 +340,48 @@ export function PostActionSheets({
       <CommunityAdaptiveSheet
         open={engagement.activeSheet === 'comments'}
         onOpenChange={(open) => !open && engagement.closeSheet()}
-        title={`${engagement.commentCount} comments`}
+        title={`${engagement.commentCount} ${engagement.commentCount === 1 ? 'comment' : 'comments'}`}
         maxWidth={640}
+        footer={
+          <PostCommentComposer
+            isAuthenticated={engagement.isAuthenticated}
+            commentDraft={engagement.commentDraft}
+            isCommenting={engagement.isCommenting}
+            onDraftChange={engagement.setCommentDraft}
+            suggestionContext={{
+              postType: post.post_type,
+              content: post.content,
+              authorName,
+              postAuthorName: authorName,
+              eventTitle: post.event_title,
+              celebrationTitle: post.celebration?.title ?? post.celebration?.occasion,
+              productTitle: post.product?.title,
+              shopName: post.shop?.name,
+              articleTitle: post.article_title,
+              hasMedia: postHasMedia(post),
+              imageUrl: collectPostMedia(post).find((item) => item.kind === 'image')?.url ?? null,
+              hasVideo: collectPostMedia(post).some((item) => item.kind === 'video'),
+              existingComments: engagement.comments
+                .filter((comment) => !comment.parentCommentId)
+                .slice(0, 5)
+                .map((comment) => ({ authorName: comment.authorName, content: comment.content })),
+            }}
+            onSubmit={(encoded) => {
+              if (!engagement.isAuthenticated) {
+                requireAuth('comment')
+                return
+              }
+              engagement.submitComment(encoded).then((result) => {
+                if (result?.error) {
+                  toast.show('Could not comment', { tone: 'danger', message: result.error })
+                }
+              })
+            }}
+          />
+        }
       >
         <PostComments
+          hideComposer
           comments={engagement.comments}
           isLoading={engagement.isLoadingComments}
           isAuthenticated={engagement.isAuthenticated}
@@ -521,9 +559,8 @@ export function PostActionSheets({
       </CommunityAdaptiveSheet>
 
       <ShareSheet
-        open={shareOpen || engagement.activeSheet === 'share'}
+        open={engagement.activeSheet === 'share'}
         onOpenChange={(open) => {
-          setShareOpen(open)
           if (!open && engagement.activeSheet === 'share') engagement.closeSheet()
         }}
         payload={{
@@ -539,12 +576,12 @@ export function PostActionSheets({
       {user?.id ? (
         <SendPostSheet
           open={sendOpen}
-          onOpenChange={setSendOpen}
+          onOpenChange={(open) => !open && engagement.closeSheet()}
           currentUserId={user.id}
           shareUrl={shareUrl}
           contextText={sendContext}
           preview={sendPreview}
-          onShareElsewhere={() => setShareOpen(true)}
+          onShareElsewhere={() => void engagement.openSheet('share')}
           onSent={(conversationId) => navigateApp(chatRoutes.conversation(conversationId))}
         />
       ) : null}
@@ -665,7 +702,7 @@ export function PostActionSheets({
           {!isOwnPost && !authorFollow.isLoading ? (
             <SheetAction
               icon={authorFollow.isFollowing ? Icons.UserMinus : Icons.UserPlus}
-              label={`${authorFollow.isFollowing ? 'Unfollow' : 'Follow'} ${authorName.split(' ')[0]}`}
+              label={`${authorFollow.isFollowing ? 'Unfollow' : 'Follow'} ${authorFirstName}`}
               onPress={() => {
                 if (!user?.id) {
                   requireAuth(authorFollow.isFollowing ? 'unfollow' : 'follow')
@@ -694,7 +731,7 @@ export function PostActionSheets({
           {!isOwnPost && post.user_id ? (
             <SheetAction
               icon={Icons.UserX}
-              label={`Block ${authorName.split(' ')[0]}`}
+              label={`Block ${authorFirstName}`}
               onPress={() => {
                 if (!user?.id) {
                   requireAuth('block members')
@@ -763,7 +800,7 @@ export function PostActionSheets({
 
       <CommunityAdaptiveSheet
         open={organizeOpen}
-        onOpenChange={setOrganizeOpen}
+        onOpenChange={(open) => !open && engagement.closeSheet()}
         title="Organize saved post"
         maxWidth={520}
       >
@@ -793,7 +830,7 @@ export function PostActionSheets({
             />
           </YStack>
           <XStack gap="$2" justifyContent="flex-end" flexWrap="wrap">
-            <Button tone="ghost" borderRadius={999} onPress={() => setOrganizeOpen(false)}>
+            <Button tone="ghost" borderRadius={999} onPress={engagement.closeSheet}>
               Cancel
             </Button>
             <Button
@@ -938,6 +975,14 @@ export function PostActionSheets({
       </CommunityAdaptiveSheet>
     </>
   )
+}
+
+const HONORIFICS = /^(dr|mr|mrs|ms|miss|mx|prof|er|ca|adv|sri|smt|shri)\.?$/i
+
+function toGivenName(name: string) {
+  const parts = toTitleCase(name).split(' ').filter(Boolean)
+  if (parts.length > 1 && HONORIFICS.test(parts[0])) return `${parts[0]} ${parts[1]}`
+  return parts[0] ?? 'member'
 }
 
 function SheetAction({

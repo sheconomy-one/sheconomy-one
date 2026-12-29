@@ -734,7 +734,7 @@ export function CreatePostForm({
   }
 
   async function handlePost() {
-    if (!user || !canPost) return
+    if (!user || !canPost || isPosting) return
     form.fields.content.touch()
     form.fields.imageUrl.touch()
     if (!form.validateAll()) return
@@ -744,6 +744,7 @@ export function CreatePostForm({
     // Encoded content carries @mentions as resolvable tokens; fall back to the
     // raw text when nothing was mentioned.
     const finalContent = encodedContentRef.current || content
+    setIsPosting(true)
     const blocked = await blockedContentMessage([
       finalContent,
       articleTitle,
@@ -752,6 +753,7 @@ export function CreatePostForm({
       ...filledPollOptions,
     ])
     if (blocked) {
+      setIsPosting(false)
       toast.show('Could not post', { tone: 'danger', message: blocked })
       return
     }
@@ -1339,6 +1341,7 @@ export function CreatePostForm({
               <Image
                 src={imageUrl}
                 width="100%"
+                height={Platform.OS === 'web' ? undefined : 240}
                 maxHeight={320}
                 objectFit="contain"
                 alt="GIF preview"
@@ -1874,6 +1877,7 @@ export function CreatePostForm({
       <EmojiPickerSheet
         open={emojiOpen}
         onOpenChange={setEmojiOpen}
+        showStickers={false}
         onPick={(emoji) => {
           insertEmoji(emoji)
           setEmojiOpen(false)

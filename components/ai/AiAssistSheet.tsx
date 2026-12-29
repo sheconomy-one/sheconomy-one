@@ -63,6 +63,14 @@ function newLocalId() {
   return `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** Keep chat starters short. Listing titles belong in search, not the assistant chips. */
+function isConversationChip(text: string) {
+  const value = text.trim()
+  if (!value || value.length > 42) return false
+  if (/^["“]/.test(value)) return false
+  return true
+}
+
 function formatAssistListingPrice(price: unknown, currency: unknown): string | null {
   const amount = typeof price === 'number' ? price : Number(price)
   if (!Number.isFinite(amount) || amount <= 0) return null
@@ -406,32 +414,42 @@ function AiAssistSheetBody({
     if (!open) return
     setError(null)
     const local = localAiSuggestionChips(product, contextPage)
-    setSuggestions(rankAiSuggestions(mergeSuggestionChips([], local)))
+    const conversationChips = (rows: AiSuggestion[]) =>
+      rows.filter((row) => isConversationChip(row.suggestion_text))
+    setSuggestions(conversationChips(rankAiSuggestions(mergeSuggestionChips([], local))))
     void fetchAiSuggestions({ product, contextPage })
-      .then((rows) => setSuggestions(rankAiSuggestions(mergeSuggestionChips(rows, local))))
-      .catch(() => setSuggestions(rankAiSuggestions(mergeSuggestionChips([], local))))
-    void resumeSherpaWorkflow()
-      .then((workflow) => {
-        if (
-          !workflow ||
-          (workflow.state !== 'WAITING_FOR_APPROVAL' && workflow.state !== 'WAITING_FOR_INPUT')
-        ) {
-          return
-        }
-        setMessages((prev) => {
-          if (prev.some((message) => message.workflow?.id === workflow.id)) return prev
-          return [
-            ...prev,
-            {
-              id: newLocalId(),
-              role: 'assistant',
-              content: 'You still have an action waiting for confirmation.',
-              workflow,
-            },
-          ]
+      .then((rows) =>
+        setSuggestions(conversationChips(rankAiSuggestions(mergeSuggestionChips(rows, local)))),
+      )
+      .catch(() =>
+        setSuggestions(conversationChips(rankAiSuggestions(mergeSuggestionChips([], local)))),
+      )
+    // Let the sheet paint before the workflow engine loads.
+    const resumeTimer = setTimeout(() => {
+      void resumeSherpaWorkflow()
+        .then((workflow) => {
+          if (
+            !workflow ||
+            (workflow.state !== 'WAITING_FOR_APPROVAL' && workflow.state !== 'WAITING_FOR_INPUT')
+          ) {
+            return
+          }
+          setMessages((prev) => {
+            if (prev.some((message) => message.workflow?.id === workflow.id)) return prev
+            return [
+              ...prev,
+              {
+                id: newLocalId(),
+                role: 'assistant',
+                content: 'You still have an action waiting for confirmation.',
+                workflow,
+              },
+            ]
+          })
         })
-      })
-      .catch(() => {})
+        .catch(() => {})
+    }, 800)
+    return () => clearTimeout(resumeTimer)
   }, [open, product, contextPage])
 
   useEffect(() => {
@@ -543,7 +561,7 @@ function AiAssistSheetBody({
           placeholder={
             onListing
               ? 'Ask about this product…'
-              : `Ask about ${aiProductLabel(product).toLowerCase()}…`
+              : 'Ask about buying, selling, or anything on SHEconomy…'
           }
           onSubmitEditing={() => void handleSend()}
           returnKeyType="send"
@@ -591,7 +609,7 @@ function AiAssistSheetBody({
       <YStack gap="$4" paddingHorizontal="$4" paddingTop="$2" paddingBottom="$4">
         <YStack gap={4}>
           <Text fontSize={13} fontWeight="700" color={ui.text}>
-            One assistant for SHEconomy
+            One live assistant for buyers and sellers
           </Text>
           <Text fontSize={13} color={ui.textMuted}>
             {`${activeAgent.label} · ${activeAgent.focus}`}
@@ -670,7 +688,7 @@ function AiAssistSheetBody({
               {onListing
                 ? 'Answers come from this listing.'
                 : languageCode === 'en'
-                  ? 'One conversation for shopping, orders, your shop, community, chat, classes, and co-work. Ask in your own words — SHERPA routes it to the right help, including a human handoff when you need one.'
+                  ? 'Ask in your own words. SHERPA can help buyers shop, track orders, and use Community, Chat, Class, and Co-Work, and help sellers with listings, shop orders, and payouts. Writes wait for your confirmation. Payments, KYC, and publishing stay on the secure screens.'
                   : `${AI_NAME} replies in ${languageName}. Change language anytime in Region preferences.`}
             </Text>
           </YStack>

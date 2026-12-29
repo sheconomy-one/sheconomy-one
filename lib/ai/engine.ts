@@ -171,6 +171,14 @@ export async function prepareSherpaTurn(input: {
   }
 
   if (!policy.ok) {
+    if (!actor.userId && policy.reason === 'Sign in to continue with this action.') {
+      const waiting = transitionSherpaWorkflow(workflow.id, 'WAITING_FOR_INPUT', {
+        preview,
+        error: 'Sign in to see this on your account.',
+      })
+      await persistSherpaWorkflow(waiting)
+      return waiting
+    }
     const failed = transitionSherpaWorkflow(workflow.id, 'FAILED', {
       preview,
       error: policy.reason,

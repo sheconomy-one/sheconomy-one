@@ -71,8 +71,13 @@ export {
 export type { SherpaAgent, SherpaRoute, SherpaFamily, SherpaSpecialistId } from '~/lib/ai/orchestrator'
 export { SHERPA_TOOLS, getSherpaTool } from '~/lib/ai/tools'
 export type { SherpaToolName } from '~/lib/ai/tools'
-export { cancelSherpaTurn, editSherpaTurnPreview, prepareSherpaTurn, resumeSherpaWorkflow } from '~/lib/ai/engine'
-export { confirmAndExecuteSherpaWorkflow } from '~/lib/ai/execute'
+export {
+  cancelSherpaTurn,
+  confirmAndExecuteSherpaWorkflow,
+  editSherpaTurnPreview,
+  prepareSherpaTurn,
+  resumeSherpaWorkflow,
+} from '~/lib/ai/lazy-engine'
 export { cancelSherpaWorkflow } from '~/lib/ai/workflows'
 export type { SherpaWorkflow, SherpaPreview } from '~/lib/ai/workflows'
 export { localAiSuggestionChips, productQuickTools } from '~/lib/ai/product-quick-tools'

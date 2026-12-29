@@ -1,3 +1,6 @@
+import { Platform } from 'react-native'
+
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { Text, XStack, YStack } from '~/components/ui/chrome'
 import {
   BULK_IMPORT_PUBLISH_STEP_KEYS,
@@ -67,7 +70,8 @@ export function BulkImportRowCard({
               color={ui.brand}
               cursor="pointer"
               onPress={() => {
-                if (typeof window !== 'undefined') window.open(listingHref, '_blank')
+                if (Platform.OS === 'web') window.open(listingHref, '_blank')
+                else void openExternalUrl(listingHref)
               }}
             >
               View ↗

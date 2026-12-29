@@ -15,6 +15,7 @@ import {
 } from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { useProfile } from '~/hooks/useProfile'
 import {
   canAccessStaffNav,
@@ -277,6 +278,7 @@ export function AdminLayout() {
   const { profile } = useProfile()
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  useOverlayDismiss(drawerOpen, () => setDrawerOpen(false))
   const [cmsOpen, setCmsOpen] = useState(() => pathname.startsWith('/admin/cms'))
 
   const role = readStaffRole(profile?.role)

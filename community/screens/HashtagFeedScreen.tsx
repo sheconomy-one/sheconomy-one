@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ListSheetHost } from '~/components/ui/BottomSheet'
 import { Platform } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { useParams, useRouter } from 'one'
@@ -6,6 +7,7 @@ import { useParams, useRouter } from 'one'
 import { LoadMoreEnd } from '~/commerce/components/LoadMoreSentinel'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { FeedPostCard } from '~/community/components/FeedPostCard'
+import { PostSheetHostProvider } from '~/community/components/PostSheetHost'
 import { useHashtagFollow } from '~/community/hooks/useHashtagFollow'
 import { BRAND_BLUE } from '~/community/lib/constants'
 import { trackCommunityHashtagShoppableFilter } from '~/community/lib/community-commerce-analytics'
@@ -23,7 +25,7 @@ import { ShareButton } from '~/components/share'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
-import { APP_LAYOUT } from '~/lib/layout/constants'
+import { useAppLayout } from '~/hooks/useAppLayout'
 import { communityRoutes } from '~/lib/routes'
 import { getHashtagShareUrl } from '~/lib/share'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -32,6 +34,7 @@ import { useQueryParam } from '~/hooks/useQueryParams'
 import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 export function HashtagFeedScreen() {
   const ui = useAppUi()
+  const { hasSideRails, mobileTabBarOffset } = useAppLayout()
   const router = useRouter()
   const toast = useAppToast()
   const { tag } = useParams<{ tag: string }>()
@@ -188,6 +191,7 @@ export function HashtagFeedScreen() {
   )
 
   return (
+    <PostSheetHostProvider>
     <CommunityShell scroll={false}>
       <YStack flex={1} minHeight={0} width="100%">
         {isLoading ? (
@@ -195,7 +199,7 @@ export function HashtagFeedScreen() {
             {listHeader}
             <Spinner size="large" />
           </YStack>
-        ) : error ? (
+        ) : error && items.length === 0 ? (
           <YStack gap="$3">
             {listHeader}
             <YStack padding="$4" borderRadius={10} backgroundColor={ui.surface} gap="$3">
@@ -224,24 +228,37 @@ export function HashtagFeedScreen() {
             </YStack>
           </YStack>
         ) : (
+          <ListSheetHost>
           <FlashList
             data={items}
             renderItem={renderItem}
             keyExtractor={(item) => item.id}
             ListHeaderComponent={listHeader}
-            ListFooterComponent={!hasMore ? <LoadMoreEnd /> : null}
+            ListFooterComponent={
+              !hasMore ? (
+                <LoadMoreEnd />
+              ) : error && !isLoadingMore ? (
+                <Button tone="outline" alignSelf="center" marginVertical="$3" onPress={() => loadMore()}>
+                  Try loading more
+                </Button>
+              ) : null
+            }
             onEndReached={() => {
-              if (hasMore && !isLoadingMore) loadMore()
+              if (hasMore && !isLoadingMore && !error) loadMore()
             }}
             onEndReachedThreshold={0.75}
             drawDistance={500}
             style={{ flex: 1 }}
             contentContainerStyle={{
-              paddingBottom: Platform.OS === 'web' ? 24 : APP_LAYOUT.mobileTabBarHeight + 64,
+              // Only mobile web overlays the tab bar on top of this list.
+              paddingBottom:
+                12 + (Platform.OS === 'web' && !hasSideRails ? mobileTabBarOffset : 0),
             }}
           />
+          </ListSheetHost>
         )}
       </YStack>
     </CommunityShell>
+    </PostSheetHostProvider>
   )
 }

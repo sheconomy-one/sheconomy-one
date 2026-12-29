@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Text, XStack, YStack } from '~/components/ui/chrome'
 import type { CategorySummary } from '~/lib/supabase/commerce'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { withDisplayImageSize } from '~/lib/media/display-image-url'
 import { prefetchImages } from '~/lib/media/image-prefetch'
@@ -15,6 +16,14 @@ import {
 import { InfiniteHorizontalSection } from '~/commerce/components/InfiniteHorizontalSection'
 
 const FEATURED_COUNT = 4
+
+/** Large tablets get more, smaller tiles so the row fits above the fold. */
+function useFeaturedCount() {
+  const { isNative, isTablet } = useAppLayout()
+  const { width } = useStableWindowDimensions()
+  if (!isNative || !isTablet) return FEATURED_COUNT
+  return width >= 1200 ? 6 : width >= 1000 ? 5 : FEATURED_COUNT
+}
 
 type ShopByCategorySectionProps = {
   categories: CategorySummary[]
@@ -43,7 +52,7 @@ function SectionHeading({ title }: { title: string }) {
 function FeaturedCategoryRow({ categories }: { categories: CategorySummary[] }) {
   const { isDesktop, isTablet } = useAppLayout()
   const fillRow = isDesktop || isTablet
-  const featured = categories.slice(0, FEATURED_COUNT)
+  const featured = categories
 
   if (fillRow) {
     return (
@@ -91,13 +100,14 @@ export function ShopByCategorySection({
   isLoadingMore,
   onLoadMore,
 }: ShopByCategorySectionProps) {
-  // Keep the denser rail filled — featured consumes the first four tiles.
+  const featuredCount = useFeaturedCount()
+  // Keep the denser rail filled — featured consumes the first tiles.
   useEffect(() => {
     if (isLoading || isLoadingMore || !hasMore) return
-    if (categories.length > 0 && categories.length <= FEATURED_COUNT) {
+    if (categories.length > 0 && categories.length <= featuredCount) {
       onLoadMore()
     }
-  }, [categories.length, hasMore, isLoading, isLoadingMore, onLoadMore])
+  }, [categories.length, featuredCount, hasMore, isLoading, isLoadingMore, onLoadMore])
 
   useEffect(() => {
     prefetchImages(
@@ -119,8 +129,8 @@ export function ShopByCategorySection({
     )
   }
 
-  const featured = categories.slice(0, FEATURED_COUNT)
-  const discover = categories.slice(FEATURED_COUNT)
+  const featured = categories.slice(0, featuredCount)
+  const discover = categories.slice(featuredCount)
   const showDiscover = discover.length > 0 || isLoadingMore
 
   return (

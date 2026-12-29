@@ -54,6 +54,7 @@ describe('resolveMeetingDisplayName', () => {
 describe('meetingCodeFromInput', () => {
   it('reads codes and pasted invite links', () => {
     expect(meetingCodeFromInput(' abc-def ghi ')).toBe('ABCDEFGHI')
+    expect(meetingCodeFromInput('https://sheconomy.in/co-work/join?code=KEPNTYWPU')).toBe('KEPNTYWPU')
     expect(meetingCodeFromInput('https://app.sheconomy.in/co-work/meeting/KEP-NTY-WPU?x=1')).toBe(
       'KEPNTYWPU',
     )

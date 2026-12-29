@@ -20,6 +20,7 @@ import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { Meeting } from '~/co-work/lib/types'
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 import { copyShareLink } from '~/lib/share'
+import { copyToClipboard } from '~/lib/platform/clipboard'
 import { addMeetingToDeviceCalendar } from '~/lib/calendar/device-calendar'
 
 type MeetingInfoPanelProps = {
@@ -83,8 +84,8 @@ export function MeetingInfoPanel({
   const canEditSchedule =
     !!onEditSchedule && meeting.status !== 'cancelled' && meeting.status !== 'ended'
 
-  async function handleCopy(value: string, label: string) {
-    const copied = await copyShareLink(value)
+  async function handleCopy(value: string, label: string, isLink = false) {
+    const copied = isLink ? await copyShareLink(value) : await copyToClipboard(value)
     if (copied) {
       toast.show(`${label} copied`, { tone: 'success' })
       return
@@ -172,7 +173,7 @@ export function MeetingInfoPanel({
             label="Invite link"
             value={shareUrl}
             actionLabel="Copy"
-            onAction={() => void handleCopy(shareUrl, 'Invite link')}
+            onAction={() => void handleCopy(shareUrl, 'Invite link', true)}
             mono
           />
 

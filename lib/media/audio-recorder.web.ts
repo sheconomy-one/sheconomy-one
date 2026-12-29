@@ -23,18 +23,24 @@ function pickMimeType(): string {
   return ''
 }
 
-export async function startRecording(): Promise<void> {
+export async function startRecording(_options?: { metering?: boolean }): Promise<void> {
   if (!isRecordingSupported()) {
     throw new Error('Recording is not supported in this browser.')
   }
+  if (stream) await cancelRecording()
   stream = await navigator.mediaDevices.getUserMedia({ audio: true })
   chunks = []
   const mime = pickMimeType()
-  mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
-  mediaRecorder.ondataavailable = (event) => {
-    if (event.data && event.data.size > 0) chunks.push(event.data)
+  try {
+    mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+    mediaRecorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) chunks.push(event.data)
+    }
+    mediaRecorder.start()
+  } catch (error) {
+    cleanup()
+    throw error
   }
-  mediaRecorder.start()
   startedAt = Date.now()
 }
 
@@ -42,11 +48,19 @@ export async function stopRecording(): Promise<RecordedAudio | null> {
   const recorder = mediaRecorder
   if (!recorder) return null
   const durationMs = Date.now() - startedAt
-  const blob = await new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))
-    recorder.stop()
-  })
-  cleanup()
+  const toBlob = () => new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
+  let blob: Blob
+  try {
+    blob =
+      recorder.state === 'inactive'
+        ? toBlob()
+        : await new Promise<Blob>((resolve) => {
+            recorder.onstop = () => resolve(toBlob())
+            recorder.stop()
+          })
+  } finally {
+    cleanup()
+  }
   const mimeType = blob.type || 'audio/webm'
   const ext = mimeType.includes('mp4') ? 'm4a' : 'webm'
   return {
@@ -75,4 +89,8 @@ function cleanup() {
   stream = null
   mediaRecorder = null
   chunks = []
+}
+
+export function getRecordingLevel(): number {
+  return 0
 }

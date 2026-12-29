@@ -1,9 +1,8 @@
 import { Skeleton, XStack, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-import { BlogPostsGrid } from '~/blog/components/BlogPostsGrid'
+import { BlogPostsGrid, useBlogFeaturedRow } from '~/blog/components/BlogPostsGrid'
 
 export function BlogListSkeleton({ count = 6 }: { count?: number }) {
   const ui = useAppUi()
@@ -36,7 +35,7 @@ export function BlogListSkeleton({ count = 6 }: { count?: number }) {
 
 export function BlogFeaturedSkeleton() {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const isDesktop = useBlogFeaturedRow()
   return (
     <XStack
       width="100%"
@@ -48,7 +47,7 @@ export function BlogFeaturedSkeleton() {
       backgroundColor={ui.surface}
     >
       <Skeleton height={isDesktop ? 320 : 220} width={isDesktop ? '50%' : '100%'} borderRadius={0} />
-      <YStack flex={1} padding="$5" gap="$3" justifyContent="center">
+      <YStack flex={isDesktop ? 1 : undefined} padding="$5" gap="$3" justifyContent="center">
         <Skeleton height={20} width={100} borderRadius={999} />
         <Skeleton height={28} width="90%" />
         <Skeleton height={14} width="100%" />

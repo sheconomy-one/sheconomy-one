@@ -55,6 +55,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const syncedRef = useRef(false)
+  const userId = user?.id ?? null
 
   const loadFavorites = useCallback(async () => {
     if (authLoading) return
@@ -63,15 +64,15 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     setError(null)
 
     try {
-      if (user) {
+      if (userId) {
         const localIds = await readLocalFavoriteIds()
         if (localIds.length && !syncedRef.current) {
-          await syncLocalFavoritesToWishlist(user.id, localIds)
+          await syncLocalFavoritesToWishlist(userId, localIds)
           await writeLocalFavoriteIds([])
           syncedRef.current = true
         }
 
-        const { listingIds, error: fetchError } = await fetchWishlistListingIds(user.id)
+        const { listingIds, error: fetchError } = await fetchWishlistListingIds(userId)
         if (!fetchError) {
           setFavoriteIds(listingIds)
         } else {
@@ -86,7 +87,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false)
     }
-  }, [authLoading, user])
+  }, [authLoading, userId])
 
   useEffect(() => {
     void loadFavorites()

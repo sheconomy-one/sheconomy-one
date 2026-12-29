@@ -171,7 +171,8 @@ export function SavedPostsScreen() {
     ].join('\n')
     try {
       await Share.share({ title: 'Saved posts', message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'Saved list copied' : 'Could not share', {
         tone: copied ? 'success' : 'danger',

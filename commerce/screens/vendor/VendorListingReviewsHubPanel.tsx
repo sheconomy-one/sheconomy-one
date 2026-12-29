@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 
 import { ListingReviewErrorBoundary } from '~/commerce/components/ListingReviewErrorBoundary'
 import { ListingReviewFilterTabs } from '~/commerce/components/vendor/listing-review/ListingReviewFilterTabs'
@@ -160,10 +160,7 @@ export function VendorListingReviewsHubPanel({
     try {
       const rows = buildListingReviewExportRows(filteredReviews.length ? filteredReviews : reviews)
       const csv = rowsToCsv(rows)
-      await Share.share({
-        title: `${shopName ?? 'Shop'} listing reviews`,
-        message: csv,
-      })
+      await exportCsv(`${shopName ?? 'Shop'} listing reviews`, csv)
       toast.show(LISTING_REVIEW_UI_COPY.exportSuccess, { tone: 'success' })
     } catch (error) {
       toast.show(LISTING_REVIEW_UI_COPY.exportFailed, {

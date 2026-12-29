@@ -67,7 +67,7 @@ export function MeetingMediaRoom(props: MeetingRoomProps) {
       ? 'Could not join the video room. Check your connection and try again.'
       : state.message
     return (
-      <ScreenFill padding="$4" backgroundColor={coworkUi.pageBg} position="relative">
+      <ScreenFill backgroundColor={coworkUi.pageBg} position="relative">
         {overlay?.(null)}
         <ViewportOverlay>
           <YStack

@@ -1,6 +1,6 @@
 import { usePathname } from 'one'
 import { Platform } from 'react-native'
-import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
+import { useState } from 'react'
 
 import { CommunityLeftSidebar } from '~/community/components/CommunityLeftSidebar'
 import { CommunityRightSidebar } from '~/community/components/CommunityRightSidebar'
@@ -9,6 +9,7 @@ import { COMMUNITY_LAYOUT } from '~/community/lib/layout'
 import { FullWidthLayout, PageColumns, PageSection } from '~/components/layout/FullWidthLayout'
 import { ScrollView, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { usePullToRefresh } from '~/hooks/usePullToRefresh'
 import { LAYOUT_STRETCH, scrollHostTransformReset } from '~/lib/layout/styles'
 import { isCommunityPath } from '~/lib/routes'
@@ -43,16 +44,16 @@ export function CommunityShell({
 }: CommunityShellProps) {
   const communityUi = useCommunityUi()
   const pathname = usePathname()
-  const { height: windowHeight } = useStableWindowDimensions()
   const {
     hasSideRails,
     hasDualSideRails,
     isDesktop,
     gutter,
     mobileTabBarOffset,
-    mobileHeaderTotalHeight,
     desktopHeaderHeight,
   } = useAppLayout()
+  const keyboardVisible = useKeyboardVisible()
+  const [nativeSlotHeight, setNativeSlotHeight] = useState(0)
   const showSidebars = isCommunityPath(pathname)
   const { refreshControl, webPullHandlers } = usePullToRefresh({
     onRefresh: scroll ? onRefresh : undefined,
@@ -64,11 +65,8 @@ export function CommunityShell({
     // Lock a definite viewport height on web + native tablets. Previously only
     // `isDesktopWeb` got calc(100dvh…), so iPad (Safari + app) grew with content
     // and the sidebars scrolled away with the page.
-    const chromePx = isDesktop
-      ? desktopHeaderHeight
-      : mobileHeaderTotalHeight + mobileTabBarOffset
-    const lockedPx = Math.max(240, Math.floor(windowHeight - chromePx))
-    const bottomInset = isDesktop ? 0 : 12
+    // Mobile chrome: fill the shell slot so the feed meets the dock exactly.
+    const lockedHeight = isDesktop ? `calc(100dvh - ${desktopHeaderHeight}px)` : '100%'
 
     return (
       <YStack
@@ -78,21 +76,31 @@ export function CommunityShell({
         alignSelf="stretch"
         minHeight={0}
         backgroundColor={communityUi.pageBg}
+        onLayout={
+          Platform.OS === 'web'
+            ? undefined
+            : (event) => {
+                const next = Math.round(event.nativeEvent.layout.height)
+                if (next > 0 && next !== nativeSlotHeight) setNativeSlotHeight(next)
+              }
+        }
         style={
           Platform.OS === 'web'
             ? ({
                 flex: 1,
                 minHeight: 0,
-                height: `calc(100dvh - ${chromePx}px)`,
-                maxHeight: `calc(100dvh - ${chromePx}px)`,
+                height: lockedHeight,
+                maxHeight: lockedHeight,
+                marginBottom: isDesktop || keyboardVisible ? 0 : mobileTabBarOffset,
                 overflow: 'hidden',
               } as const)
             : ({
                 flex: 1,
                 minHeight: 0,
-                height: lockedPx,
-                maxHeight: lockedPx,
                 overflow: 'hidden',
+                ...(nativeSlotHeight > 0
+                  ? { height: nativeSlotHeight, maxHeight: nativeSlotHeight }
+                  : null),
               } as const)
         }
       >
@@ -100,16 +108,14 @@ export function CommunityShell({
           flex={1}
           minHeight={0}
           width="100%"
-          height="100%"
           paddingHorizontal={gutter}
-          paddingVertical="$3"
-          paddingBottom={bottomInset > 0 ? bottomInset : undefined}
+          paddingTop="$3"
+          paddingBottom={isDesktop ? '$3' : 0}
         >
           <PageColumns
             gap={COMMUNITY_LAYOUT.columnGap}
             flex={1}
             minHeight={0}
-            height="100%"
             alignItems="stretch"
           >
             <CommunityLeftSidebar pin="viewport" />
@@ -126,9 +132,13 @@ export function CommunityShell({
                   {
                     flex: 1,
                     minHeight: 0,
-                    height: '100%',
-                    overflowY: 'auto',
-                    WebkitOverflowScrolling: 'touch',
+                    ...(Platform.OS === 'web'
+                      ? {
+                          height: '100%',
+                          overflowY: 'auto',
+                          WebkitOverflowScrolling: 'touch',
+                        }
+                      : null),
                     ...scrollHostTransformReset(),
                   } as const
                 }
@@ -137,7 +147,7 @@ export function CommunityShell({
                   maxWidth: '100%',
                   flexGrow: 1,
                   gap: 12,
-                  paddingBottom: 24,
+                  paddingBottom: 28,
                 }}
               >
                 <YStack
@@ -157,7 +167,7 @@ export function CommunityShell({
                 minHeight={0}
                 gap="$3"
                 backgroundColor={communityUi.pageBg}
-                style={{ minHeight: 0, height: '100%', overflow: 'hidden' }}
+                style={{ minHeight: 0, flex: 1, overflow: 'hidden' }}
                 {...LAYOUT_STRETCH}
               >
                 {children}
@@ -179,15 +189,19 @@ export function CommunityShell({
       refreshing={scroll ? refreshing : undefined}
       flex={1}
     >
-      <PageSection paddingVertical="$3" flex={scroll ? undefined : 1} minHeight={scroll ? undefined : 0}>
+      <PageSection
+        paddingTop="$3"
+        paddingBottom={scroll ? '$3' : 0}
+        flex={scroll ? undefined : 1}
+        minHeight={scroll ? undefined : 0}
+      >
         <YStack
           flex={scroll ? undefined : 1}
           minWidth={0}
           minHeight={scroll ? undefined : 0}
           gap="$3"
-          // Tab bar is already inset by PageScroll. This extra space clears the
-          // sparkle assist button so it does not cover Accept on the last row.
-          paddingBottom={scroll ? 120 : 72}
+          // Child-owned lists run flush to the tab bar and pad their own content end.
+          paddingBottom={scroll ? 12 : 0}
           backgroundColor={communityUi.pageBg}
           {...LAYOUT_STRETCH}
         >

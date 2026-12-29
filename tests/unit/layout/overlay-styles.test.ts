@@ -15,7 +15,7 @@ describe('viewport overlay styles', () => {
     expect(style.position).toBe('fixed')
     expect(style.right).toBe(0)
     expect(style.top).toBe(0)
-    expect(style.height).toBe('100dvh')
+    expect(style.height).toBe('calc(100dvh - var(--app-keyboard-inset, 0px))')
     expect(style.overflow).toBe('hidden')
   })
 })

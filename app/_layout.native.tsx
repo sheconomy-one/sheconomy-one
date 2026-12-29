@@ -6,7 +6,7 @@
  * (push, zoom, locale, location, marketplace). Heavy hosts that can
  * block first paint (biometric gate, update manager, analytics) stay off.
  */
-import { LoadProgressBar, Slot } from 'one'
+import { LoadProgressBar, Slot, usePathname } from 'one'
 import { Provider as ReduxProvider } from 'react-redux'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -18,6 +18,8 @@ import type { ReactNode } from 'react'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import config from '~/config/tamagui.config.native'
 import { AppToasts } from '~/components/ui/Toast'
+import { useInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
+import { isCoWorkMeetingRoomPath } from '~/lib/routes'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
 import { CartProvider } from '~/commerce/hooks/useCart'
@@ -41,6 +43,7 @@ import { DictationProvider } from '~/providers/DictationProvider'
 import { ConnectivityProvider } from '~/providers/ConnectivityProvider'
 import { NativeAppOnboardingGate } from '~/components/onboarding/NativeAppOnboardingGate'
 import { AppBootstrapPrefetch } from '~/components/navigation/AppBootstrapPrefetch'
+import { APP_LAYOUT } from '~/lib/layout/constants'
 
 function AppProviders({ children }: { children: ReactNode }) {
   useAppFonts()
@@ -99,6 +102,14 @@ function ThemedApp({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets()
   const userScheme = useUserScheme()
   const themeName = userScheme.value === 'dark' ? 'dark' : 'light'
+  const pathname = usePathname()
+  const meeting = useInstantMeetingSession()
+  // Keep foreground toasts below the app header so they do not cover tabs.
+  const toastTop =
+    insets.top +
+    (meeting || isCoWorkMeetingRoomPath(pathname ?? '')
+      ? 72
+      : APP_LAYOUT.mobileHeaderHeight + 8)
 
   return (
     <TamaguiProvider config={config} defaultTheme={themeName}>
@@ -107,7 +118,7 @@ function ThemedApp({ children }: { children: ReactNode }) {
           <ToastProvider swipeDirection="horizontal" duration={4000} native={false}>
             {children}
             {/* Viewport hosts the portal the toast renders into — mount it first. */}
-            <ToastViewport top={insets.top + 8} left={0} right={0} />
+            <ToastViewport top={toastTop} left={0} right={0} />
             <AppToasts />
           </ToastProvider>
         </YStack>

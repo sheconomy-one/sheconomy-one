@@ -27,6 +27,7 @@ import { fetchShopDashboard, type ShopDashboardData } from '~/commerce/lib/selle
 import { slugifyTitle } from '~/commerce/lib/seo-urls'
 import { fetchStorefrontCategories } from '~/lib/supabase/commerce'
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+import { uploadBlobFromUri } from '~/lib/media/upload-bytes'
 import { supabase } from '~/lib/supabase'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
 import {
@@ -379,9 +380,7 @@ export async function createShop(
         const fileName =
           (formData.shop_metadata?._gst_doc_name as string) ?? 'gst-document'
 
-        // Convert URI to blob
-        const response = await fetch(formData.gst_document_uri)
-        const blob = await response.blob()
+        const blob = await uploadBlobFromUri(formData.gst_document_uri, mimeType)
 
         const { data: uploadData, error: uploadError } = await uploadShopGstDocument(
           id,
@@ -571,13 +570,16 @@ export async function updateShopWithGst(
           mimeType = blob.type || 'application/pdf'
           const ext = mimeType.split('/')[1] || 'pdf'
           fileName = `gst-document-${Date.now()}.${ext}`
-        } else if (updates.gst_document_uri.startsWith('file://')) {
-          // Handle native file URI - for React Native
-          // This would need platform-specific handling
-          // For now, we'll try to fetch it
+        } else if (/^(file|content):/i.test(updates.gst_document_uri)) {
           try {
-            const response = await fetch(updates.gst_document_uri)
-            blob = await response.blob()
+            const fileExt = updates.gst_document_uri.split('?')[0].split('.').pop()?.toLowerCase()
+            const guessed =
+              fileExt === 'png' || fileExt === 'webp'
+                ? `image/${fileExt}`
+                : fileExt === 'jpg' || fileExt === 'jpeg'
+                  ? 'image/jpeg'
+                  : 'application/pdf'
+            blob = await uploadBlobFromUri(updates.gst_document_uri, guessed)
             mimeType = blob.type || 'application/pdf'
             const ext = mimeType.split('/')[1] || 'pdf'
             fileName = `gst-document-${Date.now()}.${ext}`

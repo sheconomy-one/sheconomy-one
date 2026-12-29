@@ -53,6 +53,7 @@ import { getAllGeoCountries, getCountryName } from '~/lib/geo/data'
 import { appRoutes, commerceRoutes } from '~/lib/routes'
 import { DEFAULT_COUNTRY } from '~/lib/phone/countries'
 import { isValidPhone, normalizePhoneNumber } from '~/lib/phone/phone'
+import { normalizeStoredAvatarSrc } from '~/lib/media/avatar-src'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
@@ -116,8 +117,8 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
 
   const reload = useCallback(async () => {
     if (!user?.id) return
-    await enrichProfileFromAuth(user)
-    const row = await fetchOnboardingProfile(user.id)
+    const enriched = await enrichProfileFromAuth(user)
+    const row = enriched.profile ?? (await fetchOnboardingProfile(user.id))
     setProfile(row)
     const nextSteps = resolveOnboardingSteps(row)
     setSteps(nextSteps)
@@ -131,8 +132,10 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
     }
 
     if (row) {
-      setFullName(row.full_name ?? hints.fullName ?? '')
-      setAvatarUrl(row.avatar_url ?? hints.avatarUrl)
+      setFullName(row.full_name?.trim() || hints.fullName || '')
+      setAvatarUrl(
+        normalizeStoredAvatarSrc(row.avatar_url) ?? normalizeStoredAvatarSrc(hints.avatarUrl) ?? null,
+      )
       setCompletion(row.profile_completion_percentage ?? 0)
       if (row.timezone) setTimezone(row.timezone)
       if (row.country_code) {
@@ -146,7 +149,7 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
       if (row.member_intents?.length) setIntents(row.member_intents)
     } else {
       setFullName(hints.fullName ?? '')
-      setAvatarUrl(hints.avatarUrl)
+      setAvatarUrl(normalizeStoredAvatarSrc(hints.avatarUrl) ?? null)
       setLanguage(await detectPreferredLanguage())
     }
     setLoading(false)

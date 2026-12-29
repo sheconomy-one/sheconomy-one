@@ -5,9 +5,8 @@ export type UploadProgressHandler = (percent: number) => void
 export type UploadBody = Blob | ArrayBuffer | Uint8Array
 
 /**
- * Upload with byte progress on web (XHR → S3 presigned PUT).
- * Native uses fetch PUT to the same CloudFront-backed S3 object.
- * Does **not** write to Supabase Storage.
+ * Upload with byte progress on web. The object ends up on the CloudFront-backed
+ * S3 bucket on every platform.
  */
 export async function uploadBlobWithProgress(
   bucket: string,

@@ -18,6 +18,7 @@ import {
 } from '~/co-work/lib/theme'
 import { coworkBoxShadow } from '~/lib/platform/crossStyles'
 import { copyShareLink } from '~/lib/share'
+import { copyToClipboard } from '~/lib/platform/clipboard'
 
 /**
  * Large action tile for the main SHEconomy meeting dashboard.
@@ -173,7 +174,12 @@ export function MeetingDigitalClock() {
   useEffect(() => {
     setTime(new Date())
     const timer = setInterval(() => {
-      setTime(new Date())
+      const now = new Date()
+      setTime((current) =>
+        current && Math.floor(current.getTime() / 60000) === Math.floor(now.getTime() / 60000)
+          ? current
+          : now,
+      )
     }, 1000)
     return () => clearInterval(timer)
   }, [])
@@ -246,21 +252,21 @@ export function MeetingInfoModal({
 
   const handleCopyLink = async () => {
     if (!shareUrl) return
-    await copyShareLink(shareUrl)
+    if (!(await copyShareLink(shareUrl))) return
     setCopiedLink(true)
     setTimeout(() => setCopiedLink(false), 2000)
   }
 
   const handleCopyId = async () => {
     if (!meetingCode) return
-    await copyShareLink(meetingCode)
+    if (!(await copyToClipboard(meetingCode))) return
     setCopiedId(true)
     setTimeout(() => setCopiedId(false), 2000)
   }
 
   const handleCopyPasscode = async () => {
     if (!passcode) return
-    await copyShareLink(passcode)
+    if (!(await copyToClipboard(passcode))) return
     setCopiedPasscode(true)
     setTimeout(() => setCopiedPasscode(false), 2000)
   }

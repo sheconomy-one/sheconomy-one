@@ -224,6 +224,20 @@ export function productQuickTools(product: AiProduct): ProductQuickTool[] {
           prompt: 'How can I increase my shop sales this week?',
           autoSend: true,
         },
+        {
+          id: 'payouts',
+          label: 'Payouts',
+          description: 'Wallet and bank details',
+          prompt: 'How do seller payouts and the shop wallet work?',
+          autoSend: true,
+        },
+        {
+          id: 'kyc',
+          label: 'Verification',
+          description: 'KYC on the secure screen',
+          prompt: 'How do I finish seller verification and KYC?',
+          autoSend: true,
+        },
       ]
     default:
       return [
@@ -249,12 +263,39 @@ export function productQuickTools(product: AiProduct): ProductQuickTool[] {
           href: commerceRoutes.home,
           autoSend: true,
         },
+        {
+          id: 'sell',
+          label: 'Start selling',
+          description: 'Open a shop',
+          prompt: 'How do I start selling and open a shop?',
+          autoSend: true,
+        },
       ]
   }
 }
 
+const CAPABILITY_CHIP = {
+  id: 'local-sherpa-capabilities',
+  suggestion_text: 'What can you do?',
+  suggestion_action: 'What can you help a buyer and a seller do on SHEconomy?',
+}
+
+function withCapabilityChip(
+  chips: Array<{ id: string; suggestion_text: string; suggestion_action: string }>,
+) {
+  if (chips.some((chip) => chip.id === CAPABILITY_CHIP.id)) return chips
+  return [CAPABILITY_CHIP, ...chips]
+}
+
 /** Local AI suggestion chips when the edge function / DB is empty. */
 export function localAiSuggestionChips(
+  product: AiProduct,
+  contextPage = 'home',
+): Array<{ id: string; suggestion_text: string; suggestion_action: string }> {
+  return withCapabilityChip(localAiSuggestionChipsForPage(product, contextPage))
+}
+
+function localAiSuggestionChipsForPage(
   product: AiProduct,
   contextPage = 'home',
 ): Array<{ id: string; suggestion_text: string; suggestion_action: string }> {

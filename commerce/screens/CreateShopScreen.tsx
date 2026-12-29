@@ -1602,8 +1602,11 @@ function GstStep({
         const input = document.createElement('input')
         input.type = 'file'
         input.accept = 'application/pdf,image/jpeg,image/png,image/webp'
+        input.style.display = 'none'
+        input.oncancel = () => input.remove()
         input.onchange = async (e) => {
           const file = (e.target as HTMLInputElement).files?.[0]
+          input.remove()
           if (!file) return
           setFileName(file.name)
           const uri = URL.createObjectURL(file)
@@ -1614,9 +1617,10 @@ function GstStep({
             _gst_doc_name: file.name,
           })
         }
+        document.body.appendChild(input)
         input.click()
       } else {
-        const { default: DocumentPicker } = await import('expo-document-picker')
+        const DocumentPicker = await import('expo-document-picker')
         const result = await DocumentPicker.getDocumentAsync({
           type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
           copyToCacheDirectory: true,

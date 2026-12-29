@@ -23,6 +23,8 @@ import {
   unfollowProfile,
 } from '~/community/lib/profile-follows'
 import { fetchProfileDetails } from '~/community/lib/profile-details'
+import { importSocialProfileHints } from '~/features/auth/services/social-profile-hints'
+import { patchSessionProfile } from '~/lib/profile/profile-store'
 import { refreshProfiles } from '~/lib/profile/refresh'
 import { blockedContentMessage, blockedImageMessage } from '~/lib/safety/content-screen'
 import { supabase } from '~/lib/supabase'
@@ -246,8 +248,6 @@ export async function upsertProfile(
 // ============= AVATARS & MEDIA =============
 
 function extensionForUpload(file: ProfileImageUpload): string {
-  const fromName = file.fileName?.split('.').pop()
-  if (fromName) return fromName
   if (file.mimeType.includes('png')) return 'png'
   if (file.mimeType.includes('webp')) return 'webp'
   if (file.mimeType.includes('gif')) return 'gif'
@@ -285,14 +285,18 @@ export async function uploadImage(
     const isCover = type === 'cover'
     const update: ProfileUpdate = isCover ? { cover_url: publicUrl } : { avatar_url: publicUrl }
 
-    const { error: updateError } = await supabase
+    const { data: saved, error: updateError } = await supabase
       .from('profiles')
       .update(update)
       .eq('id', userId)
+      .select('id')
+      .maybeSingle()
 
     if (updateError) return fail(updateError.message)
+    if (!saved) return fail('Could not save photo to your profile. Please try again.')
 
     clearProfileCache(userId)
+    patchSessionProfile(userId, isCover ? { cover_url: publicUrl } : { avatar_url: publicUrl })
     refreshProfiles()
 
     return ok({
@@ -647,16 +651,43 @@ function deriveUsername(user: User): string {
   return `${local}_${user.id.slice(0, 8)}`.toLowerCase()
 }
 
+/** Create the profile row only when it is missing. An existing row is returned untouched. */
 export async function createInitialProfile(user: User): Promise<ServiceResponse<Profile>> {
   if (!user) return fail('No user provided')
 
-  return upsertProfile(user.id, {
-    email: user.email ?? null,
-    phone: user.phone ?? null,
-    username: deriveUsername(user),
-    full_name: (user.user_metadata?.full_name as string | undefined) ?? '',
-    avatar_url: (user.user_metadata?.avatar_url as string | undefined) ?? '',
-  })
+  const hints = importSocialProfileHints(user)
+  try {
+    const payload = {
+      id: user.id,
+      email: user.email ?? null,
+      phone: user.phone || null,
+      username: deriveUsername(user),
+      full_name: hints.fullName,
+      avatar_url: hints.avatarUrl,
+      updated_at: new Date().toISOString(),
+    } as ProfileInsert
+
+    const { data: inserted, error } = await supabase
+      .from('profiles')
+      .upsert(payload, { onConflict: 'id', ignoreDuplicates: true })
+      .select()
+      .maybeSingle()
+
+    if (error) return fail<Profile>(error.message)
+    let row = inserted as Profile | null
+    if (!row) {
+      const existing = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+      if (existing.error) return fail<Profile>(existing.error.message)
+      row = existing.data as Profile | null
+    }
+    if (!row) return fail<Profile>('Profile not found')
+
+    setCache(profileCache, user.id, row)
+    if (inserted) refreshProfiles()
+    return ok(row)
+  } catch (error) {
+    return fail<Profile>(toMessage(error))
+  }
 }
 
 export async function softDeleteProfile(

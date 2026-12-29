@@ -6,7 +6,12 @@
 import { Platform } from 'react-native'
 
 import { hasExternalAnalyticsConsent } from '~/community/lib/ad-preferences'
-import { ANALYTICS_CONFIG, EXTERNAL_ANALYTICS_ENABLED } from '~/lib/analytics/config'
+import {
+  ANALYTICS_CONFIG,
+  EXTERNAL_ANALYTICS_ENABLED,
+  GA4_TRACKS_HISTORY,
+  googleConsentState,
+} from '~/lib/analytics/config'
 import {
   compactAnalyticsProperties,
   sanitizeAnalyticsEventName,
@@ -19,6 +24,7 @@ declare global {
   interface Window {
     dataLayer?: unknown[]
     gtag?: (...args: unknown[]) => void
+    __sheGa4LandingPath?: string | null
     fbq?: (...args: unknown[]) => void
     clarity?: (...args: unknown[]) => void
   }
@@ -67,11 +73,34 @@ function ensureNativeClarity(mod: ClarityModule) {
   }
 }
 
-export function trackExternalPageView(path: string, title?: string) {
-  if (!EXTERNAL_ANALYTICS_ENABLED || !hasExternalAnalyticsConsent()) return
+/** Inline scripts inserted after hydration never run, so install GA4 on demand. */
+function ensureGa4() {
+  if (typeof window.gtag === 'function') return
+  const id = ANALYTICS_CONFIG.googleAnalyticsId
+  const dataLayer = (window.dataLayer = window.dataLayer || [])
+  window.gtag = function gtag() {
+    // eslint-disable-next-line prefer-rest-params -- gtag.js requires the Arguments object.
+    dataLayer.push(arguments)
+  }
+  const src = `https://www.googletagmanager.com/gtag/js?id=${id}`
+  if (!document.querySelector(`script[src="${src}"]`)) {
+    const script = document.createElement('script')
+    script.async = true
+    script.src = src
+    document.head.appendChild(script)
+  }
+  window.gtag('consent', 'default', googleConsentState(hasExternalAnalyticsConsent()))
+  window.gtag('js', new Date())
+  window.__sheGa4LandingPath = window.location.pathname
+  window.gtag('config', id)
+}
+
+export function trackExternalPageView(path: string, title?: string, skipGa4 = false) {
+  if (!EXTERNAL_ANALYTICS_ENABLED) return
 
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined') return
+    ensureGa4()
     const pageLocation = new URL(path, window.location.origin).toString()
     const payload = {
       page_location: pageLocation,
@@ -79,11 +108,18 @@ export function trackExternalPageView(path: string, title?: string) {
       page_title: title || document.title,
     }
     window.dataLayer?.push({ event: 'page_view', ...payload })
-    window.gtag?.('event', 'page_view', payload)
+    const landing = window.__sheGa4LandingPath
+    window.__sheGa4LandingPath = null
+    const norm = (value: string) => value.replace(/\/+$/, '') || '/'
+    const alreadySent = GA4_TRACKS_HISTORY || skipGa4 || (!!landing && norm(landing) === norm(path))
+    if (!alreadySent) window.gtag?.('event', 'page_view', { ...payload, send_to: ANALYTICS_CONFIG.googleAnalyticsId })
+    if (!hasExternalAnalyticsConsent()) return
     window.fbq?.('track', 'PageView')
     window.clarity?.('set', 'route', path)
     return
   }
+
+  if (!hasExternalAnalyticsConsent()) return
 
   void loadNativeClarity().then((mod) => {
     if (!mod || !hasExternalAnalyticsConsent()) return
@@ -97,7 +133,7 @@ export function trackAnalyticsEvent(
   name: string,
   properties: AnalyticsProperties = {},
 ) {
-  if (!EXTERNAL_ANALYTICS_ENABLED || !hasExternalAnalyticsConsent()) return
+  if (!EXTERNAL_ANALYTICS_ENABLED) return
 
   const eventName = sanitizeAnalyticsEventName(name)
   if (!eventName) return
@@ -105,12 +141,16 @@ export function trackAnalyticsEvent(
 
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined') return
+    ensureGa4()
     window.dataLayer?.push({ event: eventName, ...payload })
-    window.gtag?.('event', eventName, payload)
+    window.gtag?.('event', eventName, { ...payload, send_to: ANALYTICS_CONFIG.googleAnalyticsId })
+    if (!hasExternalAnalyticsConsent()) return
     window.fbq?.('trackCustom', eventName, payload)
     window.clarity?.('event', eventName)
     return
   }
+
+  if (!hasExternalAnalyticsConsent()) return
 
   void loadNativeClarity().then((mod) => {
     if (!mod || !hasExternalAnalyticsConsent()) return
@@ -137,10 +177,11 @@ export function trackCommerceEvent(
     item_count: options.items.reduce((total, item) => total + (item.quantity ?? 1), 0),
   }
 
-  if (!EXTERNAL_ANALYTICS_ENABLED || !hasExternalAnalyticsConsent()) return
+  if (!EXTERNAL_ANALYTICS_ENABLED) return
 
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined') return
+    ensureGa4()
     const items = options.items.map((item) => ({
       item_id: item.id,
       item_name: item.name,
@@ -151,7 +192,8 @@ export function trackCommerceEvent(
     const payload = { ...compactAnalyticsProperties(properties), items }
 
     window.dataLayer?.push({ event, ...payload })
-    window.gtag?.('event', event, payload)
+    window.gtag?.('event', event, { ...payload, send_to: ANALYTICS_CONFIG.googleAnalyticsId })
+    if (!hasExternalAnalyticsConsent()) return
 
     const metaEvent =
       event === 'view_item'

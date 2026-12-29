@@ -107,10 +107,10 @@ export function CreateGroupScreen() {
           hint="Optional — up to 2,000 characters"
         />
         <XStack gap={8}>
-          <Button size="$3" backgroundColor={groupType === 'public' ? communityUi.brand : communityUi.divider} onPress={() => setGroupType('public')}>
+          <Button size="$3" backgroundColor={groupType === 'public' ? communityUi.brand : communityUi.divider} color={groupType === 'public' ? 'white' : communityUi.text} onPress={() => setGroupType('public')}>
             Public
           </Button>
-          <Button size="$3" backgroundColor={groupType === 'private' ? communityUi.brand : communityUi.divider} onPress={() => setGroupType('private')}>
+          <Button size="$3" backgroundColor={groupType === 'private' ? communityUi.brand : communityUi.divider} color={groupType === 'private' ? 'white' : communityUi.text} onPress={() => setGroupType('private')}>
             Private
           </Button>
         </XStack>

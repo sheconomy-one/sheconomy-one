@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native'
 
+import { isCallAudioOwned, setCallAudioOwned } from '~/lib/media/call-audio-owner'
 import CallAudio from '~/modules/call-audio'
 import type { MeetingMediaMode } from '~/co-work/lib/meeting-media-controls'
 import {
@@ -75,12 +76,14 @@ export async function configureCallAudio(mediaMode: MeetingMediaMode = 'meeting'
 
   if (generation !== audioSessionGeneration) return
   await native.start()
+  setCallAudioOwned(true)
   void NativeModules.LiveCaptionSpeech?.prepare?.().catch(() => {})
   if (generation !== audioSessionGeneration) void native.stop()
 }
 
 export function stopCallAudio(): void {
   audioSessionGeneration += 1
+  setCallAudioOwned(false)
   speechShareLevel = 'off'
   userForcedBuiltInSpeaker = false
   void CallAudio?.stop().catch(() => {})
@@ -141,4 +144,24 @@ export async function showCallAudioOutputPicker(): Promise<void> {
   const native = requireCallAudio()
   await native.selectOutput('default')
   await native.showRoutePicker()
+}
+
+/**
+ * The iOS speech recognizer switches the session to `default` mode, which
+ * turns off hardware echo cancellation for the whole meeting. Put the call
+ * configuration back without toggling the session active state.
+ */
+export async function restoreCallAudioProcessing(): Promise<void> {
+  if (Platform.OS !== 'ios' || !CallAudio || !isCallAudioOwned()) return
+  const preferSpeaker = lastCallMediaMode !== 'audio'
+  try {
+    await CallAudio.configureApple({
+      category: 'playAndRecord',
+      categoryOptions: appleCategoryOptions(preferSpeaker),
+      mode: preferSpeaker ? 'videoChat' : 'voiceChat',
+    })
+    if (userForcedBuiltInSpeaker) await CallAudio.selectOutput('force_speaker')
+  } catch {
+    // Room may already be closing.
+  }
 }

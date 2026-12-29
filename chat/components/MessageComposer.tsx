@@ -33,7 +33,7 @@ import {
   startRecording,
   stopRecording,
 } from '~/lib/media/audio-recorder'
-import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
+import { useKeyboardBottomInset, useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { captureImage, pickDocument, pickImages, pickMedia, pickVideos } from '~/lib/media/pick-image'
 import { sendPickedItemAsChatAttachment } from '~/lib/media/route-chat-attachment'
 
@@ -119,6 +119,7 @@ export function MessageComposer({
   const toast = useAppToast()
   const insets = useSafeAreaInsets()
   const keyboardVisible = useKeyboardVisible()
+  const keyboardInset = useKeyboardBottomInset()
   const [text, setText] = useState('')
   const [draftReady, setDraftReady] = useState(!conversationId)
   const [attaching, setAttaching] = useState(false)
@@ -137,7 +138,11 @@ export function MessageComposer({
 
   useEffect(() => {
     return () => {
-      if (recordTimerRef.current) clearInterval(recordTimerRef.current)
+      if (recordTimerRef.current) {
+        clearInterval(recordTimerRef.current)
+        // Leaving the conversation must release the microphone.
+        void cancelRecording().catch(() => {})
+      }
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current)
     }
   }, [])
@@ -437,7 +442,7 @@ export function MessageComposer({
         nav-bar / home-indicator inset — except while the keyboard covers it. */}
     <YStack
       backgroundColor={theme.composerBg}
-      paddingBottom={keyboardVisible ? 4 : Math.max(insets.bottom, 8)}
+      paddingBottom={keyboardVisible || keyboardInset > 0 ? 4 : Math.max(insets.bottom, 8)}
     >
       {quickReplies.length > 0 ? (
         <YStack paddingHorizontal={8} paddingTop={8} gap={6}>
@@ -663,6 +668,7 @@ export function MessageComposer({
       <EmojiPickerSheet
         open={emojiOpen}
         onOpenChange={setEmojiOpen}
+        showStickers={!isEditing}
         onPick={(emoji) => {
           if (isReactionStickerValue(emoji) && !isEditing) {
             onSend(emoji)

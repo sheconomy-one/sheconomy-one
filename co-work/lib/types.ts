@@ -189,6 +189,8 @@ export type MeetingChatMessage = {
 
 export type CreateMeetingInput = {
   title: string
+  /** Fixed room code (personal meeting room). Generated when omitted. */
+  meetingCode?: string
   description?: string
   scheduledAt?: string
   scheduledEndAt?: string

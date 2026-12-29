@@ -17,6 +17,8 @@ import {
 import { CallOverlay } from '~/chat/components/CallOverlay'
 import { useAppToast } from '~/components/ui/useAppToast'
 import pushClient from '~/lib/notifications/push-client'
+import { peekActiveCall } from '~/chat/lib/active-call'
+import { peekGlobalSession, peekGlobalSessionHandlers } from '~/lib/session/global-session'
 import { resolveOneSignalAppId } from '~/lib/notifications/push-config'
 import { chatRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -46,6 +48,7 @@ export function IncomingCallHost() {
     if (Platform.OS === 'web') return
 
     let unsubscribe = () => {}
+    let disposed = false
     void setupNativeIncomingCalls({
       onAnswer: (callId) => {
         const current = incomingRef.current
@@ -93,15 +96,29 @@ export function IncomingCallHost() {
         if (current) {
           void declineRef.current().catch(() => {})
         } else {
-          void updateCallStatus(callId, 'declined').catch(() => {})
+          const live = peekActiveCall()
+          if (live?.callId?.toLowerCase() === callId.toLowerCase() && peekGlobalSession()?.kind === 'call') {
+            void peekGlobalSessionHandlers().end?.()
+            return
+          }
+          void fetchCallById(callId)
+            .then((row) => {
+              if (row?.status === 'ringing') return updateCallStatus(callId, 'declined')
+              if (row?.status === 'active') return updateCallStatus(callId, 'ended')
+            })
+            .catch(() => {})
         }
         endNativeIncomingCall(callId)
       },
     }).then((unsub) => {
-      unsubscribe = unsub
+      if (disposed) unsub()
+      else unsubscribe = unsub
     })
 
-    return () => unsubscribe()
+    return () => {
+      disposed = true
+      unsubscribe()
+    }
   }, [router, toast])
 
   useEffect(() => {

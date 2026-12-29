@@ -1,4 +1,5 @@
 import { APP_SCHEME, buildNativeSchemeUrl } from '~/config/app-origin'
+import { openWebTab } from '~/lib/platform/openWebTab'
 
 export const IOS_APP_STORE_URL = 'https://apps.apple.com/app/id6499198194'
 export const ANDROID_PLAY_STORE_URL =
@@ -8,7 +9,7 @@ export const ANDROID_PACKAGE_ID = 'com.sheconomy.ecommerce'
 
 /** Current browser path (+ query) for deep-link handoff. */
 export function getWebPathForApp(): string {
-  if (typeof window === 'undefined') return '/'
+  if (typeof window === 'undefined' || !window.location) return '/'
   return `${window.location.pathname}${window.location.search}` || '/'
 }
 
@@ -94,7 +95,7 @@ export function launchNativeApp(
   const timer = window.setTimeout(() => finish(false), 6000)
 
   if (/^https?:\/\//i.test(target)) {
-    const opened = window.open(target, '_blank', 'noopener,noreferrer')
+    const opened = openWebTab(target)
     if (opened) {
       // Store tabs do not hide this page; settle as not-installed for auto attempts.
       return

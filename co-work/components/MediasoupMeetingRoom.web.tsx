@@ -17,6 +17,7 @@ import {
 } from '~/co-work/hooks/useMediasoupMeeting'
 import { useMeetingLifecycle } from '~/co-work/hooks/useMeetingLifecycle.web'
 import { useMeetingVideoEffects } from '~/co-work/hooks/useMeetingVideoEffects.web'
+import { meetingPlaybackVolume } from '~/co-work/lib/meeting-auto-mute'
 import type { MeetingRoomProps } from '~/co-work/lib/meeting-media-controls'
 import type { MediasoupCredentials } from '~/co-work/lib/mediasoup/mediasoup-credentials'
 import type { MediasoupRemotePeer } from '~/co-work/lib/mediasoup/mediasoup-room'
@@ -97,13 +98,18 @@ type SinkableAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<vo
 function RemoteAudio({
   track,
   outputDeviceId,
+  volume,
   onBlocked,
 }: {
   track: MediaStreamTrack
   outputDeviceId: string | null
+  volume: number
   onBlocked: (blocked: boolean) => void
 }) {
   const ref = useRef<SinkableAudio | null>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.volume = volume
+  }, [volume])
   useEffect(() => {
     const node = ref.current
     if (!node) return
@@ -153,12 +159,16 @@ function useRemoteAudioUnlock() {
   return { audioBlocked, onBlocked, unlockAudio }
 }
 
-function remoteAudioTracks(peers: MediasoupRemotePeer[]) {
-  return peers.flatMap((peer) =>
-    [peer.audio, peer.screenAudio, peer.interpretation].flatMap((remote) =>
-      remote ? [{ key: remote.consumerId, track: remote.track }] : [],
-    ),
-  )
+function remoteAudioTracks(peers: MediasoupRemotePeer[], localUserId: string) {
+  return peers
+    .filter((peer) => peer.userId !== localUserId)
+    .flatMap((peer) =>
+      [peer.audio, peer.screenAudio, peer.interpretation].flatMap((remote) =>
+        remote
+          ? [{ key: remote.consumerId, track: remote.track, live: !remote.producerPaused }]
+          : [],
+      ),
+    )
 }
 
 export function MediasoupMeetingRoom({
@@ -188,7 +198,11 @@ export function MediasoupMeetingRoom({
     platform: WEB_PLATFORM,
   })
   const { audioBlocked, onBlocked, unlockAudio } = useRemoteAudioUnlock()
-  const audioTracks = useMemo(() => remoteAudioTracks(meeting.snapshot.peers), [meeting.snapshot.peers])
+  const audioTracks = useMemo(
+    () => remoteAudioTracks(meeting.snapshot.peers, meeting.localUserId),
+    [meeting.localUserId, meeting.snapshot.peers],
+  )
+  const playbackVolume = meetingPlaybackVolume(audioTracks.filter((entry) => entry.live).length)
   const connection = meeting.snapshot.connection
 
   const viewingScreenShare = mediasoupViewingScreenShare(meeting.snapshot)
@@ -232,6 +246,7 @@ export function MediasoupMeetingRoom({
               key={key}
               track={track}
               outputDeviceId={meeting.outputDeviceId}
+              volume={playbackVolume}
               onBlocked={onBlocked}
             />
           ))}

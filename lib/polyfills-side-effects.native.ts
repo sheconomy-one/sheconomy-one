@@ -112,6 +112,7 @@ if (__DEV__) {
 Object.assign(process.env, { TAMAGUI_TARGET: 'native' })
 import 'react-native-gesture-handler'
 import '@tamagui/native/setup-gesture-handler'
+import '~/lib/platform/native-press-fallback'
 import '@tamagui/native/setup-safe-area'
 import '@tamagui/native/setup-expo-linear-gradient'
 import '@tamagui/native/setup-teleport'

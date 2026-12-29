@@ -127,7 +127,7 @@ export function ShippingPolicyFormFields({
               <SelectViewport>
                 {SHIPPING_RATE_TYPE_UI_OPTIONS.map((option, index) => (
                   <SelectItem key={option.value} index={index} value={option.value}>
-                    {option.label}
+                    <Select.ItemText>{option.label}</Select.ItemText>
                   </SelectItem>
                 ))}
               </SelectViewport>
@@ -262,7 +262,7 @@ export function ShippingPolicyFormFields({
               <SelectViewport>
                 {SHIPPING_PROCESSING_PRESETS.map((option, index) => (
                   <SelectItem key={option.value} index={index} value={option.value}>
-                    {option.label}
+                    <Select.ItemText>{option.label}</Select.ItemText>
                   </SelectItem>
                 ))}
               </SelectViewport>

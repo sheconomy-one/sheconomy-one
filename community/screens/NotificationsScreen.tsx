@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react'
+import { ListSheetHost } from '~/components/ui/BottomSheet'
 import { Platform } from 'react-native'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
@@ -36,6 +37,7 @@ import {
 } from '~/components/ui/chrome'
 import { FlashList } from '@shopify/flash-list'
 import { supabase } from '~/lib/supabase/client'
+import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { formatSecurityAlertMessage } from '~/lib/notifications/security-alert-copy'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -50,6 +52,7 @@ type NotificationsCache = {
 export function NotificationsScreen() {
   const communityUi = useCommunityUi()
   const ui = useAppUi()
+  const { isDesktop, mobileTabBarOffset } = useAppLayout()
   const { user } = useSupabase()
   const cacheKey = user?.id ? CACHE_KEYS.notifications(user.id) : null
   const initial =
@@ -218,9 +221,18 @@ export function NotificationsScreen() {
 
   return (
     <FullWidthLayout scroll={false} flex={1} onRefresh={() => void load(0, false)}>
-      <PageSection paddingVertical="$6" flex={1} minHeight={0} {...LAYOUT_STRETCH}>
+      <PageSection
+        paddingTop={isDesktop ? '$6' : '$3'}
+        paddingBottom={
+          isDesktop ? '$6' : Platform.OS === 'web' ? mobileTabBarOffset + 12 : 12
+        }
+        flex={1}
+        minHeight={0}
+        {...LAYOUT_STRETCH}
+      >
         <YStack gap="$4" width="100%" flex={1} minHeight={0}>
           <CommunityCard padding={18} gap={14} width="100%" flex={1} minHeight={0}>
+            <ListSheetHost>
             <FlashList
               data={
                 !user || isLoading || items.length === 0 || visibleItems.length === 0
@@ -240,6 +252,7 @@ export function NotificationsScreen() {
               onRefresh={() => void load(0, false)}
               refreshing={isLoading && items.length > 0}
               style={{ flex: 1 }}
+              contentContainerStyle={{ paddingBottom: 20 }}
               ListHeaderComponent={
                 <YStack gap={14} width="100%" paddingBottom={8}>
                   <CommunityPageHeader
@@ -327,6 +340,7 @@ export function NotificationsScreen() {
                 </YStack>
               }
             />
+            </ListSheetHost>
           </CommunityCard>
         </YStack>
       </PageSection>

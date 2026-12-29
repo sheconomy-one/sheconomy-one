@@ -8,8 +8,11 @@ export async function shareBlob(blob: Blob, filename: string, mimeType?: string)
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = filename
+    document.body.appendChild(anchor)
     anchor.click()
-    URL.revokeObjectURL(url)
+    anchor.remove()
+    // Safari and Firefox start the download asynchronously.
+    setTimeout(() => URL.revokeObjectURL(url), 30_000)
     return
   }
 
@@ -36,7 +39,7 @@ export async function shareBlob(blob: Blob, filename: string, mimeType?: string)
     reader.readAsDataURL(blob)
   })
 
-  const uri = `${cacheDirectory}${filename}`
+  const uri = `${cacheDirectory}${filename.replace(/[\\/:*?"<>|]/g, '_')}`
   await writeAsStringAsync(uri, base64, { encoding: EncodingType.Base64 })
   const canShare = await Sharing.isAvailableAsync()
   if (!canShare) {

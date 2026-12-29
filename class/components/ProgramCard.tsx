@@ -82,7 +82,11 @@ export function ProgramCard({ program, width = '100%', href, priority = false }:
                 justifyContent="center"
                 backgroundColor={ui.roseSurface}
               >
-                <Icons.Play size={36} color={ui.brand} opacity={0.75} />
+                {program.media_type === 'audio' ? (
+                  <Icons.Headphones size={36} color={ui.brand} opacity={0.75} />
+                ) : (
+                  <Icons.Play size={36} color={ui.brand} opacity={0.75} />
+                )}
               </YStack>
             )}
             {(program.video_url || program.media_type === 'video') && thumbnailUrl ? (

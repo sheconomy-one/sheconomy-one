@@ -67,7 +67,8 @@ export function RecentlyViewedRail({
     const message = [`Recently viewed on ${BRAND_NAME}`, '', ...lines].join('\n')
     try {
       await Share.share({ title: 'Recently viewed', message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'List copied' : 'Could not share', {
         tone: copied ? 'success' : 'danger',

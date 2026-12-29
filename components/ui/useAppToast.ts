@@ -22,7 +22,7 @@ export function useAppToast() {
         title: string,
         opts?: {
           message?: string
-          tone?: ToastTone
+          tone?: ToastTone | 'error'
           duration?: number
           onPress?: () => void
           actionLabel?: string
@@ -31,7 +31,7 @@ export function useAppToast() {
           force?: boolean
         },
       ) => {
-        const tone = opts?.tone ?? 'default'
+        const tone: ToastTone = opts?.tone === 'error' ? 'danger' : (opts?.tone ?? 'default')
         const text = resolveToastText(title, opts?.message)
         if (!text) return
 

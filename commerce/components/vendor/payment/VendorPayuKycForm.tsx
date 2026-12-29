@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
 import {
@@ -45,6 +45,7 @@ import {
 } from '~/lib/payment/payu-kyc'
 import { updateShopGst } from '~/lib/shop/shop.store'
 import { useAppDispatch } from '~/lib/store/hooks'
+import { uploadBlobFromUri } from '~/lib/media/upload-bytes'
 import { supabase } from '~/lib/supabase'
 import { readSupabaseFunctionError } from '~/lib/supabase/function-error'
 import { uploadShopKycDocument } from '~/lib/supabase/storage-upload'
@@ -71,37 +72,39 @@ const STATUS_LABEL: Record<PayuKycStatus, string> = {
   rejected: 'Not approved — update documents and resubmit',
 }
 
+const KYC_UPLOAD_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+])
+
+function kycMimeFromName(fileName: string, mimeType: string): string {
+  if (KYC_UPLOAD_TYPES.has(mimeType)) return mimeType
+  const lower = fileName.toLowerCase()
+  if (lower.endsWith('.pdf')) return 'application/pdf'
+  if (lower.endsWith('.png')) return 'image/png'
+  if (lower.endsWith('.webp')) return 'image/webp'
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
+  return mimeType
+}
+
 async function pickFile(): Promise<{ blob: Blob; mimeType: string; fileName: string } | null> {
-  if (Platform.OS === 'web') {
-    return new Promise((resolve) => {
-      const input = document.createElement('input')
-      input.type = 'file'
-      input.accept = 'application/pdf,image/jpeg,image/png,image/webp'
-      input.onchange = () => {
-        const file = input.files?.[0]
-        if (!file) {
-          resolve(null)
-          return
-        }
-        resolve({ blob: file, mimeType: file.type || 'application/pdf', fileName: file.name })
-      }
-      input.click()
-    })
-  }
-  const { default: DocumentPicker } = await import('expo-document-picker')
+  const DocumentPicker = await import('expo-document-picker')
   const result = await DocumentPicker.getDocumentAsync({
-    type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+    type: [...KYC_UPLOAD_TYPES],
     copyToCacheDirectory: true,
+    multiple: false,
   })
-  if (result.canceled || !result.assets[0]) return null
-  const asset = result.assets[0]
-  const response = await fetch(asset.uri)
-  const blob = await response.blob()
-  return {
-    blob,
-    mimeType: asset.mimeType ?? 'application/pdf',
-    fileName: asset.name,
+  const asset = result.canceled ? null : result.assets?.[0]
+  if (!asset) return null
+  const fileName = asset.name || 'document.pdf'
+  const mimeType = kycMimeFromName(fileName, asset.mimeType ?? '')
+  if (!KYC_UPLOAD_TYPES.has(mimeType)) {
+    throw new Error('Upload a PDF or image (JPG, PNG, or WebP).')
   }
+  const blob = await uploadBlobFromUri(asset.uri, mimeType)
+  return { blob, mimeType, fileName }
 }
 
 export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorPayuKycFormProps) {
@@ -109,6 +112,8 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
   const dispatch = useAppDispatch()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadingKind, setUploadingKind] = useState<DocKind | null>(null)
+  const uploadingRef = useRef(false)
   const [status, setStatus] = useState<PayuKycStatus>('draft')
   const [adminNote, setAdminNote] = useState<string | null>(null)
   const [legalName, setLegalName] = useState('')
@@ -373,39 +378,84 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
     }
   }, [gstNumber, hasGst, locked, shopId])
 
-  async function upload(kind: DocKind) {
-    const file = await pickFile()
-    if (!file) return
-    const { data: userData } = await supabase.auth.getUser()
-    const userId = userData.user?.id
-    if (!userId) {
-      toast.show('Sign in to upload documents', { tone: 'danger' })
+  async function persistUpload(
+    kind: DocKind,
+    file: { blob: Blob; mimeType: string; fileName: string },
+  ) {
+    const mimeType = kycMimeFromName(file.fileName, file.mimeType)
+    if (!KYC_UPLOAD_TYPES.has(mimeType)) {
+      toast.show('Upload a PDF or image (JPG, PNG, or WebP).', { tone: 'danger' })
       return
     }
-    const uploaded = await uploadShopKycDocument(userId, shopId, kind, file)
-    if (uploaded.error || !uploaded.data) {
-      toast.show('Could not upload the document', { tone: 'danger', message: uploaded.error ?? '' })
-      return
+    try {
+      const { data: userData } = await supabase.auth.getUser()
+      const userId = userData.user?.id
+      if (!userId) {
+        toast.show('Sign in to upload documents', { tone: 'danger' })
+        return
+      }
+      const uploaded = await uploadShopKycDocument(userId, shopId, kind, { ...file, mimeType })
+      if (uploaded.error || !uploaded.data) {
+        toast.show(toUserFacingError(uploaded.error, 'Could not upload the document.'), { tone: 'danger' })
+        return
+      }
+      const { error: saveError } = await supabase.from('shop_kyc_documents').upsert(
+        {
+          shop_id: shopId,
+          kind,
+          storage_path: uploaded.data.path,
+          mime_type: mimeType,
+          file_size: file.blob.size,
+          uploaded_by: userId,
+          payu_document_uuid: null,
+          payu_document_status: null,
+          rejection_reason: null,
+        },
+        { onConflict: 'shop_id,kind' },
+      )
+      if (saveError) {
+        toast.show('Could not save the document', {
+          tone: 'danger',
+          message: toUserFacingError(saveError.message, 'Please try again.'),
+        })
+        return
+      }
+      setDocPath(kind, uploaded.data.path)
+      toast.show('Document uploaded', { tone: 'success' })
+    } catch (cause) {
+      toast.show(toUserFacingError(cause, 'Could not upload the document.'), { tone: 'danger' })
     }
-    setDocPath(kind, uploaded.data.path)
+  }
 
-    const { data: auth } = await supabase.auth.getUser()
-    await supabase.from('shop_kyc_documents').upsert(
-      {
-        shop_id: shopId,
-        kind,
-        storage_path: uploaded.data.path,
-        mime_type: file.mimeType,
-        file_size: file.blob.size,
-        uploaded_by: auth.user?.id ?? null,
-        payu_document_uuid: null,
-        payu_document_status: null,
-        rejection_reason: null,
-      },
-      { onConflict: 'shop_id,kind' },
-    )
+  async function runUpload(kind: DocKind, task: () => Promise<void>) {
+    if (uploadingRef.current) return
+    uploadingRef.current = true
+    setUploadingKind(kind)
+    try {
+      await task()
+    } catch (cause) {
+      toast.show(toUserFacingError(cause, 'Could not open that file. Please try again.'), {
+        tone: 'danger',
+      })
+    } finally {
+      uploadingRef.current = false
+      setUploadingKind(null)
+    }
+  }
 
-    toast.show('Document uploaded', { tone: 'success' })
+  function uploadProps(kind: DocKind) {
+    return {
+      busy: uploadingKind === kind,
+      onPress: () =>
+        void runUpload(kind, async () => {
+          const file = await pickFile()
+          if (file) await persistUpload(kind, file)
+        }),
+      onWebFile: (file: File) =>
+        void runUpload(kind, () =>
+          persistUpload(kind, { blob: file, mimeType: file.type, fileName: file.name }),
+        ),
+    }
   }
 
   async function submit() {
@@ -450,7 +500,10 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
       )
     }
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) return
+    if (Object.keys(nextErrors).length) {
+      toast.show('Complete the required KYC fields and documents.', { tone: 'danger' })
+      return
+    }
 
     setSaving(true)
     const payload = {
@@ -908,7 +961,7 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
                 label={path ? `${doc.label} uploaded` : `Upload ${doc.label}`}
                 done={Boolean(path)}
                 error={errors[errorKey]}
-                onPress={() => void upload(doc.kind)}
+                {...uploadProps(doc.kind)}
               />
             )
           })}
@@ -928,7 +981,7 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
                   key={`opt-${doc.kind}`}
                   label={path ? `${doc.label} uploaded` : `Upload ${doc.label}`}
                   done={Boolean(path)}
-                  onPress={() => void upload(doc.kind)}
+                  {...uploadProps(doc.kind)}
                 />
               )
             })}
@@ -986,7 +1039,7 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
             label={panDocumentPath ? 'PAN card uploaded' : 'Upload PAN card'}
             done={Boolean(panDocumentPath)}
             error={errors.panDocumentPath}
-            onPress={() => void upload('pan')}
+            {...uploadProps('pan')}
           />
           <DocUploadButton
             label={
@@ -994,20 +1047,20 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
             }
             done={Boolean(bankDocumentPath)}
             error={errors.bankDocumentPath}
-            onPress={() => void upload('bank')}
+            {...uploadProps('bank')}
           />
           <DocUploadButton
             label={scheduleCDocumentPath ? 'Schedule C uploaded' : 'Upload signed Schedule C'}
             done={Boolean(scheduleCDocumentPath)}
             error={errors.scheduleCDocumentPath}
-            onPress={() => void upload('schedule_c')}
+            {...uploadProps('schedule_c')}
           />
           {hasGst ? (
             <DocUploadButton
               label={gstDocumentPath ? 'GST certificate uploaded' : 'Upload GST certificate'}
               done={Boolean(gstDocumentPath)}
               error={errors.gstDocumentPath}
-              onPress={() => void upload('gst')}
+              {...uploadProps('gst')}
             />
           ) : null}
           {entityReqs.optionalAdminDocs
@@ -1019,11 +1072,11 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
                   key={doc.kind}
                   label={path ? `${doc.label} uploaded` : `Upload ${doc.label} (optional)`}
                   done={Boolean(path)}
-                  onPress={() => void upload(doc.kind)}
+                  {...uploadProps(doc.kind)}
                 />
               )
             })}
-          <Button size="$4" tone="primary" disabled={saving} onPress={() => void submit()}>
+          <Button size="$4" tone="primary" disabled={saving || uploadingKind !== null} onPress={() => void submit()}>
             {saving ? 'Submitting…' : 'Submit for PayU KYC review'}
           </Button>
         </FormSection>
@@ -1067,22 +1120,71 @@ function FormSection({
   )
 }
 
+const KYC_FILE_ACCEPT =
+  'application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp'
+
 function DocUploadButton({
   label,
   done,
+  busy,
   error,
   onPress,
+  onWebFile,
 }: {
   label: string
   done: boolean
+  busy?: boolean
   error?: string
   onPress: () => void
+  onWebFile: (file: File) => void
 }) {
+  const [focused, setFocused] = useState(false)
   return (
     <YStack gap="$1">
-      <Button size="$3" tone={done ? 'primary' : 'outline'} onPress={onPress}>
-        {label}
-      </Button>
+      <YStack
+        position="relative"
+        width="100%"
+        opacity={busy ? 0.6 : 1}
+        borderRadius={8}
+        borderWidth={focused ? 2 : 0}
+        borderColor="#D81B60"
+      >
+        <Button
+          size="$3"
+          tone={done ? 'primary' : 'outline'}
+          disabled={busy}
+          onPress={Platform.OS === 'web' ? undefined : onPress}
+          pointerEvents={Platform.OS === 'web' ? 'none' : 'auto'}
+          {...(Platform.OS === 'web' ? { tabIndex: -1, 'aria-hidden': true } : {})}
+        >
+          {busy ? 'Uploading…' : label}
+        </Button>
+        {Platform.OS === 'web' ? (
+          <input
+            type="file"
+            accept={KYC_FILE_ACCEPT}
+            aria-label={busy ? 'Uploading document' : label}
+            disabled={busy}
+            onFocus={(event) => setFocused(event.currentTarget.matches(':focus-visible'))}
+            onBlur={() => setFocused(false)}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              if (file) onWebFile(file)
+            }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 1,
+              opacity: 0,
+              cursor: busy ? 'progress' : 'pointer',
+              width: '100%',
+              height: '100%',
+              fontSize: 0,
+            }}
+          />
+        ) : null}
+      </YStack>
       {error ? (
         <Text fontSize={12} color="#B91C1C">
           {error}

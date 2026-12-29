@@ -230,7 +230,11 @@ export async function fetchProfileNetworkCounts(userId: string): Promise<{
   following: number
 }> {
   const [connections, followers, following] = await Promise.all([
-    fetchAcceptedConnections(userId),
+    supabase
+      .from('connections')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'accepted')
+      .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`),
     supabase
       .from('follows')
       .select('*', { count: 'exact', head: true })
@@ -244,7 +248,7 @@ export async function fetchProfileNetworkCounts(userId: string): Promise<{
   ])
 
   return {
-    connections: connections.totalCount,
+    connections: connections.count ?? 0,
     followers: followers.count ?? 0,
     following: following.count ?? 0,
   }

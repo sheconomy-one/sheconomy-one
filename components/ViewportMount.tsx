@@ -55,7 +55,9 @@ export function ViewportMount({
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const nativeRef = useRef<NativeMeasurable | null>(null)
-  const [ready, setReady] = useState(forceMount)
+  // Native home/PDP rails were left blank when measureInWindow never reported.
+  // Paint those sections immediately; web still waits until the slot nears view.
+  const [ready, setReady] = useState(forceMount || Platform.OS !== 'web')
 
   useEffect(() => {
     if (forceMount) setReady(true)

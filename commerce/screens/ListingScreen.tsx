@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, memo, type ReactNode } from 'react'
+import { canAutoplay } from '~/lib/platform/autoplay'
 import { Platform } from 'react-native'
 import { useParams } from 'one'
 
@@ -34,7 +35,6 @@ import {
 import { ListingPdpAccordions } from '~/commerce/components/ListingPdpAccordions'
 import { ListingPriceBlock } from '~/commerce/components/ListingPriceBlock'
 import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
-import { ViewportMount } from '~/components/ViewportMount'
 import { scheduleIdle } from '~/lib/schedule-idle'
 const ListingRecommendationsSections = lazy(() =>
   import('~/commerce/components/ListingRecommendationsSections').then((module) => ({
@@ -101,6 +101,12 @@ import { useCommunityListingAttribution } from '~/community/hooks/useCommunityLi
 import { radius } from '~/config/tokens'
 import { useListing } from '~/hooks/useListing'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
+import {
+  listingMobileGalleryHeight,
+  usesListingStickyBuyBar,
+  usesListingTwoColumnLayout,
+} from '~/commerce/lib/listing-mobile-gallery-layout'
 import {
   LISTING_DESKTOP_GALLERY_DISPLAY_SIZE,
   prefetchListingGalleryImages,
@@ -294,10 +300,15 @@ export function ListingScreen({
   useEmailCommerceActions({ listingId: listing?.id ?? null })
   const { user } = useSupabase()
   const toast = useAppToast()
-  const { hasSideRails, isDesktop } = useAppLayout()
-  // Mid/tablet (hasSideRails but not desktop) still needs the swipe gallery —
-  // the desktop thumb strip is for large two-column PDPs only.
-  const useSwipeGallery = !isDesktop
+  const { hasSideRails, isDesktop, isNative } = useAppLayout()
+  const { width: windowWidth, height: windowHeight } = useStableWindowDimensions()
+  // Phones and smaller tablets keep the swipe gallery; desktop and large
+  // native tablets get the two-column product page.
+  const useSwipeGallery = !usesListingTwoColumnLayout(isDesktop, isNative, windowWidth)
+  const showStickyBuyBar = usesListingStickyBuyBar(isDesktop, isNative, windowWidth)
+  const twoColumnGalleryHeight = isNative
+    ? listingMobileGalleryHeight(windowWidth, windowHeight)
+    : null
   const shopFollow = useShopFollow(listing?.shop_id)
   const listingAssistHandlers = useListingAssistHandlersOptional()
   const { fromCommunityPost, communityPostId } = useCommunityListingAttribution(listing?.id)
@@ -461,6 +472,7 @@ export function ListingScreen({
       return
     }
     const timer = setInterval(() => {
+      if (!canAutoplay()) return
       setActiveImageIndex((current) => (current + 1) % sortedImages.length)
     }, 4000)
     return () => clearInterval(timer)
@@ -497,7 +509,7 @@ export function ListingScreen({
             id: listing.id,
             title: listing.title,
             price: listingSellingPrice(listing) ?? listing.price,
-            currency: listing.currency,
+            currency: listing.shops?.shop_currency ?? 'INR',
             slug: listing.slug,
             imageUrl: sortedImages[0]?.image_url ?? null,
             shopName: listing.shops?.shop_name ?? null,
@@ -665,7 +677,7 @@ export function ListingScreen({
   const allowPreorder = readMetadataBoolean(listingMeta, LISTING_METADATA_KEYS.ALLOW_PREORDER, false)
   const cartItem = findCartItemForListing(cartItems, listing.id, selectedVariantId)
   const showInCart = Boolean(cartItem) || optimisticInCart
-  const followersOnly = Boolean(listingMeta[LISTING_METADATA_KEYS.FOLLOWERS_ONLY])
+  const followersOnly = readMetadataBoolean(listingMeta, LISTING_METADATA_KEYS.FOLLOWERS_ONLY, false)
   const isShopOwner = Boolean(user?.id && listing.shops?.user_id === user.id)
   const purchaseLocked =
     followersOnly && !isShopOwner && (!shopFollow.isFollowing || !user)
@@ -1225,11 +1237,9 @@ export function ListingScreen({
         />
       </MarketplacePdpSection>
 
-      <ViewportMount rootMargin="64px" minHeight={240} fallback={null}>
-        <Suspense fallback={null}>
-          <ListingRecommendationsSections {...recommendationProps} />
-        </Suspense>
-      </ViewportMount>
+      <Suspense fallback={null}>
+        <ListingRecommendationsSections {...recommendationProps} />
+      </Suspense>
     </YStack>
   )
 
@@ -1455,7 +1465,8 @@ export function ListingScreen({
           <YStack flex={1} minWidth={0} width="100%" maxWidth="100%">
             <YStack
               width="100%"
-              aspectRatio={1}
+              aspectRatio={twoColumnGalleryHeight ? undefined : 1}
+              height={twoColumnGalleryHeight ?? undefined}
               borderRadius={14}
               overflow="hidden"
               backgroundColor={ui.imagePlaceholder}
@@ -1579,7 +1590,6 @@ export function ListingScreen({
 
         {stockAndExtras}
 
-        {returnPolicy ? <ListingReturnPolicyCard policy={returnPolicy} /> : null}
         <Suspense fallback={null}>
           <AvailableOffersCard currency={currency} shopId={listing.shop_id} />
         </Suspense>
@@ -1621,17 +1631,20 @@ export function ListingScreen({
           Secure checkout · Buyer protection on eligible orders
         </MarketplaceTrustNote>
 
+        {returnPolicy ? <ListingReturnPolicyCard policy={returnPolicy} /> : null}
+
         {shopCard}
       </MarketplaceBuyBox>
     </PdpStickyColumn>
   )
 
   return (
-    <>
+    <YStack flex={1} width="100%" backgroundColor={ui.surfaceMuted} position="relative">
       <FullWidthLayout scroll backgroundColor={ui.surfaceMuted}>
         <PageSection
           paddingVertical="$4"
           paddingHorizontal="$3"
+          paddingBottom={showStickyBuyBar ? mobileBottomInset : undefined}
           {...LAYOUT_STRETCH}
         >
           <YStack width="100%" maxWidth="100%" alignSelf="stretch" gap="$4">
@@ -1651,7 +1664,30 @@ export function ListingScreen({
           </YStack>
         </PageSection>
       </FullWidthLayout>
+      {showStickyBuyBar && !ai?.open ? (
+        <ListingMobileStickyBuyBar
+          price={offerPrice}
+          mrp={displayMrp}
+          {...salePriceProps}
+          priceIncludesTax={displayPriceIncludesTax}
+          taxPercent={displayTaxPercent}
+          currency={currency}
+          disabled={((outOfStock && !allowPreorder) && !showInCart) || purchaseLocked}
+          isLoading={isAddingToCart}
+          inCart={showInCart}
+          quantity={cartItem?.quantity ?? 1}
+          maxQuantity={displayStock}
+          isUpdatingQuantity={isUpdatingQuantity}
+          label="Add to cart"
+          buyNowLabel={isDigital ? 'Download' : 'Buy it now'}
+          onPress={() => handleAddToCart(false)}
+          onBuyNow={() => handleAddToCart(true)}
+          onIncreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) + 1)}
+          onDecreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) - 1)}
+          onCheckout={goToCheckout}
+        />
+      ) : null}
       {shareListingSheet}
-    </>
+    </YStack>
   )
 }

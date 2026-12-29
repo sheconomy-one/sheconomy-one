@@ -1,18 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'one'
 
 import {
   Button,
   Icons,
+  ScrollView,
   Text,
   XStack,
   YStack,
 } from '~/components/ui/chrome'
 import { ScreenFill } from '~/components/layout/ScreenFill'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { requestNewMeetingSheet } from '~/co-work/lib/instant-meeting-session'
+import { fetchMeetingByCode } from '~/co-work/lib/meetings'
+import type { MeetingRecordingSummary } from '~/co-work/lib/meeting-recording-client'
+import {
+  downloadMeetingRecording,
+  isPendingRecording,
+  loadEndedMeetingRecordings,
+} from '~/co-work/lib/meeting-recording-download'
+import { recordingStatusLabel } from '~/co-work/lib/meeting-recording-status'
 import { controlGradientStyle } from '~/lib/platform/crossStyles'
+import { navigateApp } from '~/lib/platform/navigate'
 import { coWorkRoutes } from '~/lib/routes'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useProfile } from '~/hooks/useProfile'
+import { useAppToast } from '~/components/ui/useAppToast'
+import type { Meeting } from '~/co-work/lib/types'
 
 type MeetingEndedScreenProps = {
   title?: string
@@ -23,12 +37,14 @@ type MeetingEndedScreenProps = {
   participantCount?: number
   /** Whether to show a link to the recordings panel. */
   hasRecording?: boolean
+  meetingCode?: string
   onDone: () => void
 }
 
-function formatDuration(startedAt: string | null | undefined): string | null {
+function formatDuration(startedAt: string | null | undefined, endedAt?: string | null): string | null {
   if (!startedAt) return null
-  const ms = Date.now() - new Date(startedAt).getTime()
+  const end = endedAt ? new Date(endedAt).getTime() : Date.now()
+  const ms = end - new Date(startedAt).getTime()
   if (ms <= 0) return null
   const totalSeconds = Math.floor(ms / 1000)
   const h = Math.floor(totalSeconds / 3600)
@@ -46,14 +62,79 @@ export function MeetingEndedScreen({
   startedAt,
   participantCount,
   hasRecording,
+  meetingCode,
   onDone,
 }: MeetingEndedScreenProps) {
   const { ui: coworkUi, gradients: coworkGradients, shadows: coworkShadows } = useCoWorkTheme()
   const { safeTop, safeBottom } = useAppLayout()
   const router = useRouter()
-  const duration = formatDuration(startedAt)
+  const toast = useAppToast()
+  const { user } = useProfile()
   const [rating, setRating] = useState(0)
   const [ratingSaved, setRatingSaved] = useState(false)
+  const [meeting, setMeeting] = useState<Meeting | null>(null)
+  const [recordings, setRecordings] = useState<MeetingRecordingSummary[]>([])
+  const [recordingBusy, setRecordingBusy] = useState(false)
+
+  const isHost = !!user?.id && !!meeting && meeting.host_id === user.id
+  const duration = startedAt
+    ? formatDuration(startedAt, meeting?.ended_at)
+    : meeting?.ended_at
+      ? formatDuration(meeting.started_at, meeting.ended_at)
+      : null
+  const readyRecordings = recordings.filter((row) => row.status === 'ready')
+  const readyRecording = readyRecordings[0]
+  const pendingRecording = recordings.find((row) => isPendingRecording(row.status))
+  const failedOnly = !readyRecording && !pendingRecording && recordings.length > 0
+  const showRecording = hasRecording || recordings.length > 0
+
+  useEffect(() => {
+    if (!meetingCode) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let attempts = 0
+
+    const load = async () => {
+      attempts += 1
+      let again = false
+      try {
+        const row = await fetchMeetingByCode(meetingCode)
+        if (cancelled || !row) return
+        setMeeting(row)
+        if (!user?.id || row.host_id !== user.id) return
+        const next = await loadEndedMeetingRecordings({
+          meetingId: row.id,
+          roomName: row.room_id,
+          meetingEnded: row.status === 'ended',
+        })
+        if (cancelled) return
+        setRecordings(next)
+        again =
+          next.some((item) => isPendingRecording(item.status)) ||
+          (!!hasRecording && next.length === 0) ||
+          (attempts === 1 && row.status !== 'ended')
+      } catch {
+        again = true
+      }
+      if (!cancelled && again && attempts < 45) {
+        timer = setTimeout(() => void load(), 4000)
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [hasRecording, meetingCode, user?.id])
+
+  async function handleDownload(recordingId: string) {
+    if (recordingBusy) return
+    setRecordingBusy(true)
+    const failure = await downloadMeetingRecording(recordingId)
+    setRecordingBusy(false)
+    if (failure) toast.show(failure, { tone: 'danger' })
+  }
 
   const subtitle =
     reason === 'cancelled'
@@ -69,16 +150,23 @@ export function MeetingEndedScreen({
       height="100%"
       minHeight={0}
       backgroundColor={coworkUi.pageBg}
-      alignItems="center"
-      justifyContent="center"
-      paddingHorizontal="$5"
-      paddingTop={Math.max(safeTop, 20)}
-      paddingBottom={Math.max(safeBottom, 20)}
     >
+      <ScrollView
+        flex={1}
+        width="100%"
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: 20,
+          paddingTop: Math.max(safeTop, 20),
+          paddingBottom: Math.max(safeBottom, 20),
+        }}
+      >
       <YStack
         gap="$5"
         width="100%"
-        maxWidth="100%"
+        maxWidth={640}
         alignItems="center"
         padding="$6"
         borderRadius={24}
@@ -112,7 +200,7 @@ export function MeetingEndedScreen({
             textAlign="center"
             letterSpacing={-0.4}
           >
-            {title}
+            {meeting?.title || title}
           </Text>
           <Text
             fontSize={14}
@@ -172,7 +260,7 @@ export function MeetingEndedScreen({
         ) : null}
 
         {/* Recording notice */}
-        {hasRecording ? (
+        {showRecording ? (
           <XStack
             alignItems="center"
             gap="$2"
@@ -196,10 +284,16 @@ export function MeetingEndedScreen({
             </YStack>
             <YStack flex={1} gap={1}>
               <Text fontSize={13} fontWeight="700" color={coworkUi.text}>
-                Recording available
+                {readyRecording ? 'Recording ready' : failedOnly ? 'Recording unavailable' : 'Saving recording'}
               </Text>
               <Text fontSize={11} color={coworkUi.textSecondary}>
-                The cloud recording will appear in Recordings shortly.
+                {readyRecording
+                  ? 'Download the cloud recording, or find it later under Past meetings.'
+                  : pendingRecording
+                    ? `${recordingStatusLabel(String(pendingRecording.status))}. Download appears when processing finishes.`
+                    : failedOnly
+                      ? 'This recording could not be saved.'
+                      : 'The cloud recording will appear here shortly, and under Past meetings.'}
               </Text>
             </YStack>
           </XStack>
@@ -247,7 +341,10 @@ export function MeetingEndedScreen({
             borderRadius={12}
             width="100%"
             icon={<Icons.Plus size={18} color="#fff" />}
-            onPress={() => router.push(coWorkRoutes.home as never)}
+            onPress={() => {
+              requestNewMeetingSheet()
+              router.push(coWorkRoutes.home as never)
+            }}
             style={controlGradientStyle(coworkGradients.activeControl, coworkUi.brand)}
           >
             <Text fontSize={15} fontWeight="700" color="#fff">
@@ -255,7 +352,30 @@ export function MeetingEndedScreen({
             </Text>
           </Button>
 
-          {hasRecording ? (
+          {isHost && readyRecordings.length > 0 ? (
+            readyRecordings.map((row, index) => (
+              <Button
+                key={row.id}
+                tone="outline"
+                size="$5"
+                borderRadius={12}
+                width="100%"
+                disabled={recordingBusy}
+                borderColor="rgba(216, 27, 96, 0.35)"
+                backgroundColor="rgba(216, 27, 96, 0.06)"
+                icon={<Icons.Download size={16} color={coworkUi.brandLight} />}
+                onPress={() => void handleDownload(row.id)}
+              >
+                <Text fontSize={15} fontWeight="600" color={coworkUi.brandLight}>
+                  {recordingBusy
+                    ? 'Preparing download…'
+                    : readyRecordings.length > 1
+                      ? `Download recording ${index + 1}`
+                      : 'Download recording'}
+                </Text>
+              </Button>
+            ))
+          ) : isHost || showRecording ? (
             <Button
               tone="outline"
               size="$5"
@@ -264,10 +384,10 @@ export function MeetingEndedScreen({
               borderColor="rgba(216, 27, 96, 0.35)"
               backgroundColor="rgba(216, 27, 96, 0.06)"
               icon={<Icons.Video size={16} color={coworkUi.brandLight} />}
-              onPress={() => router.push(coWorkRoutes.home as never)}
+              onPress={() => navigateApp(`${coWorkRoutes.meetings}?tab=past` as never)}
             >
               <Text fontSize={15} fontWeight="600" color={coworkUi.brandLight}>
-                View Recording
+                View past meetings
               </Text>
             </Button>
           ) : null}
@@ -287,6 +407,7 @@ export function MeetingEndedScreen({
           </Button>
         </YStack>
       </YStack>
+      </ScrollView>
     </ScreenFill>
   )
 }

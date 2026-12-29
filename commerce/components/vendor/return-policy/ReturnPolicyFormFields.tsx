@@ -91,7 +91,7 @@ export function ReturnPolicyFormFields({
               <SelectViewport>
                 {windowOptions.map((option, index) => (
                   <SelectItem key={option.value} index={index} value={String(option.value)}>
-                    {option.label}
+                    <Select.ItemText>{option.label}</Select.ItemText>
                   </SelectItem>
                 ))}
               </SelectViewport>

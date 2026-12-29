@@ -35,11 +35,27 @@ import {
 } from '~/co-work/lib/meeting-media-permissions'
 import { openInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import {
+  formatMeetingCodeForDisplay,
+  formatPersonalMeetingDisplayCode,
+  loadPersonalMeetingCode,
+  startOrReusePersonalMeeting,
+} from '~/co-work/lib/meeting-pmi'
+import { BRAND_NAME } from '~/config/brand'
+import {
+  fetchMeetingsByIds,
   fetchMyMeetings,
   formatMeetingCode,
   getMeetingAnchorAt,
+  isPastMeeting,
   isUpcomingMeeting,
 } from '~/co-work/lib/meetings'
+import {
+  downloadMeetingRecording,
+  fetchAllHostRecordings,
+  isPendingRecording,
+  loadEndedMeetingRecordings,
+  type HostRecordingEntry,
+} from '~/co-work/lib/meeting-recording-download'
 import { canEditOrCancelMeetingForUser } from '~/co-work/lib/meeting-role-permissions'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { formatMeetingInstantForViewer } from '~/lib/calendar/timezone'
@@ -47,13 +63,19 @@ import { navigateApp } from '~/lib/platform/navigate'
 import type { Meeting } from '~/co-work/lib/types'
 import { coWorkRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
-import { buildAppUrl } from '~/config/app-origin'
+import { useQueryParam } from '~/hooks/useQueryParams'
+import { getMeetingShareUrl } from '~/lib/share/urls'
 import { copyShareLink } from '~/lib/share'
 
 function formatWhen(meeting: Meeting) {
   const anchor = getMeetingAnchorAt(meeting)
   if (!anchor) return 'Time TBD'
   return formatMeetingInstantForViewer(anchor.toISOString())
+}
+
+function pastAnchor(meeting: Meeting): number {
+  const at = Date.parse(meeting.started_at || meeting.ended_at || meeting.scheduled_at || meeting.created_at || '')
+  return Number.isFinite(at) ? at : 0
 }
 
 function statusTone(status: Meeting['status']) {
@@ -78,21 +100,46 @@ function joinLabel(status: Meeting['status']) {
   return 'Start'
 }
 
-type TabKey = 'upcoming' | 'pmi'
+type TabKey = 'upcoming' | 'past' | 'pmi'
+
+const PAST_MEETINGS_PAGE = 20
 
 export function CoWorkMeetingsScreen() {
   const { ui } = useCoWorkTheme()
   const router = useRouter()
   const toast = useAppToast()
   const { user, profile, isAuthenticated } = useProfile()
-  const [activeTab, setActiveTab] = useState<TabKey>('upcoming')
+  const tab = useQueryParam('tab')
+  const [activeTab, setActiveTab] = useState<TabKey>(tab === 'past' ? 'past' : 'upcoming')
+  const [recordingsByMeeting, setRecordingsByMeeting] = useState<Record<string, HostRecordingEntry>>({})
+  const [pastLimit, setPastLimit] = useState(PAST_MEETINGS_PAGE)
+  const [recordedOnly, setRecordedOnly] = useState(false)
+  useEffect(() => {
+    if (tab === 'past') setActiveTab('past')
+  }, [tab])
   const [meetings, setMeetings] = useState<Meeting[]>([])
+  const [pastMeetings, setPastMeetings] = useState<Meeting[]>([])
+  const [recordingBusyId, setRecordingBusyId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [calendarOnboardingOpen, setCalendarOnboardingOpen] = useState(false)
   const [calendarConnectBusy, setCalendarConnectBusy] = useState(false)
 
-  const userPmi = user ? `${user.id.slice(0, 3)} ${user.id.slice(3, 6)} ${user.id.slice(6, 10)}`.toUpperCase() : '849 203 1184'
+  const userId = user?.id ?? ''
+  const [userPmi, setUserPmi] = useState(() => formatPersonalMeetingDisplayCode(userId))
+  const [startingPmi, setStartingPmi] = useState(false)
+
+  useEffect(() => {
+    setUserPmi(formatPersonalMeetingDisplayCode(userId))
+    if (!userId) return
+    let active = true
+    void loadPersonalMeetingCode(userId).then((code) => {
+      if (active && code) setUserPmi(formatMeetingCodeForDisplay(code))
+    })
+    return () => {
+      active = false
+    }
+  }, [userId])
 
   useEffect(() => {
     if (!isAuthenticated || !meetingFeatureFlags.calendarSync) return
@@ -112,7 +159,7 @@ export function CoWorkMeetingsScreen() {
         if (Platform.OS === 'ios') {
           await Linking.openURL('calshow:')
         } else if (Platform.OS === 'android') {
-          await Linking.openURL('content://com.android.calendar/time/')
+          await Linking.openURL(`content://com.android.calendar/time/${Date.now()}`)
         } else {
           toast.show('Use Google or Microsoft on web', {
             tone: 'info',
@@ -144,6 +191,28 @@ export function CoWorkMeetingsScreen() {
       const rows = await fetchMyMeetings(user.id)
       const now = Date.now()
       setMeetings(rows.filter((meeting) => isUpcomingMeeting(meeting, now)))
+      const past = rows
+        .filter((meeting) => isPastMeeting(meeting, now))
+        .sort((left, right) => pastAnchor(right) - pastAnchor(left))
+      setPastMeetings(past)
+      const hostedPastIds = past.filter((meeting) => meeting.host_id === user.id).map((meeting) => meeting.id)
+      void fetchAllHostRecordings(hostedPastIds, user.id)
+        .then(async (byMeeting) => {
+          const known = new Set(rows.map((meeting) => meeting.id))
+          const missing = Object.keys(byMeeting).filter((id) => !known.has(id))
+          if (missing.length > 0) {
+            const extra = await fetchMeetingsByIds(missing).catch(() => [] as Meeting[])
+            if (extra.length > 0) {
+              setPastMeetings((current) =>
+                [...current, ...extra.filter((meeting) => !current.some((row) => row.id === meeting.id))].sort(
+                  (left, right) => pastAnchor(right) - pastAnchor(left),
+                ),
+              )
+            }
+          }
+          setRecordingsByMeeting(byMeeting)
+        })
+        .catch(() => {})
     } catch (loadError) {
       if (!opts?.silent) {
         setError(toUserFacingError(loadError, 'Failed to load meetings'))
@@ -173,9 +242,65 @@ export function CoWorkMeetingsScreen() {
     )
   }
 
+  const ensurePersonalRoom = async () => {
+    const hostLabel = profile?.full_name?.trim() || profile?.username?.trim() || BRAND_NAME
+    const room = await startOrReusePersonalMeeting(userId, {
+      title: `${hostLabel}'s Personal Meeting Room`,
+      startNow: true,
+    })
+    setUserPmi(formatMeetingCodeForDisplay(room.meeting_code))
+    return room
+  }
+
+  const recordedPast = pastMeetings.filter(
+    (meeting) => meeting.host_id === user.id && recordingsByMeeting[meeting.id],
+  )
+  const visiblePast = recordedOnly && recordedPast.length > 0 ? recordedPast : pastMeetings
+
   const handleCopyPmi = async () => {
-    await copyShareLink(buildAppUrl(`/co-work/join?code=${userPmi.replace(/\s/g, '')}`))
-    toast.show('PMI Link Copied to clipboard', { tone: 'success' })
+    const code = userPmi.replace(/\s/g, '')
+    // Copy inside the tap so browsers keep clipboard access.
+    const copied = await copyShareLink(getMeetingShareUrl(code))
+    try {
+      const room = await ensurePersonalRoom()
+      const ok =
+        room.meeting_code === code
+          ? copied
+          : await copyShareLink(getMeetingShareUrl(room.meeting_code))
+      toast.show(ok ? 'PMI Link Copied to clipboard' : 'Could not copy your meeting link', {
+        tone: ok ? 'success' : 'error',
+      })
+    } catch {
+      toast.show('Could not copy your meeting link', { tone: 'error' })
+    }
+  }
+
+  const handleStartPmi = async () => {
+    if (startingPmi || !userId) return
+    setStartingPmi(true)
+    try {
+      const perms = await ensureMeetingMobilePermissions({ requestNotifications: true })
+      if (!perms.ok) {
+        toast.show('Cannot join meeting', { tone: 'error', message: perms.message })
+        return
+      }
+      const room = await ensurePersonalRoom()
+      const media = meetingJoinMediaFromPermissions(perms)
+      openInstantMeetingSession({
+        code: room.meeting_code,
+        meeting: room,
+        autoJoin: true,
+        audioEnabled: media.audioEnabled,
+        videoEnabled: media.videoEnabled,
+      })
+    } catch (startError) {
+      toast.show('Could not start meeting', {
+        tone: 'error',
+        message: toUserFacingError(startError, 'Please try again.'),
+      })
+    } finally {
+      setStartingPmi(false)
+    }
   }
 
   return (
@@ -208,7 +333,13 @@ export function CoWorkMeetingsScreen() {
         </XStack>
 
         {/* Subtabs: Upcoming vs Personal Meeting Room */}
-        <XStack gap="$2" borderBottomWidth={1} borderBottomColor={ui.borderSoft} paddingBottom="$1">
+        <XStack
+          gap="$2"
+          flexWrap="wrap"
+          borderBottomWidth={1}
+          borderBottomColor={ui.borderSoft}
+          paddingBottom="$1"
+        >
           <Button
             tone={activeTab === 'upcoming' ? 'primary' : 'ghost'}
             backgroundColor={activeTab === 'upcoming' ? ui.brand : 'transparent'}
@@ -218,6 +349,16 @@ export function CoWorkMeetingsScreen() {
             onPress={() => setActiveTab('upcoming')}
           >
             Upcoming Meetings ({meetings.length})
+          </Button>
+          <Button
+            tone={activeTab === 'past' ? 'primary' : 'ghost'}
+            backgroundColor={activeTab === 'past' ? ui.brand : 'transparent'}
+            color={activeTab === 'past' ? '#FFFFFF' : ui.textSecondary}
+            size="$3"
+            borderRadius={8}
+            onPress={() => setActiveTab('past')}
+          >
+            Past Meetings ({pastMeetings.length})
           </Button>
           <Button
             tone={activeTab === 'pmi' ? 'primary' : 'ghost'}
@@ -276,9 +417,9 @@ export function CoWorkMeetingsScreen() {
               </XStack>
 
               <XStack justifyContent="space-between" alignItems="center">
-                <Text fontSize={13} color={ui.textSecondary}>Passcode</Text>
+                <Text fontSize={13} color={ui.textSecondary}>Access</Text>
                 <Text fontSize={14} fontWeight="600" color={ui.text}>
-                  Protected (Host admitted)
+                  Anyone with your link
                 </Text>
               </XStack>
             </YStack>
@@ -289,7 +430,8 @@ export function CoWorkMeetingsScreen() {
                 backgroundColor={ui.brand}
                 borderRadius={10}
                 icon={<Icons.Video size={16} color="#FFFFFF" />}
-                onPress={() => navigateApp(coWorkRoutes.meeting(userPmi.replace(/\s/g, '')))}
+                disabled={startingPmi}
+                onPress={() => void handleStartPmi()}
               >
                 Start Meeting
               </Button>
@@ -302,6 +444,150 @@ export function CoWorkMeetingsScreen() {
                 Copy Invitation
               </Button>
             </XStack>
+          </YStack>
+        ) : activeTab === 'past' ? (
+          <YStack gap="$4">
+            <ScreenState
+              loading={loading}
+              error={error}
+              empty={!loading && pastMeetings.length === 0}
+              emptyTitle="No past meetings"
+              emptyMessage="Meetings you host or join appear here after they end, with recordings you can download."
+              onRetry={() => void load()}
+            />
+            {recordedPast.length > 0 ? (
+              <XStack gap="$2" flexWrap="wrap">
+                {[
+                  { value: false, label: 'All past meetings' },
+                  { value: true, label: `With recordings (${recordedPast.length})` },
+                ].map((option) => (
+                  <Button
+                    key={option.label}
+                    size="$2"
+                    borderRadius={999}
+                    tone={recordedOnly === option.value ? 'primary' : 'outline'}
+                    onPress={() => {
+                      setRecordedOnly(option.value)
+                      setPastLimit(PAST_MEETINGS_PAGE)
+                    }}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </XStack>
+            ) : null}
+            <YStack gap="$3">
+              {visiblePast.slice(0, pastLimit).map((meeting) => {
+                const recording = meeting.host_id === user.id ? recordingsByMeeting[meeting.id] : undefined
+                const recordingPending = !!recording && isPendingRecording(recording.status)
+                return (
+                  <YStack
+                    key={meeting.id}
+                    gap="$3"
+                    padding="$4"
+                    borderRadius={14}
+                    borderWidth={1}
+                    borderColor={ui.borderSoft}
+                    backgroundColor={ui.surface}
+                  >
+                    <XStack alignItems="flex-start" justifyContent="space-between" gap="$3">
+                      <YStack flex={1} gap={4} minWidth={0}>
+                        <Text fontSize={13} fontWeight="700" color={ui.brandLight}>
+                          {pastAnchor(meeting)
+                            ? formatMeetingInstantForViewer(new Date(pastAnchor(meeting)).toISOString())
+                            : formatWhen(meeting)}
+                        </Text>
+                        <Text fontWeight="700" fontSize={16} color={ui.text} numberOfLines={2}>
+                          {meeting.title}
+                        </Text>
+                        <Text fontSize={13} color={ui.textMuted} letterSpacing={0.5}>
+                          Meeting ID: {formatMeetingCode(meeting.meeting_code)}
+                        </Text>
+                      </YStack>
+                      <CoWorkStatusPill label="Ended" tone="brand" />
+                    </XStack>
+                    <XStack gap="$2" flexWrap="wrap" alignItems="center">
+                      <Button
+                        tone="outline"
+                        size="$3"
+                        borderRadius={10}
+                        onPress={() => navigateApp(coWorkRoutes.meetingEnded(meeting.meeting_code))}
+                      >
+                        Meeting summary
+                      </Button>
+                      {recording ? (
+                        <Button
+                          tone="primary"
+                          backgroundColor={ui.brand}
+                          size="$3"
+                          borderRadius={10}
+                          disabled={recordingBusyId === meeting.id}
+                          icon={<Icons.Download size={16} color="#FFFFFF" />}
+                          onPress={() => {
+                            void (async () => {
+                              setRecordingBusyId(meeting.id)
+                              try {
+                                let entry = recording
+                                if (entry.status !== 'ready') {
+                                  const rows = await loadEndedMeetingRecordings({
+                                    meetingId: meeting.id,
+                                    roomName: meeting.room_id,
+                                    meetingEnded: meeting.status === 'ended',
+                                  })
+                                  const next = rows.find((row) => row.status === 'ready') ?? rows.find((row) => row.id === entry.id)
+                                  if (next) {
+                                    entry = { id: next.id, status: String(next.status) }
+                                    const updated = entry
+                                    setRecordingsByMeeting((current) => {
+                                      const copy = { ...current }
+                                      if (updated.status === 'failed') delete copy[meeting.id]
+                                      else copy[meeting.id] = updated
+                                      return copy
+                                    })
+                                  }
+                                  if (entry.status !== 'ready') {
+                                    toast.show(
+                                      entry.status === 'failed'
+                                        ? 'This recording could not be saved'
+                                        : 'Recording is still processing',
+                                      { tone: 'info' },
+                                    )
+                                    return
+                                  }
+                                }
+                                const failure = await downloadMeetingRecording(entry.id)
+                                if (failure) toast.show(failure, { tone: 'error' })
+                              } catch {
+                                toast.show('Could not download recording', { tone: 'error' })
+                              } finally {
+                                setRecordingBusyId(null)
+                              }
+                            })()
+                          }}
+                        >
+                          {recordingBusyId === meeting.id
+                            ? 'Preparing…'
+                            : recordingPending
+                              ? 'Check recording'
+                              : 'Download recording'}
+                        </Button>
+                      ) : null}
+                    </XStack>
+                  </YStack>
+                )
+              })}
+                {visiblePast.length > pastLimit ? (
+                  <Button
+                    tone="outline"
+                    size="$3"
+                    borderRadius={10}
+                    alignSelf="center"
+                    onPress={() => setPastLimit((limit) => limit + PAST_MEETINGS_PAGE)}
+                  >
+                    Show more meetings
+                  </Button>
+                ) : null}
+            </YStack>
           </YStack>
         ) : (
           /* Upcoming Meetings Tab */

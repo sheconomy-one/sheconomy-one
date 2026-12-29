@@ -81,52 +81,65 @@ const EMPTY_STATS: CommerceStats = {
   digital_listings: 0,
 }
 
+// One page per section keeps every home section within reach; See more opens the full list.
+const HOME_SECTION_LIMIT = 24
+
 function HomeListingRails({
   stats,
   shopsFeed,
+  refreshNonce = 0,
 }: {
   stats: CommerceStats
   shopsFeed: ReturnType<typeof useShopsFeed>
+  refreshNonce?: number
 }) {
   return (
     <>
       <InfiniteListingSection
         kind="physical"
+        maxItems={HOME_SECTION_LIMIT}
         title="Physical goods"
         subtitle={`${formatCount(stats.physical_listings)} active listings`}
         actionLabel="See more"
         actionHref={commerceRoutes.browse('physical')}
         inset
         prefetchNext={false}
+        refreshNonce={refreshNonce}
       />
 
       <InfiniteListingSection
         kind="digital"
+        maxItems={HOME_SECTION_LIMIT}
         title="Instant delivery"
         subtitle={`${formatCount(stats.digital_listings)} active listings`}
         actionLabel="See more"
         actionHref={commerceRoutes.browse('digital')}
         inset
         prefetchNext={false}
+        refreshNonce={refreshNonce}
       />
 
       <InfiniteListingSection
         kind="featured"
+        maxItems={HOME_SECTION_LIMIT}
         title="Recommended for you"
         subtitle="Ranked by your activity, location, and demand"
         actionLabel="See more"
         actionHref={commerceRoutes.browse('featured')}
         inset
         prefetchNext={false}
+        refreshNonce={refreshNonce}
       />
 
       <InfiniteListingSection
         kind="trending"
+        maxItems={HOME_SECTION_LIMIT}
         title="Popular right now"
         actionLabel="See more"
         actionHref={commerceRoutes.browse('trending')}
         inset
         prefetchNext={false}
+        refreshNonce={refreshNonce}
       />
 
       {shopsFeed.items.length > 0 ? (
@@ -156,6 +169,7 @@ function HomeListingRails({
         actionHref={commerceRoutes.browse('latest')}
         inset
         prefetchNext={false}
+        refreshNonce={refreshNonce}
       />
     </>
   )
@@ -200,6 +214,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   }, [])
   const categoriesFeed = useCategoriesFeed(true, data?.categories)
   const shopsFeed = useShopsFeed(secondaryFeedsReady)
+  const [listingRefreshNonce, setListingRefreshNonce] = useState(0)
 
   const stats = data?.stats ?? EMPTY_STATS
   // Cached native home payloads may predate categories/products hero fields.
@@ -231,6 +246,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
       onRefresh={async () => {
         categoriesFeed.refresh()
         shopsFeed.refresh()
+        setListingRefreshNonce((value) => value + 1)
       }}
       refreshing={categoriesFeed.isRefreshing || shopsFeed.isRefreshing}
     >
@@ -297,27 +313,24 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           <ViewportMount
             rootMargin="800px"
             minHeight={720}
-            fallback={<YStack width="100%" minHeight={720} />}
+            fallback={<CardGridSkeleton count={4} />}
           >
-            <Suspense fallback={<YStack width="100%" minHeight={720} />}>
-              <HomeListingRails stats={stats} shopsFeed={shopsFeed} />
+            <Suspense fallback={<CardGridSkeleton count={4} />}>
+              <HomeListingRails
+                stats={stats}
+                shopsFeed={shopsFeed}
+                refreshNonce={listingRefreshNonce}
+              />
             </Suspense>
           </ViewportMount>
         ) : (
-          <IdleMount
-            timeoutMs={200}
-            fallback={<YStack width="100%" minHeight={720} />}
-          >
-            <ViewportMount
-              rootMargin="160px"
-              minHeight={720}
-              fallback={<YStack width="100%" minHeight={720} />}
-            >
-              <Suspense fallback={<YStack width="100%" minHeight={720} />}>
-                <HomeListingRails stats={stats} shopsFeed={shopsFeed} />
-              </Suspense>
-            </ViewportMount>
-          </IdleMount>
+          <Suspense fallback={<CardGridSkeleton count={4} />}>
+            <HomeListingRails
+              stats={stats}
+              shopsFeed={shopsFeed}
+              refreshNonce={listingRefreshNonce}
+            />
+          </Suspense>
         )}
         {canManageShops ? (
           <PageSection>

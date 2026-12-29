@@ -8,6 +8,7 @@ import {
   releasePickedImage,
   type PickedImage,
 } from '~/lib/media/pick-image'
+import { nativeImageDataUrl } from '~/lib/media/native-image-data-url'
 import { isNativeRuntime, isWebRuntime } from '~/lib/platform/capabilities'
 
 const MAX_DATA_URL_BYTES = 3.5 * 1024 * 1024
@@ -80,6 +81,9 @@ export async function pickedImageToDataUrl(image: PickedImage): Promise<string> 
     if (compressed && compressed.length <= MAX_DATA_URL_BYTES * 1.37) {
       return compressed
     }
+  } else {
+    const compressed = await nativeImageDataUrl(image.uri, TARGET_MAX_EDGE, TARGET_JPEG_QUALITY)
+    if (compressed && compressed.length <= MAX_DATA_URL_BYTES * 1.37) return compressed
   }
 
   const { buffer, mimeType } = await readPickedImageBytes(image)
@@ -102,7 +106,7 @@ async function promptImageSource(): Promise<'camera' | 'library' | null> {
       { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
       { text: 'Camera', onPress: () => resolve('camera') },
       { text: 'Library', onPress: () => resolve('library') },
-    ])
+    ], { cancelable: true, onDismiss: () => resolve(null) })
   })
 }
 

@@ -54,6 +54,7 @@ function resolveStorageUploadBody(
 }
 
 function extensionForMime(mimeType: string) {
+  if (mimeType.includes('pdf')) return 'pdf'
   if (mimeType.includes('png')) return 'png'
   if (mimeType.includes('webp')) return 'webp'
   if (mimeType.includes('gif')) return 'gif'
@@ -517,7 +518,7 @@ export async function uploadShopGstDocument(
   file: { blob: Blob; mimeType: string; fileName?: string },
   options?: { onProgress?: UploadProgressHandler },
 ): Promise<{ data: UploadResult | null; error: string | null }> {
-  const ext = file.fileName?.split('.').pop() ?? extensionForMime(file.mimeType)
+  const ext = extensionForMime(file.mimeType)
   const path = `${userId}/shops/${shopId}/gst/${Date.now()}-${randomSuffix()}.${ext}`
 
   const size = file.blob.size
@@ -569,7 +570,7 @@ export async function uploadShopKycDocument(
   file: { blob: Blob; mimeType: string; fileName?: string },
   options?: { personId?: string },
 ): Promise<{ data: UploadResult | null; error: string | null }> {
-  const ext = file.fileName?.split('.').pop() ?? extensionForMime(file.mimeType)
+  const ext = extensionForMime(file.mimeType)
   const personPart = options?.personId ? `person-${options.personId}-` : ''
   const path = `${userId}/shops/${shopId}/kyc/${personPart}${kind}-${Date.now()}-${randomSuffix()}.${ext}`
   if (file.blob.size <= 0) return { data: null, error: 'Document file is empty.' }
@@ -599,20 +600,39 @@ export async function uploadShopKycDocument(
   return { data: { path, publicUrl: '' }, error: null }
 }
 
-/** CloudFront URL for a KYC document (replaces Supabase signed URLs). */
-export async function getKycDocumentSignedUrl(
-  path: string,
-  _expiresInSeconds = 3600,
-): Promise<string | null> {
+async function documentUrl(bucket: string, path: string, expiresIn: number): Promise<string | null> {
   if (!path?.trim()) return null
-  return storagePathToCdnUrl(KYC_DOC_BUCKET, path)
+  const cdn = storagePathToCdnUrl(bucket, path)
+  if (cdn) {
+    try {
+      const res = await fetch(cdn, { method: 'HEAD' })
+      if (res.status !== 403 && res.status !== 404) return cdn
+    } catch {
+      // Probe blocked or offline; try the stored copy below.
+    }
+  }
+  try {
+    const { supabase } = await import('~/lib/supabase/client')
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn)
+    if (data?.signedUrl) return data.signedUrl
+  } catch {
+    // Fall back to the CDN URL.
+  }
+  return cdn || null
 }
 
-/** CloudFront URL for a GST document (replaces Supabase signed URLs). */
+/** Viewable URL for a KYC document. */
+export async function getKycDocumentSignedUrl(
+  path: string,
+  expiresInSeconds = 3600,
+): Promise<string | null> {
+  return documentUrl(KYC_DOC_BUCKET, path, expiresInSeconds)
+}
+
+/** Viewable URL for a GST document. */
 export async function getGstDocumentSignedUrl(
   path: string,
-  _expiresInSeconds = 3600,
+  expiresInSeconds = 3600,
 ): Promise<string | null> {
-  if (!path?.trim()) return null
-  return storagePathToCdnUrl('shop-gst-documents', path)
+  return documentUrl('shop-gst-documents', path, expiresInSeconds)
 }

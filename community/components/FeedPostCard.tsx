@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState, memo } from 'react'
-import { Linking, Platform } from 'react-native'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, memo } from 'react'
+import { Platform } from 'react-native'
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useThemeName } from 'tamagui'
@@ -19,6 +20,7 @@ import { ProfileLink } from '~/community/components/ProfileLink'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { usePostEngagement } from '~/community/hooks/usePostEngagement'
+import { usePostSheetHost } from '~/community/components/PostSheetHost'
 import {
   getSponsoredSessionId,
   trackSponsoredEvent,
@@ -162,7 +164,65 @@ export const FeedPostCard = memo(function FeedPostCard({
     post.comment_count ?? 0,
     post.reaction_counts,
   )
+  const sheetHost = usePostSheetHost()
+  const callbacksRef = useRef({ onPostUpdated, onPostDeleted })
+  callbacksRef.current = { onPostUpdated, onPostDeleted }
   const isSponsored = sponsoredPreview || !!sponsoredCampaignId
+
+  // Mirror every engagement update so the hosted sheet never renders stale state.
+  useEffect(() => {
+    if (!sheetHost) return
+    if (engagement.activeSheet) {
+      sheetHost.present({
+        post,
+        engagement,
+        sponsoredCampaignId,
+        onPostUpdated: (postId, patch) => callbacksRef.current.onPostUpdated?.(postId, patch),
+        onPostDeleted: (postId) => callbacksRef.current.onPostDeleted?.(postId),
+      })
+      return
+    }
+    sheetHost.dismiss(post.id)
+    // `engagement` is a fresh object on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    post,
+    sheetHost,
+    sponsoredCampaignId,
+    engagement.user,
+    engagement.likeCount,
+    engagement.commentCount,
+    engagement.reactionCounts,
+    engagement.reactionId,
+    engagement.reactionType,
+    engagement.reactions,
+    engagement.comments,
+    engagement.activeSheet,
+    engagement.isLoadingComments,
+    engagement.isLoadingReactions,
+    engagement.isReacting,
+    engagement.isCommenting,
+    engagement.isReposting,
+    engagement.commentDraft,
+    engagement.repostDraft,
+    engagement.error,
+    engagement.openSheet,
+    engagement.closeSheet,
+    engagement.pickReaction,
+    engagement.submitComment,
+    engagement.replyToComment,
+    engagement.toggleCommentLike,
+    engagement.editComment,
+    engagement.deleteComment,
+    engagement.submitRepost,
+    engagement.loadComments,
+    engagement.loadReactions,
+  ])
+
+  useEffect(() => {
+    if (!sheetHost) return
+    return () => sheetHost.dismiss(post.id)
+  }, [post.id, sheetHost])
 
   // Use || (not ??) so empty-string profile fields fall through to username / brand label.
   // Empty full_name + empty avatar_url otherwise blank the name line and show Avatar "?".
@@ -559,7 +619,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                 })
               }
               if (sponsoredDestinationUrl) {
-                void Linking.openURL(sponsoredDestinationUrl)
+                void openExternalUrl(sponsoredDestinationUrl)
               } else if (linkToDetail) {
                 navigateApp(detailHref)
               }
@@ -655,7 +715,7 @@ export const FeedPostCard = memo(function FeedPostCard({
         </XStack>
       </CommunityCard>
 
-      {engagement.activeSheet ? (
+      {engagement.activeSheet && !sheetHost ? (
         <Suspense fallback={null}>
           <PostActionSheets
             post={post}
@@ -945,6 +1005,8 @@ function PostActionButton({
       hoverStyle={{ backgroundColor: communityUi.divider }}
       pressStyle={{ opacity: 0.72 }}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
     >
       <Icon size={20} color={communityUi.textMuted} />
       <Text

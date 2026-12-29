@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useLocalSearchParams, useRouter } from 'one'
+import { useLocalSearchParams } from 'one'
 
 import { useCart } from '~/commerce/hooks/useCart'
 import { useAppToast } from '~/components/ui/useAppToast'
@@ -47,7 +47,6 @@ function clearEmailParams() {
  */
 export function useEmailCommerceActions(options?: { listingId?: string | null }) {
   const toast = useAppToast()
-  const router = useRouter()
   const routeParams = useLocalSearchParams<{
     email_op?: string | string[]
     item?: string | string[]
@@ -57,6 +56,14 @@ export function useEmailCommerceActions(options?: { listingId?: string | null })
   }>()
   const { items, isLoading, addToCart, updateQuantity, removeItem, refresh } = useCart()
   const handledRef = useRef<string | null>(null)
+  // Only an unmount cancels: the cart updates this action causes re-run the effect.
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (isLoading) return
@@ -80,9 +87,9 @@ export function useEmailCommerceActions(options?: { listingId?: string | null })
     const qty = qtyRaw ? Math.max(1, Number.parseInt(qtyRaw, 10) || 1) : 1
     const handleKey = `${op}:${itemId ?? ''}:${listingId ?? ''}:${variantId ?? ''}:${qty}`
     if (handledRef.current === handleKey) return
+    // Listing pages resolve their id after the first render.
+    if (options && !listingId && (op === 'add' || op === 'buy')) return
     handledRef.current = handleKey
-
-    let cancelled = false
 
     ;(async () => {
       try {
@@ -96,7 +103,7 @@ export function useEmailCommerceActions(options?: { listingId?: string | null })
           }
           // Restore abandoned carts first — email opens often hit an empty active cart.
           await refresh()
-          if (cancelled) return
+          if (!mountedRef.current) return
 
           let currentQty = items.find((row) => row.id === itemId)?.quantity ?? null
           if (currentQty == null) {
@@ -120,7 +127,7 @@ export function useEmailCommerceActions(options?: { listingId?: string | null })
             nextQty <= 0
               ? await removeItem(itemId)
               : await updateQuantity(itemId, nextQty)
-          if (cancelled) return
+          if (!mountedRef.current) return
           if (error) {
             toast.show('Could not update quantity', { tone: 'danger', message: error })
             return
@@ -144,24 +151,24 @@ export function useEmailCommerceActions(options?: { listingId?: string | null })
             quantity: qty,
             variantId: variantId || null,
           })
-          if (cancelled) return
+          if (!mountedRef.current) return
           if (error) {
             toast.show('Could not add to cart', { tone: 'danger', message: error })
             return
           }
           toast.show('Added to cart', { tone: 'success' })
           if (op === 'buy') {
-            navigateApp(router, commerceRoutes.checkout)
+            navigateApp(commerceRoutes.checkout)
           }
         }
+      } catch {
+        if (mountedRef.current) {
+          toast.show('Could not update your cart', { tone: 'danger', message: 'Please try again.' })
+        }
       } finally {
-        if (!cancelled) clearEmailParams()
+        if (mountedRef.current) clearEmailParams()
       }
     })()
-
-    return () => {
-      cancelled = true
-    }
   }, [
     addToCart,
     isLoading,
@@ -174,7 +181,6 @@ export function useEmailCommerceActions(options?: { listingId?: string | null })
     routeParams.listing,
     routeParams.qty,
     routeParams.variant,
-    router,
     toast,
     updateQuantity,
   ])

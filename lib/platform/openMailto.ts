@@ -11,5 +11,9 @@ export async function openMailtoLink(mailto: string) {
     anchor.remove()
     return
   }
-  await Linking.openURL(mailto)
+  try {
+    await Linking.openURL(mailto)
+  } catch {
+    // No mail app is installed.
+  }
 }

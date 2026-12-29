@@ -11,7 +11,7 @@ vi.mock('~/chat/lib/chat-actions-store', () => ({
   openNewChat: (...args: unknown[]) => openNewChat(...args),
 }))
 
-vi.mock('~/components/ui', () => {
+vi.mock('~/components/ui/chrome', () => {
   const Icon = () => null
   return {
     Icons: new Proxy(
@@ -53,6 +53,7 @@ import {
   getMobileBottomTabMiddleTabs,
   getMobileBottomTabSection,
   getVendorMobileTabs,
+  hasSherpaBottomTab,
 } from '~/components/navigation/app/config'
 import {
   chatRoutes,
@@ -110,18 +111,18 @@ describe('mobile bottom tabs', () => {
     expect(getMobileBottomTabSection('/ui-kit')).toBeNull()
   })
 
-  it('wires Create Post and New chat to overlay actions (not dead taps)', () => {
+  it('wires Create Post and New chat to overlay actions (not dead taps)', async () => {
     const create = APP_COMMUNITY_MOBILE_TABS.find((t) => t.label === 'Create Post')
     expect(create?.href).toBe(communityRoutes.createPost)
     expect(typeof create?.onPress).toBe('function')
     create!.onPress!()
-    expect(openComposer).toHaveBeenCalled()
+    await vi.waitFor(() => expect(openComposer).toHaveBeenCalled())
 
     const newChat = APP_CHAT_MOBILE_TABS.find((t) => t.label === 'New chat')
     expect(newChat?.href).toBe(chatRoutes.home)
     expect(typeof newChat?.onPress).toBe('function')
     newChat!.onPress!()
-    expect(openNewChat).toHaveBeenCalled()
+    await vi.waitFor(() => expect(openNewChat).toHaveBeenCalled())
   })
 
   it('builds Home + middle + You for every section', () => {
@@ -185,6 +186,14 @@ describe('mobile bottom tabs', () => {
       String(coWorkRoutes.meetings),
       String(coWorkRoutes.join),
     ])
+  })
+
+  it('shows SHERPA in the bottom dock across sections', () => {
+    for (const path of ['/', '/shops', '/listing/abc', '/cart', '/community', '/chat', '/class', '/co-work', '/vendor']) {
+      expect(hasSherpaBottomTab(path)).toBe(true)
+    }
+    expect(hasSherpaBottomTab('/admin')).toBe(false)
+    expect(hasSherpaBottomTab('/auth/sign-in')).toBe(false)
   })
 
   it('keeps only Home active on Class hub (not Video)', () => {

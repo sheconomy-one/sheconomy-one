@@ -65,7 +65,8 @@ export function SellerLowStockCard({ shopId }: SellerLowStockCardProps) {
     const message = [`Low stock report · ${BRAND_NAME}`, '', ...lines].join('\n')
     try {
       await Share.share({ title: 'Low stock report', message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'Report copied' : 'Could not share report', {
         tone: copied ? 'success' : 'danger',

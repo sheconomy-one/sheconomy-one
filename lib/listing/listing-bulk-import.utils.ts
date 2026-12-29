@@ -278,22 +278,63 @@ export async function bulkImportFileFromUri(
   name: string,
   mimeType?: string | null,
 ): Promise<File> {
+  if (/^(file|content):/i.test(uri)) {
+    try {
+      const FileSystem = await import('expo-file-system/legacy')
+      if (/\.xlsx?$/i.test(name)) {
+        const info = await FileSystem.getInfoAsync(uri)
+        const size = info.exists ? info.size : 0
+        return { name, size, type: mimeType || '', lastModified: Date.now(), arrayBuffer: async () => new ArrayBuffer(0) } as unknown as File
+      }
+      const text = await FileSystem.readAsStringAsync(uri)
+      const blob = new Blob([text], { type: mimeType || 'text/csv' })
+      Object.defineProperties(blob, {
+        name: { value: name, configurable: true },
+        lastModified: { value: Date.now(), configurable: true },
+        text: { value: async () => text, configurable: true },
+      })
+      return blob as unknown as File
+    } catch {
+      // Fall back to fetch for unusual URI schemes.
+    }
+  }
   const response = await fetch(uri)
   const blob = await response.blob()
   if (typeof File === 'function') {
     return new File([blob], name, { type: mimeType || blob.type || 'text/csv' })
   }
-  return Object.assign(blob, { name, lastModified: Date.now() }) as unknown as File
+  Object.defineProperties(blob, {
+    name: { value: name, configurable: true },
+    lastModified: { value: Date.now(), configurable: true },
+  })
+  return blob as unknown as File
+}
+
+/** React Native's Blob has no `text()` or `arrayBuffer()`, so fall back to FileReader. */
+function readBlob(blob: Blob, mode: 'text' | 'buffer'): Promise<string | ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string | ArrayBuffer)
+    reader.onerror = () => reject(new Error('Could not read that file. Please choose it again.'))
+    if (mode === 'text') reader.readAsText(blob)
+    else reader.readAsArrayBuffer(blob)
+  })
 }
 
 export async function parseBulkImportFile(file: File): Promise<BulkImportRawRow[]> {
   const lower = file.name.toLowerCase()
   if (lower.endsWith('.csv')) {
-    return parseBulkImportCsv(await file.text())
+    const text =
+      typeof file.text === 'function' ? await file.text() : String(await readBlob(file, 'text'))
+    return parseBulkImportCsv(text)
   }
   if (lower.match(/\.xlsx?$/)) {
     try {
-      return parseBulkImportExcel(await file.arrayBuffer())
+      const buffer =
+        typeof file.arrayBuffer === 'function'
+          ? await file.arrayBuffer()
+          : ((await readBlob(file, 'buffer')) as ArrayBuffer)
+      return parseBulkImportExcel(buffer)
     } catch (error) {
       if (error instanceof Error && /only available on web/i.test(error.message)) {
         throw new Error('Excel import is available on the website. Please upload a CSV file in the app.')
@@ -342,9 +383,8 @@ export function buildBulkImportCsvTemplateContent(): string {
 }
 
 export async function downloadBulkImportCsvTemplate(): Promise<void> {
-  const { shareBlob } = await import('~/lib/platform/shareBlob')
-  const blob = new Blob([buildBulkImportCsvTemplateContent()], { type: 'text/csv' })
-  await shareBlob(blob, BULK_IMPORT_CONFIG.TEMPLATE_CSV_FILENAME, 'text/csv')
+  const { exportCsv } = await import('~/lib/platform/share')
+  await exportCsv(BULK_IMPORT_CONFIG.TEMPLATE_CSV_FILENAME, buildBulkImportCsvTemplateContent())
 }
 
 export async function downloadBulkImportExcelTemplate(): Promise<void> {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Share } from 'react-native'
+import { shareText } from '~/lib/platform/share'
 import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 
@@ -48,27 +48,23 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { trackCommerceEvent } from '~/lib/analytics'
 
 import { toTitleCase } from '~/lib/text-case'
+import { useQueryParam } from '~/hooks/useQueryParams'
+
 const PAYMENT_POLL_MS = 2500
 const PAYMENT_POLL_MAX = 12
 
-function parseIdsFromSearch(): string[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const params = new URLSearchParams(window.location.search)
-    const raw = params.get('ids') ?? ''
-    return raw
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean)
-  } catch {
-    return []
-  }
+function parseOrderIds(raw: string | null): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
 }
 
 export function OrderSuccessScreen() {
   const ui = useAppUi()
   const { isDesktopWeb } = useAppLayout()
   const router = useRouter()
+  const idsParam = useQueryParam('ids')
   const toast = useAppToast()
   const { user } = useProfile()
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([])
@@ -91,7 +87,7 @@ export function OrderSuccessScreen() {
     setError(null)
 
     try {
-      let ids = parseIdsFromSearch()
+      let ids = parseOrderIds(idsParam)
       const pending = await loadPendingOrderSuccess()
       if (!ids.length && pending?.orderIds?.length) {
         ids = pending.orderIds
@@ -136,7 +132,7 @@ export function OrderSuccessScreen() {
     } finally {
       setIsLoading(false)
     }
-  }, [user?.id])
+  }, [idsParam, user?.id])
 
   useEffect(() => {
     void load()
@@ -469,7 +465,7 @@ export function OrderSuccessScreen() {
                 tone="primary"
                 size="$3"
                 borderRadius={999}
-                icon={<Icons.Share size={14} />}
+                icon={<Icons.Share2 size={14} />}
                 onPress={() => {
                   void (async () => {
                     if (!user?.id) return
@@ -479,14 +475,12 @@ export function OrderSuccessScreen() {
                       return
                     }
                     const url = getInviteShareUrlWithRewardsUtm(codeResult.code)
-                    try {
-                      await Share.share({
-                        message: `${REWARDS_BRAND.tagline}\n${url}`,
-                        url,
-                      })
-                    } catch {
-                      // cancelled
-                    }
+                    const result = await shareText({
+                      message: `${REWARDS_BRAND.tagline}\n${url}`,
+                      url,
+                    })
+                    if (result === 'copied') toast.show('Invite link copied', { tone: 'success' })
+                    else if (result === 'failed') toast.show('Could not share invite', { tone: 'danger' })
                   })()
                 }}
               >

@@ -64,6 +64,8 @@ type PostCommentsProps = {
   onReply: (parentCommentId: string, encoded: string) => Promise<unknown> | void
   /** When set, show AI/local comment starters. */
   suggestionContext?: CommentSuggestionContext
+  /** Hide the composer when the sheet renders it in a sticky footer. */
+  hideComposer?: boolean
 }
 
 export function PostComments({
@@ -81,9 +83,9 @@ export function PostComments({
   onDeleteComment,
   onReply,
   suggestionContext,
+  hideComposer = false,
 }: PostCommentsProps) {
   const ui = useAppUi()
-  const encodedRef = useRef('')
 
   const { topLevel, repliesByParent } = useMemo(() => {
     const top: PostComment[] = []
@@ -119,15 +121,8 @@ export function PostComments({
   )
 
   return (
-    <YStack
-      paddingHorizontal="$3"
-      paddingBottom="$3"
-      gap="$3"
-      borderTopWidth={1}
-      borderTopColor={ui.borderSubtle}
-      backgroundColor={ui.surfaceMuted}
-    >
-      {isLoading ? (
+    <YStack paddingBottom="$3" gap="$3">
+      {isLoading && comments.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$3">
           <Spinner size="small" />
         </YStack>
@@ -155,44 +150,77 @@ export function PostComments({
         </YStack>
       )}
 
-      {isAuthenticated ? (
-        <YStack gap="$2">
-          <CommentSuggestionChips
-            context={postSuggestionContext}
-            seedPrompt={commentDraft}
-            disabled={isCommenting}
-            onSelect={(text) => {
-              // MentionInput's encoded value is held separately. Keep it in
-              // sync when a suggestion replaces the visible controlled value.
-              encodedRef.current = text
-              onDraftChange(text)
-            }}
-          />
-          <CommentDraftRow
-            value={commentDraft}
-            placeholder="Add a comment…"
-            disabled={isCommenting}
-            sending={isCommenting}
-            onChangeText={(text) => {
-              encodedRef.current = text
-              onDraftChange(text)
-            }}
-            onEncodedChange={(encoded) => {
-              encodedRef.current = encoded
-            }}
-            onInsertEmoji={(emoji) => {
-              const next = `${commentDraft}${emoji}`
-              encodedRef.current = `${encodedRef.current || commentDraft}${emoji}`
-              onDraftChange(next)
-            }}
-            onSubmit={() => onSubmit(encodedRef.current || commentDraft)}
-          />
-        </YStack>
-      ) : (
-        <Text fontSize={13} color={ui.textMuted} textAlign="center">
-          Sign in to join the conversation
-        </Text>
+      {hideComposer ? null : (
+        <PostCommentComposer
+          isAuthenticated={isAuthenticated}
+          commentDraft={commentDraft}
+          isCommenting={isCommenting}
+          onDraftChange={onDraftChange}
+          onSubmit={onSubmit}
+          suggestionContext={postSuggestionContext}
+        />
       )}
+    </YStack>
+  )
+}
+
+export function PostCommentComposer({
+  isAuthenticated,
+  commentDraft,
+  isCommenting,
+  onDraftChange,
+  onSubmit,
+  suggestionContext,
+}: {
+  isAuthenticated: boolean
+  commentDraft: string
+  isCommenting: boolean
+  onDraftChange: (value: string) => void
+  onSubmit: (encoded?: string) => void
+  suggestionContext?: CommentSuggestionContext
+}) {
+  const ui = useAppUi()
+  const encodedRef = useRef('')
+  if (!commentDraft) encodedRef.current = ''
+
+  if (!isAuthenticated) {
+    return (
+      <Text fontSize={13} color={ui.textMuted} textAlign="center">
+        Sign in to join the conversation
+      </Text>
+    )
+  }
+
+  return (
+    <YStack gap="$2" width="100%">
+      <CommentSuggestionChips
+        context={suggestionContext ?? {}}
+        seedPrompt={commentDraft}
+        disabled={isCommenting}
+        onSelect={(text) => {
+          encodedRef.current = text
+          onDraftChange(text)
+        }}
+      />
+      <CommentDraftRow
+        value={commentDraft}
+        placeholder="Add a comment…"
+        disabled={isCommenting}
+        sending={isCommenting}
+        onChangeText={(text) => {
+          encodedRef.current = text
+          onDraftChange(text)
+        }}
+        onEncodedChange={(encoded) => {
+          encodedRef.current = encoded
+        }}
+        onInsertEmoji={(emoji) => {
+          const next = `${commentDraft}${emoji}`
+          encodedRef.current = `${encodedRef.current || commentDraft}${emoji}`
+          onDraftChange(next)
+        }}
+        onSubmit={() => onSubmit(encodedRef.current || commentDraft)}
+      />
     </YStack>
   )
 }
@@ -233,6 +261,10 @@ function CommentThread({
       onReply(comment.id, '')
       return
     }
+    if (replyOpen && !mentionName && !replyDraft.trim()) {
+      setReplyOpen(false)
+      return
+    }
     const seed = mentionName ? `@${mentionName} ` : ''
     setReplyDraft(seed)
     replyEncodedRef.current = seed
@@ -242,10 +274,14 @@ function CommentThread({
 
   async function submitReply() {
     const body = (replyEncodedRef.current || replyDraft).trim()
-    if (!body) return
+    if (!body || isSending) return
     setIsSending(true)
-    await onReply(comment.id, body)
+    const result = (await Promise.resolve(onReply(comment.id, body)).catch(() => ({
+      error: 'failed',
+    }))) as { error?: string | null } | undefined
     setIsSending(false)
+    if (result?.error) return
+    setShowReplies(true)
     setReplyDraft('')
     replyEncodedRef.current = ''
     setReplyOpen(false)
@@ -435,7 +471,7 @@ function CommentRow({
       </ProfileLink>
       <YStack flex={1} minWidth={0} gap={4}>
         <YStack
-          backgroundColor={ui.surface}
+          backgroundColor={ui.surfaceMuted}
           borderRadius={12}
           paddingHorizontal="$3"
           paddingVertical="$2"
@@ -516,7 +552,7 @@ function CommentRow({
                   borderWidth={1}
                   borderColor={comment.myReactionType === reaction.type ? BRAND_BLUE : ui.borderSubtle}
                 >
-                  <Text fontSize={12}>{reaction.emoji}</Text>
+                  <Text fontSize={12} lineHeight={16}>{reaction.emoji}</Text>
                   <Text fontSize={11} fontWeight="700" color={ui.textMuted}>
                     {comment.reactionCounts[reaction.type]}
                   </Text>
@@ -542,6 +578,7 @@ function CommentRow({
               fontWeight="600"
               color={ui.textMuted}
               cursor="pointer"
+              testID="reaction-trigger"
               onPress={() => setReactionPickerOpen((open) => !open)}
             >
               More
@@ -612,6 +649,7 @@ function CommentBody({ content }: { content: string }) {
       {gifs.map((url) => (
         <YStack
           key={url}
+          width="100%"
           maxWidth={220}
           borderRadius={12}
           overflow="hidden"
@@ -722,13 +760,15 @@ function CommentDraftRow({
           borderRadius={999}
           disabled={!canSend}
           onPress={onSubmit}
-          icon={sending ? <Spinner size="small" color="white" /> : <Icons.Send size={16} color="white" />}
+          icon={sending ? <Spinner size="small" color={ui.textMuted} /> : <Icons.Send size={16} color={canSend ? 'white' : ui.textMuted} />}
+          accessibilityLabel="Send comment"
         />
       </XStack>
       <EmojiPickerSheet
         open={emojiOpen}
         onOpenChange={setEmojiOpen}
         title="Emoji"
+        showStickers={false}
         onPick={(emoji) => {
           if (isReactionStickerValue(emoji)) return
           onInsertEmoji(emoji)

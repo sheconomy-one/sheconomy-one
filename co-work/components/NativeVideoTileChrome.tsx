@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
-import { Alert, Platform } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Platform } from 'react-native'
+
+import { AppBottomSheet } from '~/components/ui/BottomSheet'
 
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import {
@@ -96,52 +98,32 @@ export function NativeVideoTileChrome({
   const isPinned = pinnedUserIds.includes(identity)
   const isSpotlighted = spotlightUserId === identity
 
+  const [menuOpen, setMenuOpen] = useState(false)
+  const actions = meetingTileMenuActions({
+    isSelf,
+    isScreen,
+    canModerate: !!tileHostActions?.canModerate,
+    isPinned,
+    isSpotlighted,
+    handRaised,
+    canViewProfile: !!onOpenProfile,
+  })
+
   const openTileMenu = () => {
-    const actions = meetingTileMenuActions({
-      isSelf,
-      isScreen,
-      canModerate: !!tileHostActions?.canModerate,
-      isPinned,
-      isSpotlighted,
-      handRaised,
-      canViewProfile: !!onOpenProfile,
-    })
-    if (actions.length === 0) return
-    Alert.alert(
-      name,
-      undefined,
-      [
-        ...actions.map((action) => ({
-          text: meetingTileActionLabel(action),
-          onPress: () => {
-            if (action === 'view_profile') {
-              onOpenProfile?.()
-              return
-            }
-            if (action === 'pin' || action === 'unpin') {
-              togglePinnedUserId(identity)
-              return
-            }
-            if (action === 'spotlight') {
-              tileHostActions?.setSpotlight(identity)
-              return
-            }
-            if (action === 'remove_spotlight') {
-              tileHostActions?.setSpotlight(null)
-              return
-            }
-            if (action === 'lower_hand') {
-              tileHostActions?.lowerHandFor(identity)
-            }
-          },
-        })),
-        { text: 'Cancel', style: 'cancel' as const },
-      ],
-      { cancelable: true },
-    )
+    if (actions.length > 0) setMenuOpen(true)
+  }
+
+  const runTileAction = (action: (typeof actions)[number]) => {
+    setMenuOpen(false)
+    if (action === 'view_profile') onOpenProfile?.()
+    else if (action === 'pin' || action === 'unpin') togglePinnedUserId(identity)
+    else if (action === 'spotlight') tileHostActions?.setSpotlight(identity)
+    else if (action === 'remove_spotlight') tileHostActions?.setSpotlight(null)
+    else if (action === 'lower_hand') tileHostActions?.lowerHandFor(identity)
   }
 
   return (
+    <>
     <Pressable
       onPress={triggerStageTap}
       onLongPress={openTileMenu}
@@ -170,14 +152,26 @@ export function NativeVideoTileChrome({
       }}
     >
       {video ?? (
-        <YStack flex={1} width="100%" height="100%" alignItems="center" justifyContent="center" gap={compact ? 4 : 8}>
+        <YStack
+          flex={1}
+          width="100%"
+          height="100%"
+          alignItems="center"
+          justifyContent="center"
+          gap={compact ? 4 : 8}
+          paddingBottom={height < 180 ? 24 : 0}
+        >
           {screenPlaceholder ? (
             <Text fontSize={compact ? 11 : 13} color={coworkUi.textSecondary} fontWeight="600" textAlign="center" paddingHorizontal="$3">
               {screenPlaceholder}
             </Text>
           ) : (
             <>
-              <Avatar name={name} src={avatarUrl ?? undefined} size={compact ? '$5' : '$8'} />
+              <Avatar
+                name={name}
+                src={avatarUrl ?? undefined}
+                size={height < 100 ? '$4' : compact || height < 180 ? '$5' : '$8'}
+              />
               {/* Short tiles have no room between the avatar and the name pill. */}
               {!compact && height >= 180 ? (
                 <Text fontSize={12} color={coworkUi.textMuted} fontWeight="600">
@@ -299,5 +293,25 @@ export function NativeVideoTileChrome({
       </YStack>
     </YStack>
     </Pressable>
+    {/* A sheet fits every action; Android alerts drop anything past three buttons. */}
+    {menuOpen ? (
+      <AppBottomSheet open onOpenChange={setMenuOpen} title={name} fitContent>
+        {actions.map((action) => (
+          <XStack
+            key={action}
+            minHeight={48}
+            alignItems="center"
+            accessibilityRole="button"
+            pressStyle={{ opacity: 0.7 }}
+            onPress={() => runTileAction(action)}
+          >
+            <Text fontSize={15} fontWeight="600">
+              {meetingTileActionLabel(action)}
+            </Text>
+          </XStack>
+        ))}
+      </AppBottomSheet>
+    ) : null}
+    </>
   )
 }

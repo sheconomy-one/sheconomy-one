@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Platform } from 'react-native'
+import { canAutoplay } from '~/lib/platform/autoplay'
 
 import {
   Button,
@@ -10,6 +10,7 @@ import {
 } from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -34,6 +35,7 @@ function AnimatedDashboard({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     const interval = setInterval(() => {
+      if (!canAutoplay()) return
       setActiveNotif((p) => (p + 1) % NOTIFICATIONS.length)
       setOrderCount((p) => p + Math.floor(Math.random() * 3))
       setEarnings((p) => p + Math.floor(Math.random() * 500))
@@ -219,17 +221,16 @@ function AnimatedDashboard({ compact = false }: { compact?: boolean }) {
 
 export function HeroSection({ onScrollToForm }: HeroSectionProps) {
   const ui = useAppUi()
-  const { isWideLayout: isDesktop, gutter } = useSellerLandingLayout()
+  const { isWideLayout: isDesktop, gutter, isNative, width } = useSellerLandingLayout()
+  const sideBySide = isDesktop || (isNative && width >= 1000)
 
   const openWhatsApp = () => {
-    if (Platform.OS === 'web') {
-      window.open(WHATSAPP_URL, '_blank')
-    }
+    void openExternalUrl(encodeURI(WHATSAPP_URL))
   }
 
   return (
     <YStack
-      paddingTop={isDesktop ? 120 : 96}
+      paddingTop={isDesktop ? 64 : 24}
       paddingBottom={isDesktop ? 80 : 40}
       paddingHorizontal={gutter}
       backgroundColor={ui.background}
@@ -239,11 +240,11 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
         alignSelf="stretch"
         width="100%"
         gap={isDesktop ? '$12' : '$6'}
-        flexDirection={isDesktop ? 'row' : 'column'}
-        alignItems={isDesktop ? 'center' : 'flex-start'}
+        flexDirection={sideBySide ? 'row' : 'column'}
+        alignItems={sideBySide ? 'center' : 'flex-start'}
       >
         {/* Left content */}
-        <YStack flex={isDesktop ? 1 : undefined} width="100%" gap={isDesktop ? '$5' : '$4'}>
+        <YStack flex={sideBySide ? 1 : undefined} minWidth={0} width="100%" gap={isDesktop ? '$5' : '$4'}>
           {/* Badge */}
           <XStack
             alignItems="center"
@@ -374,7 +375,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
           </XStack>
 
           {/* Mobile dashboard */}
-          {!isDesktop && (
+          {!sideBySide && (
             <YStack marginTop="$4">
               <AnimatedDashboard compact />
             </YStack>
@@ -382,7 +383,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
         </YStack>
 
         {/* Desktop dashboard showcase */}
-        {isDesktop && (
+        {sideBySide && (
           <YStack flex={1} maxWidth={480}>
             <AnimatedDashboard />
           </YStack>

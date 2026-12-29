@@ -64,7 +64,7 @@ export function VendorDrawerShell({
   const panelPositionStyle = overlayPanelStyle()
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={onClose}>
       <YStack
         backgroundColor="rgba(0,0,0,0.5)"
         zIndex={100000}

@@ -37,6 +37,8 @@ export type MeetingStageTracks<T extends MeetingStageTrack = MeetingStageTrack> 
 
 export type MeetingStageFocusInput = {
   hideSelfView?: boolean
+  /** Float self-view over the gallery, matching one-on-one view. */
+  floatSelfInGallery?: boolean
   /** Drop remote (and optional local) tiles whose camera is off. */
   hideNonVideoParticipants?: boolean
   /** Keep only speaking / pinned / spotlight / local tiles in gallery. */
@@ -132,7 +134,8 @@ export function composeMeetingStageTracks<T extends MeetingStageTrack>(
       continue
     }
 
-    if (!existing.publication && track.publication) {
+    const localExisting = (existing.participant as { isLocal?: boolean }).isLocal === true
+    if (!localExisting && !existing.publication && track.publication) {
       cameraByIdentity.set(identity, track)
     }
   }
@@ -171,9 +174,11 @@ export function composeMeetingStageTracks<T extends MeetingStageTrack>(
   const orderedRemoteCameras = [...remoteCameras].sort((left, right) =>
     compareGalleryCameras(left, right, pinnedSet),
   )
+  // Own tile leads the gallery so the grid shows the local profile the same way
+  // speaker view floats self-view, instead of parking it after everyone else.
   const orderedCameras = [
-    ...orderedRemoteCameras,
     ...(includeLocal && localCamera ? [localCamera] : []),
+    ...orderedRemoteCameras,
   ]
 
   const hasScreenShare = !!focusedScreen || isLocalScreenSharing
@@ -182,10 +187,12 @@ export function composeMeetingStageTracks<T extends MeetingStageTrack>(
     : undefined
 
   if (viewMode === 'gallery' && !spotlightTrack) {
+    const floatSelf =
+      focus.floatSelfInGallery === true && includeLocal && orderedRemoteCameras.length > 0
     return {
-      stageTracks: orderedCameras,
+      stageTracks: floatSelf ? orderedRemoteCameras : orderedCameras,
       filmstripTracks: [],
-      pipTrack: null,
+      pipTrack: floatSelf ? localCamera : null,
       totalTiles: orderedCameras.length,
       cameraTiles: orderedCameras.length,
       hasScreenShare,

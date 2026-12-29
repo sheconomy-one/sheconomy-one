@@ -21,6 +21,11 @@ const UPPER = /\p{Lu}/u
 const LOWER = /\p{Ll}/u
 const BREAK_BEFORE = /[|:–—\-/(]$/
 
+const BRAND_WORDS: Record<string, string> = {
+  sheconomy: 'SHEconomy',
+  shepay: 'SHEPay',
+}
+
 function isAllCaps(text: string): boolean {
   return UPPER.test(text) && !LOWER.test(text)
 }
@@ -37,6 +42,8 @@ function casePart(part: string, shouting: boolean, minor: boolean): string {
   // Sizes and units like 200g, 9x9, 3XL keep their casing.
   if (/\d/.test(part)) return part
   const bare = part.replace(/[^\p{L}\p{N}]/gu, '')
+  const brand = BRAND_WORDS[bare.toLocaleLowerCase()]
+  if (typeof brand === 'string') return part.replace(bare, brand)
   if (ACRONYMS.has(bare.toUpperCase()) && (shouting || isAllCaps(bare))) {
     return part.replace(bare, bare.toUpperCase())
   }

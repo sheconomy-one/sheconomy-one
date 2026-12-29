@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import { YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { useScrollNearEnd } from '~/hooks/useScrollNearEnd'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { ScreenSearchField } from '~/components/search/ScreenSearchField'
@@ -23,6 +24,9 @@ type AdaptiveTypeaheadPanelProps = {
   onSearchChange?: (value: string) => void
   searchPlaceholder?: string
   showSearchOnDesktop?: boolean
+  /** Focus the sheet's own search field on mobile. */
+  autoFocusSearch?: boolean
+  onSearchSubmit?: () => void
   onScrollNearEnd?: () => void
   scrollNearEndEnabled?: boolean
   scrollNearEndLoading?: boolean
@@ -44,12 +48,15 @@ export function AdaptiveTypeaheadPanel({
   onSearchChange,
   searchPlaceholder = 'Search',
   showSearchOnDesktop = false,
+  autoFocusSearch = false,
+  onSearchSubmit,
   onScrollNearEnd,
   scrollNearEndEnabled = false,
   scrollNearEndLoading = false,
 }: AdaptiveTypeaheadPanelProps) {
   const ui = useAppUi()
   const { isDesktop } = useAppLayout()
+  useOverlayDismiss(isDesktop && open, () => onOpenChange(false))
   const { handleScroll, handleWebScroll } = useScrollNearEnd(
     () => onScrollNearEnd?.(),
     {
@@ -65,6 +72,8 @@ export function AdaptiveTypeaheadPanel({
           onChangeText={onSearchChange}
           placeholder={searchPlaceholder}
           clearable
+          autoFocus={open && !isDesktop && autoFocusSearch}
+          onSubmit={onSearchSubmit}
         />
       </YStack>
     ) : null

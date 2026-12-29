@@ -54,11 +54,13 @@ export function MeetingAudioPanel({
   const { ui: coworkUi } = useCoWorkTheme()
   const [originalSound, setOriginalSound] = useState(false)
   const [noiseSuppression, setNoiseSuppression] = useState(true)
+  const [autoMute, setAutoMute] = useState(true)
 
   useEffect(() => {
     void loadMeetingMediaPrefs().then((prefs) => {
       setOriginalSound(!!prefs.originalSound)
       setNoiseSuppression(prefs.noiseSuppression !== false)
+      setAutoMute(prefs.autoMute !== false)
     })
   }, [])
 
@@ -286,16 +288,31 @@ export function MeetingAudioPanel({
           <YStack gap="$2">
             <CoWorkSectionLabel>Voice processing</CoWorkSectionLabel>
             <ScheduleToggleRow
+              label="Auto mute"
+              description="Unmute while you speak. Stay muted while you are only listening."
+              checked={autoMute}
+              onCheckedChange={(checked) => {
+                setAutoMute(checked)
+                void loadMeetingMediaPrefs().then((prefs) =>
+                  saveMeetingMediaPrefs({
+                    ...prefs,
+                    autoMute: checked,
+                  }),
+                )
+              }}
+            />
+            <ScheduleToggleRow
               label="Original sound"
               description="Relax noise suppression for music and instruments"
               checked={originalSound}
               onCheckedChange={(checked) => {
                 setOriginalSound(checked)
+                if (!checked) setNoiseSuppression(true)
                 void loadMeetingMediaPrefs().then((prefs) =>
                   saveMeetingMediaPrefs({
                     ...prefs,
                     originalSound: checked,
-                    noiseSuppression: !checked && noiseSuppression,
+                    noiseSuppression: checked ? noiseSuppression : true,
                   }),
                 )
               }}
@@ -306,6 +323,7 @@ export function MeetingAudioPanel({
               checked={!originalSound && noiseSuppression}
               onCheckedChange={(checked) => {
                 setNoiseSuppression(checked)
+                setOriginalSound(false)
                 void loadMeetingMediaPrefs().then((prefs) =>
                   saveMeetingMediaPrefs({
                     ...prefs,

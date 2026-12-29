@@ -51,7 +51,7 @@ export function VendorBulkImportDrawer({
   }
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={handleClose}>
       <YStack
         backgroundColor="rgba(0,0,0,0.5)"
         zIndex={100000}

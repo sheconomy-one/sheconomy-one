@@ -15,7 +15,7 @@ export async function fetchNearbyShops(
       min_rating: options?.minRating ?? 0,
     })
 
-    if (error) return { shops: [], error: error.message }
+    if (error) return { shops: [], error: toUserFacingError(error, 'Could not load nearby shops.') }
 
     const shops: NearbyShop[] = (data ?? []).map((row) => ({
       id: row.id,

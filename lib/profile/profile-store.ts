@@ -198,6 +198,29 @@ function retryOrGiveUp(userId: string, gen: number, attempt: number, error: stri
   }, PROFILE_RETRY_DELAY_MS * (attempt + 1))
 }
 
+/** Restore a missing CloudFront copy of the member's own photos and repaint them. */
+async function repairProfileMedia(userId: string, profile: SessionProfile): Promise<void> {
+  const fields = (['avatar_url', 'cover_url'] as const).filter((field) =>
+    profile[field]?.includes('/storage/v1/'),
+  )
+  if (!fields.length) return
+  try {
+    const { repairMissingCdnMedia } = await import('~/lib/media/repair-cdn-media')
+    for (const field of fields) {
+      const url = profile[field]
+      if (!url || !(await repairMissingCdnMedia(userId, url))) continue
+      const current = snapshot.profile
+      if (snapshot.userId !== userId || !current || current[field] !== url) continue
+      // A fresh query string makes mounted images retry the restored object.
+      setSnapshot({
+        profile: { ...current, [field]: `${normalizePublicMediaUrl(url)}?v=${Date.now()}` },
+      })
+    }
+  } catch {
+    // Best effort; the photo stays on its fallback.
+  }
+}
+
 async function fetchProfile(userId: string, gen: number, attempt = 0): Promise<void> {
   const timeout = setTimeout(() => {
     if (generation !== gen) return
@@ -240,7 +263,10 @@ async function fetchProfile(userId: string, gen: number, attempt = 0): Promise<v
       hasFailed: false,
       error: null,
     })
-    if (profile) void writeCachedProfile(userId, profile)
+    if (profile) {
+      void writeCachedProfile(userId, profile)
+      void repairProfileMedia(userId, profile)
+    }
   } catch (err) {
     if (generation !== gen) return
     networkSettledFor = gen

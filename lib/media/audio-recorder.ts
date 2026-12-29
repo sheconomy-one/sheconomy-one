@@ -10,10 +10,14 @@ export function isRecordingSupported(): boolean {
   return false
 }
 
-export async function startRecording(): Promise<void> {}
+export async function startRecording(_options?: { metering?: boolean }): Promise<void> {}
 
 export async function stopRecording(): Promise<RecordedAudio | null> {
   return null
 }
 
 export async function cancelRecording(): Promise<void> {}
+
+export function getRecordingLevel(): number {
+  return 0
+}

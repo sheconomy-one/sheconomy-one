@@ -43,7 +43,7 @@ export function UpcomingMeetingsStrip({
   refreshKey?: number
 }) {
   const { ui: coworkUi, shadows: coworkShadows } = useCoWorkTheme()
-  const { user } = useSupabase()
+  const { user, isLoading: authLoading } = useSupabase()
   const router = useRouter()
   const toast = useAppToast()
   const { data, isLoading: loading, refresh } = useCachedQuery<Meeting[]>({
@@ -77,7 +77,51 @@ export function UpcomingMeetingsStrip({
     )
   }
 
-  if (!user) return null
+  if (!user && authLoading) return null
+
+  if (!user) {
+    return (
+      <YStack
+        gap="$3"
+        width="100%"
+        padding="$4"
+        borderRadius={coworkUi.radius.card}
+        borderWidth={1}
+        borderColor={coworkUi.glassBorder}
+        style={coworkGlassStyle(coworkUi, true)}
+      >
+        <Text fontWeight="800" fontSize={18} color={coworkUi.text} letterSpacing={-0.3}>
+          Meet, plan, and work together
+        </Text>
+        <Text color={coworkUi.textSecondary} fontSize={14}>
+          Join any meeting with an ID or invite link. Sign in to host your own calls, schedule
+          sessions, and see your upcoming meetings here.
+        </Text>
+        <XStack gap="$2" flexWrap="wrap">
+          <Button
+            tone="primary"
+            size="$3"
+            borderRadius={999}
+            onPress={() =>
+              router.push(
+                `/auth/sign-in?returnTo=${encodeURIComponent(String(coWorkRoutes.home))}` as never,
+              )
+            }
+          >
+            Sign in to host
+          </Button>
+          <Button
+            tone="outline"
+            size="$3"
+            borderRadius={999}
+            onPress={() => router.push(coWorkRoutes.join)}
+          >
+            Join with an ID
+          </Button>
+        </XStack>
+      </YStack>
+    )
+  }
 
   return (
     <YStack gap="$3" width="100%">

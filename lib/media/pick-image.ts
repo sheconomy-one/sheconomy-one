@@ -184,6 +184,7 @@ async function captureFromLiveCamera(mediaDevices: MediaDevices): Promise<Picked
 
   return new Promise<PickedImage | null>((resolve) => {
     const overlay = document.createElement('div')
+    overlay.setAttribute('data-camera-overlay', 'true')
     overlay.style.cssText =
       'position:fixed;inset:0;z-index:2147483647;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;'
 
@@ -219,7 +220,19 @@ async function captureFromLiveCamera(mediaDevices: MediaDevices): Promise<Picked
       stream.getTracks().forEach((track) => track.stop())
     }
 
+    let done = false
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      finish(null)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+
     function finish(result: PickedImage | null) {
+      if (done) return
+      done = true
+      window.removeEventListener('keydown', onKeyDown, true)
       stopStream()
       overlay.remove()
       resolve(result)
@@ -227,19 +240,29 @@ async function captureFromLiveCamera(mediaDevices: MediaDevices): Promise<Picked
 
     closeBtn.onclick = () => finish(null)
 
+    let switching = false
     switchBtn.onclick = async () => {
+      if (switching || done) return
+      switching = true
       facingMode = facingMode === 'environment' ? 'user' : 'environment'
       stopStream()
       try {
         stream = await mediaDevices.getUserMedia({ video: { facingMode }, audio: false })
+        if (done) {
+          stopStream()
+          return
+        }
         video.srcObject = stream
         await video.play()
       } catch {
         finish(null)
+      } finally {
+        switching = false
       }
     }
 
     shutter.onclick = () => {
+      if (switching || done || !video.videoWidth) return
       const canvas = document.createElement('canvas')
       canvas.width = video.videoWidth || 1280
       canvas.height = video.videoHeight || 720
@@ -271,7 +294,7 @@ async function captureFromLiveCamera(mediaDevices: MediaDevices): Promise<Picked
 
     video.srcObject = stream
     document.body.appendChild(overlay)
-    void video.play()
+    void video.play().catch(() => {})
   })
 }
 

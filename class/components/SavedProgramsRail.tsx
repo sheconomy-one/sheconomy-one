@@ -65,7 +65,8 @@ export function SavedProgramsRail({ mediaType }: SavedProgramsRailProps) {
     const message = [`Saved programs on ${BRAND_NAME}`, '', ...lines].join('\n')
     try {
       await Share.share({ title: 'Saved programs', message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'Saved list copied' : 'Could not share', {
         tone: copied ? 'success' : 'danger',

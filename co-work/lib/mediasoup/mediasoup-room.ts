@@ -14,6 +14,8 @@ import {
   interpretationChannelFromSource,
   interpretationConsumersToPause,
 } from '~/co-work/lib/meeting-interpretation'
+import { CALL_AUDIO_CAPTURE, callAudioTrackConstraints } from '~/co-work/lib/call-audio-options'
+import { meetingPlaybackVolume } from '~/co-work/lib/meeting-auto-mute'
 import { mediasoupPeerUserId } from '~/co-work/lib/mediasoup/peer-identity'
 import { ProtooPeer, type ProtooWebSocketFactory } from '~/co-work/lib/mediasoup/protoo'
 import { toUserFacingError } from '~/lib/errors/user-facing'
@@ -212,7 +214,19 @@ export class MediasoupRoom {
   /** What the user asked for, restored after a reconnect. */
   private wantMic = false
   private wantCamera = false
-  private micConstraints: MediaTrackConstraints | boolean = true
+  private micConstraints: MediaTrackConstraints | boolean = callAudioTrackConstraints(CALL_AUDIO_CAPTURE)
+  /** Auto-mute paused transmission while the user still wants the mic on. */
+  private autoMute = false
+  private autoHold = false
+  private meterAvailable = true
+  private meterMisses = 0
+  private meterZeroSince = 0
+  private readonly silencedConsumers = new Set<string>()
+  private readonly nativeVolumes = new Map<string, number>()
+  private meterTrack: MediaStreamTrack | null = null
+  private meterOwnsTrack = false
+  private meterContext: AudioContext | null = null
+  private meterAnalyser: AnalyserNode | null = null
   private cameraProcessor: CameraTrackProcessor | null = null
   /** Captured camera before processing; `cameraProducer.track` is what is sent. */
   private rawCameraTrack: MediaStreamTrack | null = null
@@ -256,10 +270,18 @@ export class MediasoupRoom {
   getSnapshot = (): MediasoupRoomSnapshot => this.snapshot
 
   /** Connect, join and publish the requested media. Resolves once joined. */
-  async join(initial: { audio: boolean; video: boolean; audioConstraints?: MediaTrackConstraints }) {
+  async join(initial: {
+    audio: boolean
+    video: boolean
+    audioConstraints?: MediaTrackConstraints
+    /** Start with the mic open but silent until speech is detected. */
+    autoMute?: boolean
+  }) {
     this.wantMic = initial.audio
+    this.autoMute = initial.autoMute === true
+    this.autoHold = initial.audio && this.autoMute
     this.wantCamera = initial.video
-    if (initial.audioConstraints) this.micConstraints = initial.audioConstraints
+    this.micConstraints = callAudioTrackConstraints(initial.audioConstraints ?? CALL_AUDIO_CAPTURE)
     await this.connect().catch((error) => {
       if (this.closed) return
       this.reportError(error)
@@ -301,9 +323,50 @@ export class MediasoupRoom {
     })
   }
 
+  /**
+   * Pause or resume transmission without changing the mute button.
+   * Auto-mute uses this so listening stays silent and speech unmutes.
+   */
+  setAutoMute(enabled: boolean) {
+    if (this.autoMute === enabled) return
+    this.autoMute = enabled
+    if (!enabled) this.setMicTransmit(true)
+  }
+
+  /** Whether `getMicLevel` reflects the live microphone. */
+  hasMicMeter(): boolean {
+    return this.meterAvailable
+  }
+
+  setMicTransmit(transmit: boolean) {
+    if (this.interpretingChannel || this.closed) return
+    const producer = this.micProducer
+    if (!this.wantMic || !producer) {
+      this.autoHold = this.wantMic && !transmit
+      return
+    }
+    const hold = !transmit && this.autoMute && this.meterAvailable
+    if (hold === this.autoHold && producer.paused === hold) return
+    this.autoHold = hold
+    // Capture stays live while held so auto-mute can still hear speech.
+    this.keepMicCaptureAlive(producer)
+    if (hold) {
+      if (!producer.paused) {
+        producer.pause()
+        this.signal('pauseProducer', { producerId: producer.id })
+      }
+      return
+    }
+    if (trackIsLive(producer.track) && producer.paused) {
+      producer.resume()
+      this.signal('resumeProducer', { producerId: producer.id })
+    }
+  }
+
   async setMicEnabled(enabled: boolean, constraints?: MediaTrackConstraints) {
-    if (constraints) this.micConstraints = constraints
+    if (constraints) this.micConstraints = callAudioTrackConstraints(constraints)
     this.wantMic = enabled
+    this.autoHold = enabled && this.autoMute && this.meterAvailable
     if (this.interpretingChannel) {
       this.pauseFloorProducer()
       if (!this.interpretationProducer) {
@@ -319,6 +382,7 @@ export class MediasoupRoom {
         producer.pause()
         this.signal('pauseProducer', { producerId: producer.id })
       }
+      if (producer?.track) producer.track.enabled = false
       this.updateLocal()
       return
     }
@@ -330,7 +394,13 @@ export class MediasoupRoom {
       if (!trackIsLive(producer.track)) {
         throw new Error('The microphone stopped. Check microphone access, then try unmuting again.')
       }
-      if (producer.paused) {
+      this.keepMicCaptureAlive(producer)
+      if (this.autoHold) {
+        if (!producer.paused) {
+          producer.pause()
+          this.signal('pauseProducer', { producerId: producer.id })
+        }
+      } else if (producer.paused) {
         producer.resume()
         this.signal('resumeProducer', { producerId: producer.id })
       }
@@ -361,7 +431,9 @@ export class MediasoupRoom {
       this.closeInterpretationProducer()
       if (this.wantMic) {
         const producer = this.micProducer
+        this.autoHold = false
         if (producer?.paused && trackIsLive(producer.track)) {
+          this.keepMicCaptureAlive(producer)
           producer.resume()
           this.signal('resumeProducer', { producerId: producer.id })
         } else if (!producer) {
@@ -387,10 +459,12 @@ export class MediasoupRoom {
 
   /** Recapture the microphone with new constraints (e.g. Original Sound). */
   async restartMic(constraints: MediaTrackConstraints) {
-    this.micConstraints = constraints
+    const next = callAudioTrackConstraints(constraints)
+    if (JSON.stringify(next) === JSON.stringify(this.micConstraints)) return
+    this.micConstraints = next
     if (this.interpretingChannel) {
       const floor = this.micProducer
-      if (floor) await this.replaceMicTrack(floor, constraints)
+      if (floor) await this.replaceMicTrack(floor, this.micConstraints)
       this.closeInterpretationProducer()
       await this.ensureInterpretationProducer(this.interpretingChannel)
       this.pauseFloorProducer()
@@ -399,8 +473,8 @@ export class MediasoupRoom {
       return
     }
     const producer = this.micProducer
-    if (!producer || producer.paused) return
-    await this.replaceMicTrack(producer, constraints)
+    if (!producer || !this.wantMic) return
+    await this.replaceMicTrack(producer, this.micConstraints)
   }
 
   async setCameraEnabled(enabled: boolean, options?: { facingMode?: CameraFacing; deviceId?: string }) {
@@ -558,21 +632,62 @@ export class MediasoupRoom {
     this.updateLocal()
   }
 
-  /** Current microphone level, 0…1 (0 while muted). */
+  /** Current microphone level, 0…1. Works while auto-mute holds transmission. */
   async getMicLevel(): Promise<number> {
+    if (!this.wantMic) return 0
+    const analyserLevel = this.readMeterLevel()
+    if (analyserLevel != null) {
+      this.noteMeterSample(true)
+      return analyserLevel
+    }
     const producer = this.micProducer
-    if (!producer || producer.paused) return 0
+    if (!producer) return 0
     try {
       const stats = await producer.getStats()
       let level = 0
+      let found = false
       stats.forEach((report: { type?: string; kind?: string; audioLevel?: number }) => {
         if (report.type === 'media-source' && typeof report.audioLevel === 'number') {
+          found = true
           level = Math.max(level, report.audioLevel)
         }
       })
-      return Math.min(1, Math.max(0, level))
+      this.noteMeterSample(found)
+      if (found) this.noteMeterZero(level)
+      // Sender stats report raw RMS; match the web analyser's scale.
+      return Math.min(1, Math.max(0, level * 2.5))
     } catch {
+      this.noteMeterSample(false)
       return 0
+    }
+  }
+
+  /** A meter stuck at absolute zero would silence the speaker for the whole meeting. */
+  private noteMeterZero(level: number) {
+    if (level > 0) {
+      this.meterZeroSince = 0
+      return
+    }
+    const now = Date.now()
+    if (!this.meterZeroSince) this.meterZeroSince = now
+    if (now - this.meterZeroSince > 20_000 && this.meterAvailable) {
+      this.meterAvailable = false
+      this.setMicTransmit(true)
+    }
+  }
+
+  private noteMeterSample(found: boolean) {
+    if (found) {
+      this.meterMisses = 0
+      if (!this.meterAvailable && this.meterZeroSince) return
+      this.meterAvailable = true
+      return
+    }
+    this.meterMisses += 1
+    // Some devices never report a mic level; leave the mic open rather than silent.
+    if (this.meterMisses >= 8 && this.meterAvailable) {
+      this.meterAvailable = false
+      this.setMicTransmit(true)
     }
   }
 
@@ -737,6 +852,7 @@ export class MediasoupRoom {
     this.screenAudioProducer = null
     this.interpretationProducer = null
     this.releaseRawCamera()
+    this.releaseMicMeter()
     for (const consumer of this.consumers.values()) {
       try {
         consumer.close()
@@ -746,6 +862,8 @@ export class MediasoupRoom {
     }
     this.consumers.clear()
     this.locallyPausedConsumers.clear()
+    this.silencedConsumers.clear()
+    this.nativeVolumes.clear()
     this.preferredLayers.clear()
     for (const transport of [this.sendTransport, this.recvTransport]) {
       try {
@@ -851,8 +969,12 @@ export class MediasoupRoom {
       }),
     )
     for (const slot of slots) {
-      this.setConsumerPlayback(slot.consumerId, paused.has(slot.consumerId))
+      this.setConsumerPlayback(
+        slot.consumerId,
+        paused.has(slot.consumerId) || this.silencedConsumers.has(slot.consumerId),
+      )
     }
+    for (const consumerId of this.silencedConsumers) this.setConsumerPlayback(consumerId, true)
   }
 
   private setConsumerPlayback(consumerId: string, paused: boolean) {
@@ -874,7 +996,11 @@ export class MediasoupRoom {
   private async produceMic() {
     if (this.micProducer) return
     const transport = this.requireSendTransport()
-    const stream = await this.options.mediaDevices().getUserMedia({ audio: this.micConstraints })
+    const stream = await this.options.mediaDevices().getUserMedia({
+      audio: callAudioTrackConstraints(
+        typeof this.micConstraints === 'object' ? this.micConstraints : CALL_AUDIO_CAPTURE,
+      ),
+    })
     const track = stream.getAudioTracks()[0]
     if (!track) throw new Error('No microphone found.')
     if (this.micProducer || this.closed || !this.wantMic) {
@@ -885,14 +1011,26 @@ export class MediasoupRoom {
       track,
       codecOptions: { opusStereo: false, opusDtx: true, opusFec: true },
       appData: { source: 'audio' },
+      // Auto-mute pauses the producer while still metering the live mic.
+      disableTrackOnPause: false,
     })
     const producer = this.micProducer
+    this.attachMicMeter(track)
+    if (!this.wantMic) {
+      producer.pause()
+      this.signal('pauseProducer', { producerId: producer.id })
+      if (producer.track) producer.track.enabled = false
+    } else if (this.autoHold && !producer.paused) {
+      producer.pause()
+      this.signal('pauseProducer', { producerId: producer.id })
+      this.keepMicCaptureAlive(producer)
+    }
     producer.on('trackended', () => {
       if (this.closed || this.micProducer !== producer) return
       this.updateLocal()
       if (
         this.wantMic &&
-        !producer.paused &&
+        (!producer.paused || this.autoHold) &&
         this.snapshot.connection === 'connected' &&
         !trackIsLive(producer.track)
       ) {
@@ -921,6 +1059,9 @@ export class MediasoupRoom {
         return
       }
       stopTrack(previous)
+      this.attachMicMeter(track)
+      if (this.wantMic) this.keepMicCaptureAlive(producer)
+      else track.enabled = false
       this.updateLocal()
     } catch (error) {
       stopTrack(track)
@@ -1144,6 +1285,7 @@ export class MediasoupRoom {
               ? 'screenAudio'
               : 'video'
     this.peers.set(peer.peerId, { ...peer, [slot]: remote })
+    this.silenceOwnRemoteAudio(peer.userId, slot, consumer)
     this.emitPeers()
     // After our answer is sent, so the server's resume never lands after our pause.
     setTimeout(() => {
@@ -1164,6 +1306,8 @@ export class MediasoupRoom {
       this.consumers.delete(consumerId)
     }
     this.locallyPausedConsumers.delete(consumerId)
+    this.silencedConsumers.delete(consumerId)
+    this.nativeVolumes.delete(consumerId)
     this.preferredLayers.delete(consumerId)
     this.patchConsumerSlot(consumerId, () => null)
   }
@@ -1291,7 +1435,107 @@ export class MediasoupRoom {
   }
 
   private emitPeers() {
+    this.balanceNativePlayback()
     this.update({ peers: [...this.peers.values()] })
+  }
+
+  /** Native plays consumer tracks directly; trim each one when many mics are open. */
+  private balanceNativePlayback() {
+    if (this.options.handlerName !== 'ReactNative106') return
+    const live: MediasoupRemoteTrack[] = []
+    for (const peer of this.peers.values()) {
+      for (const remote of [peer.audio, peer.screenAudio, peer.interpretation]) {
+        if (remote && !remote.producerPaused && !this.silencedConsumers.has(remote.consumerId)) {
+          live.push(remote)
+        }
+      }
+    }
+    const volume = meetingPlaybackVolume(live.length)
+    for (const remote of live) {
+      if (this.nativeVolumes.get(remote.consumerId) === volume) continue
+      const track = remote.track as MediaStreamTrack & { _setVolume?: (value: number) => void }
+      if (typeof track._setVolume !== 'function') continue
+      try {
+        track._setVolume(volume)
+        this.nativeVolumes.set(remote.consumerId, volume)
+      } catch {
+        // Keep default playback.
+      }
+    }
+  }
+
+  private keepMicCaptureAlive(producer: Producer) {
+    if (producer.track) producer.track.enabled = true
+    if (this.meterTrack) this.meterTrack.enabled = true
+  }
+
+  /** Same account on a second device must not play this device back into the room. */
+  private silenceOwnRemoteAudio(
+    userId: string,
+    slot: 'audio' | 'video' | 'screen' | 'screenAudio' | 'interpretation',
+    consumer: Consumer,
+  ) {
+    if (slot !== 'audio' && slot !== 'screenAudio' && slot !== 'interpretation') return
+    if (userId !== mediasoupPeerUserId(this.options.peerId)) return
+    this.silencedConsumers.add(consumer.id)
+    consumer.track.enabled = false
+  }
+
+  private attachMicMeter(track: MediaStreamTrack) {
+    this.releaseMicMeter()
+    this.meterMisses = 0
+    this.meterZeroSince = 0
+    this.meterAvailable = true
+    // Native builds meter through RTCRtpSender stats.
+    if (this.options.handlerName === 'ReactNative106') return
+    const AudioCtx =
+      typeof AudioContext !== 'undefined'
+        ? AudioContext
+        : (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx || typeof MediaStream === 'undefined') return
+    try {
+      this.meterTrack = track.clone()
+      this.meterOwnsTrack = true
+      this.meterTrack.enabled = true
+      this.meterContext = new AudioCtx()
+      const source = this.meterContext.createMediaStreamSource(new MediaStream([this.meterTrack]))
+      this.meterAnalyser = this.meterContext.createAnalyser()
+      this.meterAnalyser.fftSize = 512
+      source.connect(this.meterAnalyser)
+      void this.meterContext.resume().catch(() => {})
+    } catch {
+      this.releaseMicMeter()
+    }
+  }
+
+  private readMeterLevel(): number | null {
+    const analyser = this.meterAnalyser
+    const context = this.meterContext
+    if (!analyser || !context) return null
+    if (context.state !== 'running') {
+      // A suspended context reads as silence; use sender stats until it resumes.
+      void context.resume().catch(() => {})
+      return null
+    }
+    const data = new Uint8Array(analyser.fftSize)
+    analyser.getByteTimeDomainData(data)
+    let sum = 0
+    for (let i = 0; i < data.length; i += 1) {
+      const value = (data[i]! - 128) / 128
+      sum += value * value
+    }
+    return Math.min(1, Math.sqrt(sum / data.length) * 3)
+  }
+
+  private releaseMicMeter() {
+    if (this.meterOwnsTrack) stopTrack(this.meterTrack)
+    this.meterTrack = null
+    this.meterOwnsTrack = false
+    this.meterAnalyser = null
+    if (this.meterContext) {
+      void this.meterContext.close().catch(() => {})
+      this.meterContext = null
+    }
   }
 
   private updateLocal() {
@@ -1302,7 +1546,7 @@ export class MediasoupRoom {
     this.update({
       local: {
         ...this.snapshot.local,
-        micEnabled: !!spoken && !spoken.paused && trackIsLive(spoken.track),
+        micEnabled: this.wantMic && !!spoken && trackIsLive(spoken.track),
         micTrack: spoken?.track ?? mic?.track ?? null,
         cameraEnabled: !!camera && trackIsLive(camera.track) && trackIsLive(this.rawCameraTrack),
         cameraTrack: camera?.track ?? null,

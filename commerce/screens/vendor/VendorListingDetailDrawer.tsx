@@ -139,7 +139,7 @@ export function VendorListingDetailDrawer({
       : null
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={onClose}>
       <YStack
         key="listing-detail-backdrop"
         backgroundColor="rgba(0,0,0,0.5)"

@@ -6,6 +6,7 @@ import { Platform } from 'react-native'
 
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { fetchProfileAnalytics } from '~/community/lib/profile-views'
+import { fetchProfileNetworkCounts } from '~/community/lib/user-lists'
 import {
   Avatar,
   Image,
@@ -23,6 +24,25 @@ export function CommunityIdentityCard() {
   const communityUi = useCommunityUi()
   const { profile, isAuthenticated } = useProfile()
   const [views30d, setViews30d] = useState<number | null>(null)
+  const [network, setNetwork] = useState<{ id: string; connections: number; followers: number } | null>(null)
+
+  const profileId = profile?.id
+  useEffect(() => {
+    if (!profileId) return
+    let active = true
+    // Live counts — the cached session profile lags behind new follows.
+    fetchProfileNetworkCounts(profileId)
+      .then((counts) => {
+        if (active && counts.connections + counts.followers > 0) {
+          setNetwork({ id: profileId, connections: counts.connections, followers: counts.followers })
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [profileId, profile?.connections_count, profile?.follower_count])
+  const live = network && network.id === profileId ? network : null
 
   useEffect(() => {
     if (!profile?.id) {
@@ -133,10 +153,10 @@ export function CommunityIdentityCard() {
       <YStack borderTopWidth={1} borderTopColor={communityUi.borderLight} paddingVertical={8}>
         <StatLink
           label="Connections"
-          value={profile.connections_count ?? 0}
+          value={live?.connections ?? profile.connections_count ?? 0}
           href={communityRoutes.network as Href}
         />
-        <StatLink label="Followers" value={profile.follower_count ?? 0} href={followersHref} />
+        <StatLink label="Followers" value={live?.followers ?? profile.follower_count ?? 0} href={followersHref} />
         {views30d != null ? (
           <StatLink label="Profile viewers" value={views30d} href={href} />
         ) : null}

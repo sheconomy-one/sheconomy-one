@@ -4,7 +4,6 @@ import { Platform } from 'react-native'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 import { SpeedInsights as VercelSpeedInsights } from '@vercel/speed-insights/react'
 
-import { ExternalAnalyticsNoscript } from '~/components/analytics/ExternalAnalyticsScripts'
 import { useAdPreferences } from '~/community/hooks/useAdPreferences'
 import { trackExternalPageView } from '~/lib/analytics'
 import { EXTERNAL_ANALYTICS_ENABLED } from '~/lib/analytics/config'
@@ -20,10 +19,15 @@ export function ExternalAnalyticsTracker() {
   const hasConsent = preferences.externalAnalytics === true
 
   useEffect(() => {
-    if (!EXTERNAL_ANALYTICS_ENABLED || isLoading || !hasConsent) return
-    if (!pathname || lastPathRef.current === pathname) return
-    lastPathRef.current = pathname
-    trackExternalPageView(pathname)
+    if (!EXTERNAL_ANALYTICS_ENABLED) return
+    // GA4 page views run on every web page; native Clarity still waits for consent.
+    if (Platform.OS !== 'web' && (isLoading || !hasConsent)) return
+    if (!pathname) return
+    const key = `${pathname}|${hasConsent ? 1 : 0}`
+    if (lastPathRef.current === key) return
+    const consentedLater = lastPathRef.current === `${pathname}|0`
+    lastPathRef.current = key
+    trackExternalPageView(pathname, undefined, consentedLater)
   }, [hasConsent, isLoading, pathname])
 
   if (
@@ -37,7 +41,6 @@ export function ExternalAnalyticsTracker() {
 
   return (
     <>
-      <ExternalAnalyticsNoscript />
       <VercelAnalytics />
       <VercelSpeedInsights />
     </>

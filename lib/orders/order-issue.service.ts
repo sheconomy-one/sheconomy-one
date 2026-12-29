@@ -43,14 +43,14 @@ const VENDOR_ISSUE_SELECT = `
   *,
   orders ( order_number, total_amount, profiles ( full_name, email ) ),
   order_items!inner ( id, product_title, vendor_id, total_price ),
-  reported_by_profile:profiles!reported_by ( id, full_name, email )
+  reported_by_profile:profiles!reported_by ( id, full_name, email, avatar_url )
 `
 
 const ISSUE_DETAIL_SELECT = `
   *,
   orders ( id, order_number, order_status, total_amount, user_id, profiles ( full_name, email ) ),
   order_items ( id, product_title, quantity, total_price, vendor_id, shops ( shop_name, user_id ) ),
-  reported_by_profile:profiles!reported_by ( id, full_name, email ),
+  reported_by_profile:profiles!reported_by ( id, full_name, email, avatar_url ),
   assigned_to_profile:profiles!assigned_to ( id, full_name, email ),
   resolved_by_profile:profiles!resolved_by ( id, full_name, email )
 `

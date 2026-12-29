@@ -8,7 +8,7 @@ import {
   isLikelyCaptionFragment,
   mergeCaptionHypothesis,
 } from '~/co-work/lib/caption-utterance'
-import { setCallAudioSpeechShare } from '~/co-work/lib/call-audio'
+import { restoreCallAudioProcessing, setCallAudioSpeechShare } from '~/co-work/lib/call-audio'
 import { speechRecognitionLocaleFallbacks } from '~/co-work/lib/call-audio-options'
 import { isNativeRuntime } from '~/lib/platform/capabilities'
 import CallAudio, { type CaptionSpeechEvent } from '~/modules/call-audio'
@@ -24,15 +24,16 @@ export function isNativeSpeechRecognitionAvailable() {
   return isNativeRuntime()
 }
 
-async function ensureMicrophonePermission(): Promise<boolean> {
+async function ensureMicrophonePermission(dictation: boolean): Promise<boolean> {
   if (Platform.OS !== 'android') return true
   try {
     const granted = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
       {
-        title: 'Microphone for your captions',
-        message:
-          'Allow this only when you want SHEconomy to caption your own speech. You can still view others’ captions while muted.',
+        title: dictation ? 'Microphone for voice input' : 'Microphone for your captions',
+        message: dictation
+          ? 'Allow microphone access so SHEconomy can turn your speech into text.'
+          : 'Allow this only when you want SHEconomy to caption your own speech. You can still view others’ captions while muted.',
         buttonPositive: 'Allow',
         buttonNegative: 'Deny',
       },
@@ -98,6 +99,7 @@ function hasAndroidCaptionSpeech() {
 function createAndroidCaptionSession(
   handlers: NativeSpeechHandlers,
   shareCallMic: boolean,
+  dictation = false,
 ): NativeSpeechSession {
   const native = CallAudio!
   let shouldRun = false
@@ -147,7 +149,7 @@ function createAndroidCaptionSession(
       running = false
       failures += 1
       const message = toUserFacingError(error, 'Please try again.')
-      if (/unavailable/i.test(message)) {
+      if (/unavailable/i.test(message) || (dictation && failures >= 3)) {
         shouldRun = false
         handlers.onError?.(
           'Speech recognition is unavailable on this device. You can still view others’ captions.',
@@ -195,6 +197,10 @@ function createAndroidCaptionSession(
           )
         }
         if (!ANDROID_NO_SPEECH_ERRORS.has(code)) failures += 1
+        if (dictation && (failures >= 4 || ANDROID_LANGUAGE_ERRORS.has(code))) {
+          shouldRun = false
+          handlers.onError?.('Speech recognition is unavailable on this device.')
+        }
         return
       }
       case 'idle': {
@@ -262,8 +268,9 @@ export async function createNativeSpeechSession(
   if (!isNativeRuntime()) return null
 
   const shareCallMic = options?.shareCallMic === true
+  const dictation = options?.dictation === true
 
-  const micOk = await ensureMicrophonePermission()
+  const micOk = await ensureMicrophonePermission(dictation)
   if (!micOk) {
     handlers.onError?.(
       'Microphone access is only needed to caption your speech. You can still view others’ captions.',
@@ -272,7 +279,7 @@ export async function createNativeSpeechSession(
   }
 
   if (hasAndroidCaptionSpeech()) {
-    return createAndroidCaptionSession(handlers, shareCallMic)
+    return createAndroidCaptionSession(handlers, shareCallMic, dictation)
   }
 
   // Do not hard-fail on Voice.isAvailable() — on iOS it often returns false until
@@ -383,9 +390,11 @@ export async function createNativeSpeechSession(
       locale = used
       listening = true
       retryAttempt = 0
+      if (shareCallMic) await restoreCallAudioProcessing()
       return true
     } catch {
       listening = false
+      if (shareCallMic) await restoreCallAudioProcessing()
       if (shareCallMic && Platform.OS === 'android' && !compatShare) {
         compatShare = true
         await applySpeechShare(true)
@@ -432,6 +441,11 @@ export async function createNativeSpeechSession(
 
   const restartSoon = (delayMs?: number) => {
     if (!shouldRestart || starting || listening) return
+    if (dictation && retryAttempt >= 4) {
+      shouldRestart = false
+      handlers.onError?.('Speech recognition is unavailable on this device.')
+      return
+    }
     starting = true
     const delay =
       delayMs ??
@@ -484,6 +498,7 @@ export async function createNativeSpeechSession(
     ) {
       compatShare = true
     }
+    if (dictation) retryAttempt += 1
     restartSoon()
   }
 

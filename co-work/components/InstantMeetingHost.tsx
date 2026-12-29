@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Platform, useWindowDimensions } from 'react-native'
+import { Platform } from 'react-native'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
@@ -10,6 +10,7 @@ import {
   instantMeetingCodesMatch,
   useInstantMeetingSession,
 } from '~/co-work/lib/instant-meeting-session'
+import { useFullscreenOverlaySize } from '~/hooks/useFullscreenOverlaySize'
 import { useGlobalSession } from '~/lib/session/global-session'
 
 /** Above AppShell header/tabs (95k); below meeting portals / crop / sheets (100k+). */
@@ -31,7 +32,7 @@ export function InstantMeetingHost() {
   const session = useInstantMeetingSession()
   const globalSession = useGlobalSession()
   const coworkUi = useCoWorkUi()
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+  const { width: windowWidth, height: windowHeight } = useFullscreenOverlaySize()
 
   const presentation = globalSession?.presentation ?? 'fullscreen'
   const sameMeeting =

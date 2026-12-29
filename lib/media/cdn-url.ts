@@ -144,6 +144,21 @@ function extractBucketAndPath(pathname: string): { bucket: string; objectPath: s
   return null
 }
 
+/** Storage bucket and object path behind a Supabase Storage URL on `supabaseOrigin`. */
+export function storageObjectFromUrl(
+  url: string | null | undefined,
+  supabaseOrigin: string,
+): { bucket: string; objectPath: string } | null {
+  if (!url || !supabaseOrigin) return null
+  try {
+    const parsed = new URL(url.trim())
+    if (parsed.hostname !== new URL(supabaseOrigin).hostname) return null
+    return extractBucketAndPath(parsed.pathname)
+  } catch {
+    return null
+  }
+}
+
 /** Build CloudFront URL for a storage object. */
 export function toCdnPublicUrl(bucket: string, path: string): string {
   const cleanBucket = bucket.replace(/^\/+|\/+$/g, '')

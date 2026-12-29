@@ -4,15 +4,27 @@ type StoreLike = {
   replaceReducer: (nextReducer: Reducer) => void
 }
 
-const asyncReducers: Record<string, Reducer> = {}
-let storeRef: StoreLike | null = null
-let createRootReducer: (() => Reducer) | null = null
+type InjectRegistry = {
+  asyncReducers: Record<string, Reducer>
+  storeRef: StoreLike | null
+  createRootReducer: (() => Reducer) | null
+}
+
+// Kept on globalThis so a re-evaluated module (HMR, duplicated chunk) still
+// injects into the live store instead of leaving slices undefined.
+const REGISTRY_KEY = '__sheconomyInjectRegistry'
+const globalScope = globalThis as unknown as Record<string, InjectRegistry | undefined>
+const registry: InjectRegistry = (globalScope[REGISTRY_KEY] ??= {
+  asyncReducers: {},
+  storeRef: null,
+  createRootReducer: null,
+})
 
 /** Bind the live store so feature slices can register after first paint. */
 export function bindStore(store: StoreLike, factory: () => Reducer) {
-  storeRef = store
-  createRootReducer = factory
-  if (Object.keys(asyncReducers).length > 0) {
+  registry.storeRef = store
+  registry.createRootReducer = factory
+  if (Object.keys(registry.asyncReducers).length > 0) {
     store.replaceReducer(factory())
   }
 }
@@ -22,13 +34,13 @@ export function bindStore(store: StoreLike, factory: () => Reducer) {
  * Safe to call during SSR and before the store exists.
  */
 export function injectReducer(key: string, reducer: Reducer) {
-  if (asyncReducers[key] === reducer) return
-  asyncReducers[key] = reducer
-  if (storeRef && createRootReducer) {
-    storeRef.replaceReducer(createRootReducer())
+  if (registry.asyncReducers[key] === reducer) return
+  registry.asyncReducers[key] = reducer
+  if (registry.storeRef && registry.createRootReducer) {
+    registry.storeRef.replaceReducer(registry.createRootReducer())
   }
 }
 
 export function getAsyncReducers() {
-  return asyncReducers
+  return registry.asyncReducers
 }

@@ -26,7 +26,7 @@ import { isNewDay, formatDaySeparator } from '~/chat/lib/time'
 import type { ChatMessage, ChatSummary } from '~/chat/lib/types'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import { openExternalUrl } from '~/lib/platform/openUrl'
-import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { AppBottomSheet, ListSheetHost } from '~/components/ui/BottomSheet'
 import { Input } from '~/components/ui/Input'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
@@ -38,7 +38,6 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useIsDarkTheme } from '~/lib/theme/useAppUi'
-import { useComposerKeyboardInset } from '~/hooks/useKeyboardVisible'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { BRAND_NAME } from '~/config/brand'
 
@@ -117,7 +116,6 @@ export function ChatThreadPane({
 }: ChatThreadPaneProps) {
   const theme = useChatTheme()
   const isDark = useIsDarkTheme()
-  const keyboardInset = useComposerKeyboardInset()
   const scrollRef = useRef<FlashListRef<ChatMessage>>(null)
   const isGroup = chat.type === 'group'
 
@@ -445,7 +443,8 @@ export function ChatThreadPane({
     const message = [`Chat with ${chat.name} · ${BRAND_NAME}`, '', ...lines].join('\n')
     try {
       await Share.share({ title: `Chat · ${chat.name}`, message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'Chat summary copied' : 'Could not share chat', {
         tone: copied ? 'success' : 'danger',
@@ -712,6 +711,7 @@ export function ChatThreadPane({
         </YStack>
       ) : (
         <YStack flex={1} minHeight={0} position="relative">
+          <ListSheetHost>
           <FlashList
             ref={scrollRef}
             data={visibleMessages}
@@ -810,6 +810,7 @@ export function ChatThreadPane({
               isDark,
             }}
           />
+          </ListSheetHost>
 
           {showScrollBtn ? (
             <YStack
@@ -1213,11 +1214,6 @@ export function ChatThreadPane({
     </YStack>
   )
 
-  if (Platform.OS === 'web') return body
-
-  return (
-    <YStack flex={1} minHeight={0} width="100%" paddingBottom={keyboardInset}>
-      {body}
-    </YStack>
-  )
+  // AppShell already lifts this pane above the software keyboard.
+  return body
 }

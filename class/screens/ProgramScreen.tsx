@@ -37,6 +37,8 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
+import { classTabletRailWidth, usesClassTwoColumnLayout } from '~/class/lib/program-player-layout'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { classRoutes } from '~/lib/routes'
 import { getProgramShareUrl } from '~/lib/share'
@@ -62,6 +64,7 @@ export function ProgramScreen({
 } = {}) {
   const ui = useAppUi()
   const media = useStableMedia()
+  const { width: windowWidth, height: windowHeight } = useStableWindowDimensions()
   const toast = useAppToast()
   const router = useRouter()
   const { slug } = useParams<{ slug: string }>()
@@ -311,7 +314,7 @@ export function ProgramScreen({
     .filter(Boolean)
     .join(' · ')
 
-  const isDesktop = media.gtLg
+  const isDesktop = usesClassTwoColumnLayout(media.gtLg, Platform.OS !== 'web', windowWidth)
   const upNextTitle = playlistTitle ? `Playlist · ${playlistTitle}` : 'Up next'
 
   return (
@@ -488,7 +491,7 @@ export function ProgramScreen({
             </YStack>
           </YStack>
 
-          <YStack width={isDesktop ? 420 : '100%'} flexShrink={0}>
+          <YStack width={isDesktop ? (media.gtLg ? 420 : classTabletRailWidth(windowWidth, windowHeight)) : '100%'} flexShrink={0}>
             {Platform.OS === 'web' ? (
               <IdleMount timeoutMs={1800} fallback={<YStack width="100%" minHeight={240} />}>
                 <ProgramUpNextPanel

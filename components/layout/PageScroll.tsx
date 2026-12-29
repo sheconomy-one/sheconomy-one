@@ -1,3 +1,4 @@
+import { usePathname } from 'one'
 import { useEffect, useRef, type ElementRef } from 'react'
 import { Platform, View } from 'react-native'
 import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native'
@@ -11,6 +12,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { notifyViewportChanged } from '~/lib/layout/viewport-scroll'
+import { isSellerLandingPath } from '~/lib/routes'
 
 type PageScrollProps = {
   children: React.ReactNode
@@ -31,6 +33,7 @@ type PageScrollProps = {
 export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps) {
   const { isDesktop, isDesktopWeb, mobileTabBarOffset } = useAppLayout()
   const keyboardVisible = useKeyboardVisible()
+  const pathname = usePathname() ?? ''
   const { setScrollY } = useAppBarScroll()
   const ui = useAppUi()
   const { refreshControl, webPullHandlers, runRefresh } = usePullToRefresh({
@@ -98,7 +101,8 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
   }
 
   // Reserve space only when the mobile tab dock is actually shown (not desktop and not while keyboard is open).
-  const bottomInset = isDesktop || keyboardVisible ? 0 : mobileTabBarOffset
+  const bottomInset =
+    isDesktop || keyboardVisible || isSellerLandingPath(pathname) ? 0 : mobileTabBarOffset
 
   const scroller = (
     <ScrollView
@@ -132,7 +136,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
         maxWidth: '100%',
         flexGrow: 1,
         backgroundColor: ui.background,
-        paddingBottom: 0,
+        paddingBottom: Platform.OS === 'web' ? 0 : 32,
       }}
     >
       {children}

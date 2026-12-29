@@ -131,7 +131,7 @@ export function useContinuousDictation(options: UseContinuousDictationOptions = 
     recognition.onerror = (event) => {
       const code = event.error || ''
       if (code === 'aborted' || code === 'no-speech') return
-      if (code === 'not-allowed') {
+      if (code === 'not-allowed' || code === 'audio-capture') {
         shouldRunRef.current = false
         setError('Microphone access is required for dictation.')
         setListening(false)
@@ -185,40 +185,37 @@ export function useContinuousDictation(options: UseContinuousDictationOptions = 
   }, [])
 
   const startNative = useCallback(async () => {
-    const session = await createNativeSpeechSession({
-      onPartial: (text) => onPartialRef.current?.(text),
-      onFinal: (text) => onFinalRef.current?.(text),
-      onError: (message) => {
-        if (/microphone|permission|authorized/i.test(message)) {
-          shouldRunRef.current = false
-          setError('Microphone access is required for dictation.')
-          setListening(false)
-          return
-        }
-        setError('Could not hear that — retrying…')
-      },
-      onEnd: () => {
-        if (!shouldRunRef.current) {
-          setListening(false)
-          return
-        }
-        // Native Voice ends after each utterance — restart for continuous typing.
-        void (async () => {
-          const current = nativeRef.current
-          if (!current || !shouldRunRef.current) return
-          try {
-            await current.start(localeRef.current)
-            setListening(true)
-          } catch {
-            setListening(false)
+    let failed = false
+    const session = await createNativeSpeechSession(
+      {
+        onPartial: (text) => onPartialRef.current?.(text),
+        onFinal: (text) => onFinalRef.current?.(text),
+        onError: (message) => {
+          if (/microphone|permission|authorized/i.test(message)) {
+            failed = true
+            setError('Microphone access is required for dictation.')
+            void stop()
+            return
           }
-        })()
+          if (/unavailable/i.test(message)) {
+            failed = true
+            setError('Speech recognition is unavailable on this device.')
+            void stop()
+            return
+          }
+          setError('Could not hear that — retrying…')
+        },
+        // The native session restarts itself after each utterance. Calling
+        // start() here would drop the phrase it is still finalizing.
+        onEnd: () => {
+          if (!shouldRunRef.current) setListening(false)
+        },
       },
-    })
+      { dictation: true },
+    )
 
     if (!session) {
-      setSupported(false)
-      setError('Dictation is not available on this device.')
+      setError('Microphone access is required for dictation.')
       return
     }
 
@@ -226,6 +223,10 @@ export function useContinuousDictation(options: UseContinuousDictationOptions = 
     shouldRunRef.current = true
     try {
       await session.start(localeRef.current)
+      if (failed) {
+        if (nativeRef.current === session) await stop()
+        return
+      }
       setListening(true)
       setError(null)
     } catch {
@@ -235,7 +236,7 @@ export function useContinuousDictation(options: UseContinuousDictationOptions = 
       await session.destroy()
       nativeRef.current = null
     }
-  }, [])
+  }, [stop])
 
   const start = useCallback(async () => {
     setError(null)

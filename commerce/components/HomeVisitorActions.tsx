@@ -53,8 +53,9 @@ export function HomeVisitorActions() {
     const url = getInviteShareUrl(inviteCode)
     const message = `Join me on ${BRAND_NAME} with my invite code ${inviteCode}\n${url}`
     try {
-      await Share.share({ title: `${BRAND_NAME} invite`, message, url })
-    } catch {
+      await Share.share({ title: `${BRAND_NAME} invite`, message })
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(url)
       toast.show(copied ? 'Invite link copied' : 'Could not share invite', {
         tone: copied ? 'success' : 'danger',
@@ -114,7 +115,7 @@ export function HomeVisitorActions() {
               badge="App Store"
               icon={<AppStoreMark />}
               tone="dark"
-              onPress={() => void Linking.openURL(IOS_APP_STORE_URL)}
+              onPress={() => void Linking.openURL(IOS_APP_STORE_URL).catch(() => {})}
               flex={1}
               minWidth={hasSideRails ? 0 : '100%'}
             />
@@ -124,7 +125,7 @@ export function HomeVisitorActions() {
               badge="Google Play"
               icon={<PlayStoreMark />}
               tone="brand"
-              onPress={() => void Linking.openURL(ANDROID_PLAY_STORE_URL)}
+              onPress={() => void Linking.openURL(ANDROID_PLAY_STORE_URL).catch(() => {})}
               flex={1}
               minWidth={hasSideRails ? 0 : '100%'}
             />

@@ -1,4 +1,4 @@
-import { forwardRef, useMemo } from 'react'
+import { forwardRef, useEffect, useMemo, useRef } from 'react'
 import {
   Platform,
   TextInput as RNTextInput,
@@ -17,7 +17,10 @@ export type AppTextFieldProps = {
   onChangeText?: (text: string) => void
   onBlur?: RNTextInputProps['onBlur']
   onFocus?: RNTextInputProps['onFocus']
+  /** Web click on the input, including when it is already focused. */
+  onClick?: () => void
   onEndEditing?: RNTextInputProps['onEndEditing']
+  onSelectionChange?: RNTextInputProps['onSelectionChange']
   onSubmitEditing?: RNTextInputProps['onSubmitEditing']
   /** `submit` keeps the keyboard up after Return (chat composers). */
   submitBehavior?: RNTextInputProps['submitBehavior']
@@ -63,7 +66,9 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
       onChangeText,
       onBlur,
       onFocus,
+      onClick,
       onEndEditing,
+      onSelectionChange,
       onSubmitEditing,
       submitBehavior,
       placeholder,
@@ -79,7 +84,7 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
       autoCorrect = false,
       secureTextEntry,
       returnKeyType = 'done',
-      enterKeyHint = 'done',
+      enterKeyHint,
       accessibilityLabel,
       testID,
       maxLength,
@@ -99,6 +104,20 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
     const ui = useAppUi()
     const isEditable = editable ?? !disabled
     const resolvedFontSize = fontSize ?? (embedded ? 15 : 16)
+    // Last text the native buffer reported. A later end/submit event carrying
+    // that same text is stale once the parent has cleared or rewritten `value`.
+    const seenText = useRef<Set<string>>(new Set())
+
+    useEffect(() => {
+      if (typeof value === 'string') seenText.current.add(value)
+    }, [value])
+
+    const syncNativeText = (nativeText: unknown) => {
+      if (typeof nativeText !== 'string') return
+      if (nativeText === value || seenText.current.has(nativeText)) return
+      seenText.current.add(nativeText)
+      onChangeText?.(nativeText)
+    }
 
     const container: ViewStyle = useMemo(
       () =>
@@ -159,23 +178,25 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
           ref={ref}
           testID={testID}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={(text) => {
+            seenText.current = new Set([text])
+            onChangeText?.(text)
+          }}
           onBlur={onBlur}
-          onFocus={onFocus}
+          onFocus={(event) => {
+            seenText.current = new Set(typeof value === 'string' ? [value] : [])
+            onFocus?.(event)
+          }}
+          onSelectionChange={onSelectionChange}
+          {...(Platform.OS === 'web' && onClick ? ({ onClick } as object) : null)}
           onEndEditing={(event) => {
             // Android adb / some IMEs update the native buffer without a reliable
             // onChangeText per key — sync from the final native text on end.
-            const nativeText = event.nativeEvent.text
-            if (typeof nativeText === 'string' && nativeText !== value) {
-              onChangeText?.(nativeText)
-            }
+            syncNativeText(event.nativeEvent.text)
             onEndEditing?.(event)
           }}
           onSubmitEditing={(event) => {
-            const nativeText = event.nativeEvent.text
-            if (typeof nativeText === 'string' && nativeText !== value) {
-              onChangeText?.(nativeText)
-            }
+            syncNativeText(event.nativeEvent.text)
             onSubmitEditing?.(event)
           }}
           placeholder={placeholder}
@@ -189,7 +210,14 @@ export const AppTextField = forwardRef<RNTextInputType, AppTextFieldProps>(
           inputMode={inputMode}
           secureTextEntry={secureTextEntry}
           returnKeyType={returnKeyType}
-          enterKeyHint={enterKeyHint}
+          enterKeyHint={
+            enterKeyHint ??
+            (returnKeyType === 'search' || returnKeyType === 'send' || returnKeyType === 'next' || returnKeyType === 'go'
+              ? returnKeyType
+              : multiline
+                ? 'enter'
+                : 'done')
+          }
           accessibilityLabel={accessibilityLabel}
           maxLength={maxLength}
           multiline={multiline}

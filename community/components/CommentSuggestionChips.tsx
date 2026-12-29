@@ -26,6 +26,7 @@ import {
 } from '~/components/ui/chrome'
 import { draftCommentWithAi, fetchCommentSuggestions, rankTextSuggestions, recordSherpaLearning } from '~/lib/ai'
 import { fetchAcceptedSuggestionTexts } from '~/lib/ai/learning'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -244,7 +245,7 @@ export function CommentSuggestionChips({
         tone: 'error',
         message:
           err instanceof Error && err.message.trim()
-            ? err.message.trim()
+            ? toUserFacingError(err)
             : isReply
               ? 'SHERPA couldn’t write a reply. Try again.'
               : 'SHERPA couldn’t write a comment. Try again.',
@@ -259,7 +260,7 @@ export function CommentSuggestionChips({
 
   return (
     <YStack gap="$1.5">
-      <XStack alignItems="center" gap="$2" paddingHorizontal="$0.5" flexWrap="wrap">
+      <XStack alignItems="center" gap="$2" paddingHorizontal="$0.5" minHeight={22}>
         <XStack
           alignItems="center"
           gap={6}
@@ -282,7 +283,7 @@ export function CommentSuggestionChips({
             {drafting ? 'SHERPA is writing…' : 'Write with SHERPA'}
           </Text>
         </XStack>
-        <Text fontSize={11} color={ui.textMuted}>
+        <Text fontSize={11} color={ui.textMuted} numberOfLines={1} flexShrink={1}>
           {showWishGifs
             ? 'Add a celebration GIF'
             : hasDraft
@@ -291,7 +292,7 @@ export function CommentSuggestionChips({
                 ? 'Try a reply'
                 : 'Try a comment'}
         </Text>
-        {loadingAi || loadingGifs ? <Spinner size="small" /> : null}
+        {loadingAi || loadingGifs ? <Spinner size="small" height={14} /> : null}
       </XStack>
 
       {wishGifs.length ? (
@@ -350,7 +351,7 @@ export function CommentSuggestionChips({
               fontWeight="500"
               color={ui.text}
               numberOfLines={2}
-              maxWidth={260}
+              maxWidth={320}
               paddingHorizontal="$3.5"
               paddingVertical="$2.5"
               borderRadius={999}

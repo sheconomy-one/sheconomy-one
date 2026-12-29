@@ -1,4 +1,6 @@
 import type { ListingImageDraft } from '~/lib/listing/listing.type'
+import { nativeImageDataUrl } from '~/lib/media/native-image-data-url'
+import { bytesFromUploadBlob } from '~/lib/media/upload-bytes'
 import { isWebRuntime } from '~/lib/platform/capabilities'
 
 const MAX_DATA_URL_BYTES = 3.5 * 1024 * 1024
@@ -31,6 +33,11 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 async function blobToDataUrl(blob: Blob): Promise<string> {
+  const known = bytesFromUploadBlob(blob)
+  if (known) {
+    const mime = blob.type?.startsWith('image/') ? blob.type : 'image/jpeg'
+    return `data:${mime};base64,${arrayBufferToBase64(known)}`
+  }
   if (typeof FileReader !== 'undefined') {
     return await new Promise((resolve, reject) => {
       const reader = new FileReader()
@@ -84,6 +91,12 @@ async function compressBlobWeb(blob: Blob): Promise<string | null> {
 export async function listingImageDraftToDataUrl(image: ListingImageDraft): Promise<string> {
   if (image.image_url?.startsWith('data:image/')) {
     return image.image_url
+  }
+
+  if (!isWebRuntime() && image.image_url) {
+    const compressed = await nativeImageDataUrl(image.image_url, TARGET_MAX_EDGE, TARGET_JPEG_QUALITY)
+    if (compressed && compressed.length <= MAX_DATA_URL_BYTES * 1.37) return compressed
+    if (image.image_url.startsWith('https://')) return image.image_url
   }
 
   let blob: Blob | null = image.blob ?? null

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Platform } from 'react-native'
+import { Platform } from 'react-native'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { AUTH_LAYOUT } from '~/components/auth/auth-layout'
@@ -122,13 +122,7 @@ export function CountryCodeSheet({
           />
         </XStack>
 
-        {Platform.OS === 'web' ? (
-          list
-        ) : (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-            {list}
-          </KeyboardAvoidingView>
-        )}
+        {list}
       </YStack>
     </CommunityAdaptiveSheet>
   )

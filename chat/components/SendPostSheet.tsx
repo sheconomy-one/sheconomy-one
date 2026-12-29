@@ -166,7 +166,30 @@ export function SendPostSheet({
   }
 
   return (
-    <AppBottomSheet open={open} onOpenChange={onOpenChange} title="Send post" scrollable>
+    <AppBottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Send post"
+      scrollable
+      footer={
+        <Button
+          width="100%"
+          backgroundColor={selected.length ? theme.brand : theme.inputBg}
+          color={selected.length ? 'white' : theme.textMuted}
+          borderRadius={999}
+          disabled={!selected.length || sending}
+          opacity={!selected.length || sending ? 0.7 : 1}
+          onPress={sendSelected}
+          icon={sending ? <Spinner size="small" color="white" /> : <Icons.Send size={16} color={selected.length ? 'white' : theme.textMuted} />}
+        >
+          {sending
+            ? 'Sending…'
+            : selected.length
+              ? `Send${selected.length > 1 ? ` (${selected.length})` : ''}`
+              : 'Select people to send'}
+        </Button>
+      }
+    >
       <YStack gap={14} paddingBottom="$2">
         {preview ? (
           <XStack
@@ -300,7 +323,7 @@ export function SendPostSheet({
                     </Text>
                     {candidate.headline || candidate.username ? (
                       <Text fontSize={13} color={theme.textMuted} numberOfLines={1}>
-                        {candidate.headline ?? `@${candidate.username}`}
+                        {candidate.headline || `@${candidate.username}`}
                       </Text>
                     ) : null}
                   </YStack>
@@ -321,22 +344,6 @@ export function SendPostSheet({
             })}
           </YStack>
         )}
-
-        <Button
-          backgroundColor={selected.length ? theme.brand : theme.inputBg}
-          color={selected.length ? 'white' : theme.textMuted}
-          borderRadius={999}
-          disabled={!selected.length || sending}
-          opacity={!selected.length || sending ? 0.7 : 1}
-          onPress={sendSelected}
-          icon={sending ? <Spinner size="small" color="white" /> : <Icons.Send size={16} color={selected.length ? 'white' : theme.textMuted} />}
-        >
-          {sending
-            ? 'Sending…'
-            : selected.length
-              ? `Send${selected.length > 1 ? ` (${selected.length})` : ''}`
-              : 'Select people to send'}
-        </Button>
 
         <Separator />
 

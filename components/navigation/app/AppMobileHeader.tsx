@@ -5,7 +5,7 @@ import { Platform } from 'react-native'
 import { AppSearchField } from '~/components/search/AppSearchField'
 import { Icons, Text, XStack, YStack } from '~/components/ui/chrome'
 import { AppHeaderBackButton } from '~/components/navigation/AppHeaderBackButton'
-import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
+import { useAppBarScrolledPast } from '~/components/navigation/AppBarScrollContext'
 import { NavCountBadge } from '~/components/navigation/NavCountBadge'
 import { NavLogo } from '~/components/navigation/NavLogo'
 import { SETTINGS_NAV, settingsSectionFromPath } from '~/components/settings/config'
@@ -40,7 +40,7 @@ export function AppMobileHeader({ minimal = false }: AppMobileHeaderProps) {
   const colors = getAppColors(ui)
   const pathname = usePathname()
   const { showBack } = useAppBackNavigation()
-  const { scrollY } = useAppBarScroll()
+  const scrolledPast = useAppBarScrolledPast(SCROLL_TABS_ONLY_THRESHOLD)
   const { itemCount } = useCart()
   const { count: unreadNotifications } = useUnreadNotifications()
 
@@ -48,7 +48,7 @@ export function AppMobileHeader({ minimal = false }: AppMobileHeaderProps) {
   const settingsTitle = settingsHeaderTitle(pathname)
   const showProductTabs = !minimal && !isSettings
   /** Scrolled feed roots: collapse chrome to tabs only. */
-  const tabsOnly = showProductTabs && scrollY > SCROLL_TABS_ONLY_THRESHOLD
+  const tabsOnly = showProductTabs && scrolledPast
   const showChromeRow = !tabsOnly
 
   return (
