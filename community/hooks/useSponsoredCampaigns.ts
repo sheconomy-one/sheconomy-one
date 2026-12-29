@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   fetchSponsoredCampaigns,
@@ -14,6 +14,8 @@ export function useSponsoredCampaigns() {
   const [isLoading, setIsLoading] = useState(true)
   const [actingId, setActingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const hasCampaignsRef = useRef(false)
+  hasCampaignsRef.current = campaigns.length > 0
 
   const refresh = useCallback(async () => {
     if (!userId) {
@@ -21,7 +23,7 @@ export function useSponsoredCampaigns() {
       setIsLoading(false)
       return
     }
-    setIsLoading(true)
+    if (!hasCampaignsRef.current) setIsLoading(true)
     try {
       const result = await fetchSponsoredCampaigns()
       setCampaigns(result.data ?? [])

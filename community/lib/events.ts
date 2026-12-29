@@ -254,7 +254,7 @@ export async function createEvent(
       max_attendees: input.maxAttendees ?? null,
       tags: input.tags?.length ? input.tags : null,
       organizer_id: userId,
-      status: 'published',
+      status: 'upcoming',
       registration_required: true,
       post_id: input.postId ?? null,
     })

@@ -10,6 +10,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
+import { useAppLayout } from '~/hooks/useAppLayout'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 export type IconType = (typeof Icons)[keyof typeof Icons]
@@ -77,6 +78,9 @@ export function SettingsSaveBar({
   isSaving: boolean
   onSave: () => void
 }) {
+  const { mobileTabBarOffset } = useAppLayout()
+  const bottomPad =
+    16 + (Platform.OS === 'web' && !isDesktop ? mobileTabBarOffset : Platform.OS !== 'web' ? safeBottom : 0)
   return (
     <XStack
       style={Platform.OS === 'web' ? ({ position: 'sticky', bottom: 0 } as const) : undefined}
@@ -86,7 +90,7 @@ export function SettingsSaveBar({
       flexWrap="wrap"
       paddingHorizontal={isDesktop ? '$6' : '$4'}
       paddingTop="$3"
-      paddingBottom={16 + (Platform.OS !== 'web' ? safeBottom : 0)}
+      paddingBottom={bottomPad}
       borderTopWidth={1}
       borderTopColor={ui.borderSubtle}
       backgroundColor={ui.surface}

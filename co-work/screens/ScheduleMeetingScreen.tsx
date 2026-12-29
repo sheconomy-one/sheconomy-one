@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'one'
+import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/chrome'
 import { clearFormDraft } from '~/lib/drafts/form-draft'
 import { useFormDraft } from '~/hooks/useFormDraft'
+import { useQueryParam } from '~/hooks/useQueryParams'
 import { useUnsavedChangesGuard } from '~/hooks/useUnsavedChangesGuard'
 import { MeetingAiDraftPanel } from '~/co-work/components/MeetingAiDraftPanel'
 import { defaultScheduleDateTime, ScheduleDateTimeField } from '~/co-work/components/ScheduleDateTimeField'
@@ -64,19 +65,15 @@ const REPEAT_OPTIONS: { label: string; value: MeetingRepeat }[] = [
   { label: 'Monthly', value: 'monthly' },
 ]
 
-function paramValue(raw: string | string[] | undefined): string | null {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  return typeof value === 'string' && value.trim() ? value.trim() : null
-}
-
 export function ScheduleMeetingScreen() {
   const { ui: coworkUi, gradients: coworkGradients, shadows: coworkShadows } = useCoWorkTheme()
   const router = useRouter()
   const toast = useAppToast()
-  const { user, profile, isAuthenticated } = useProfile()
-  const params = useLocalSearchParams<{ prompt?: string | string[]; edit?: string | string[] }>()
-  const aiPrompt = useMemo(() => paramValue(params.prompt), [params.prompt])
-  const editMeetingId = useMemo(() => paramValue(params.edit), [params.edit])
+  const { user, profile, isAuthenticated, isLoading: profileLoading } = useProfile()
+  // Slot navigation can drop query params from useLocalSearchParams on web.
+  // useQueryParam falls back to the address bar so Edit and AI prompt still open.
+  const aiPrompt = useQueryParam('prompt')
+  const editMeetingId = useQueryParam('edit')
   const isEditing = Boolean(editMeetingId)
 
   const [timeZone, setTimeZone] = useState(() => resolveDeviceIanaTimeZone())
@@ -113,6 +110,7 @@ export function ScheduleMeetingScreen() {
   const [invitees, setInvitees] = useState<MeetingInvitee[]>([])
   const [exportToCalendar, setExportToCalendar] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [draftCleared, setDraftCleared] = useState(false)
   const [loadingEdit, setLoadingEdit] = useState(Boolean(editMeetingId))
   const [editMeeting, setEditMeeting] = useState<Meeting | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -296,7 +294,7 @@ export function ScheduleMeetingScreen() {
   )
   const isDraftDirty = Boolean(!isEditing && (title.trim() || description.trim()))
   useFormDraft({
-    key: user && !isEditing ? MEETING_DRAFT_KEY : null,
+    key: user && !isEditing && !draftCleared ? MEETING_DRAFT_KEY : null,
     value: draftValue,
     isDirty: () => isDraftDirty,
     onRestored: (draft) => {
@@ -330,6 +328,21 @@ export function ScheduleMeetingScreen() {
     },
   })
   useUnsavedChangesGuard({ isDirty: isDraftDirty && !saving })
+
+  if (profileLoading) {
+    return (
+      <AppPage
+        backgroundColor={coworkUi.pageBg}
+        paddingVertical="$6"
+        style={pageGradientStyle(coworkGradients.page, coworkUi.pageBg)}
+      >
+        <YStack flex={1} alignItems="center" justifyContent="center" gap="$3" padding="$6">
+          <Spinner size="large" />
+          <Text color={coworkUi.textSecondary}>Loading…</Text>
+        </YStack>
+      </AppPage>
+    )
+  }
 
   if (!isAuthenticated || !user) {
     return <AuthSignInFlow returnTo={String(coWorkRoutes.schedule)} />
@@ -532,8 +545,13 @@ export function ScheduleMeetingScreen() {
           toast.show('Meeting scheduled — open the lobby to resend invites', { tone: 'info' })
         }
       } else {
-        await clearFormDraft(MEETING_DRAFT_KEY)
         toast.show('Meeting scheduled', { tone: 'success' })
+      }
+
+      if (!isEditing) {
+        // Stop the draft saver before clearing, otherwise the debounce writes it back.
+        setDraftCleared(true)
+        await clearFormDraft(MEETING_DRAFT_KEY)
       }
 
       recordMeetingCode(meeting.meeting_code)
@@ -594,7 +612,7 @@ export function ScheduleMeetingScreen() {
             flex={1}
             numberOfLines={1}
           >
-            {isEditing ? 'Update Event' : 'Schedule Meeting'}
+            {isEditing ? 'Update Meeting' : 'Schedule Meeting'}
           </Text>
           <Button
             tone="ghost"

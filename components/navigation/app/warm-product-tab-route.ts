@@ -17,9 +17,23 @@ const PRODUCT_TAB_WARM_IMPORTS: Record<string, WarmImport> = {
   [String(commerceRoutes.home)]: () => import('~/commerce/screens/HomeScreen'),
   [String(commerceRoutes.shops)]: () => import('~/commerce/screens/ShopsBrowseScreen'),
   [String(communityRoutes.home)]: () => import('~/community/screens/CommunityFeedScreen'),
+  [String(communityRoutes.network)]: () => import('~/community/screens/NetworkScreen'),
+  [String(communityRoutes.jobs)]: () => import('~/community/screens/JobsScreen'),
+  [String(communityRoutes.groups)]: () => import('~/community/screens/GroupsScreen'),
+  [String(communityRoutes.companies)]: () => import('~/community/screens/CompaniesScreen'),
+  [String(communityRoutes.events)]: () => import('~/community/screens/EventsScreen'),
+  [String(communityRoutes.notifications)]: () => import('~/community/screens/NotificationsScreen'),
   [String(chatRoutes.home)]: () => import('~/chat/screens/ChatScreen'),
+  [String(chatRoutes.groups)]: () => import('~/chat/screens/ChatGroupsScreen'),
+  [String(chatRoutes.calls)]: () => import('~/chat/screens/CallHistoryScreen'),
   [String(classRoutes.home)]: () => import('~/class/screens/ClassesScreen'),
+  [String(classRoutes.video)]: () => import('~/class/screens/ClassesScreen'),
+  [String(classRoutes.audio)]: () => import('~/class/screens/ClassesScreen'),
+  [String(classRoutes.playlists)]: () => import('~/class/screens/PlaylistsScreen'),
   [String(coWorkRoutes.home)]: () => import('~/co-work/screens/CoWorkScreen'),
+  [String(coWorkRoutes.schedule)]: () => import('~/co-work/screens/ScheduleMeetingScreen'),
+  [String(coWorkRoutes.meetings)]: () => import('~/co-work/screens/CoWorkMeetingsScreen'),
+  [String(coWorkRoutes.join)]: () => import('~/co-work/screens/CoWorkJoinScreen'),
 }
 
 const warmedData = new Set<string>()

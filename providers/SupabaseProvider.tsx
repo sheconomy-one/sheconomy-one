@@ -77,7 +77,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       // USER_UPDATED can keep the same access token while profile metadata changes.
       setSession((previous) =>
-        event === 'USER_UPDATED' ? nextSession : stabilizeAuthSession(previous, nextSession),
+        stabilizeAuthSession(previous, nextSession, { replaceUser: event === 'USER_UPDATED' }),
       )
       setIsLoading(false)
       const currentUserId = nextSession?.user?.id ?? null

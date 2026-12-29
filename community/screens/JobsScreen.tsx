@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
@@ -23,6 +23,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { communityRoutes } from '~/lib/routes'
 import { QA } from '~/lib/qa/test-ids'
@@ -94,18 +95,34 @@ export function JobsScreen() {
   const [showMyApplications, setShowMyApplications] = useState(false)
   const [myApplications, setMyApplications] = useState<MyJobApplication[]>([])
 
-  const [items, setItems] = useState<JobListing[]>([])
+  const jobsMemoryKey = 'screen:jobs:default'
+  const cachedJobs = peekScreenMemory<{
+    items: JobListing[]
+    page: number
+    hasMore: boolean
+  }>(jobsMemoryKey)
+  const [items, setItems] = useState<JobListing[]>(cachedJobs?.items ?? [])
   const [savedJobs, setSavedJobs] = useState<JobListing[]>([])
-  const [page, setPage] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const [page, setPage] = useState(cachedJobs?.page ?? 0)
+  const [hasMore, setHasMore] = useState(cachedJobs?.hasMore ?? false)
+  const [isLoading, setIsLoading] = useState(!cachedJobs?.items.length)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const hasItemsRef = useRef((cachedJobs?.items.length ?? 0) > 0)
+  hasItemsRef.current = items.length > 0
+  const jobsUnfiltered =
+    !searchQuery &&
+    jobTypes.length === 0 &&
+    !experience &&
+    remote === 'any' &&
+    !company &&
+    !industry &&
+    datePosted === 'any'
 
   const load = useCallback(
     async (pageToLoad: number, append: boolean, silent = false) => {
       if (append) setIsLoadingMore(true)
-      else if (!silent) setIsLoading(true)
+      else if (!silent && !hasItemsRef.current) setIsLoading(true)
       try {
         const result = await searchJobs({
           search: searchQuery,
@@ -126,6 +143,13 @@ export function JobsScreen() {
         setItems((current) => (append ? [...current, ...result.items] : result.items))
         setHasMore(result.hasMore)
         setPage(pageToLoad)
+        if (!append && jobsUnfiltered) {
+          writeScreenMemory(jobsMemoryKey, {
+            items: result.items,
+            page: pageToLoad,
+            hasMore: result.hasMore,
+          })
+        }
       } catch {
         if (!append) {
           setItems([])
@@ -137,7 +161,7 @@ export function JobsScreen() {
         setIsLoadingMore(false)
       }
     },
-    [experience, jobTypes, remote, searchQuery],
+    [experience, jobsUnfiltered, jobTypes, remote, searchQuery],
   )
 
   useEffect(() => {
@@ -441,7 +465,7 @@ export function JobsScreen() {
         )}
       </CommunityCard>
 
-      {isLoading ? (
+      {isLoading && items.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>

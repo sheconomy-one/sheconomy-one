@@ -216,7 +216,7 @@ export function EventDetailScreen() {
         <EntityPageTabs
           tabs={[
             { id: 'about', label: 'About' },
-            { id: 'attendees', label: 'Attendees (${attendees})' },
+            { id: 'attendees', label: `Attendees (${attendees})` },
           ]}
           active={tab}
           onChange={(value) => setTab(value as Tab)}

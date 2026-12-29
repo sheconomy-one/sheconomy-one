@@ -43,7 +43,7 @@ export function UniversalLinksHost() {
     const timers = new Set<ReturnType<typeof setTimeout>>()
     let lastHandled: string | null = null
 
-    const routeIfNeeded = (path: string) => {
+    const routeIfNeeded = (path: string, attempt = 0) => {
       const timer = setTimeout(() => {
         timers.delete(timer)
         if (disposed) return
@@ -52,7 +52,10 @@ export function UniversalLinksHost() {
           return
         }
         void openAppPath(path)
-      }, HANDOFF_GRACE_MS)
+        // iOS can ignore the first push while guest sign-in is covering a
+        // gated route. Retry until the router lands on the incoming path.
+        if (attempt < 4) routeIfNeeded(path, attempt + 1)
+      }, attempt === 0 ? HANDOFF_GRACE_MS : 400)
       timers.add(timer)
     }
 

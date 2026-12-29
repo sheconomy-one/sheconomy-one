@@ -82,7 +82,7 @@ export function SponsoredAdsManagerScreen() {
         </YStack>
       ) : null}
 
-      {isLoading ? (
+      {isLoading && campaigns.length === 0 ? (
         <YStack padding="$8" alignItems="center">
           <Spinner size="large" />
         </YStack>

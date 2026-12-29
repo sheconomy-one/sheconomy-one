@@ -5,6 +5,7 @@ import { HtmlContent } from '~/commerce/components/HtmlContent'
 import { ListingSpecifications } from '~/commerce/components/ListingSpecifications'
 import { SeeMoreCollapse } from '~/commerce/components/SeeMoreCollapse'
 import { SectionTitle } from '~/commerce/components/SectionTitle'
+import { stripInternalListingReviewNotes } from '~/lib/listing/listing.utils'
 
 type ListingDetailsPanelProps = {
   description: string | null | undefined
@@ -24,12 +25,13 @@ export function ListingDetailsPanel({
   collapsible = true,
   title = 'Description',
 }: ListingDetailsPanelProps) {
-  const hasDescription = !!description?.trim()
+  const shopperDescription = stripInternalListingReviewNotes(description)
+  const hasDescription = !!shopperDescription.trim()
   const hasSpecifications = specifications.length > 0
 
   if (!hasDescription && !hasSpecifications) return null
 
-  const descriptionBody = hasDescription ? <HtmlContent html={description ?? ''} /> : null
+  const descriptionBody = hasDescription ? <HtmlContent html={shopperDescription} /> : null
 
   return (
     <YStack gap="$6" width="100%" paddingTop={showTitle ? '$2' : 0}>

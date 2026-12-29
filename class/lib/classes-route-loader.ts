@@ -39,11 +39,13 @@ export async function classesRouteLoader(
   publishSsrPageSeo(
     pageSeo({
       title:
-        mediaType === 'audio'
-          ? 'Audio Classes'
-          : mediaType === 'video'
-            ? 'Video Classes'
-            : 'Classes',
+        path === '/class' || path === '/class/'
+          ? 'Classes'
+          : mediaType === 'audio'
+            ? 'Audio Classes'
+            : mediaType === 'video'
+              ? 'Video Classes'
+              : 'Classes',
     }),
     path,
   )

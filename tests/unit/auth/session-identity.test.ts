@@ -53,4 +53,16 @@ describe('stabilizeAuthSession', () => {
   it('clears the session on sign-out', () => {
     expect(stabilizeAuthSession(session(), null)).toBeNull()
   })
+
+  it('keeps the previous session when recovery rewrites user.updated_at', () => {
+    const previous = session()
+    const next = session({}, { updated_at: '2026-12-29T00:00:00.000Z' })
+    expect(stabilizeAuthSession(previous, next)).toBe(previous)
+  })
+
+  it('replaces the user object on USER_UPDATED', () => {
+    const previous = session()
+    const next = session({}, { updated_at: '2026-12-29T00:00:00.000Z' })
+    expect(stabilizeAuthSession(previous, next, { replaceUser: true })).toBe(next)
+  })
 })

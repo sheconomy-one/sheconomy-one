@@ -420,3 +420,28 @@ export function prepareListingDataForSubmission(formData: Partial<ListingFormDat
 
   return payload as ListingInsert
 }
+
+/**
+ * Catalog QA sometimes writes review notes into the shopper-facing description.
+ * Strip that preamble so product pages only show the real listing copy.
+ */
+export function stripInternalListingReviewNotes(
+  description: string | null | undefined,
+): string {
+  const raw = description ?? ''
+  if (
+    !/Image Quality:/i.test(raw) ||
+    !/Review Status:/i.test(raw) ||
+    !/Reviewer Notes:/i.test(raw)
+  ) {
+    return raw
+  }
+
+  const status = raw.match(/Review Status:\s*[\s\S]*?(?:<\/p>|<br\s*\/?>|\n|$)/i)
+  if (!status || status.index == null) return raw
+
+  let rest = raw.slice(status.index + status[0].length)
+  rest = rest.replace(/^\s*(?:<p[^>]*>)?\s*Description\s*(?:<\/p>)?\s*/i, '')
+  const cleaned = rest.trim()
+  return cleaned || raw
+}

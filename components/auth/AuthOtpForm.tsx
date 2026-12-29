@@ -87,10 +87,13 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
           ? [required('Enter your email address.'), email()]
           : [
               required('Enter your mobile number.'),
-              (value: string) =>
-                !phoneRuntime || phoneRuntime.isValidPhone(value.trim())
+              (value: string) => {
+                const trimmed = value.trim()
+                if (!trimmed) return null
+                return !phoneRuntime || phoneRuntime.isValidPhone(trimmed)
                   ? null
-                  : 'Enter a valid mobile number.',
+                  : 'Enter a valid mobile number.'
+              },
             ],
       },
       otpCode: {
@@ -210,6 +213,13 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
       }
       return raw.toLowerCase()
     }
+    if (!raw) {
+      form.fields.identifier.touch()
+      form.fields.identifier.onChange(raw)
+      form.fields.identifier.validate()
+      setApiError('Enter your mobile number.')
+      return null
+    }
     if (!phoneRuntime?.isValidPhone(raw)) {
       form.fields.identifier.touch()
       form.fields.identifier.onChange(raw)
@@ -227,7 +237,6 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
     // A prior verify attempt must never permanently block "Continue".
     verifyingRef.current = false
     sendingRef.current = true
-    setIsSubmitting(true)
     setApiError(null)
 
     try {
@@ -251,6 +260,10 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
       form.fields.identifier.touch()
       const validated = resolveIdentifier(live)
       if (!validated) return
+
+      // Show "Sending code…" only after the identifier is valid so a bad
+      // email or phone never flashes a network state.
+      setIsSubmitting(true)
 
       const result = await sendAuthOtp({
         channel,

@@ -10,6 +10,7 @@ describe('route SEO defaults', () => {
     expect(resolveRouteSeo('/rewards').title).toBe('Rewards')
     expect(resolveRouteSeo('/cowork').canonicalPath).toBe('/co-work')
     expect(resolveRouteSeo('/blogs').canonicalPath).toBe('/blog')
+    expect(resolveRouteSeo('/class').title).toBe('Classes')
     expect(resolveRouteSeo('/class/video').title).toBe('Video Classes')
     expect(resolveRouteSeo('/shop').title).toBe('Discover Shops')
     expect(resolveRouteSeo('/shop').canonicalPath).toBe('/shops')
