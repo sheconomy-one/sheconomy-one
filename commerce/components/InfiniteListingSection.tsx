@@ -5,7 +5,6 @@ import type { Href } from 'one'
 import { Button, CardGridSkeleton, Text, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { PageSection } from '~/components/layout/FullWidthLayout'
-import { pressNavigate } from '~/components/navigation/AppLink'
 import type { ListingFeedKind, ListingSummary, PaginatedResult } from '~/lib/supabase/commerce'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useListingFeed } from '~/commerce/hooks/useListingFeed'
@@ -144,20 +143,7 @@ export function InfiniteListingSection({
             onSponsoredEvent={(item, event) => void sponsoredCommerce.track(item, event)}
           />
           {capped ? (
-            hasMore && actionHref ? (
-              <Button
-                tone="outline"
-                size="$3"
-                alignSelf="center"
-                borderRadius={999}
-                aria-label={`${actionLabel ?? 'See more'} ${title}`}
-                onPress={() => pressNavigate(actionHref)}
-              >
-                {actionLabel ?? 'See more'}
-              </Button>
-            ) : hasMore ? null : (
-              <LoadMoreEnd />
-            )
+            hasMore ? null : <LoadMoreEnd />
           ) : (
             <>
               <LoadMoreSentinel

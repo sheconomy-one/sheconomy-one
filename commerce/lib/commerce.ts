@@ -738,6 +738,7 @@ export async function fetchListingFeedPage(
     return { items: [], page, pageSize, hasMore: false, error: toUserFacingError(error, 'Could not load listings.') }
   }
 
+  const fetchedCount = ((data ?? []) as ListingRow[]).length
   let items = ((data ?? []) as ListingRow[]).map(mapListingRow)
   items = applyShopperPriceWindow(items, browseFilters)
   if (browseFilters.sort === 'price_asc' || browseFilters.sort === 'price_desc') {
@@ -748,7 +749,7 @@ export async function fetchListingFeedPage(
     items,
     page,
     pageSize,
-    hasMore: items.length === pageSize,
+    hasMore: fetchedCount === pageSize,
     error: null,
   }
 }
@@ -1914,6 +1915,7 @@ export async function fetchCategoryListingsPage(
     return { items: [], page, pageSize, hasMore: false, error: toUserFacingError(error, 'Could not load listings.') }
   }
 
+  const fetchedCount = ((data ?? []) as ListingRow[]).length
   let items = ((data ?? []) as ListingRow[]).map(mapListingRow)
   items = applyShopperPriceWindow(items, filters)
   if (filters?.sort === 'price_asc' || filters?.sort === 'price_desc') {
@@ -1924,7 +1926,7 @@ export async function fetchCategoryListingsPage(
     items,
     page,
     pageSize,
-    hasMore: items.length === pageSize,
+    hasMore: fetchedCount === pageSize,
     error: null,
   }
 }

@@ -320,7 +320,7 @@ export function CommunityFeedScreen({
                 <LoadMoreSentinel
                   hasMore={hasMore}
                   isLoadingMore={isLoadingMore}
-                  onLoadMore={onEndReached}
+                  onLoadMore={loadMore}
                   failed={!!error}
                 />
                 {!hasMore ? listFooter : null}

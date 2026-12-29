@@ -33,6 +33,10 @@ export function useCategoryListings({
   enabled = true,
   initialData,
 }: UseCategoryListingsOptions) {
+  // Route params rebuild the filters object every render. Key by value so
+  // pagination is not restarted (and frozen) on each parent paint.
+  const filterKey = JSON.stringify(filters ?? {})
+
   const fetchPage = useCallback(
     (page: number) => {
       if (!categoryId) {
@@ -44,12 +48,15 @@ export function useCategoryListings({
           error: 'Category not found',
         })
       }
-      return fetchCategoryListingsPage(categoryId, page, pageSize, filters)
+      const parsed = JSON.parse(filterKey) as ListingBrowseFilters
+      return fetchCategoryListingsPage(categoryId, page, pageSize, parsed)
     },
-    [categoryId, filters, pageSize],
+    [categoryId, filterKey, pageSize],
   )
 
-  const cacheKey = categoryId ? categoryListingsCacheKey(categoryId, filters) : undefined
+  const cacheKey = categoryId
+    ? categoryListingsCacheKey(categoryId, JSON.parse(filterKey) as ListingBrowseFilters)
+    : undefined
 
   return usePaginatedFeed<ListingSummary>({
     fetchPage,

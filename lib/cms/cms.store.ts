@@ -828,7 +828,7 @@ const cmsSlice = createSlice({
       .addCase(loadContents.rejected, (state, action) => {
         clearFetching(state)
         state.contentError = action.payload ?? 'Failed to load content.'
-        state.items = []
+        if (!action.meta.arg?.append) state.items = []
       })
       .addCase(loadContentById.pending, (state) => {
         setFetching(state)

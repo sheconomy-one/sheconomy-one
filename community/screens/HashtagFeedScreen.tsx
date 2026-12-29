@@ -4,7 +4,8 @@ import { Platform } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { useParams, useRouter } from 'one'
 
-import { LoadMoreEnd } from '~/commerce/components/LoadMoreSentinel'
+import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
+import { isWebRuntime } from '~/lib/platform/capabilities'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { FeedPostCard } from '~/community/components/FeedPostCard'
 import { PostSheetHostProvider } from '~/community/components/PostSheetHost'
@@ -192,8 +193,8 @@ export function HashtagFeedScreen() {
 
   return (
     <PostSheetHostProvider>
-    <CommunityShell scroll={false}>
-      <YStack flex={1} minHeight={0} width="100%">
+    <CommunityShell scroll={isWebRuntime()}>
+      <YStack flex={isWebRuntime() ? undefined : 1} minHeight={isWebRuntime() ? undefined : 0} width="100%">
         {isLoading && items.length === 0 ? (
           <YStack alignItems="center" paddingVertical="$8">
             {listHeader}
@@ -227,6 +228,24 @@ export function HashtagFeedScreen() {
               </Text>
             </YStack>
           </YStack>
+        ) : isWebRuntime() ? (
+          <YStack width="100%" gap="$3">
+            {listHeader}
+            {items.map((item) => (
+              <YStack key={item.id} width="100%" paddingBottom={12}>
+                <FeedPostCard post={item} />
+              </YStack>
+            ))}
+            <LoadMoreSentinel
+              hasMore={hasMore}
+              isLoadingMore={isLoadingMore}
+              onLoadMore={() => {
+                if (hasMore && !isLoadingMore && !error) loadMore()
+              }}
+              failed={!!error}
+            />
+            {!hasMore ? <LoadMoreEnd /> : null}
+          </YStack>
         ) : (
           <ListSheetHost>
           <FlashList
@@ -235,13 +254,17 @@ export function HashtagFeedScreen() {
             keyExtractor={(item) => item.id}
             ListHeaderComponent={listHeader}
             ListFooterComponent={
-              !hasMore ? (
-                <LoadMoreEnd />
-              ) : error && !isLoadingMore ? (
-                <Button tone="outline" alignSelf="center" marginVertical="$3" onPress={() => loadMore()}>
-                  Try loading more
-                </Button>
-              ) : null
+              <>
+                <LoadMoreSentinel
+                  hasMore={hasMore}
+                  isLoadingMore={isLoadingMore}
+                  onLoadMore={() => {
+                    if (hasMore && !isLoadingMore && !error) loadMore()
+                  }}
+                  failed={!!error}
+                />
+                {!hasMore ? <LoadMoreEnd /> : null}
+              </>
             }
             onEndReached={() => {
               if (hasMore && !isLoadingMore && !error) loadMore()
@@ -250,7 +273,6 @@ export function HashtagFeedScreen() {
             drawDistance={500}
             style={{ flex: 1 }}
             contentContainerStyle={{
-              // Only mobile web overlays the tab bar on top of this list.
               paddingBottom:
                 12 + (Platform.OS === 'web' && !hasSideRails ? mobileTabBarOffset : 0),
             }}
