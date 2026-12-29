@@ -4,7 +4,7 @@ import { Platform } from 'react-native'
 import { BlogCard } from '~/blog/components/BlogCard'
 import { BlogCategoryFilter } from '~/blog/components/BlogCategoryFilter'
 import { BlogFeaturedCard } from '~/blog/components/BlogFeaturedCard'
-import { BlogPagination } from '~/blog/components/BlogPagination'
+import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { BlogPostsGrid } from '~/blog/components/BlogPostsGrid'
 import { BlogSearch } from '~/blog/components/BlogSearch'
 import { BlogFeaturedSkeleton, BlogListSkeleton } from '~/blog/components/BlogSkeletons'
@@ -111,6 +111,8 @@ export function BlogListScreen({
         ascending,
         page,
         limit: POSTS_PER_PAGE,
+        append: page > 1,
+        replaceFilters: page === 1,
         author_id: undefined,
         vendor_id: undefined,
         is_featured: undefined,
@@ -151,8 +153,8 @@ export function BlogListScreen({
   const hasFilters =
     !!search || !!categoryId || activeTags.length > 0 || sort !== 'published_at:desc'
 
-  const featuredPost =
-    !hasFilters && page === 1 ? (items.find((p) => p.is_featured) ?? null) : null
+  const featuredPost = !hasFilters ? (items.find((p) => p.is_featured) ?? null) : null
+  const hasMorePosts = !!contentMeta?.hasNextPage
   const regularPosts = featuredPost ? items.filter((p) => p.id !== featuredPost.id) : items
 
   const filterPanel = (
@@ -397,12 +399,15 @@ export function BlogListScreen({
                   ))}
                 </BlogPostsGrid>
               )}
-              <BlogPagination
-                meta={contentMeta}
-                onPageChange={(p) => {
-                  setPage(p)
+              <LoadMoreSentinel
+                hasMore={hasMorePosts}
+                isLoadingMore={isFetching && items.length > 0}
+                onLoadMore={() => {
+                  if (!isFetching && hasMorePosts) setPage((current) => current + 1)
                 }}
+                failed={!!contentError}
               />
+              {!hasMorePosts && regularPosts.length > 0 ? <LoadMoreEnd /> : null}
             </YStack>
           )}
 

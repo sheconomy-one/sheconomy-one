@@ -111,10 +111,24 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
       requestAnimationFrame(restore)
     }
     const frame = requestAnimationFrame(restore)
+    const stopRestore = () => {
+      cancelled = true
+      restoringRef.current = false
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('wheel', stopRestore, { passive: true })
+      window.addEventListener('touchmove', stopRestore, { passive: true })
+      window.addEventListener('keydown', stopRestore)
+    }
     return () => {
       cancelled = true
       restoringRef.current = false
       cancelAnimationFrame(frame)
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('wheel', stopRestore)
+        window.removeEventListener('touchmove', stopRestore)
+        window.removeEventListener('keydown', stopRestore)
+      }
       const y =
         useDocumentScroll && typeof window !== 'undefined' ? window.scrollY : lastYRef.current
       if (y > 0) rememberScroll(pathname, y)
@@ -127,6 +141,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
       lastYRef.current = window.scrollY
       if (!restoringRef.current) rememberScroll(pathname, window.scrollY)
       setScrollY(window.scrollY)
+      notifyViewportChanged()
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {

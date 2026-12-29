@@ -1,5 +1,5 @@
 import { usePathname } from 'one'
-import { Platform } from 'react-native'
+import { Platform, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { useRef, useState, type ElementRef } from 'react'
 
 import { CommunityLeftSidebar } from '~/community/components/CommunityLeftSidebar'
@@ -14,6 +14,8 @@ import { usePullToRefresh } from '~/hooks/usePullToRefresh'
 import { LAYOUT_STRETCH, scrollHostTransformReset } from '~/lib/layout/styles'
 import { useScrollMemory } from '~/hooks/useScrollMemory'
 import { isCommunityPath } from '~/lib/routes'
+import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
+import { notifyViewportChanged } from '~/lib/layout/viewport-scroll'
 
 import type { ReactNode } from 'react'
 
@@ -57,6 +59,12 @@ export function CommunityShell({
   const [nativeSlotHeight, setNativeSlotHeight] = useState(0)
   const scrollRef = useRef<ElementRef<typeof ScrollView> | null>(null)
   const rememberCommunityScroll = useScrollMemory(pathname ?? '', scrollRef, scroll)
+  const { setScrollY } = useAppBarScroll()
+  const onCommunityScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    rememberCommunityScroll(event)
+    setScrollY(event.nativeEvent.contentOffset.y)
+    notifyViewportChanged()
+  }
   const showSidebars = isCommunityPath(pathname)
   const { refreshControl, webPullHandlers } = usePullToRefresh({
     onRefresh: scroll ? onRefresh : undefined,
@@ -131,7 +139,7 @@ export function CommunityShell({
                 minHeight={0}
                 showsVerticalScrollIndicator
                 refreshControl={refreshControl}
-                onScroll={rememberCommunityScroll}
+                onScroll={onCommunityScroll}
                 scrollEventThrottle={16}
                 {...(webPullHandlers as object)}
                 style={

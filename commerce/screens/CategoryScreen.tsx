@@ -72,22 +72,27 @@ export function CategoryScreen({
     }
   }, [slug, initial?.category, initial?.error])
 
+  const initialListings = useMemo(() => {
+    if (
+      !initial?.category?.category_id ||
+      category?.category_id !== initial.category.category_id ||
+      initial.listings.length === 0
+    ) {
+      return undefined
+    }
+    return {
+      items: initial.listings,
+      page: 0,
+      pageSize: initial.listings.length,
+      hasMore: initial.hasMore,
+      error: initial.error,
+    }
+  }, [category?.category_id, initial])
   const listingsFeed = useCategoryListings({
     categoryId: category?.category_id,
     filters,
     enabled: !!category?.category_id,
-    initialData:
-      initial?.category?.category_id &&
-      category?.category_id === initial.category.category_id &&
-      initial.listings.length > 0
-        ? {
-            items: initial.listings,
-            page: 0,
-            pageSize: initial.listings.length,
-            hasMore: initial.hasMore,
-            error: initial.error,
-          }
-        : undefined,
+    initialData: initialListings,
   })
   const sponsored = useSponsoredCommerce({
     placement: 'commerce_browse',
