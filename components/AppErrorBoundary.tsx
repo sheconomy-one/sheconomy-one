@@ -7,7 +7,10 @@ import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-fa
 import { commerceRoutes } from '~/lib/routes'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { replaceApp } from '~/lib/platform/navigate'
-import { recoverStaleChunk } from '~/lib/platform/recover-stale-chunk'
+import {
+  isStaleChunkError,
+  recoverStaleChunkAfterRetry,
+} from '~/lib/platform/recover-stale-chunk'
 
 type Props = {
   children: ReactNode
@@ -187,13 +190,22 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): Partial<State> | null {
     if (Platform.OS === 'web' && isBenignDomMutationError(error)) {
-      return { error: null, supportRef: null, componentStack: null, remountKey: Date.now() }
+      // Keep the current tree. Remounting the root resets scroll and looks like a reload.
+      return { error: null, supportRef: null, componentStack: null }
+    }
+    if (Platform.OS === 'web' && isStaleChunkError(error)) {
+      return { error: null, supportRef: null, componentStack: null }
     }
     return { error, supportRef: buildSupportRef('APP') }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (Platform.OS === 'web' && recoverStaleChunk(error)) return
+    if (Platform.OS === 'web' && isStaleChunkError(error)) {
+      void recoverStaleChunkAfterRetry(error).then((reloaded) => {
+        if (!reloaded) this.setState({ remountKey: Date.now() })
+      })
+      return
+    }
     if (Platform.OS === 'web' && isBenignDomMutationError(error)) {
       logger.warn('Recovered from benign DOM mutation error', {
         scope: this.props.scope,

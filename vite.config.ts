@@ -451,30 +451,71 @@ export function parseWebBuildErrors(input) {
               )
             },
             // Route import failures currently render `default: () => null` (blank tab).
-            // Reload once so a deploy cannot leave Chat → Community empty.
+            // Retry the chunk first so a transient miss cannot reload the whole app.
             'dist/esm/router/useViteRoutes.mjs': (contents) => {
-              if (!contents || contents.includes('sheconomy-stale-chunk-recover')) return
-              return contents.replace(
-                /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
-                `console.error(\`Error loading route\`, id, err, new Error().stack);
-        // sheconomy-stale-chunk-recover: blank route → reload current deploy
+              if (!contents || contents.includes('sheconomy-stale-chunk-retry')) return
+              const retryCatch = `console.error(\`Error loading route\`, id, err, new Error().stack);
+        // sheconomy-stale-chunk-retry: retry before blanking or reloading
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+          try {
+            const val = await routesSync[id]();
+            loadedRoutes[id] = val;
+            delete promises[id];
+            return val;
+          } catch {}
+        }
         try { globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__?.(err); } catch {}
         loadedRoutes[id] = {
           default: () => null
-        };`,
+        };`
+              let next = contents
+              if (next.includes('sheconomy-stale-chunk-recover')) {
+                next = next.replace(
+                  /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*\/\/ sheconomy-stale-chunk-recover: blank route → reload current deploy\s*try \{ globalThis\.__SHECONOMY_RECOVER_STALE_CHUNK__\?\.\(err\); \} catch \{\}\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
+                  retryCatch,
+                )
+              } else {
+                next = next.replace(
+                  /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
+                  retryCatch,
+                )
+              }
+              return next.replace(
+                /\.catch\(err => \{(\s*console\.error\(`Error loading route`)/,
+                '.catch(async err => {$1',
               )
             },
             'dist/cjs/router/useViteRoutes.cjs': (contents) => {
-              if (!contents || contents.includes('sheconomy-stale-chunk-recover')) return
-              return contents.replace(
-                /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
-                `console.error(\`Error loading route\`, id, err, new Error().stack);
-        // sheconomy-stale-chunk-recover: blank route → reload current deploy
+              if (!contents || contents.includes('sheconomy-stale-chunk-retry')) return
+              const retryCatch = `console.error(\`Error loading route\`, id, err, new Error().stack);
+        // sheconomy-stale-chunk-retry: retry before blanking or reloading
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+          try {
+            const val = await routesSync[id]();
+            loadedRoutes[id] = val;
+            delete promises[id];
+            return val;
+          } catch {}
+        }
         try { globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__?.(err); } catch {}
         loadedRoutes[id] = {
           default: () => null
-        };`,
-              )
+        };`
+              let next = contents
+              if (next.includes('sheconomy-stale-chunk-recover')) {
+                next = next.replace(
+                  /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*\/\/ sheconomy-stale-chunk-recover: blank route → reload current deploy\s*try \{ globalThis\.__SHECONOMY_RECOVER_STALE_CHUNK__\?\.\(err\); \} catch \{\}\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
+                  retryCatch,
+                )
+              } else {
+                next = next.replace(
+                  /console\.error\(`Error loading route`, id, err, new Error\(\)\.stack\);\s*loadedRoutes\[id\] = \{\s*default: \(\) => null\s*\};/,
+                  retryCatch,
+                )
+              }
+              return next.replace(/\.catch\(err => \{(\s*console\.error\(`Error loading route`)/, '.catch(async err => {$1')
             },
             // Never hard-reload the SPA shell when One marks a deploy "stale".
             // Also never block tab/link navigation on cold preload waterfalls (100+ modules).

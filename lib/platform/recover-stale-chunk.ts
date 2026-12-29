@@ -2,6 +2,7 @@ import { Platform } from 'react-native'
 
 const RELOAD_GUARD_KEY = 'sheconomy:chunk-reload'
 const RELOAD_GUARD_MS = 30_000
+const RETRY_ATTEMPTS = 3
 
 function canUseBrowserReload(): boolean {
   return (
@@ -36,6 +37,40 @@ export function isStaleChunkError(error: unknown): boolean {
     /Loading chunk [\w-]+ failed/i.test(message) ||
     /Unable to preload CSS/i.test(message)
   )
+}
+
+export function chunkUrlFromError(error: unknown): string | null {
+  const message = errorMessage(error)
+  const absolute = message.match(/https?:\/\/[^\s)'"]+/)
+  if (absolute?.[0]) return absolute[0]
+  const rooted = message.match(/\/assets\/[^\s)'"]+/)
+  return rooted?.[0] ?? null
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+/**
+ * Retry a failed deploy chunk before treating the tab as stale.
+ * A transient network miss must not reload the whole app.
+ */
+export async function retryStaleChunk(error: unknown, attempts = RETRY_ATTEMPTS): Promise<boolean> {
+  if (!canUseBrowserReload() || !isStaleChunkError(error)) return false
+  const url = chunkUrlFromError(error)
+  if (!url) return false
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      await import(/* @vite-ignore */ url)
+      return true
+    } catch {
+      await wait(250 * (attempt + 1))
+    }
+  }
+  return false
 }
 
 function readGuard(): number {
@@ -82,23 +117,40 @@ export function recoverStaleChunk(error?: unknown): boolean {
   return true
 }
 
+/** Retry the missing chunk, then reload only if the deploy is still unreachable. */
+export async function recoverStaleChunkAfterRetry(error?: unknown): Promise<boolean> {
+  if (error !== undefined && !isStaleChunkError(error)) return false
+  if (error !== undefined && (await retryStaleChunk(error))) return false
+  return recoverStaleChunk(error)
+}
+
 let installed = false
 
 /** Catch route and lazy-import failures that would otherwise paint a blank tab. */
 export function installStaleChunkRecovery(): void {
   if (installed || !canUseBrowserReload()) return
   installed = true
-  globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__ = recoverStaleChunk
+  // Route loaders call this after their own retries. Keep the tab alive until
+  // the chunk retry finishes; reload stays the last resort.
+  globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__ = (error?: unknown) => {
+    void recoverStaleChunkAfterRetry(error)
+    return false
+  }
 
   window.addEventListener('vite:preloadError', (event) => {
     const preloadEvent = event as Event & { payload?: unknown }
-    if (recoverStaleChunk(preloadEvent.payload ?? preloadEvent)) {
-      event.preventDefault()
+    const reason = preloadEvent.payload ?? preloadEvent
+    // Keep the current page. A later route import retries; reload is last resort.
+    event.preventDefault()
+    if (isStaleChunkError(reason)) {
+      void retryStaleChunk(reason)
     }
   })
 
   window.addEventListener('unhandledrejection', (event) => {
-    if (recoverStaleChunk(event.reason)) event.preventDefault()
+    if (!isStaleChunkError(event.reason)) return
+    event.preventDefault()
+    void recoverStaleChunkAfterRetry(event.reason)
   })
 }
 

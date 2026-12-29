@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
-import { recoverStaleChunk } from '~/lib/platform/recover-stale-chunk'
+import { recoverStaleChunkAfterRetry } from '~/lib/platform/recover-stale-chunk'
 
 const resolvedScreens = new WeakMap<
   () => Promise<{ default: ComponentType<any> }>,
@@ -25,9 +25,16 @@ export function lazyRouteScreen<P extends object>(
           resolvedScreens.set(loader, module.default)
           if (!cancelled) setScreen(() => module.default)
         })
-        .catch((error) => {
-          recoverStaleChunk(error)
-          if (!cancelled) setFailed(true)
+        .catch(async (error) => {
+          try {
+            const module = await loader()
+            resolvedScreens.set(loader, module.default)
+            if (!cancelled) setScreen(() => module.default)
+            return
+          } catch {
+            await recoverStaleChunkAfterRetry(error)
+            if (!cancelled) setFailed(true)
+          }
         })
       return () => {
         cancelled = true

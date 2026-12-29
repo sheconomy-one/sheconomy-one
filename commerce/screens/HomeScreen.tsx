@@ -164,6 +164,7 @@ function HomeListingRails({
 
       <InfiniteListingSection
         kind="latest"
+        maxItems={HOME_SECTION_LIMIT}
         title="New arrivals"
         actionLabel="See more"
         actionHref={commerceRoutes.browse('latest')}

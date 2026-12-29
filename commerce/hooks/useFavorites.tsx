@@ -105,13 +105,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     async (listingId: string) => {
       const isSaved = favoriteIds.includes(listingId)
 
-      if (user) {
+      if (userId) {
         if (isSaved) {
-          const { error } = await removeWishlistItem(user.id, listingId)
+          const { error } = await removeWishlistItem(userId, listingId)
           if (error) return
           setFavoriteIds((current) => current.filter((id) => id !== listingId))
         } else {
-          const { error } = await addWishlistItem(user.id, listingId)
+          const { error } = await addWishlistItem(userId, listingId)
           if (error) return
           setFavoriteIds((current) => [listingId, ...current.filter((id) => id !== listingId)])
         }
@@ -127,7 +127,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         return next
       })
     },
-    [favoriteIds, user],
+    [favoriteIds, userId],
   )
 
   const value = useMemo(
