@@ -71,6 +71,19 @@ const TONE_THEME: Partial<Record<ButtonTone, ThemeName>> = {
   destructive: 'red',
 }
 
+/** Join interpolated label pieces so the button gap does not split them apart. */
+function mergeLabelParts(children: unknown): unknown {
+  if (!Array.isArray(children)) return children
+  const merged: unknown[] = []
+  for (const child of children.flat()) {
+    const isText = typeof child === 'string' || typeof child === 'number'
+    const last = merged[merged.length - 1]
+    if (isText && typeof last === 'string') merged[merged.length - 1] = last + child
+    else merged.push(isText ? String(child) : child)
+  }
+  return merged.length === 1 && typeof merged[0] === 'string' ? merged[0] : merged
+}
+
 /**
  * Premium button — five semantic tones on top of Tamagui's 'Button'
  * primitive. Tamagui already gives us size (`$1`…`$10`), `circular`,
@@ -114,6 +127,7 @@ export const Button = forwardRef<any, ButtonProps>(function Button(
       {...({ type: 'button' } as object)}
       {...(chromeless ? CHROMELESS_STYLE : TONE_STYLE[tone])}
       {...props}
+      children={mergeLabelParts(props.children)}
       {...webA11y}
     />
   )

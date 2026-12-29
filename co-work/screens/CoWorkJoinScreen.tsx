@@ -30,6 +30,7 @@ import { controlGradientStyle, pageGradientStyle } from '~/lib/platform/crossSty
 import { coWorkRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useQueryParam } from '~/hooks/useQueryParams'
 
 export function CoWorkJoinScreen() {
   const { ui: coworkUi, gradients: coworkGradients, shadows: coworkShadows } = useCoWorkTheme()
@@ -41,6 +42,12 @@ export function CoWorkJoinScreen() {
   const recentCodes = useRecentMeetingCodes()
 
   const [joinCode, setJoinCode] = useState('')
+  const linkedCode = useQueryParam('code')
+
+  useEffect(() => {
+    const code = linkedCode ? meetingCodeFromInput(linkedCode) : ''
+    if (code) setJoinCode(code)
+  }, [linkedCode])
   const [displayName, setDisplayName] = useState(
     () => profile?.full_name?.trim() || profile?.username?.trim() || '',
   )

@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAppToast } from '~/components/ui/useAppToast'
@@ -142,8 +142,27 @@ export function DictationProvider({ children }: { children: ReactNode }) {
 
   const stop = useCallback(async () => {
     setInterim('')
+    setPendingStart(false)
     await speech.stop()
   }, [speech])
+
+  const stopRef = useRef(stop)
+  stopRef.current = stop
+
+  const releaseTarget = useCallback((id: string) => {
+    if (targetRef.current?.id !== id) return
+    targetRef.current = null
+    setFocusedId(null)
+    void stopRef.current()
+  }, [])
+
+  useEffect(() => {
+    if (!speech.listening || Platform.OS === 'web') return
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') void stopRef.current()
+    })
+    return () => sub.remove()
+  }, [speech.listening])
 
   const toggle = useCallback(async () => {
     if (speech.listening) await stop()
@@ -169,6 +188,7 @@ export function DictationProvider({ children }: { children: ReactNode }) {
       clearError: speech.clearError,
       focusTarget,
       blurTarget,
+      releaseTarget,
     }),
     [
       speech.supported,
@@ -182,6 +202,7 @@ export function DictationProvider({ children }: { children: ReactNode }) {
       toggle,
       focusTarget,
       blurTarget,
+      releaseTarget,
     ],
   )
 

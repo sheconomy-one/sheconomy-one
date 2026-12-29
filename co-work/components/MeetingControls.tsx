@@ -293,6 +293,13 @@ function SplitControlButton({
   )
 }
 
+const CONTROL_SHORT_LABELS: Record<string, string> = {
+  Participants: 'People',
+  Whiteboard: 'Board',
+  'Show captions': 'Captions',
+  'Stop recording': 'Stop rec.',
+}
+
 function ControlButton({
   label,
   icon: Icon,
@@ -350,8 +357,9 @@ function ControlButton({
     <YStack
       alignItems="center"
       gap={4}
-      minWidth={minWidth ?? (compact ? 48 : 48)}
-      maxWidth={maxWidth ?? (compact ? 68 : 70)}
+      width={compact ? 60 : 72}
+      minWidth={minWidth ?? (compact ? 60 : 72)}
+      maxWidth={maxWidth ?? (compact ? 60 : 72)}
       flexShrink={0}
       flexGrow={0}
     >
@@ -445,7 +453,7 @@ function ControlButton({
         lineHeight={compact ? 12 : 14}
         style={palette.labelShadow ? { textShadow: palette.labelShadow } : undefined}
       >
-        {label}
+        {CONTROL_SHORT_LABELS[label] ?? label}
       </Text>
     </YStack>
   )

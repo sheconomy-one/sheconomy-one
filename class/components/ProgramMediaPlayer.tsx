@@ -1,7 +1,7 @@
 import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Image, Platform } from 'react-native'
 
-import { classProgramPlayerMaxHeight } from '~/class/lib/program-player-layout'
+import { classProgramPlayerMaxHeight, classProgramPlayerMaxWidth } from '~/class/lib/program-player-layout'
 import { extractYoutubeVideoId, getProgramThumbnailUrl, type Program } from '~/class/lib/programs'
 
 const MediaLightbox = lazy(() =>
@@ -37,9 +37,16 @@ export function ProgramMediaPlayer(props: ProgramMediaPlayerProps) {
   const { width, height } = useStableWindowDimensions()
   const maxHeight = classProgramPlayerMaxHeight(width, height)
   const player = <ProgramMediaPlayerFrame {...props} />
-  if (maxHeight == null) return player
+  const isAudioOnly = !props.program.video_url && !!props.program.audio_url
+  if (maxHeight == null || isAudioOnly) return player
   return (
-    <YStack width="100%" height={maxHeight} maxHeight={maxHeight} overflow="hidden" borderRadius={12}>
+    <YStack
+      width="100%"
+      maxWidth={classProgramPlayerMaxWidth(maxHeight)}
+      alignSelf="flex-start"
+      overflow="hidden"
+      borderRadius={12}
+    >
       {player}
     </YStack>
   )
@@ -122,7 +129,14 @@ function ProgramMediaPlayerFrame({
     return (
       <Suspense
         fallback={
-          poster ? (
+          poster && Platform.OS !== 'web' ? (
+            <Image
+              source={{ uri: poster }}
+              style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }}
+              resizeMode="cover"
+              accessibilityLabel={program.title}
+            />
+          ) : poster ? (
             createElement('img', {
               src: poster,
               alt: program.title,

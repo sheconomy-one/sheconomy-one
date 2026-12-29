@@ -27,6 +27,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { AdminBlueTickQueue } from '~/features/admin/components/AdminBlueTickQueue'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
@@ -1228,7 +1229,7 @@ function FilterSelect({
 
 function UserAvatar({ user, size }: { user: ProfileRow; size: number }) {
   if (user.avatar_url) {
-    return <Image source={{ uri: user.avatar_url }} width={size} height={size} borderRadius={999} backgroundColor="$color3" />
+    return <Image source={{ uri: normalizePublicMediaUrl(user.avatar_url) }} width={size} height={size} borderRadius={999} backgroundColor="$color3" />
   }
 
   return (

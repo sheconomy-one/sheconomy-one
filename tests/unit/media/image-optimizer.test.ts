@@ -45,6 +45,16 @@ describe('image optimizer', () => {
     expect(icon.headers.get('content-type')).toBe('image/png')
   }, 30_000)
 
+  it('serves WebP photos that jimp cannot decode', async () => {
+    const source =
+      'https://dfasp73o8frrg.cloudfront.net/profile-avatars/f893b95a-6ab5-4032-8cb3-22489afe07aa/avatar-1776345696487.webp'
+    const res = await optimizeDisplayImage(
+      new Request(`http://localhost:8081/api/image?u=${encodeURIComponent(source)}&w=160&q=72`),
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/webp')
+  }, 20_000)
+
   it('returns 404 when the resize library is unavailable', async () => {
     const source =
       'https://dfasp73o8frrg.cloudfront.net/listing-images/17b57bce-e772-42df-afc1-f560c6c8b902/1788353627206-fqum0adu.jpg'

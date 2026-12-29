@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 
 import { TextArea } from '~/components/ui/Input'
 import { useAppToast } from '~/components/ui/useAppToast'
@@ -93,7 +93,7 @@ export function VendorOperationsScreen({ kind }: { kind: VendorOperationsKind })
       toast.show('No data to export', { tone: 'info' })
       return
     }
-    await Share.share({ title: `${title} export`, message: csv })
+    await exportCsv(`${title} export`, csv)
   }
 
   async function submitReply(type: 'review' | 'inquiry', id: string, close = false) {

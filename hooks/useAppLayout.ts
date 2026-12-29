@@ -36,7 +36,10 @@ export function useAppLayout() {
         ? APP_LAYOUT.railPaddingTablet
         : APP_LAYOUT.railPaddingMobile
 
-  const mobileTabBarOffset = APP_LAYOUT.mobileTabBarHeight + insets.bottom
+  // Mirrors the dock's bottom padding in `AppMobileBottomTabs`.
+  const mobileTabBarOffset =
+    APP_LAYOUT.mobileTabBarHeight +
+    (insets.bottom > 0 ? insets.bottom : Platform.OS === 'ios' ? 4 : 2)
 
   /**
    * Content sits beside a side rail — community sidebars, settings nav, Manage

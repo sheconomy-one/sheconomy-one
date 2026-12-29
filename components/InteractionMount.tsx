@@ -12,12 +12,16 @@ export function InteractionMount({
   children,
   fallback = null,
   idleMs = 3000,
+  immediate = false,
 }: {
   children: ReactNode
   fallback?: ReactNode
   idleMs?: number
+  /** Mount now and stay mounted, so toggling this never remounts children. */
+  immediate?: boolean
 }) {
-  const [ready, setReady] = useState(Platform.OS !== 'web')
+  const [ready, setReady] = useState(Platform.OS !== 'web' || immediate)
+  if (immediate && !ready) setReady(true)
 
   useEffect(() => {
     if (Platform.OS !== 'web' || ready) return
@@ -35,6 +39,6 @@ export function InteractionMount({
     }
   }, [idleMs, ready])
 
-  if (!ready) return <>{fallback}</>
+  if (!ready && !immediate) return <>{fallback}</>
   return <>{children}</>
 }

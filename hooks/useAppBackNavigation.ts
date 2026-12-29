@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 import { startTransition, useCallback, useRef } from 'react'
-import { usePathname, useRouter } from 'one'
+import { useGlobalSearchParams, usePathname, useRouter } from 'one'
 import type { Href } from 'one'
 
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -10,7 +10,8 @@ import {
   shouldShowMobileBack,
 } from '~/lib/navigation/mobile-back'
 import { navigateApp } from '~/lib/platform/navigate'
-import { commerceRoutes, communityRoutes, routes } from '~/lib/routes'
+import { getSearchParam } from '~/lib/platform/url'
+import { commerceRoutes, communityRoutes, routes, vendorRoutes } from '~/lib/routes'
 
 /**
  * Shared back navigation for app chrome (web, iOS, and Android).
@@ -21,7 +22,14 @@ export function useAppBackNavigation() {
   const router = useRouter()
   const { isDesktop } = useAppLayout()
   const showBack = shouldShowMobileBack(pathname)
-  const fallbackHref = resolveBackFallback(pathname, isDesktop)
+  const params = useGlobalSearchParams() as Record<string, string | string[] | undefined>
+  const onVendorSettings = pathname.replace(/\/$/, '') === '/vendor/settings'
+  const rawSection = onVendorSettings ? (getSearchParam('section') ?? params?.section) : null
+  const settingsSection = Array.isArray(rawSection) ? rawSection[0] : rawSection
+  const fallbackHref =
+    settingsSection && settingsSection !== 'hub'
+      ? vendorRoutes.settings
+      : resolveBackFallback(pathname, isDesktop)
   const navigatingRef = useRef(false)
 
   const goBack = useCallback(() => {
@@ -68,11 +76,13 @@ export function useAppBackNavigation() {
       // Web SPAs / Slot stacks sometimes report canGoBack but back() no-ops.
       // If the path hasn't changed shortly after, fall back to the parent route.
       if (Platform.OS === 'web') {
+        const fromSearch = window.location.search
         window.setTimeout(() => {
           navigatingRef.current = false
           const current = window.location.pathname.replace(/\/$/, '') || '/'
           const expected = fromPath.replace(/\/$/, '') || '/'
-          if (current === expected) {
+          // Query-only steps (e.g. `?section=`) are real history moves too.
+          if (current === expected && window.location.search === fromSearch) {
             navigateApp(fallbackHref)
           }
         }, 120)

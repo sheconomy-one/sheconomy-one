@@ -36,6 +36,7 @@ type ListingBrowseViewProps = {
   emptyMessage?: string
   hideHeader?: boolean
   showQuickAdd?: boolean
+  keepAll?: boolean
   sponsoredItems?: SponsoredCommerceItem[]
   onSponsoredEvent?: (
     item: SponsoredCommerceItem,
@@ -58,6 +59,7 @@ export function ListingBrowseView({
   emptyMessage = 'No listings found.',
   hideHeader = false,
   showQuickAdd = false,
+  keepAll = false,
   sponsoredItems,
   onSponsoredEvent,
 }: ListingBrowseViewProps) {
@@ -166,6 +168,7 @@ export function ListingBrowseView({
             listings={items}
             columns={gridColumns as 2 | 3 | 4 | 5 | 6}
             showQuickAdd={showQuickAdd}
+            keepAll={keepAll}
             priorityCount={4}
             firstPaintCount={8}
             sponsoredItems={sponsoredItems}
@@ -175,6 +178,7 @@ export function ListingBrowseView({
             hasMore={hasMore}
             isLoadingMore={isLoadingMore}
             onLoadMore={onLoadMore}
+            failed={!!error}
           />
           {!hasMore && !error ? <LoadMoreEnd /> : null}
           {isLoadingMore ? (

@@ -67,19 +67,43 @@ export const CALL_AUDIO_CAPTURE = {
   echoCancellation: true,
   noiseSuppression: true,
   autoGainControl: true,
+  channelCount: 1,
 } as const
+
+/** Chrome/Safari sometimes ignore boolean `audio: true`; always send explicit AEC flags. */
+export function callAudioTrackConstraints(
+  capture: MediaTrackConstraints = CALL_AUDIO_CAPTURE,
+): MediaTrackConstraints {
+  const noiseSuppression = capture.noiseSuppression !== false
+  const constraints: MediaTrackConstraints & { voiceIsolation?: boolean } = {
+    ...capture,
+    echoCancellation: capture.echoCancellation !== false,
+    noiseSuppression,
+    autoGainControl: capture.autoGainControl !== false,
+    channelCount: 1,
+  }
+  const supported =
+    typeof navigator !== 'undefined' && typeof document !== 'undefined'
+      ? (navigator.mediaDevices?.getSupportedConstraints?.() as
+          | (MediaTrackSupportedConstraints & { voiceIsolation?: boolean })
+          | undefined)
+      : undefined
+  if (supported?.voiceIsolation) constraints.voiceIsolation = noiseSuppression
+  return constraints
+}
 
 /** Resolve mic capture constraints from persisted meeting media prefs (Original Sound). */
 export async function resolveCallAudioCapture(): Promise<{
   echoCancellation: boolean
   noiseSuppression: boolean
   autoGainControl: boolean
+  channelCount: number
 }> {
   try {
     const { loadMeetingMediaPrefs, meetingAudioCaptureConstraints } = await import(
       '~/co-work/lib/meeting-media-prefs'
     )
-    return meetingAudioCaptureConstraints(await loadMeetingMediaPrefs())
+    return { ...meetingAudioCaptureConstraints(await loadMeetingMediaPrefs()), channelCount: 1 }
   } catch {
     return { ...CALL_AUDIO_CAPTURE }
   }

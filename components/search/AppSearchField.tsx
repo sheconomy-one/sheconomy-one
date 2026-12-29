@@ -1,12 +1,13 @@
 import { useGlobalSearchParams, usePathname } from 'one'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Platform } from 'react-native'
+import { lazy, Suspense, useEffect, useRef, useState, type ElementRef, type ReactNode } from 'react'
+import { Keyboard, Platform } from 'react-native'
 
 import { AppTextField } from '~/components/forms/AppTextField'
 import { useAppToast } from '~/components/ui/useAppToast'
 import { Icons, Spinner, XStack, YStack } from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useGuardedFocus } from '~/hooks/useOverlayDismiss'
 import { useVoiceSearch } from '~/hooks/useVoiceSearch'
 import { useUserGeo } from '~/commerce/hooks/useUserGeo'
 import { useProfile } from '~/hooks/useProfile'
@@ -107,6 +108,8 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
   const [query, setQuery] = useState(initialQuery)
   const [open, setOpen] = useState(false)
   const [focused, setFocused] = useState(false)
+  // The header field blurs as the mobile sheet opens, so remember the tap separately.
+  const [focusSheetSearch, setFocusSheetSearch] = useState(false)
   const [hits, setHits] = useState<SearchHit[]>([])
   const [loading, setLoading] = useState(false)
   const [imageBusy, setImageBusy] = useState(false)
@@ -134,6 +137,10 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
   useEffect(() => {
     setQuery(initialQuery)
   }, [initialQuery])
+
+  useEffect(() => {
+    if (!open) setFocusSheetSearch(false)
+  }, [open])
 
   useEffect(() => {
     if (!voice.error) return
@@ -194,6 +201,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
     if (trimmed) recordAppSearchTerm(trimmed)
     setOpen(false)
     setFocused(false)
+    if (!isDesktop) Keyboard.dismiss()
     void voice.stop()
     if (mode === 'ai') {
       if (!trimmed) {
@@ -217,10 +225,22 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
 
   submitVoiceRef.current = (term: string) => submitSearch(term)
 
-  function handleFocus() {
+  const guardedFocus = useGuardedFocus<ElementRef<typeof AppTextField>>(() => {
     if (blurCloseRef.current) clearTimeout(blurCloseRef.current)
     setFocused(true)
+    setFocusSheetSearch(true)
     setOpen(true)
+  })
+  const handleFocus = guardedFocus.onFocus
+
+  function handlePanelOpenChange(next: boolean) {
+    setOpen(next)
+    // Release the header field so the keyboard goes away and the next tap reopens search.
+    if (!next && !isDesktop) {
+      setFocused(false)
+      guardedFocus.ref.current?.blur()
+      Keyboard.dismiss()
+    }
   }
 
   function handleBlur() {
@@ -283,11 +303,14 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
                   : '0 1px 2px rgba(16, 12, 14, 0.06)',
               },
             }
-          : {})}
+          : {
+              onTouchStart: guardedFocus.onTouchStart,
+            })}
       >
         <Icons.Search size={compact ? 16 : 18} color={ui.textMuted} flexShrink={0} />
 
         <AppTextField
+          ref={guardedFocus.ref}
           embedded
           value={query}
           testID={QA.searchInput}
@@ -298,6 +321,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
           }}
           onFocus={handleFocus}
           onBlur={handleBlur}
+          showSoftInputOnFocus={isDesktop || Platform.OS === 'web'}
           onSubmitEditing={() => submitSearch()}
           returnKeyType="search"
           placeholder={
@@ -364,7 +388,9 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
         <Suspense fallback={null}>
           <SearchSuggestPanel
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={handlePanelOpenChange}
+            onSubmit={() => submitSearch()}
+            autoFocusSearch={focusSheetSearch && !voice.listening}
             query={query}
             onQueryChange={(value) => {
               setQuery(value)
@@ -379,7 +405,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
             }}
             onClearRecent={() => clearAppSearchHistory()}
             onRemoveRecent={(term) => removeAppSearchTerm(term)}
-            onHitPress={() => setOpen(false)}
+            onHitPress={() => handlePanelOpenChange(false)}
             onAskAi={
               query.trim()
                 ? () => {

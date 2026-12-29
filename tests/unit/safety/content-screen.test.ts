@@ -1,8 +1,47 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/lib/ai/owned-service', () => ({ invokeOwnedAssist: vi.fn() }))
 
-import { isHardReject } from '~/lib/safety/content-screen'
+import { invokeOwnedAssist } from '~/lib/ai/owned-service'
+import {
+  BLOCKED_CONTENT_MESSAGE,
+  blockedContentMessage,
+  isHardReject,
+  resetTextCheckBackoff,
+  TEXT_CHECK_BUDGET_MS,
+} from '~/lib/safety/content-screen'
+
+describe('blockedContentMessage', () => {
+  const invoke = vi.mocked(invokeOwnedAssist)
+
+  beforeEach(() => {
+    invoke.mockReset()
+    resetTextCheckBackoff()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('blocks rejected text', async () => {
+    invoke.mockResolvedValue({ verdict: 'rejected', reasons: ['sexual'] })
+    await expect(blockedContentMessage('hello')).resolves.toBe(BLOCKED_CONTENT_MESSAGE)
+  })
+
+  it('skips emoji-only text', async () => {
+    await expect(blockedContentMessage('😀 123!')).resolves.toBeNull()
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it('stops waiting on a hung service and backs off', async () => {
+    vi.useFakeTimers()
+    invoke.mockReturnValue(new Promise(() => {}))
+    const pending = blockedContentMessage('hello')
+    await vi.advanceTimersByTimeAsync(TEXT_CHECK_BUDGET_MS)
+    await expect(pending).resolves.toBeNull()
+    await expect(blockedContentMessage('again')).resolves.toBeNull()
+    expect(invoke).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('text moderation gate', () => {
   it('blocks sexual content', () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Platform } from 'react-native'
+import { Platform } from 'react-native'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { Input } from '~/components/ui/Input'
@@ -131,13 +131,7 @@ export function GeoSearchSheet({
       title={title}
       maxWidth={480}
     >
-      {Platform.OS === 'web' ? (
-        sheetBody
-      ) : (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          {sheetBody}
-        </KeyboardAvoidingView>
-      )}
+      {sheetBody}
     </CommunityAdaptiveSheet>
   )
 }

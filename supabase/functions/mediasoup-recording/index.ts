@@ -312,13 +312,26 @@ async function stopRecording(
     console.warn('record/stop warning:', cause),
   )
 
-  await serviceSupabase
+  // The recorder can finish before this write; never overwrite a finished row.
+  const { data: stopped } = await serviceSupabase
     .from('meeting_recordings')
     .update({ status: 'processing', ended_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq('id', recording.id)
     .eq('meeting_id', meetingId)
+    .in('status', ['starting', 'recording'])
+    .select('status')
+    .maybeSingle()
 
-  return jsonResponse({ ok: true, recordingId: recording.id, status: 'processing' })
+  let status = stopped?.status as string | undefined
+  if (!status) {
+    const { data: current } = await serviceSupabase
+      .from('meeting_recordings')
+      .select('status')
+      .eq('id', recording.id)
+      .maybeSingle()
+    status = (current?.status as string | undefined) ?? 'processing'
+  }
+  return jsonResponse({ ok: true, recordingId: recording.id, status })
 }
 
 /** Webhooks can be missed (function cold start, network) — ask the recorder directly. */
@@ -328,27 +341,59 @@ async function reconcileRow(serviceSupabase: SupabaseClient, row: Record<string,
     const state = status === 404 ? 'unknown' : data?.state
     if (!state || state === 'recording' || state === 'processing' || state === 'uploading') return row
 
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
-    if (state === 'ready') {
-      // Only the server-event upload confirmation flips to ready; here we just fail lost jobs.
-      return row
+    const now = new Date().toISOString()
+    const patch: Record<string, unknown> = { updated_at: now }
+    const storedBytes = await storedRecordingBytes(serviceSupabase, String(row.storage_path ?? ''))
+    if (storedBytes) {
+      // The upload landed even if its ready callback was missed.
+      const duration = Number(data?.durationSeconds)
+      patch.status = 'ready'
+      patch.error_message = null
+      patch.file_size_bytes = storedBytes
+      if (Number.isFinite(duration) && duration > 0) patch.duration_seconds = Math.round(duration)
+    } else if (state === 'ready') {
+      const since = Date.parse(String(row.updated_at ?? ''))
+      if (!Number.isFinite(since) || Date.now() - since < 5 * 60_000) return row
+      patch.status = 'failed'
+      patch.error_message = 'The recording file was not uploaded.'
+    } else {
+      patch.status = 'failed'
+      patch.error_message =
+        state === 'unknown' ? 'The recorder stopped unexpectedly.' : data?.error || 'Recording failed'
     }
-    patch.status = 'failed'
-    patch.error_message =
-      state === 'unknown' ? 'The recorder stopped unexpectedly.' : data?.error || 'Recording failed'
-    if (!row.ended_at) patch.ended_at = new Date().toISOString()
+    if (!row.ended_at) patch.ended_at = now
 
     const { data: updated } = await serviceSupabase
       .from('meeting_recordings')
       .update(patch)
       .eq('id', row.id)
+      .in('status', ['starting', 'recording', 'processing'])
       .select(RECORDING_COLUMNS)
-      .single()
-    return updated ?? { ...row, ...patch }
+      .maybeSingle()
+    if (updated) return updated
+    const { data: current } = await serviceSupabase
+      .from('meeting_recordings')
+      .select(RECORDING_COLUMNS)
+      .eq('id', row.id)
+      .maybeSingle()
+    return current ?? row
   } catch (error) {
     console.warn('reconcileRow failed:', error)
     return row
   }
+}
+
+async function storedRecordingBytes(serviceSupabase: SupabaseClient, path: string): Promise<number> {
+  const slash = path.lastIndexOf('/')
+  if (slash <= 0) return 0
+  const bucket = Deno.env.get('MEETING_RECORDINGS_BUCKET') || MEETING_RECORDINGS_BUCKET
+  const name = path.slice(slash + 1)
+  const { data } = await serviceSupabase.storage
+    .from(bucket)
+    .list(path.slice(0, slash), { search: name, limit: 5 })
+  const object = data?.find((item) => item.name === name)
+  const size = Number((object?.metadata as { size?: unknown } | null)?.size ?? 0)
+  return Number.isFinite(size) && size > 0 ? size : 0
 }
 
 /**
@@ -387,6 +432,7 @@ async function handleServerEvent(serviceSupabase: SupabaseClient, body: Record<s
       .from('meeting_recordings')
       .update({ status: 'processing', ended_at: row.ended_at ?? now, updated_at: now })
       .eq('id', recordingId)
+      .neq('status', 'ready')
     return jsonResponse({ ok: true, uploadUrl: data.signedUrl })
   }
 
@@ -417,6 +463,7 @@ async function handleServerEvent(serviceSupabase: SupabaseClient, body: Record<s
         updated_at: now,
       })
       .eq('id', recordingId)
+      .neq('status', 'ready')
     return jsonResponse({ ok: true })
   }
 

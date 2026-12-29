@@ -173,7 +173,7 @@ function ConnectChip({
   const isPrimary = variant === 'primary'
   const isOutlinePrimary = variant === 'outline-primary'
   const isMuted = variant === 'muted'
-  const paddingX = size === 'sm' ? '$2.5' : '$3'
+  const paddingX = size === 'sm' ? 12 : 16
   const minWidth = size === 'sm' ? 88 : 104
   const labelColor = isPrimary
     ? ui.onBrand
@@ -192,6 +192,8 @@ function ConnectChip({
       minWidth={fullWidth ? undefined : minWidth}
       width={fullWidth ? '100%' : undefined}
       flex={flex}
+      flexShrink={0}
+      minHeight={size === 'sm' ? 32 : 36}
       gap="$1.5"
       alignItems="center"
       justifyContent="center"
@@ -199,13 +201,21 @@ function ConnectChip({
       cursor={disabled ? 'default' : 'pointer'}
       hoverStyle={disabled ? undefined : { opacity: 0.85 }}
       onPress={disabled ? undefined : onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
     >
       {isLoading ? (
         <Spinner size="small" color={isPrimary ? ui.onBrand : BRAND_BLUE} />
       ) : (
         <>
           {icon === 'check' ? <Icons.Check size={size === 'sm' ? 14 : 16} color={labelColor} /> : null}
-          <Text fontSize={size === 'sm' ? 13 : 14} fontWeight="600" color={labelColor}>
+          <Text
+              fontSize={size === 'sm' ? 13 : 14}
+              lineHeight={size === 'sm' ? 18 : 20}
+              fontWeight="600"
+              color={labelColor}
+              numberOfLines={1}
+            >
             {label}
           </Text>
         </>

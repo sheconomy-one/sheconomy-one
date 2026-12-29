@@ -21,6 +21,7 @@ import { ProfileConnectButton } from '~/community/components/ProfileConnectButto
 import { ProfileFollowButton } from '~/community/components/ProfileFollowButton'
 import { useCoWorkTheme, useMeetingControlPalette } from '~/co-work/lib/theme'
 import { useAuth } from '~/hooks/useAuth'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import type { MeetingParticipant, MeetingRole } from '~/co-work/lib/types'
 import { safeMeetingDisplayName } from '~/co-work/lib/meeting-display-name'
 import { handQueueLabel } from '~/co-work/lib/meeting-studio'
@@ -648,6 +649,7 @@ function MoreActionsMenu({
   const { ui: coworkUi } = useCoWorkTheme()
   const palette = useMeetingControlPalette()
   const [open, setOpen] = useState(false)
+  useOverlayDismiss(open, () => setOpen(false))
 
   if (Platform.OS !== 'web') {
     return (

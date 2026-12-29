@@ -4,6 +4,7 @@ import { findCountryByIso2, getAllPhoneCountries } from '~/lib/phone/countries'
 import {
   isValidPhone,
   parseE164Phone,
+  parseStoredPhone,
   toE164Phone,
   validateNationalPhone,
 } from '~/lib/phone/phone'
@@ -22,6 +23,16 @@ describe('phone E.164 helpers', () => {
     const parsed = parseE164Phone(e164)
     expect(parsed?.country.iso2).toBe('IN')
     expect(parsed?.nationalNumber).toBe('9876543210')
+  })
+
+  it('reads bare national digits as the default country', () => {
+    const india = findCountryByIso2('IN')!
+    for (const stored of ['9123456789', '09123456789', '919123456789', '+919123456789']) {
+      const parsed = parseStoredPhone(stored, india)
+      expect(parsed?.country.iso2).toBe('IN')
+      expect(parsed?.nationalNumber).toBe('9123456789')
+    }
+    expect(parseStoredPhone('+14155552671', india)?.country.iso2).toBe('US')
   })
 
   it('validates national length/pattern per country', () => {

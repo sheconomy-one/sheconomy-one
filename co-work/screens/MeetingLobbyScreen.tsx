@@ -68,7 +68,7 @@ import { useProfile } from '~/hooks/useProfile'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatMeetingWhenLabel } from '~/co-work/lib/meeting-revisit'
 import { addMeetingToDeviceCalendar } from '~/lib/calendar/device-calendar'
-import { toPublicShareUrl } from '~/config/app-origin'
+import { getMeetingShareUrl } from '~/lib/share/urls'
 import { copyShareLink } from '~/lib/share'
 
 const MeetingBackgroundPreview = lazy(() =>
@@ -392,14 +392,9 @@ function MeetingLobbyScreenBody({ code }: MeetingLobbyScreenProps) {
   }
 
   const handleCopyLink = async () => {
-    await copyShareLink(
-      toPublicShareUrl(
-        typeof window !== 'undefined'
-          ? window.location.href
-          : `/co-work/meeting/${normalizedCode}`,
-      ),
-    )
-    toast.show('Meeting link copied to clipboard', { tone: 'success' })
+    const copied = await copyShareLink(getMeetingShareUrl(normalizedCode || code))
+    if (copied) toast.show('Meeting link copied to clipboard', { tone: 'success' })
+    else toast.show('Could not copy the meeting link', { tone: 'danger' })
   }
 
   if (loadingMeeting || (isLoading && !user)) {

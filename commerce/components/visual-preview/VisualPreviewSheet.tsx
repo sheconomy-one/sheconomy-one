@@ -98,21 +98,29 @@ export function VisualPreviewSheet({
 
   async function handlePickGallery() {
     if (!isTryOn && !(await ensureSignedIn())) return
-    const images = await pickImages({ multiple: false, maxCount: 1 })
-    if (images[0]) {
-      setResultUrl(null)
-      setErrorMessage(null)
-      setPicked(images[0])
+    try {
+      const images = await pickImages({ multiple: false, maxCount: 1 })
+      if (images[0]) {
+        setResultUrl(null)
+        setErrorMessage(null)
+        setPicked(images[0])
+      }
+    } catch (error) {
+      setErrorMessage(toUserFacingError(error, 'Could not open your photos. Please try again.'))
     }
   }
 
   async function handleCapture() {
     if (!isTryOn && !(await ensureSignedIn())) return
-    const image = await captureImage()
-    if (image) {
-      setResultUrl(null)
-      setErrorMessage(null)
-      setPicked(image)
+    try {
+      const image = await captureImage()
+      if (image) {
+        setResultUrl(null)
+        setErrorMessage(null)
+        setPicked(image)
+      }
+    } catch (error) {
+      setErrorMessage(toUserFacingError(error, 'Could not open the camera. Please try again.'))
     }
   }
 

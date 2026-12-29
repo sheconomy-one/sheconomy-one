@@ -3,11 +3,10 @@ import type { Href } from 'one'
 
 import { ProgramCard } from '~/class/components/ProgramCard'
 import type { Program } from '~/class/lib/programs'
-import { IdleMount } from '~/components/IdleMount'
-import { ViewportMount } from '~/components/ViewportMount'
 import { XStack, YStack } from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
-import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
+import { useDeferredReveal } from '~/hooks/useDeferredReveal'
 
 type ProgramCardGridProps = {
   programs: Program[]
@@ -29,11 +28,14 @@ type ColumnLayout = {
 /** Phone → 1, tablet → 2, desktop → 3, wide → 4. */
 export function useProgramCardColumns(): ColumnLayout {
   const media = useStableMedia()
+  const { width } = useStableWindowDimensions()
+  // Native keeps mobile chrome, but iPad / Android tablets still fit more cards.
+  const native = Platform.OS !== 'web'
 
-  if (media.gtLg) {
+  if (media.gtLg || (native && width >= 1200)) {
     return { columns: 4, basis: '22%', maxWidth: '24.5%', minWidth: 200 }
   }
-  if (media.gtMd) {
+  if (media.gtMd || (native && width >= 900)) {
     return { columns: 3, basis: '29%', maxWidth: '32%', minWidth: 0 }
   }
   if (media.gtSm) {
@@ -50,6 +52,7 @@ export function ProgramCardGrid({
   firstPaintCount,
 }: ProgramCardGridProps) {
   const { columns, basis, maxWidth, minWidth } = useProgramCardColumns()
+  const { revealed, placeholderRef } = useDeferredReveal(!!firstPaintCount)
 
   if (!programs.length) return null
 
@@ -84,21 +87,10 @@ export function ProgramCardGrid({
     <YStack gap="$4" width="100%">
       <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
         {cards(first, 0)}
+        {revealed ? cards(rest, cap) : null}
       </XStack>
-      {rest.length ? (
-        shouldSkipBackgroundPrefetch() ? (
-          <ViewportMount rootMargin="480px" minHeight={220} fallback={<YStack width="100%" minHeight={220} />}>
-            <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
-              {cards(rest, cap)}
-            </XStack>
-          </ViewportMount>
-        ) : (
-          <IdleMount timeoutMs={600} fallback={<YStack width="100%" minHeight={220} />}>
-            <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
-              {cards(rest, cap)}
-            </XStack>
-          </IdleMount>
-        )
+      {rest.length && !revealed ? (
+        <div ref={placeholderRef} style={{ width: '100%', minHeight: 220 }} />
       ) : null}
     </YStack>
   )

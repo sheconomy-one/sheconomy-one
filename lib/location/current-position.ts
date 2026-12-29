@@ -3,6 +3,7 @@ import { Platform } from 'react-native'
 import { inferCountryFromLocale } from '~/commerce/lib/infer-country-from-locale'
 import { getCountryName, getDefaultCountryCode } from '~/lib/geo/country-code'
 
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { writeStoredUserGeo } from '~/lib/location/geo-storage'
 import {
   expoAccuracyForPreference,
@@ -68,7 +69,10 @@ function geolocationErrorMessage(error: unknown): {
     }
   }
   if (rawMessage.trim()) {
-    return { message: rawMessage.trim(), permission: 'denied' }
+    return {
+      message: toUserFacingError(rawMessage.trim(), 'Could not read location.'),
+      permission: 'denied',
+    }
   }
   return { message: 'Could not read location.', permission: 'denied' }
 }
@@ -152,9 +156,26 @@ export async function getCurrentPosition(
     }
 
     const Location = await import('~/lib/location/expo-location-module')
-    const position = await Location.getCurrentPositionAsync({
-      accuracy: expoAccuracyForPreference(accuracy) as never,
-    })
+    // expo-location has no timeout of its own and can wait indefinitely indoors.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const position = await Promise.race([
+      Location.getCurrentPositionAsync({
+        accuracy: expoAccuracyForPreference(accuracy) as never,
+        // Android otherwise shows the Location Accuracy dialog on every silent refresh.
+        mayShowUserSettingsDialog: allowPrompt,
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject({ code: 3, message: 'timeout' }), timeout)
+      }),
+    ])
+      .catch(async (error: unknown) => {
+        const last = await Location.getLastKnownPositionAsync({ maxAge: maximumAge } as never).catch(
+          () => null,
+        )
+        if (last) return last as Awaited<ReturnType<typeof Location.getCurrentPositionAsync>>
+        throw error
+      })
+      .finally(() => clearTimeout(timer))
 
     const coords = {
       latitude: position.coords.latitude,

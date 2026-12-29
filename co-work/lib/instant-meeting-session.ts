@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import type { Meeting } from '~/co-work/lib/types'
 import { maximizeGlobalSession } from '~/lib/session/global-session'
@@ -181,4 +181,35 @@ export function peekInstantMeetingSession() {
 
 export function useInstantMeetingSession() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+let newMeetingRequestedAt = 0
+
+/** Ask Co-Work home to open its New Meeting options on arrival. */
+export function requestNewMeetingSheet() {
+  newMeetingRequestedAt = Date.now()
+  emit()
+}
+
+export function clearNewMeetingSheetRequest() {
+  if (!newMeetingRequestedAt) return
+  newMeetingRequestedAt = 0
+  emit()
+}
+
+function getNewMeetingRequest() {
+  if (newMeetingRequestedAt && Date.now() - newMeetingRequestedAt >= 15_000) {
+    newMeetingRequestedAt = 0
+  }
+  return newMeetingRequestedAt
+}
+
+export function useNewMeetingSheetRequest(open: () => void) {
+  const requestedAt = useSyncExternalStore(subscribe, getNewMeetingRequest, () => 0)
+  useEffect(() => {
+    if (!requestedAt) return
+    open()
+    // Keep the request until the sheet closes so a remount still opens it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedAt])
 }

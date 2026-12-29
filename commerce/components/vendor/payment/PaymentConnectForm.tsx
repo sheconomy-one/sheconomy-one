@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Linking, Platform } from 'react-native'
+
+import { openUrl } from '~/lib/platform/openUrl'
 
 import { Field, Input, TextArea } from '~/components/ui/Input'
 import { useAppToast } from '~/components/ui/useAppToast'
@@ -190,12 +191,7 @@ function PaymentConnectFormGeneric({
 
   async function openExternalUrl(url: string | null | undefined) {
     if (!url) return
-    if (Platform.OS === 'web') {
-      window.open(url, '_blank', 'noopener,noreferrer')
-      return
-    }
-    const canOpen = await Linking.canOpenURL(url)
-    if (canOpen) await Linking.openURL(url)
+    await openUrl(url)
   }
 
   async function runValidationCheck() {

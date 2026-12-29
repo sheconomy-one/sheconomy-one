@@ -47,8 +47,6 @@ export function StickyRail({
         alignSelf="stretch"
         flex={0}
         minHeight={0}
-        height="100%"
-        maxHeight="100%"
         overflow="hidden"
         width={width as never}
         maxWidth={maxWidth as never}
@@ -56,8 +54,8 @@ export function StickyRail({
         {...rest}
       >
         <ScrollView
-          style={{ flex: 1, height: '100%' }}
-          contentContainerStyle={{ paddingBottom: 24, flexGrow: 0 }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: 28, flexGrow: 0 }}
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
         >

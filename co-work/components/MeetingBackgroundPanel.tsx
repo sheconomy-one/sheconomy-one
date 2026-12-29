@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Alert, Image } from 'react-native'
+import { Image } from 'react-native'
+
+import { confirmMeetingAction } from '~/co-work/lib/meeting-confirm'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
 import { Slider } from '~/components/ui/Slider'
@@ -192,30 +194,30 @@ export function MeetingBackgroundPanel({
 
   const remove = useCallback(
     (item: ResolvedCustomBackground) => {
-      Alert.alert('Delete background?', item.name, [
-        { text: 'Keep', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              setBusyId(item.id)
-              try {
-                await deleteCustomVirtualBackground(item)
-                if (effects.selection.id === item.id) await effects.apply(OFF_BACKGROUND)
-                await loadCustom()
-              } catch (error) {
-                toast.show('Could not delete background', {
-                  tone: 'danger',
-                  message: toUserFacingError(error),
-                })
-              } finally {
-                setBusyId(null)
-              }
-            })()
-          },
+      confirmMeetingAction({
+        title: 'Delete background?',
+        message: item.name,
+        confirmLabel: 'Delete',
+        cancelLabel: 'Keep',
+        destructive: true,
+        onConfirm: () => {
+          void (async () => {
+            setBusyId(item.id)
+            try {
+              await deleteCustomVirtualBackground(item)
+              if (effects.selection.id === item.id) await effects.apply(OFF_BACKGROUND)
+              await loadCustom()
+            } catch (error) {
+              toast.show('Could not delete background', {
+                tone: 'danger',
+                message: toUserFacingError(error),
+              })
+            } finally {
+              setBusyId(null)
+            }
+          })()
         },
-      ])
+      })
     },
     [effects, loadCustom, toast],
   )

@@ -28,6 +28,7 @@ export type PostSheetType =
   | 'options'
   | 'edit'
   | 'delete-confirm'
+  | 'organize'
   | null
 
 function reactionCountsFromList(

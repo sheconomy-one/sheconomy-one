@@ -60,7 +60,8 @@ export async function compressUploadImage(
   body: Blob | ArrayBuffer | Uint8Array,
   contentType: string,
 ): Promise<{ body: Blob | ArrayBuffer | Uint8Array; contentType: string }> {
-  if (!isCompressibleImage(contentType)) {
+  // Native cannot wrap bytes in a Blob, so keep the original bytes there.
+  if (Platform.OS !== 'web' || !isCompressibleImage(contentType)) {
     return { body, contentType }
   }
 

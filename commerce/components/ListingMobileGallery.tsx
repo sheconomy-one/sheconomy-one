@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { canAutoplay } from '~/lib/platform/autoplay'
 import { Platform } from 'react-native'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { listingMobileGalleryHeight } from '~/commerce/lib/listing-mobile-gallery-layout'
@@ -101,6 +102,7 @@ export function ListingMobileGallery({
   const slideHeight = cappedGalleryHeight ?? (Platform.OS === 'web' ? ('100vw' as const) : slideWidth)
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
   const lastScrolledIndex = useRef(activeIndex)
+  const programmaticUntil = useRef(0)
 
   const pauseAutoplayBriefly = useCallback(() => {
     setAutoplayPaused(true)
@@ -113,6 +115,7 @@ export function ListingMobileGallery({
       if (!slideWidth || images.length === 0) return
       const next = Math.max(0, Math.min(images.length - 1, index))
       lastScrolledIndex.current = next
+      programmaticUntil.current = animated ? Date.now() + 1000 : 0
       scrollRef.current?.scrollTo({ x: next * slideWidth, animated })
       if (next !== activeIndex) onIndexChange(next)
     },
@@ -125,6 +128,7 @@ export function ListingMobileGallery({
     const clamped = Math.max(0, Math.min(images.length - 1, activeIndex))
     if (clamped === lastScrolledIndex.current) return
     lastScrolledIndex.current = clamped
+    programmaticUntil.current = Date.now() + 1000
     scrollRef.current?.scrollTo({ x: clamped * slideWidth, animated: true })
   }, [activeIndex, images.length, slideWidth])
 
@@ -140,6 +144,7 @@ export function ListingMobileGallery({
       return
     }
     const timer = setInterval(() => {
+      if (!canAutoplay()) return
       const next = (activeIndex + 1) % images.length
       goTo(next, true)
     }, PDP_GALLERY_AUTOPLAY_MS)
@@ -165,7 +170,12 @@ export function ListingMobileGallery({
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!slideWidth) return
-    const index = Math.round(event.nativeEvent.contentOffset.x / slideWidth)
+    const offset = event.nativeEvent.contentOffset.x
+    if (Date.now() < programmaticUntil.current) {
+      if (Math.abs(offset - lastScrolledIndex.current * slideWidth) < 2) programmaticUntil.current = 0
+      return
+    }
+    const index = Math.round(offset / slideWidth)
     if (index < 0 || index >= images.length || index === activeIndex) return
     lastScrolledIndex.current = index
     onIndexChange(index)
@@ -173,8 +183,10 @@ export function ListingMobileGallery({
 
   function handleMomentumEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!slideWidth) return
+    programmaticUntil.current = 0
     const index = Math.round(event.nativeEvent.contentOffset.x / slideWidth)
     if (index >= 0 && index < images.length && index !== activeIndex) {
+      lastScrolledIndex.current = index
       void feedback('selection')
       onIndexChange(index)
     }
@@ -209,6 +221,7 @@ export function ListingMobileGallery({
             onScroll={handleScroll}
             onMomentumScrollEnd={Platform.OS === 'web' ? undefined : handleMomentumEnd}
             onScrollBeginDrag={() => {
+              programmaticUntil.current = 0
               dragMoved.current = false
               setNeighborsReady(true)
               pauseAutoplayBriefly()
@@ -279,7 +292,7 @@ export function ListingMobileGallery({
                     alt={image.alt_text ?? title}
                     width="100%"
                     height="100%"
-                    objectFit="cover"
+                    objectFit={cappedGalleryHeight ? 'contain' : 'cover'}
                     placeholderIconSize={48}
                     displaySize={LISTING_GALLERY_DISPLAY_SIZE}
                     priority={index === 0}
@@ -300,7 +313,7 @@ export function ListingMobileGallery({
           <XStack
             position="absolute"
             top={16}
-            right={16}
+            left={16}
             zIndex={3}
             paddingHorizontal={12}
             paddingVertical={6}

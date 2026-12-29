@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { ReactionBurst, ReactionPicker } from '~/community/components/ReactionPicker'
 import { REACTION_TYPES, type ReactionType } from '~/community/lib/constants'
@@ -31,7 +32,15 @@ export function PostLikeButton({
   const { isDesktop } = useAppLayout()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [burstEmoji, setBurstEmoji] = useState<string | null>(null)
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const held = useRef(false)
+  const touchedAt = useRef(0)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const clearHold = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current)
+    holdTimer.current = null
+  }
+  useEffect(() => clearHold, [])
   const activeReaction = REACTION_TYPES.find((item) => item.type === reactionType)
   const color = isLiked ? (activeReaction?.color ?? communityUi.brand) : communityUi.textMuted
   const Icon = isLiked && reactionType === 'like' ? Icons.ThumbsUp : Icons.ThumbsUp
@@ -45,25 +54,17 @@ export function PostLikeButton({
   }
 
   function handlePress() {
+    clearHold()
+    if (held.current) {
+      held.current = false
+      return
+    }
     if (!isAuthenticated) {
       onRequireAuth()
       return
     }
+    if (pickerOpen) setPickerOpen(false)
     onQuickLike()
-  }
-
-  function handlePressIn() {
-    if (!isAuthenticated) return
-    longPressTimer.current = setTimeout(() => {
-      setPickerOpen(true)
-    }, 400)
-  }
-
-  function handlePressOut() {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current)
-      longPressTimer.current = null
-    }
   }
 
   function handleSelect(type: ReactionType) {
@@ -83,6 +84,7 @@ export function PostLikeButton({
       justifyContent="center"
       // @ts-expect-error web hover
       onMouseEnter={isDesktop && isAuthenticated ? () => setPickerOpen(true) : undefined}
+      onMouseLeave={isDesktop ? () => setPickerOpen(false) : undefined}
     >
       {burstEmoji ? (
         <ReactionBurst emoji={burstEmoji} onDone={() => setBurstEmoji(null)} />
@@ -107,10 +109,49 @@ export function PostLikeButton({
         minWidth={0}
         opacity={isReacting ? 0.6 : 1}
         cursor="pointer"
+        testID="reaction-trigger"
+        {...(Platform.OS === 'web'
+          ? { role: 'button' as const, 'aria-label': isLiked ? reactionLabel : 'Like' }
+          : {
+              accessibilityLabel: isLiked ? reactionLabel : 'Like',
+              accessibilityRole: 'button' as const,
+            })}
         hoverStyle={{ backgroundColor: communityUi.divider }}
         onPress={handlePress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
+        {...(Platform.OS === 'web'
+          ? {
+              // Tamagui's web onLongPress fires on every click.
+              onPressIn: (event: {
+                type?: string
+                touches?: ArrayLike<{ clientX: number; clientY: number }>
+              }) => {
+                if (event?.type === 'touchstart') {
+                  touchedAt.current = Date.now()
+                  const touch = event.touches?.[0]
+                  touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+                }
+                // Touch browsers replay a mouse event after the finger lifts.
+                else if (Date.now() - touchedAt.current < 1500) return
+                clearHold()
+                held.current = false
+                if (!isAuthenticated) return
+                holdTimer.current = setTimeout(() => {
+                  holdTimer.current = null
+                  held.current = true
+                  setPickerOpen(true)
+                }, 400)
+              },
+              onPressOut: clearHold,
+              onTouchMove: (event: unknown) => {
+                const touch = (event as { touches?: ArrayLike<{ clientX: number; clientY: number }> })
+                  .touches?.[0]
+                const start = touchStart.current
+                if (!touch || !start) return
+                if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) clearHold()
+              },
+              onTouchCancel: clearHold,
+            }
+          : { delayLongPress: 400, onLongPress: openPicker })}
         // @ts-expect-error web - double click opens picker on desktop
         onDoubleClick={isDesktop ? openPicker : undefined}
       >

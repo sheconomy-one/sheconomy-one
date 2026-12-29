@@ -1,6 +1,7 @@
 import { Linking, Platform } from 'react-native'
 
 import type { Meeting } from '~/co-work/lib/types'
+import { openWebTab } from '~/lib/platform/openWebTab'
 import {
   buildMeetingCalendarShareLinks,
   buildMeetingShareIcs,
@@ -130,8 +131,7 @@ export async function addMeetingToDeviceCalendar(
     const links = buildMeetingCalendarShareLinks(meeting)
     const url = fallback === 'outlook' ? links.outlook : links.google
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const opened = window.open(url, '_blank', 'noopener,noreferrer')
-      if (opened) return 'opened'
+      if (openWebTab(url)) return 'opened'
     } else {
       await Linking.openURL(url)
       return 'opened'
@@ -152,8 +152,7 @@ export async function openMeetingCalendarProvider(
   const links = buildMeetingCalendarShareLinks(meeting)
   const url = links[provider]
   if (Platform.OS === 'web') {
-    if (typeof window === 'undefined') return false
-    return Boolean(window.open(url, '_blank', 'noopener,noreferrer'))
+    return openWebTab(url)
   }
   try {
     await Linking.openURL(url)

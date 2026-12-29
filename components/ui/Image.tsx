@@ -1,6 +1,6 @@
-import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image as ExpoImage, type ImageContentFit } from 'expo-image'
-import { Platform, type StyleProp, type ImageStyle, type ImageSourcePropType } from 'react-native'
+import { Platform, StyleSheet, type StyleProp, type ImageStyle, type ImageSourcePropType } from 'react-native'
 import type { GetProps } from 'tamagui'
 import { Image as TamaguiImage } from 'tamagui'
 
@@ -9,6 +9,7 @@ import {
   optimizerRetryUrl,
   optimizerSizes,
   optimizerSrcSet,
+  originalUrlFromOptimized,
   withDisplayImageSize,
 } from '~/lib/media/display-image-url'
 
@@ -82,7 +83,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     height,
     alt,
     accessibilityLabel,
-    objectFit,
+    objectFit: objectFitProp,
     loading = 'lazy',
     fetchPriority = 'low',
     decoding,
@@ -96,6 +97,10 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   },
   ref,
 ) {
+  const resizeMode = (_rest as { resizeMode?: string }).resizeMode
+  const objectFit: AppImageProps['objectFit'] =
+    objectFitProp ??
+    (resizeMode === 'contain' ? 'contain' : resizeMode === 'stretch' ? 'fill' : undefined)
   const resolvedDecoding = decoding ?? (fetchPriority === 'high' ? 'sync' : 'async')
   const fromSource = uriFromSource(source as ImageSourcePropType | undefined)
   const rawUri =
@@ -125,8 +130,10 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const [activeUri, setActiveUri] = useState<string | undefined>(
     typeof preferredUri === 'string' ? preferredUri : undefined,
   )
+  const triedOriginalRef = useRef(false)
 
   useEffect(() => {
+    triedOriginalRef.current = false
     setActiveUri(typeof preferredUri === 'string' ? preferredUri : undefined)
   }, [preferredUri])
 
@@ -146,9 +153,14 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
         setActiveUri((current) => (current === retry ? current : retry))
         return
       }
-      // A failed resize must not download the CloudFront original. Those files
-      // are often several megabytes and stall every card behind them.
-      // CloudFront-only delivery — do not fall back to Supabase Storage.
+      // Optimizer timeouts left native cards blank. Retry the CloudFront
+      // original once so the photo still paints after a failed resize.
+      const original = originalUrlFromOptimized(typeof activeUri === 'string' ? activeUri : undefined)
+      if (!triedOriginalRef.current && original && original !== activeUri) {
+        triedOriginalRef.current = true
+        setActiveUri(original)
+        return
+      }
       if (typeof onError === 'function') {
         ;(onError as (event?: unknown) => void)(event)
       }
@@ -196,7 +208,10 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     const w = numericDim(width)
     const h = numericDim(height)
     const radius = numericDim(borderRadius)
-    const fillParent = fillParentAxes || (width == null && height == null)
+    const ratio = numericDim((_rest as { aspectRatio?: unknown }).aspectRatio)
+    const flatStyle = (StyleSheet.flatten(style as StyleProp<ImageStyle>) ?? {}) as ImageStyle
+    const styledSize = flatStyle.width != null || flatStyle.height != null
+    const fillParent = fillParentAxes || (width == null && height == null && !styledSize)
 
     const recycleKey =
       recyclingKey ??
@@ -240,6 +255,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
                   height: percentHeight
                     ? ('100%' as unknown as number)
                     : (h ?? (height as number | undefined)),
+                  ...(ratio != null && height == null ? { aspectRatio: ratio } : null),
                   ...(radius != null ? { borderRadius: radius } : null),
                 },
             style as StyleProp<ImageStyle>,

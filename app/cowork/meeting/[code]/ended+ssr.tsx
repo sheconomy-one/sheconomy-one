@@ -51,7 +51,7 @@ export default function CoWorkMeetingEndedRoute() {
 
   return (
     <AppErrorBoundary scope="CoWorkMeetingEnded" alwaysShowError>
-      <MeetingEndedScreen onDone={() => navigateApp(coWorkRoutes.home)} />
+      <MeetingEndedScreen meetingCode={code} onDone={() => navigateApp(coWorkRoutes.home)} />
     </AppErrorBoundary>
   )
 }

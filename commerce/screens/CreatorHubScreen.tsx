@@ -139,9 +139,9 @@ export function CreatorHubScreen({ username }: CreatorHubScreenProps) {
       await Share.share({
         title: `${profile.full_name || profile.username} on ${BRAND_NAME}`,
         message: `Visit my SHEconomy hub\n${url}`,
-        url,
       })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(url)
       toast.show(copied ? 'Link copied' : 'Could not share', {
         tone: copied ? 'success' : 'danger',

@@ -4,10 +4,9 @@ import { Platform } from 'react-native'
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import type { ShopSummary } from '~/commerce/lib/commerce'
 import { getShopSlug } from '~/commerce/lib/seo-urls'
-import { IdleMount } from '~/components/IdleMount'
-import { ViewportMount } from '~/components/ViewportMount'
-import { XStack, YStack } from '~/components/ui/chrome'
-import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
+import { XStack } from '~/components/ui/chrome'
+import { useDeferredReveal } from '~/hooks/useDeferredReveal'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { commerceRoutes } from '~/lib/routes'
 import { toTitleCase } from '~/lib/text-case'
 type ShopGridProps = {
@@ -18,23 +17,11 @@ type ShopGridProps = {
 const GRID_GAP = 16
 
 /** Full-width responsive shop grid — cards stretch to fill each row. */
-export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
-  const minWidth =
-    columns === 6 ? 140 : columns === 5 ? 168 : columns === 4 ? 200 : columns === 3 ? 220 : columns === 2 ? 240 : 280
-
-  const basis =
-    columns === 6
-      ? '15.5%'
-      : columns === 5
-        ? '18.5%'
-        : columns === 4
-          ? '23%'
-          : columns === 3
-            ? '31%'
-            : columns === 2
-              ? '47%'
-              : '100%'
-
+export function ShopGrid({ shops, columns: requestedColumns = 4 }: ShopGridProps) {
+  const { width: windowWidth } = useStableWindowDimensions()
+  const { revealed, placeholderRef } = useDeferredReveal(true)
+  // Shop cards need ~240px; phones get a single column.
+  const columns = Math.max(1, Math.min(requestedColumns, Math.floor(windowWidth / 260)))
   if (Platform.OS === 'web') {
     const gridStyle: CSSProperties = {
       display: 'grid',
@@ -54,31 +41,20 @@ export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
         <ShopSpotlightCard shop={shop} fill priority={index < 4} />
       </div>
     )
-    const restGrid = (
-      <div data-shop-grid="true" style={gridStyle}>
-        {rest.map((shop, index) => renderShop(shop, index + firstPaintCount))}
-      </div>
-    )
     return (
       <>
         <div data-shop-grid="true" style={gridStyle}>
           {firstPaint.map((shop, index) => renderShop(shop, index))}
           {rest.length > 0 ? (
-            <div style={{ gridColumn: '1 / -1', width: '100%' }}>
-              {shouldSkipBackgroundPrefetch() ? (
-                <ViewportMount
-                  rootMargin="480px"
-                  minHeight={restMinHeight}
-                  fallback={<YStack width="100%" minHeight={restMinHeight} />}
-                >
-                  {restGrid}
-                </ViewportMount>
-              ) : (
-                <IdleMount timeoutMs={600} fallback={<YStack width="100%" minHeight={restMinHeight} />}>
-                  {restGrid}
-                </IdleMount>
-              )}
-            </div>
+            revealed ? (
+              rest.map((shop, index) => renderShop(shop, index + firstPaintCount))
+            ) : (
+              <div
+                ref={placeholderRef}
+                data-grid-placeholder="true"
+                style={{ gridColumn: '1 / -1', width: '100%', minHeight: restMinHeight }}
+              />
+            )
           ) : null}
         </div>
         {rest.length > 0 ? (
@@ -108,21 +84,26 @@ export function ShopGrid({ shops, columns = 4 }: ShopGridProps) {
     )
   }
 
+  // Floored so a full row never rounds past 100% and wraps its last card.
+  const slotWidth = `${Math.floor((100 / columns) * 1000) / 1000}%` as const
+
   return (
-    <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch" alignContent="flex-start">
-      {shops.map((shop, index) => (
-        <XStack
-          key={shop.id}
-          flexBasis={basis}
-          flexGrow={1}
-          flexShrink={0}
-          minWidth={minWidth}
-          maxWidth={columns === 1 ? '100%' : undefined}
-          alignSelf="stretch"
-        >
-          <ShopSpotlightCard shop={shop} fill priority={index < 6} />
-        </XStack>
-      ))}
+    <XStack rowGap={GRID_GAP} flexWrap="wrap" width="100%" alignItems="stretch" alignContent="flex-start">
+      {shops.map((shop, index) => {
+        const slot = index % columns
+        return (
+          <XStack
+            key={shop.id}
+            width={slotWidth}
+            minWidth={0}
+            paddingLeft={(slot * GRID_GAP) / columns}
+            paddingRight={((columns - 1 - slot) * GRID_GAP) / columns}
+            alignSelf="stretch"
+          >
+            <ShopSpotlightCard shop={shop} fill priority={index < 6} />
+          </XStack>
+        )
+      })}
     </XStack>
   )
 }

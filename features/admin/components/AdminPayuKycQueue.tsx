@@ -3,6 +3,7 @@ import { useRouter } from 'one'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import { Input } from '~/components/ui/Input'
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Badge,
@@ -144,7 +145,7 @@ export function AdminPayuKycQueue() {
       toast.show('Could not open the document', { tone: 'danger' })
       return
     }
-    if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener,noreferrer')
+    await openExternalUrl(url)
   }
 
   function docsForRow(row: QueueRow): Array<{ label: string; path: string }> {

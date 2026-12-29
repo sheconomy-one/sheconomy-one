@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Platform } from 'react-native'
 import { Theme, useThemeName } from 'tamagui'
 
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { useForcedScheme } from '~/lib/theme/scheme-override'
 
 /**
@@ -18,7 +19,15 @@ import { useForcedScheme } from '~/lib/theme/scheme-override'
  * icons) never see an empty ThemeStateContext if a bundler split duplicates
  * `@tamagui/core` across async meeting chunks.
  */
-export function ViewportOverlay({ children }: { children: ReactNode }) {
+export function ViewportOverlay({
+  children,
+  onDismiss,
+}: {
+  children: ReactNode
+  /** Called on Android Back or Escape while this overlay is mounted. */
+  onDismiss?: () => void
+}) {
+  useOverlayDismiss(!!onDismiss, () => onDismiss?.())
   const forcedScheme = useForcedScheme()
   const inheritedName = useThemeName()
   const themeName = forcedScheme ?? inheritedName

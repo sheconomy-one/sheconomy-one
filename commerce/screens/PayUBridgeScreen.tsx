@@ -11,6 +11,7 @@ import {
   payuReturnHref,
   payuReturnStatusFromUrl,
 } from '~/commerce/lib/payu-bridge'
+import { openPaymentWebViewAppLink } from '~/commerce/lib/payu-upi-launch'
 import {
   Button,
   Spinner,
@@ -38,6 +39,7 @@ export function PayUBridgeScreen() {
   const [nativeError, setNativeError] = useState<string | null>(null)
   const [WebView, setWebView] = useState<ComponentType<Record<string, unknown>> | null>(null)
   const [showEscape, setShowEscape] = useState(false)
+  const [appLinkError, setAppLinkError] = useState(false)
 
   const [bridge] = useState(() => {
     const fromQuery = parsePayuBridgeParams(
@@ -157,6 +159,7 @@ export function PayUBridgeScreen() {
             onShouldStartLoadWithRequest={(request: { url?: string }) => {
               const url = request?.url ?? ''
               if (handleReturnNavigation(url)) return false
+              if (openPaymentWebViewAppLink(url, () => setAppLinkError(true))) return false
               return true
             }}
             onNavigationStateChange={(navState: { url?: string }) => {
@@ -170,6 +173,11 @@ export function PayUBridgeScreen() {
               setNativeError('Could not open the payment page. Please try again.')
             }}
           />
+          {appLinkError ? (
+            <Text padding="$2" fontSize={13} color={ui.danger} textAlign="center">
+              Could not open that payment app. Choose another payment method.
+            </Text>
+          ) : null}
           {showEscape ? (
             <YStack padding="$3" borderTopWidth={1} borderTopColor={ui.borderSubtle}>
               <Button tone="outline" borderRadius={999} onPress={() => router.replace(commerceRoutes.cart as never)}>

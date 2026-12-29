@@ -100,9 +100,10 @@ export async function fetchPendingMeetingInvites(
       .limit(20)
 
   const [byUser, byEmail, participantRows] = await Promise.all([
-    base().contains('invitees', [{ id: userId, type: 'user' }]),
+    // jsonb containment needs a JSON string; an object array serializes as [object Object].
+    base().filter('invitees', 'cs', JSON.stringify([{ id: userId, type: 'user' }])),
     email
-      ? base().contains('invitees', [{ id: `email:${email}`, type: 'email' }])
+      ? base().filter('invitees', 'cs', JSON.stringify([{ id: `email:${email}`, type: 'email' }]))
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     supabase.from('meeting_participants').select('meeting_id').eq('user_id', userId),
   ])

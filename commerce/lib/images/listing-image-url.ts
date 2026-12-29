@@ -25,7 +25,10 @@ import {
   toCdnPublicUrl,
 } from '~/lib/media/cdn-url'
 import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
-import { withDisplayImageSize } from '~/lib/media/display-image-url'
+import {
+  originalUrlFromOptimized,
+  withDisplayImageSize,
+} from '~/lib/media/display-image-url'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -172,12 +175,17 @@ export function getListingImageUrl(
 
 /**
  * Get a fallback URL to try when the primary image fails to load.
- * Never retry the CloudFront original — those files are often several
- * megabytes and stall every card behind them.
+ * Prefer the CloudFront original after a failed display-size resize so cards
+ * still show a photo when the optimizer times out.
  */
 export function getListingImageFallbackUrl(
-  _rawUrl?: string | null,
-  _size?: ListingImageDisplaySize | null,
+  rawUrl?: string | null,
+  size?: ListingImageDisplaySize | null,
 ): string {
-  return LISTING_IMAGE_PLACEHOLDER
+  if (!rawUrl?.trim()) return LISTING_IMAGE_PLACEHOLDER
+  const resolved = getListingImageUrl(rawUrl, LISTING_IMAGE_PLACEHOLDER, size)
+  const original = originalUrlFromOptimized(resolved)
+  if (original) return original
+  const normalized = normalizePublicMediaUrl(rawUrl.trim())
+  return normalized || LISTING_IMAGE_PLACEHOLDER
 }

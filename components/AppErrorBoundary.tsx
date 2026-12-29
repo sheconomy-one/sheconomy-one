@@ -4,7 +4,8 @@ import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
 import { logger } from '~/lib/api'
 import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
-import { appRoutes } from '~/lib/routes'
+import { commerceRoutes } from '~/lib/routes'
+import { copyToClipboard } from '~/lib/platform/clipboard'
 import { replaceApp } from '~/lib/platform/navigate'
 import { recoverStaleChunk } from '~/lib/platform/recover-stale-chunk'
 
@@ -231,7 +232,7 @@ export class AppErrorBoundary extends Component<Props, State> {
     this.props.onDismiss?.()
     this.setState({ error: null, supportRef: null, componentStack: null, remountKey: Date.now() })
     try {
-      replaceApp(appRoutes.home)
+      replaceApp(commerceRoutes.home)
     } catch {
       // Navigation may be unavailable during catastrophic failures.
     }
@@ -241,9 +242,7 @@ export class AppErrorBoundary extends Component<Props, State> {
     const ref = this.state.supportRef
     if (!ref) return
     try {
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(ref)
-      }
+      await copyToClipboard(ref)
     } catch {
       /* ignore */
     }

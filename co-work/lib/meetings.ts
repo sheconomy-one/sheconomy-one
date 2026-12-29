@@ -96,6 +96,13 @@ export function isUpcomingMeeting(meeting: UpcomingMeetingFields, now = Date.now
   return now <= endAt + UPCOMING_GRACE_AFTER_END_MS
 }
 
+/** Ended meetings, or scheduled meetings whose window has passed. */
+export function isPastMeeting(meeting: UpcomingMeetingFields, now = Date.now()): boolean {
+  if (meeting.status === 'cancelled') return false
+  if (meeting.status === 'ended') return true
+  return !isUpcomingMeeting(meeting, now)
+}
+
 type ScheduledStartFields = Pick<Meeting, 'status' | 'scheduled_at' | 'started_at'>
 
 /**
@@ -303,15 +310,46 @@ export async function ensureMeetingRoomId(meeting: Meeting): Promise<Meeting> {
 /** Listed statuses — everything except `cancelled`, which the host closed. */
 const LISTED_MEETING_STATUSES = ['scheduled', 'instant', 'active', 'ended'] as const
 
+/**
+ * Hosts with a long history must still see the meeting they just ended.
+ * Oldest-first + 100 dropped the newest recordings from Past Meetings.
+ */
+export const MY_MEETINGS_FETCH_LIMIT = 250
+const OPEN_MEETING_STATUSES = ['scheduled', 'instant', 'active'] as const
+const IN_FILTER_CHUNK = 80
+
 export async function fetchHostedMeetings(userId: string): Promise<Meeting[]> {
+  // Open meetings are fetched on their own so a long-ago scheduled meeting is
+  // never pushed out by newer ended ones.
+  const [open, ended] = await Promise.all([
+    supabase
+      .from('meetings')
+      .select(MEETING_SELECT)
+      .eq('host_id', userId)
+      .in('status', OPEN_MEETING_STATUSES)
+      .order('created_at', { ascending: false })
+      .limit(MY_MEETINGS_FETCH_LIMIT),
+    supabase
+      .from('meetings')
+      .select(MEETING_SELECT)
+      .eq('host_id', userId)
+      .eq('status', 'ended')
+      .order('ended_at', { ascending: false, nullsFirst: false })
+      .limit(MY_MEETINGS_FETCH_LIMIT),
+  ])
+
+  if (open.error) throw new Error(open.error.message)
+  const rows = [...(open.data ?? []), ...(ended.data ?? [])]
+  return rows.map((row) => mapMeeting(row as Record<string, unknown>))
+}
+
+export async function fetchMeetingsByIds(ids: string[]): Promise<Meeting[]> {
+  if (ids.length === 0) return []
   const { data, error } = await supabase
     .from('meetings')
     .select(MEETING_SELECT)
-    .eq('host_id', userId)
+    .in('id', ids.slice(0, IN_FILTER_CHUNK))
     .in('status', LISTED_MEETING_STATUSES)
-    .order('scheduled_at', { ascending: true, nullsFirst: false })
-    .limit(50)
-
   if (error) throw new Error(error.message)
   return (data ?? []).map((row) => mapMeeting(row as Record<string, unknown>))
 }
@@ -379,8 +417,14 @@ export async function fetchMyMeetings(userId: string): Promise<Meeting[]> {
       .select('meeting_id, role')
       .eq('user_id', userId)
       .in('role', ['host', 'co_host'])
-      .limit(100),
-    supabase.from('meeting_participants').select('meeting_id').eq('user_id', userId).limit(50),
+      .order('assigned_at', { ascending: false })
+      .limit(MY_MEETINGS_FETCH_LIMIT),
+    supabase
+      .from('meeting_participants')
+      .select('meeting_id')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(MY_MEETINGS_FETCH_LIMIT),
   ])
 
   const roleByMeetingId: Record<string, MeetingRole> = {}
@@ -403,15 +447,25 @@ export async function fetchMyMeetings(userId: string): Promise<Meeting[]> {
 
   const extraIds = [...new Set([...coHostIds, ...participantIds])]
   if (!extraIds.length) {
-    return hosted.map((meeting) => withViewerRole(meeting, userId, roleByMeetingId))
+    return mergeHostedAndInvitedMeetings(hosted, []).map((meeting) =>
+      withViewerRole(meeting, userId, roleByMeetingId),
+    )
   }
 
-  const { data: extraMeetings } = await supabase
-    .from('meetings')
-    .select(MEETING_SELECT)
-    .in('id', extraIds)
-    .in('status', LISTED_MEETING_STATUSES)
-    .order('scheduled_at', { ascending: true, nullsFirst: false })
+  const chunks: string[][] = []
+  for (let index = 0; index < extraIds.length; index += IN_FILTER_CHUNK) {
+    chunks.push(extraIds.slice(index, index + IN_FILTER_CHUNK))
+  }
+  const results = await Promise.all(
+    chunks.map((ids) =>
+      supabase
+        .from('meetings')
+        .select(MEETING_SELECT)
+        .in('id', ids)
+        .in('status', LISTED_MEETING_STATUSES),
+    ),
+  )
+  const extraMeetings = results.flatMap((result) => result.data ?? [])
 
   const invited = (extraMeetings ?? []).map((row) => mapMeeting(row as Record<string, unknown>))
   return mergeHostedAndInvitedMeetings(hosted, invited).map((meeting) =>
@@ -442,7 +496,9 @@ export function normalizeMeetingCode(code: string): string {
 /** Meeting code from a typed code or a pasted invite link (`…/co-work/meeting/ABC-DEF-GHI`). */
 export function meetingCodeFromInput(input: string): string {
   const trimmed = input.trim()
-  const fromLink = trimmed.match(/\/co-?work\/meeting\/([^/?#\s]+)/i)?.[1]
+  const fromLink =
+    trimmed.match(/\/co-?work\/meeting\/([^/?#\s]+)/i)?.[1] ??
+    trimmed.match(/\/co-?work\/join\?(?:[^#\s]*&)?code=([^&#\s]+)/i)?.[1]
   return normalizeMeetingCode(fromLink ? safeDecodeURIComponent(fromLink, fromLink) : trimmed)
 }
 
@@ -507,7 +563,7 @@ export async function searchMeetings(query: string, limit = 12): Promise<Meeting
 }
 
 export async function createMeeting(hostId: string, input: CreateMeetingInput): Promise<Meeting> {
-  const meetingCode = await generateMeetingCode()
+  const meetingCode = input.meetingCode?.trim().toUpperCase() || (await generateMeetingCode())
   const roomId = generateMediaRoomId()
   const now = new Date().toISOString()
   const status = input.startNow ? 'instant' : 'scheduled'

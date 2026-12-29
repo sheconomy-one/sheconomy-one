@@ -28,7 +28,11 @@ import {
   resolvePayuPaymentMode,
   type PayuPaymentModeId,
 } from '~/commerce/lib/payu-payment-modes'
-import { launchPayuUpiIntent, payuUpiShouldShowQr } from '~/commerce/lib/payu-upi-launch'
+import {
+  launchPayuUpiIntent,
+  openPaymentWebViewAppLink,
+  payuUpiShouldShowQr,
+} from '~/commerce/lib/payu-upi-launch'
 import {
   createShepayPayuSession,
   fetchPayuBinInfo,
@@ -776,7 +780,15 @@ export function CheckoutPayuPanel({
             javaScriptEnabled
             domStorageEnabled
             sharedCookiesEnabled
+            thirdPartyCookiesEnabled
+            setSupportMultipleWindows={false}
+            nestedScrollEnabled
             startInLoadingState
+            onShouldStartLoadWithRequest={(request: { url?: string }) =>
+              !openPaymentWebViewAppLink(request?.url ?? '', () =>
+                setAcsTitle('Could not open that payment app. Choose another method.'),
+              )
+            }
           />
         ) : (
           <YStack flex={1} alignItems="center" justifyContent="center" padding="$4">

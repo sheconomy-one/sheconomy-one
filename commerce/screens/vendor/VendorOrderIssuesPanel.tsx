@@ -814,7 +814,7 @@ function IssueRow({ ui, issue, submitting, isLast, onOpen, onAction }: RowProps)
 
       {/* Customer */}
       <XStack flex={1.8} minWidth={0} gap="$2" alignItems="center">
-        <Avatar size="$2" name={reporter?.full_name ?? 'Customer'} />
+        <Avatar size="$2" name={reporter?.full_name ?? 'Customer'} src={reporter?.avatar_url} />
         <YStack flex={1} minWidth={0} gap={1}>
           <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
             {toTitleCase(reporter?.full_name) || 'Customer'}
@@ -943,7 +943,7 @@ function IssueCard({ ui, issue, submitting, onOpen, onAction }: CardProps) {
 
       <XStack alignItems="center" justifyContent="space-between" gap="$2">
         <XStack alignItems="center" gap="$2" flex={1} minWidth={0}>
-          <Avatar size="$2" name={reporter?.full_name ?? 'Customer'} />
+          <Avatar size="$2" name={reporter?.full_name ?? 'Customer'} src={reporter?.avatar_url} />
           <YStack flex={1} minWidth={0}>
             <Text fontSize={12.5} fontWeight="700" color={ui.text} numberOfLines={1}>
               {toTitleCase(reporter?.full_name) || 'Customer'}

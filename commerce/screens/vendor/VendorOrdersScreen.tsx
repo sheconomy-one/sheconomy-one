@@ -878,7 +878,7 @@ function OrderRow({ ui, item, role, updating, isLast, onOpen, onAdvance }: RowPr
 
       {/* Customer */}
       <XStack flex={2} minWidth={0} gap="$2" alignItems="center">
-        <Avatar size="$2" name={customer?.full_name ?? 'Customer'} />
+        <Avatar size="$2" name={customer?.full_name ?? 'Customer'} src={customer?.avatar_url} />
         <YStack flex={1} minWidth={0} gap={1}>
           <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
             {toTitleCase(customer?.full_name) || 'Customer'}
@@ -996,7 +996,7 @@ function OrderCard({ ui, item, role, updating, onOpen, onAdvance }: CardProps) {
 
       <XStack alignItems="center" justifyContent="space-between" gap="$2">
         <XStack alignItems="center" gap="$2" flex={1} minWidth={0}>
-          <Avatar size="$2" name={customer?.full_name ?? 'Customer'} />
+          <Avatar size="$2" name={customer?.full_name ?? 'Customer'} src={customer?.avatar_url} />
           <YStack flex={1} minWidth={0}>
             <Text fontSize={12.5} fontWeight="700" color={ui.text} numberOfLines={1}>
               {toTitleCase(customer?.full_name) || 'Customer'}

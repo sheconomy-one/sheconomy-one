@@ -14,7 +14,8 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
-import { useStableMedia } from '~/hooks/useStableMedia'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
+import { listingGridColumnsForWidth } from '~/lib/layout/listing-grid-columns'
 import { BRAND_THEME, getShadowStyle, radius } from '~/config/tokens'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
@@ -43,7 +44,7 @@ export function ShopsBrowseScreen({
   initialPage?: ShopsBrowseLoaderResult | null
 }) {
   const ui = useAppUi()
-  const media = useStableMedia()
+  const { width: windowWidth } = useStableWindowDimensions()
   const {
     items,
     totalCount,
@@ -58,7 +59,7 @@ export function ShopsBrowseScreen({
     loadMore,
     refresh,
   } = useShopsBrowse(initialPage)
-  const gridColumns = media.gtLg ? 5 : media.gtMd ? 4 : media.gtSm ? 3 : 2
+  const gridColumns = windowWidth < 520 ? 1 : listingGridColumnsForWidth(windowWidth - 40)
 
   return (
     <FullWidthLayout scroll onRefresh={() => refresh()} refreshing={isRefreshing}>
@@ -81,7 +82,7 @@ export function ShopsBrowseScreen({
           </Suspense>
         </IdleMount>
 
-        {!isLoading && !error && (totalCount > 0 || countries.length > 0) ? (
+        {!isLoading && (!error || items.length > 0) && (totalCount > 0 || countries.length > 0) ? (
           <ShopFiltersBar
             filters={filters}
             countries={countries}
@@ -99,7 +100,7 @@ export function ShopsBrowseScreen({
               </YStack>
             ))}
           </XStack>
-        ) : error ? (
+        ) : error && items.length === 0 ? (
           <YStack
             alignItems="center"
             gap="$3"
@@ -154,6 +155,7 @@ export function ShopsBrowseScreen({
               hasMore={hasMore}
               isLoadingMore={isLoadingMore}
               onLoadMore={loadMore}
+              failed={!!error}
             />
             {!hasMore ? <LoadMoreEnd /> : null}
           </>

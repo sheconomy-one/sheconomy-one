@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createElement, useMemo, useState, type ReactNode } from 'react'
 import { Image, Linking, Platform, StyleSheet, View } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
 
@@ -17,6 +17,7 @@ import {
 import { meetingContentExtension, meetingContentViewer } from '~/co-work/lib/meeting-content-share'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { MeetingChatAttachment } from '~/co-work/lib/types'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 
 const THUMB_WIDTH = 230
 const THUMB_HEIGHT = 170
@@ -232,6 +233,8 @@ function InlineMedia({ attachment, url }: { attachment: MeetingChatAttachment; u
 function NativeInlinePlayer({ url, height }: { url: string; height: number }) {
   const player = useVideoPlayer(url, (instance) => {
     instance.loop = false
+    // Keep the meeting's voice-processing audio session intact.
+    instance.audioMixingMode = 'mixWithOthers'
     instance.play()
   })
   return (
@@ -265,14 +268,7 @@ export function MeetingChatAttachmentViewer({
       )
     : null
 
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useOverlayDismiss(true, onClose)
 
   return (
     <YStack

@@ -6,6 +6,8 @@ export type MeetingMediaPrefs = {
   /** Co-Work "Original Sound" — relaxes noise suppression / AGC. */
   originalSound?: boolean
   noiseSuppression?: boolean
+  /** Unmute while speaking; stay muted while only listening. Default on. */
+  autoMute?: boolean
   /** Prefer HIGH subscribe quality for remote cameras. */
   hdVideo?: boolean
   /** Fitzpatrick tone modifier for reactions ('' | '🏻' | '🏼' | '🏽' | '🏾' | '🏿'). */
@@ -38,6 +40,7 @@ export function parseMeetingMediaPrefs(raw: unknown): MeetingMediaPrefs {
     originalSound: typeof value.originalSound === 'boolean' ? value.originalSound : undefined,
     noiseSuppression:
       typeof value.noiseSuppression === 'boolean' ? value.noiseSuppression : undefined,
+    autoMute: typeof value.autoMute === 'boolean' ? value.autoMute : undefined,
     hdVideo: typeof value.hdVideo === 'boolean' ? value.hdVideo : undefined,
     reactionTone: typeof value.reactionTone === 'string' ? value.reactionTone : undefined,
     stopIncomingVideo:
@@ -55,20 +58,34 @@ export function parseMeetingMediaPrefs(raw: unknown): MeetingMediaPrefs {
 export async function loadMeetingMediaPrefs(): Promise<MeetingMediaPrefs> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY)
-    if (!raw) return { noiseSuppression: true, hdVideo: true, reactionTone: '', enterExitSound: true }
+    if (!raw) {
+      return { noiseSuppression: true, hdVideo: true, reactionTone: '', enterExitSound: true, autoMute: true }
+    }
     return {
       noiseSuppression: true,
       hdVideo: true,
       reactionTone: '',
       enterExitSound: true,
+      autoMute: true,
       ...parseMeetingMediaPrefs(JSON.parse(raw)),
     }
   } catch {
-    return { noiseSuppression: true, hdVideo: true, reactionTone: '', enterExitSound: true }
+    return { noiseSuppression: true, hdVideo: true, reactionTone: '', enterExitSound: true, autoMute: true }
+  }
+}
+
+const prefsListeners = new Set<(prefs: MeetingMediaPrefs) => void>()
+
+/** Live updates so audio settings apply to the meeting that is already running. */
+export function subscribeMeetingMediaPrefs(listener: (prefs: MeetingMediaPrefs) => void): () => void {
+  prefsListeners.add(listener)
+  return () => {
+    prefsListeners.delete(listener)
   }
 }
 
 export async function saveMeetingMediaPrefs(prefs: MeetingMediaPrefs): Promise<void> {
+  for (const listener of prefsListeners) listener(prefs)
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
 }
 

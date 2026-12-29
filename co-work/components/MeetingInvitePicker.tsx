@@ -26,6 +26,7 @@ import {
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import type { MeetingInviteCandidate, MeetingInvitee } from '~/co-work/lib/types'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useGuardedFocus } from '~/hooks/useOverlayDismiss'
 
 type MeetingInvitePickerProps = {
   hostId: string
@@ -68,9 +69,7 @@ export function MeetingInvitePicker({ hostId, value, onChange, compact }: Meetin
   }, [loadCandidates])
 
   // --- Panel open/close logic (unchanged) ---
-  function handleSearchFocus() {
-    setPanelOpen(true)
-  }
+  const searchFocus = useGuardedFocus<TextInput>(() => setPanelOpen(true))
 
   function handleSearchBlur() {
     // no-op: panel closes via AdaptiveTypeaheadPanel dismiss
@@ -159,6 +158,7 @@ export function MeetingInvitePicker({ hostId, value, onChange, compact }: Meetin
           borderRadius={14}
           padding="$3"
           minHeight={48}
+          onTouchStart={searchFocus.onTouchStart}
         >
           {/* Render selected invitees as badges */}
           {value.map((invitee) => (
@@ -203,11 +203,12 @@ export function MeetingInvitePicker({ hostId, value, onChange, compact }: Meetin
               fontSize: 14,
               paddingVertical: 0,
             }}
+            ref={searchFocus.ref}
             value={query}
             onChangeText={handleQueryChange}
             placeholder={value.length > 0 ? 'Add more...' : 'Name, username, or email'}
             placeholderTextColor={coworkUi.textMuted}
-            onFocus={handleSearchFocus}
+            onFocus={searchFocus.onFocus}
             onBlur={handleSearchBlur}
           />
         </XStack>

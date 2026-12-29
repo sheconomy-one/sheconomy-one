@@ -9,7 +9,14 @@ import {
 } from '~/co-work/lib/meeting-content-share'
 import { storagePathToCdnUrl } from '~/lib/media/cdn-url'
 import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
-import { getDirectS3UploadTarget, uploadDirectToS3 } from '~/lib/media/s3-direct-upload'
+import { mirrorStorageObjectToCdn } from '~/lib/media/mirror-storage-cdn'
+import {
+  getDirectS3UploadTarget,
+  storageObjectUploadUrl,
+  uploadDirectToS3,
+} from '~/lib/media/s3-direct-upload'
+import { supabase } from '~/lib/supabase/client'
+import { supabaseConfig } from '~/lib/supabase/env'
 
 /** Meeting stage/chat files land in S3 under chat-files/; served via CloudFront. */
 export const MEETING_CONTENT_BUCKET = 'chat-files'
@@ -65,17 +72,36 @@ async function uploadFromDevice(
   if (size > maxBytes) throw new Error(tooLargeMessage(maxBytes))
 
   const target = await getDirectS3UploadTarget(MEETING_CONTENT_BUCKET, path, mimeType)
-  if (target.error || !target.uploadUrl) {
-    throw new Error(target.error || 'Could not prepare upload.')
+  if (!target.error && target.uploadUrl) {
+    const direct = await FileSystem.uploadAsync(target.uploadUrl, source.uri, {
+      httpMethod: 'PUT',
+      uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+      headers: {
+        'Content-Type': mimeType,
+      },
+    }).catch(() => null)
+    if (direct && direct.status >= 200 && direct.status < 300) {
+      return size > 0 ? size : source.fileSize ?? 0
+    }
   }
 
-  const result = await FileSystem.uploadAsync(target.uploadUrl, source.uri, {
-    httpMethod: 'PUT',
-    uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
-    headers: {
-      'Content-Type': mimeType,
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Sign in to share files in the meeting.')
+  const result = await FileSystem.uploadAsync(
+    storageObjectUploadUrl(MEETING_CONTENT_BUCKET, path),
+    source.uri,
+    {
+      httpMethod: 'POST',
+      uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseConfig.anonKey,
+        'Content-Type': mimeType,
+        'x-upsert': 'true',
+      },
     },
-  })
+  )
   if (result.status < 200 || result.status >= 300) {
     let message = `Upload failed (${result.status}).`
     try {
@@ -86,6 +112,7 @@ async function uploadFromDevice(
     }
     throw new Error(message)
   }
+  await mirrorStorageObjectToCdn(MEETING_CONTENT_BUCKET, path)
   return size > 0 ? size : source.fileSize ?? 0
 }
 

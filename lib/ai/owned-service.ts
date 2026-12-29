@@ -80,6 +80,132 @@ async function authHeader(): Promise<string | null> {
   return token ? `Bearer ${token}` : null
 }
 
+const HOST_BACKOFF_MS = 60_000
+/** Text transforms that need no account data can run without a session. */
+const ANONYMOUS_OK_ACTIONS = new Set(['writing_check', 'translate'])
+const ANONYMOUS_HEDGE_MS = 2_500
+const RANK_TIMEOUT_MS = 4_000
+
+type HostHealth = { auth: string | null; pausedUntil: number; healthy: boolean }
+const hostHealth: Record<'session' | 'guest', HostHealth> = {
+  session: { auth: null, pausedUntil: 0, healthy: false },
+  guest: { auth: null, pausedUntil: 0, healthy: false },
+}
+
+function healthFor(authorization: string | null): HostHealth {
+  const entry = hostHealth[authorization ? 'session' : 'guest']
+  if (entry.auth !== authorization) {
+    entry.auth = authorization
+    entry.pausedUntil = 0
+    entry.healthy = false
+  }
+  return entry
+}
+
+function pauseHost(authorization: string | null) {
+  const entry = healthFor(authorization)
+  entry.pausedUntil = Date.now() + HOST_BACKOFF_MS
+  entry.healthy = false
+}
+
+function hostPaused(authorization: string | null) {
+  return Date.now() < healthFor(authorization).pausedUntil
+}
+
+function hostHealthy(authorization: string | null) {
+  return healthFor(authorization).healthy
+}
+
+function isHostFailure(status: number) {
+  return status === 401 || status === 403 || status === 429 || status >= 500
+}
+
+async function hostFetch(url: string, authorization: string | null, body: unknown, timeoutMs: number) {
+  let response: Response
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authorization ? { Authorization: authorization } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: timeoutSignal(timeoutMs),
+    })
+  } catch (error) {
+    pauseHost(authorization)
+    throw error
+  }
+  if (response.ok) {
+    const entry = healthFor(authorization)
+    entry.healthy = true
+    entry.pausedUntil = 0
+  } else if (isHostFailure(response.status)) pauseHost(authorization)
+  return response
+}
+
+/** True while this session has not yet had an answer from the owned host. */
+export async function isOwnedHostUnverified(): Promise<boolean> {
+  const authorization = await authHeader()
+  return !hostHealthy(authorization) && !hostPaused(authorization)
+}
+
+async function postAssist<T>(
+  base: string,
+  action: string,
+  authorization: string | null,
+  body: unknown,
+): Promise<T> {
+  const imageAction =
+    action === 'listing_draft_from_image' || action === 'moderate_image' || action === 'describe_search_image'
+  const response = await hostFetch(`${base}/v1/assist`, authorization, body, imageAction ? 45000 : 20000)
+  const payload = (await response.json().catch(() => null)) as { error?: string } | null
+  if (!response.ok) {
+    throw new Error(readableAiError(payload?.error || 'SHERPA is unavailable right now.'))
+  }
+  if (payload && typeof payload === 'object' && payload.error) {
+    throw new Error(readableAiError(payload.error))
+  }
+  return payload as T
+}
+
+/**
+ * Starts `secondary` if `primary` fails or is still pending after `delayMs`,
+ * and settles with whichever succeeds first.
+ */
+export function hedgeRequest<T>(
+  primary: Promise<T>,
+  secondary: () => Promise<T>,
+  delayMs: number,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false
+    let fallback: Promise<T> | null = null
+    const succeed = (value: T) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const startFallback = () => {
+      if (!fallback) {
+        fallback = Promise.resolve().then(secondary)
+        fallback.then(succeed, () => {})
+      }
+      return fallback
+    }
+    const timer = setTimeout(startFallback, delayMs)
+    primary.then(succeed, (error: unknown) => {
+      clearTimeout(timer)
+      startFallback().catch(() => {
+        if (settled) return
+        settled = true
+        reject(error)
+      })
+    })
+  })
+}
+
 /** Calls the owned service. Returns null when it is not configured. Throws when the call fails. */
 export async function invokeOwnedAssist<T>(body: Record<string, unknown>): Promise<T | null> {
   const base = ownedAiServiceUrl()
@@ -89,29 +215,16 @@ export async function invokeOwnedAssist<T>(body: Record<string, unknown>): Promi
   if (!authorization && !GUEST_ACTIONS.has(action)) return null
 
   const requestBody = withAiLanguage(body)
-
-  const response = await fetch(`${base}/v1/assist`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(authorization ? { Authorization: authorization } : {}),
-    },
-    body: JSON.stringify(requestBody),
-    signal: timeoutSignal(
-      action === 'listing_draft_from_image' || action === 'moderate_image' || action === 'describe_search_image'
-        ? 45000
-        : 20000,
-    ),
-  })
-
-  const payload = (await response.json().catch(() => null)) as { error?: string } | null
-  if (!response.ok) {
-    throw new Error(readableAiError(payload?.error || 'SHERPA is unavailable right now.'))
+  const anonymousOk = !!authorization && ANONYMOUS_OK_ACTIONS.has(action)
+  if (hostPaused(authorization)) {
+    // Skip straight to the caller's fallback while the host keeps failing.
+    return anonymousOk ? postAssist<T>(base, action, null, requestBody) : null
   }
-  if (payload && typeof payload === 'object' && payload.error) {
-    throw new Error(readableAiError(payload.error))
-  }
-  return payload as T
+  const request = postAssist<T>(base, action, authorization, requestBody)
+  if (!anonymousOk) return request
+  const anonymous = () => postAssist<T>(base, action, null, requestBody)
+  if (!hostHealthy(authorization)) return hedgeRequest(request, anonymous, ANONYMOUS_HEDGE_MS)
+  return request.catch(() => anonymous())
 }
 
 export async function idsFromOwnedRank(options: {
@@ -126,23 +239,22 @@ export async function idsFromOwnedRank(options: {
   if (!base) return null
   const authorization = await authHeader()
   if (!authorization && !GUEST_RANK.has(options.kind)) return null
+  // Let callers fall back immediately while the rank service is rejecting us.
+  if (hostPaused(authorization)) return null
 
-  const response = await fetch(`${base}/v1/rank`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(authorization ? { Authorization: authorization } : {}),
-    },
-    body: JSON.stringify({
+  const response = await hostFetch(
+    `${base}/v1/rank`,
+    authorization,
+    {
       product: options.product ?? 'commerce',
       kind: options.kind,
       listingId: options.listingId ?? null,
       excludeIds: options.excludeIds ?? [],
       limit: options.limit ?? 12,
       message: options.message ?? '',
-    }),
-    signal: timeoutSignal(8000),
-  })
+    },
+    RANK_TIMEOUT_MS,
+  )
   if (!response.ok) return null
   const payload = (await response.json().catch(() => null)) as { ids?: unknown } | null
   if (!payload || !Array.isArray(payload.ids)) return null

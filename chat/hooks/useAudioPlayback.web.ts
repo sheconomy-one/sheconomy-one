@@ -3,6 +3,9 @@ import type { AudioPlaybackState } from '~/chat/hooks/useAudioPlayback'
 
 export type { AudioPlaybackState }
 
+/** Only one voice note plays at a time. */
+let activeAudio: HTMLAudioElement | null = null
+
 export function useAudioPlayback(url: string | null): AudioPlaybackState {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -10,9 +13,16 @@ export function useAudioPlayback(url: string | null): AudioPlaybackState {
   const [durationMs, setDurationMs] = useState(0)
 
   useEffect(() => {
+    setIsPlaying(false)
+    setPositionMs(0)
+    setDurationMs(0)
     return () => {
-      audioRef.current?.pause()
+      const audio = audioRef.current
       audioRef.current = null
+      if (audio) {
+        audio.pause()
+        if (activeAudio === audio) activeAudio = null
+      }
     }
   }, [url])
 
@@ -20,21 +30,43 @@ export function useAudioPlayback(url: string | null): AudioPlaybackState {
     if (!url) return
     let audio = audioRef.current
     if (!audio) {
-      audio = new Audio(url)
-      audio.addEventListener('loadedmetadata', () => {
-        setDurationMs(Number.isFinite(audio!.duration) ? audio!.duration * 1000 : 0)
+      const element = new Audio(url)
+      const syncDuration = () => {
+        if (audioRef.current !== element) return
+        setDurationMs(Number.isFinite(element.duration) ? element.duration * 1000 : 0)
+      }
+      element.addEventListener('loadedmetadata', syncDuration)
+      element.addEventListener('durationchange', syncDuration)
+      element.addEventListener('timeupdate', () => {
+        if (audioRef.current === element) setPositionMs(element.currentTime * 1000)
       })
-      audio.addEventListener('timeupdate', () => setPositionMs(audio!.currentTime * 1000))
-      audio.addEventListener('ended', () => {
+      element.addEventListener('pause', () => {
+        if (audioRef.current === element) setIsPlaying(false)
+      })
+      element.addEventListener('error', () => {
+        if (audioRef.current !== element) return
+        audioRef.current = null
+        if (activeAudio === element) activeAudio = null
         setIsPlaying(false)
         setPositionMs(0)
-        audio!.currentTime = 0
       })
-      audioRef.current = audio
+      element.addEventListener('ended', () => {
+        if (audioRef.current !== element) return
+        setIsPlaying(false)
+        setPositionMs(0)
+        element.currentTime = 0
+      })
+      audio = element
+      audioRef.current = element
     }
     if (audio.paused) {
-      void audio.play()
+      const element = audio
+      if (activeAudio && activeAudio !== element) activeAudio.pause()
+      activeAudio = element
       setIsPlaying(true)
+      element.play().catch(() => {
+        if (audioRef.current === element && element.paused) setIsPlaying(false)
+      })
     } else {
       audio.pause()
       setIsPlaying(false)

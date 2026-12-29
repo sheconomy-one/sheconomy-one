@@ -17,6 +17,8 @@ type LoadMoreSentinelProps = {
   label?: string
   /** Distance before the sentinel enters view that triggers load (px). */
   rootMargin?: string | number
+  /** Pause auto-loading after a failed page and offer a retry instead. */
+  failed?: boolean
 }
 
 export function LoadMoreSentinel({
@@ -25,10 +27,11 @@ export function LoadMoreSentinel({
   onLoadMore,
   label = 'Load more',
   rootMargin = '600px',
+  failed = false,
 }: LoadMoreSentinelProps) {
   const ui = useAppUi()
   const { sentinelRef, supportsAutoLoad } = useInfiniteScroll(onLoadMore, {
-    enabled: hasMore && !isLoadingMore,
+    enabled: hasMore && !isLoadingMore && !failed,
     rootMargin,
   })
 
@@ -54,6 +57,15 @@ export function LoadMoreSentinel({
       >
         {isLoadingMore ? (
           <Spinner size="small" />
+        ) : hasMore && failed ? (
+          <>
+            <Text fontSize={13} color={ui.textSecondary}>
+              Could not load more.
+            </Text>
+            <Button tone="outline" size="$3" borderRadius={999} onPress={() => onLoadMore()}>
+              Try again
+            </Button>
+          </>
         ) : hasMore && !supportsAutoLoad ? (
           <Button tone="outline" size="$3" borderRadius={999} onPress={onLoadMore}>
             {label}

@@ -17,6 +17,8 @@ export type NativeSpeechSession = {
 export type NativeSpeechSessionOptions = {
   /** Release exclusive call audio focus so STT can run during a meeting. */
   shareCallMic?: boolean
+  /** Voice search / dictation outside a meeting. */
+  dictation?: boolean
 }
 
 /** Web: SpeechRecognition when available; native Voice lives in `.native.ts`. */

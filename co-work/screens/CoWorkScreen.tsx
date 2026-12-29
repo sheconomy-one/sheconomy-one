@@ -14,10 +14,19 @@ import {
   ensureMeetingMobilePermissions,
   meetingJoinMediaFromPermissions,
 } from '~/co-work/lib/meeting-media-permissions'
-import { openInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
+import {
+  clearNewMeetingSheetRequest,
+  openInstantMeetingSession,
+  useNewMeetingSheetRequest,
+} from '~/co-work/lib/instant-meeting-session'
 import { meetingJoinPrefsFromCheckboxes, saveMeetingJoinPrefs } from '~/co-work/lib/meeting-join-prefs'
 import { normalizeMeetingDisplayName, resolveMeetingDisplayName } from '~/co-work/lib/meeting-display-name'
-import { formatPersonalMeetingDisplayCode } from '~/co-work/lib/meeting-pmi'
+import {
+  formatMeetingCodeForDisplay,
+  formatPersonalMeetingDisplayCode,
+  loadPersonalMeetingCode,
+  startOrReusePersonalMeeting,
+} from '~/co-work/lib/meeting-pmi'
 import { unlockWebAudioPlayback } from '~/co-work/lib/meeting-web'
 import { Checkbox } from '~/components/ui/Checkbox'
 import { Input } from '~/components/ui/Input'
@@ -36,7 +45,7 @@ import { SHECONOMY_MEETING_COLORS, useCoWorkTheme } from '~/co-work/lib/theme'
 import { coWorkRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { buildAppUrl } from '~/config/app-origin'
+import { getMeetingShareUrl } from '~/lib/share/urls'
 import { copyShareLink } from '~/lib/share'
 import { BRAND_NAME } from '~/config/brand'
 
@@ -60,6 +69,7 @@ export function CoWorkScreen() {
   const [startWithVideo, setStartWithVideo] = useState(true)
   const [usePmi, setUsePmi] = useState(false)
   const [showStartSheet, setShowStartSheet] = useState(false)
+  useNewMeetingSheetRequest(() => setShowStartSheet(true))
   const [showTileDropdown, setShowTileDropdown] = useState(false)
 
   // Join dialog state
@@ -86,21 +96,18 @@ export function CoWorkScreen() {
   )
 
   useEffect(() => {
-    if (!user?.id) return
-    void import('~/co-work/lib/meeting-pmi').then(({ loadStoredPmiMeetingCode, formatPersonalMeetingDisplayCode }) =>
-      loadStoredPmiMeetingCode(user.id).then((stored) => {
-        if (stored) {
-          const plain = stored.replace(/\s/g, '')
-          setUserPmi(
-            plain.length === 9
-              ? `${plain.slice(0, 3)} ${plain.slice(3, 6)} ${plain.slice(6)}`
-              : stored,
-          )
-        } else {
-          setUserPmi(formatPersonalMeetingDisplayCode(user.id))
-        }
-      }),
-    )
+    if (!user?.id) {
+      setUserPmi('')
+      return
+    }
+    let active = true
+    setUserPmi(formatPersonalMeetingDisplayCode(user.id))
+    void loadPersonalMeetingCode(user.id).then((code) => {
+      if (active && code) setUserPmi(formatMeetingCodeForDisplay(code))
+    })
+    return () => {
+      active = false
+    }
   }, [user?.id])
 
   async function startInstantMeeting(options?: {
@@ -110,6 +117,8 @@ export function CoWorkScreen() {
     title?: string
   }) {
     if (creating) return
+    clearNewMeetingSheetRequest()
+    setShowStartSheet(false)
     if (!user) {
       toast.show('Sign in required', {
         tone: 'info',
@@ -168,12 +177,7 @@ export function CoWorkScreen() {
           })
 
       if (withPmi && meeting.meeting_code) {
-        const plain = meeting.meeting_code.replace(/\s/g, '')
-        setUserPmi(
-          plain.length === 9
-            ? `${plain.slice(0, 3)} ${plain.slice(3, 6)} ${plain.slice(6)}`
-            : meeting.meeting_code,
-        )
+        setUserPmi(formatMeetingCodeForDisplay(meeting.meeting_code))
       }
 
       if (!meeting.meeting_code) {
@@ -298,8 +302,26 @@ export function CoWorkScreen() {
       router.push('/auth/sign-in' as never)
       return
     }
-    await copyShareLink(buildAppUrl(`/co-work/join?code=${userPmi.replace(/\s/g, '')}`))
-    toast.show('PMI Invitation Link Copied', { tone: 'success' })
+    const code = userPmi.replace(/\s/g, '')
+    // Copy inside the tap so browsers keep clipboard access.
+    const copied = await copyShareLink(getMeetingShareUrl(code))
+    try {
+      // The shared link only works once the personal room exists.
+      const room = await startOrReusePersonalMeeting(user.id, {
+        title: `${profile?.full_name?.trim() || profile?.username?.trim() || BRAND_NAME}'s Personal Meeting Room`,
+        startNow: true,
+      })
+      setUserPmi(formatMeetingCodeForDisplay(room.meeting_code))
+      const ok =
+        room.meeting_code === code
+          ? copied
+          : await copyShareLink(getMeetingShareUrl(room.meeting_code))
+      toast.show(ok ? 'PMI Invitation Link Copied' : 'Could not copy your meeting link', {
+        tone: ok ? 'success' : 'error',
+      })
+    } catch {
+      toast.show('Could not copy your meeting link', { tone: 'error' })
+    }
   }
 
   const DashboardSplit = wide ? XStack : YStack
@@ -459,7 +481,7 @@ export function CoWorkScreen() {
                     <Input
                       value={joinCode}
                       onChangeText={setJoinCode}
-                      placeholder="e.g. 849 203 1184"
+                      placeholder="e.g. ABC 234 XYZ"
                       autoCapitalize="characters"
                       backgroundColor={ui.surfaceElevated}
                       borderColor={ui.borderSoft}
@@ -637,12 +659,21 @@ export function CoWorkScreen() {
             ) : null}
 
             {/* Hub Quick Links */}
-            <XStack gap="$3" alignItems="center">
+            <XStack gap="$3" alignItems="center" flexWrap="wrap">
               <AppLink href={coWorkRoutes.meetings} asChild>
                 <Button tone="outline" size="$3" borderRadius={10} icon={<Icons.Calendar size={16} />}>
                   My Meetings Hub
                 </Button>
               </AppLink>
+              <Button
+                tone="outline"
+                size="$3"
+                borderRadius={10}
+                icon={<Icons.Download size={16} />}
+                onPress={() => router.push(`${coWorkRoutes.meetings}?tab=past` as never)}
+              >
+                Past Meetings &amp; Recordings
+              </Button>
               <AppLink href={coWorkRoutes.schedule} asChild>
                 <Button tone="outline" size="$3" borderRadius={10} icon={<Icons.Plus size={16} />}>
                   Schedule Meeting
@@ -693,9 +724,15 @@ export function CoWorkScreen() {
                   Copy Link
                 </Button>
               </XStack>
-              <Text fontSize={17} fontWeight="800" color={ui.text} letterSpacing={1}>
-                {userPmi}
-              </Text>
+              {userPmi ? (
+                <Text fontSize={17} fontWeight="800" color={ui.text} letterSpacing={1}>
+                  {userPmi}
+                </Text>
+              ) : (
+                <Text fontSize={14} color={ui.textSecondary}>
+                  Sign in to get your personal meeting room.
+                </Text>
+              )}
             </YStack>
           </YStack>
         </DashboardSplit>
@@ -712,7 +749,10 @@ export function CoWorkScreen() {
         <Suspense fallback={null}>
       <MeetingStartSheet
         open={showStartSheet}
-        onClose={() => setShowStartSheet(false)}
+        onClose={() => {
+          clearNewMeetingSheetRequest()
+          setShowStartSheet(false)
+        }}
         pmiCode={userPmi}
         defaultTitle={
           profile?.full_name?.trim() || profile?.username?.trim()

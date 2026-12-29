@@ -766,10 +766,12 @@ export async function sendConnectionRequest(senderId: string, receiverId: string
 }
 
 export async function respondToConnection(connectionId: string, status: 'accepted' | 'rejected') {
-  const { error } = await supabase
+  const { data: row, error } = await supabase
     .from('connections')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', connectionId)
+    .select('sender_id, receiver_id')
+    .maybeSingle()
 
   if (!error) {
     void syncConnectionStatusStore(
@@ -778,6 +780,16 @@ export async function respondToConnection(connectionId: string, status: 'accepte
         : { type: 'clear', connectionId },
     )
     invalidateCache(INVALIDATION_TOPICS.communityNetwork)
+    // Only the receiver can accept. The database trigger follows both ways;
+    // this keeps the viewer's Follow button in sync.
+    if (status === 'accepted' && row?.sender_id && row?.receiver_id) {
+      try {
+        const { ensureFollowing } = await import('~/community/lib/follow-connect-link')
+        await ensureFollowing(row.receiver_id, row.sender_id)
+      } catch {
+        // Connection succeeded; follow sync is best-effort.
+      }
+    }
   }
   return { error: error?.message ?? null }
 }

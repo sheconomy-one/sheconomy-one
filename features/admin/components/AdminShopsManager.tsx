@@ -1,3 +1,4 @@
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import {
@@ -1161,7 +1162,7 @@ function OwnerAvatar({ owner, size }: { owner: OwnerProfile | null; size: number
   if (owner?.avatar_url) {
     return (
       <Image
-        source={{ uri: owner.avatar_url }}
+        source={{ uri: normalizePublicMediaUrl(owner.avatar_url) }}
         width={size}
         height={size}
         borderRadius={999}

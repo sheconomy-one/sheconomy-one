@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Keyboard, Platform } from 'react-native'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { ReactionStickerImage } from '~/components/emoji/ReactionStickerImage'
@@ -13,6 +14,8 @@ type EmojiPickerSheetProps = {
   onOpenChange: (open: boolean) => void
   onPick: (emoji: string) => void
   title?: string
+  /** Hide reaction stickers where the target field only accepts emoji. */
+  showStickers?: boolean
 }
 
 export function EmojiPickerSheet({
@@ -20,16 +23,21 @@ export function EmojiPickerSheet({
   onOpenChange,
   onPick,
   title = 'Emoji',
+  showStickers = true,
 }: EmojiPickerSheetProps) {
   const ui = useAppUi()
   const [query, setQuery] = useState('')
 
   useEffect(() => {
     if (!open) setQuery('')
+    else if (Platform.OS !== 'web') Keyboard.dismiss()
   }, [open])
 
   const emojis = useMemo(() => filterEmojiPalette(query), [query])
-  const stickers = useMemo(() => filterReactionStickers(REACTION_STICKERS, query), [query])
+  const stickers = useMemo(
+    () => (showStickers ? filterReactionStickers(REACTION_STICKERS, query) : []),
+    [query, showStickers],
+  )
   const hasResults = emojis.length > 0 || stickers.length > 0
 
   return (
@@ -37,12 +45,12 @@ export function EmojiPickerSheet({
       <ScreenSearchField
         value={query}
         onChangeText={setQuery}
-        placeholder="Search emoji or stickers"
+        placeholder={showStickers ? 'Search emoji or stickers' : 'Search emoji'}
         clearable
       />
       {!hasResults ? (
         <Text fontSize={14} color={ui.textMuted} paddingVertical="$3">
-          No emoji or stickers match your search.
+          {showStickers ? 'No emoji or stickers match your search.' : 'No emoji match your search.'}
         </Text>
       ) : (
         <YStack gap="$3">
@@ -51,7 +59,7 @@ export function EmojiPickerSheet({
               <Text fontSize={12} fontWeight="700" color={ui.textMuted}>
                 Stickers
               </Text>
-              <XStack flexWrap="wrap" justifyContent="flex-start" rowGap={6} columnGap={4}>
+              <XStack flexWrap="wrap" justifyContent="flex-start" rowGap={6}>
                 {stickers.map((sticker) => (
                   <XStack
                     key={sticker.value}
@@ -84,7 +92,7 @@ export function EmojiPickerSheet({
               <Text fontSize={12} fontWeight="700" color={ui.textMuted}>
                 Emoji
               </Text>
-              <XStack flexWrap="wrap" justifyContent="flex-start" rowGap={4} columnGap={2}>
+              <XStack flexWrap="wrap" justifyContent="flex-start" rowGap={4}>
                 {emojis.map((emoji, index) => (
                   <XStack
                     key={`${emoji}-${index}`}
@@ -105,7 +113,7 @@ export function EmojiPickerSheet({
                     animation="quick"
                     accessibilityLabel={`Insert ${emoji}`}
                   >
-                    <Text fontSize={26}>{emoji}</Text>
+                    <Text fontSize={26} lineHeight={34}>{emoji}</Text>
                   </XStack>
                 ))}
               </XStack>

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { Alert, BackHandler, Platform } from 'react-native'
 import { useNavigation } from 'one'
 
+import { hasOpenOverlay } from '~/hooks/useOverlayDismiss'
+
 type Options = {
   isDirty: boolean
   title?: string
@@ -58,7 +60,8 @@ export function useUnsavedChangesGuard({
     if (Platform.OS !== 'android') return
 
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!dirtyRef.current) return false
+      if (!dirtyRef.current || hasOpenOverlay()) return false
+      if (navigation?.isFocused?.() === false) return false
       Alert.alert(title, message, [
         { text: 'Keep editing', style: 'cancel' },
         {

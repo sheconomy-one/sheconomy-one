@@ -81,7 +81,7 @@ const SUMMARY_WIDTH = 340
 
 export function CartScreen() {
   const c = useCommercePalette()
-  const { hasSideRails, mobileTabBarOffset } = useAppLayout()
+  const { hasSideRails } = useAppLayout()
   const { user } = useSupabase()
   const {
     cart,
@@ -269,7 +269,8 @@ export function CartScreen() {
 
     try {
       await Share.share({ title: 'Cart summary', message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'Cart summary copied' : 'Could not share cart', {
         tone: copied ? 'success' : 'danger',
@@ -620,7 +621,7 @@ export function CartScreen() {
           hasSideRails={hasSideRails}
           paddingBottom={
             showMobileBar
-              ? checkoutBarHeight + (Platform.OS === 'web' ? mobileTabBarOffset : 0) + 24
+              ? checkoutBarHeight + 24
               : undefined
           }
         >

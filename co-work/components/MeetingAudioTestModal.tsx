@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Platform, ScrollView, useWindowDimensions } from 'react-native'
-import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Platform } from 'react-native'
 
 import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import {
@@ -11,6 +9,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { createNativeAudioTest } from '~/co-work/lib/native-audio-test'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 
 type DeviceItem = {
@@ -31,8 +30,6 @@ type MeetingAudioTestModalProps = {
  */
 export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAudioTestModalProps) {
   const { ui } = useCoWorkTheme()
-  const insets = useSafeAreaInsets()
-  const { height: windowHeight } = useWindowDimensions()
 
   const [step, setStep] = useState<'speaker' | 'mic' | 'success'>('speaker')
   const [speakers, setSpeakers] = useState<DeviceItem[]>([])
@@ -42,6 +39,8 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
   const [micLevel, setMicLevel] = useState<number>(0)
   const [isRecording, setIsRecording] = useState<boolean>(false)
   const [isPlayingBack, setIsPlayingBack] = useState<boolean>(false)
+  const [micError, setMicError] = useState<string | null>(null)
+  const [nativeTest] = useState(createNativeAudioTest)
 
   const audioCtxRef = useRef<AudioContext | null>(null)
   const chimeOscRef = useRef<number | null>(null)
@@ -49,6 +48,8 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
   const animFrameRef = useRef<number | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
+  const audioRunRef = useRef(0)
+  const playbackRef = useRef<HTMLAudioElement | null>(null)
 
   const close = () => {
     stopAllAudio()
@@ -113,7 +114,11 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
   }
 
   function startSpeakerChime() {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return
+    if (Platform.OS !== 'web') {
+      nativeTest.startChime()
+      return
+    }
+    if (typeof window === 'undefined') return
     try {
       const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext
       if (!AudioCtx) return
@@ -156,23 +161,46 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
     }
   }
 
-  async function startMicTest() {
-    stopSpeakerChime()
+  async function startMicTest(micId = selectedMic) {
+    stopAllAudio()
     setStep('mic')
     setIsRecording(true)
     setIsPlayingBack(false)
     setMicLevel(0)
+    setMicError(null)
 
-    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    if (Platform.OS !== 'web') {
+      nativeTest.startMic({
+        onLevel: setMicLevel,
+        onPlayback: () => {
+          setIsRecording(false)
+          setIsPlayingBack(true)
+        },
+        onDone: () => setIsPlayingBack(false),
+        onError: (message) => {
+          setIsRecording(false)
+          setIsPlayingBack(false)
+          setMicError(message)
+        },
+      })
+      return
+    }
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setIsRecording(false)
+      setMicError('Microphone testing is not supported in this browser.')
       return
     }
 
+    const run = audioRunRef.current
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: selectedMic && selectedMic !== 'default' ? { deviceId: { exact: selectedMic } } : true,
+        audio: micId && micId !== 'default' ? { deviceId: { exact: micId } } : true,
         video: false,
       })
+      if (run !== audioRunRef.current) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
       streamRef.current = stream
 
       const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext
@@ -202,11 +230,13 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
           if (event.data.size > 0) audioChunksRef.current.push(event.data)
         }
         recorder.onstop = () => {
+          if (run !== audioRunRef.current) return
           setIsRecording(false)
           setIsPlayingBack(true)
-          const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+          const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
           const url = URL.createObjectURL(blob)
           const audio = new Audio(url)
+          playbackRef.current = audio
           audio.onended = () => {
             setIsPlayingBack(false)
             URL.revokeObjectURL(url)
@@ -221,12 +251,18 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
         setIsRecording(false)
       }
     } catch {
+      if (run !== audioRunRef.current) return
       setIsRecording(false)
       setMicLevel(0)
+      setMicError('Allow microphone access to test your microphone.')
     }
   }
 
   function stopAllAudio() {
+    audioRunRef.current += 1
+    nativeTest.stop()
+    playbackRef.current?.pause()
+    playbackRef.current = null
     stopSpeakerChime()
     if (animFrameRef.current !== null && typeof cancelAnimationFrame !== 'undefined') {
       cancelAnimationFrame(animFrameRef.current)
@@ -243,61 +279,107 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
 
   if (!open) return null
 
-  const maxCardHeight = Math.max(320, Math.min(560, windowHeight - insets.top - insets.bottom - 48))
-
-  const card = (
-    <YStack
-      width="100%"
-      maxWidth={440}
-      maxHeight={maxCardHeight}
-      backgroundColor={ui.surfaceElevated}
-      borderRadius={16}
-      borderWidth={1}
-      borderColor={ui.borderSoft}
-      overflow="hidden"
-      style={{
-        boxShadow: '0 20px 48px rgba(0, 0, 0, 0.5)',
+  return (
+    <AppBottomSheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) close()
       }}
-    >
-      <XStack
-        justifyContent="space-between"
-        alignItems="center"
-        paddingHorizontal="$4"
-        paddingTop="$4"
-        paddingBottom="$2"
-      >
-        <XStack alignItems="center" gap="$2.5" flex={1} minWidth={0}>
-          <YStack
-            width={32}
-            height={32}
-            borderRadius={16}
-            backgroundColor="rgba(216, 27, 96, 0.15)"
-            alignItems="center"
-            justifyContent="center"
-          >
-            <Icons.Volume2 size={18} color={ui.brandLight} />
-          </YStack>
-          <Text fontSize={17} fontWeight="800" color={ui.text} numberOfLines={1}>
-            Testing Audio
-          </Text>
-        </XStack>
-        <Button
-          tone="ghost"
-          size="$3"
-          circular
-          minWidth={44}
-          minHeight={44}
-          icon={<Icons.X size={18} color={ui.text} />}
-          onPress={close}
-          accessibilityLabel="Close audio test"
-        />
-      </XStack>
+      title="Test speaker and microphone"
+      showHandle
+      fitContent
+      scrollable={false}
+      surfaceColor={ui.meetingBarElevated}
+      handleColor={ui.borderSoft}
+      footer={
+        <YStack width="100%">
+        {step === 'speaker' ? (
+          <XStack gap="$3">
+            <Button
+              tone="outline"
+              borderRadius={10}
+              height={48}
+              flex={1}
+              onPress={() => {
+                stopAllAudio()
+                if (speakers.length > 1) {
+                  const curIdx = speakers.findIndex((s) => s.deviceId === selectedSpeaker)
+                  const next = speakers[(curIdx + 1) % speakers.length]
+                  if (next) setSelectedSpeaker(next.deviceId)
+                }
+                startSpeakerChime()
+              }}
+            >
+              {speakers.length > 1 ? 'No (Switch)' : 'Play Again'}
+            </Button>
+            <Button
+              tone="primary"
+              backgroundColor={ui.brand}
+              borderRadius={10}
+              height={48}
+              flex={1}
+              onPress={() => void startMicTest()}
+            >
+              Yes
+            </Button>
+          </XStack>
+        ) : null}
 
-      <ScrollView
-        style={{ flexGrow: 1, flexShrink: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
-        keyboardShouldPersistTaps="handled"
-      >
+        {step === 'mic' ? (
+          <XStack gap="$3">
+            <Button
+              tone="outline"
+              borderRadius={10}
+              height={48}
+              flex={1}
+              onPress={() => {
+                let micId = selectedMic
+                if (microphones.length > 1) {
+                  const curIdx = microphones.findIndex((m) => m.deviceId === selectedMic)
+                  const next = microphones[(curIdx + 1) % microphones.length]
+                  if (next) {
+                    micId = next.deviceId
+                    setSelectedMic(micId)
+                  }
+                }
+                void startMicTest(micId)
+              }}
+            >
+              Try Again
+            </Button>
+            <Button
+              tone="primary"
+              backgroundColor={ui.brand}
+              borderRadius={10}
+              height={48}
+              flex={1}
+              disabled={!!micError}
+              onPress={() => {
+                stopAllAudio()
+                setStep('success')
+              }}
+            >
+              Yes
+            </Button>
+          </XStack>
+        ) : null}
+
+        {step === 'success' ? (
+          <Button
+            tone="primary"
+            backgroundColor={ui.brand}
+            borderRadius={10}
+            height={48}
+            width="100%"
+            onPress={close}
+          >
+            Back to meeting
+          </Button>
+        ) : null}
+        </YStack>
+      }
+    >
+      <YStack width="100%" paddingBottom="$2">
         {step === 'speaker' ? (
           <YStack gap="$4" paddingVertical="$2">
             <YStack gap="$1.5">
@@ -337,7 +419,7 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
                   ? 'Listening to your voice…'
                   : isPlayingBack
                     ? 'Replaying audio back to you…'
-                    : 'Audio test in progress…'}
+                    : micError || 'Tap Yes if you heard the replay, or try again.'}
               </Text>
             </YStack>
             <YStack
@@ -394,112 +476,7 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
             </YStack>
           </YStack>
         ) : null}
-      </ScrollView>
-
-      <YStack
-        paddingHorizontal="$4"
-        paddingTop="$2"
-        paddingBottom={Math.max(insets.bottom, 16)}
-        gap="$2"
-        borderTopWidth={1}
-        borderTopColor={ui.borderSoft}
-        backgroundColor={ui.surfaceElevated}
-      >
-        {step === 'speaker' ? (
-          <XStack gap="$3">
-            <Button
-              tone="outline"
-              borderRadius={10}
-              height={48}
-              flex={1}
-              onPress={() => {
-                if (speakers.length > 1) {
-                  const curIdx = speakers.findIndex((s) => s.deviceId === selectedSpeaker)
-                  const next = speakers[(curIdx + 1) % speakers.length]
-                  if (next) setSelectedSpeaker(next.deviceId)
-                }
-              }}
-            >
-              No (Switch)
-            </Button>
-            <Button
-              tone="primary"
-              backgroundColor={ui.brand}
-              borderRadius={10}
-              height={48}
-              flex={1}
-              onPress={() => void startMicTest()}
-            >
-              Yes
-            </Button>
-          </XStack>
-        ) : null}
-
-        {step === 'mic' ? (
-          <XStack gap="$3">
-            <Button
-              tone="outline"
-              borderRadius={10}
-              height={48}
-              flex={1}
-              onPress={() => {
-                if (microphones.length > 1) {
-                  const curIdx = microphones.findIndex((m) => m.deviceId === selectedMic)
-                  const next = microphones[(curIdx + 1) % microphones.length]
-                  if (next) setSelectedMic(next.deviceId)
-                }
-                void startMicTest()
-              }}
-            >
-              No (Try Again)
-            </Button>
-            <Button
-              tone="primary"
-              backgroundColor={ui.brand}
-              borderRadius={10}
-              height={48}
-              flex={1}
-              onPress={() => {
-                stopAllAudio()
-                setStep('success')
-              }}
-            >
-              Yes
-            </Button>
-          </XStack>
-        ) : null}
-
-        {step === 'success' ? (
-          <Button
-            tone="primary"
-            backgroundColor={ui.brand}
-            borderRadius={10}
-            height={48}
-            width="100%"
-            onPress={close}
-          >
-            Back to meeting
-          </Button>
-        ) : (
-          <Button tone="ghost" borderRadius={10} height={44} width="100%" onPress={close}>
-            Cancel and return
-          </Button>
-        )}
       </YStack>
-    </YStack>
-  )
-
-  return (
-    <AppBottomSheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) close()
-      }}
-      title="Test speaker and microphone"
-      showHandle
-      scrollable
-    >
-      {card}
     </AppBottomSheet>
   )
 }

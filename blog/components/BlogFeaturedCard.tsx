@@ -13,7 +13,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
-import { useAppLayout } from '~/hooks/useAppLayout'
+import { useBlogFeaturedRow } from '~/blog/components/BlogPostsGrid'
 import { getContentCoverUrl, getContentTeaser, type CmsContentDetail } from '~/lib/cms'
 import { navigateApp } from '~/lib/platform/navigate'
 import { blogRoutes } from '~/lib/routes'
@@ -23,7 +23,7 @@ import { estimateReadTime, formatBlogDate } from '~/blog/lib/blog-utils'
 
 export function BlogFeaturedCard({ post }: { post: CmsContentDetail }) {
   const ui = useAppUi()
-  const { isDesktop } = useAppLayout()
+  const isDesktop = useBlogFeaturedRow()
   const cover = getContentCoverUrl(post)
   const lcpHref = cover
     ? withDisplayImageSize(repairCmsMediaUrl(cover) || cover, { width: 640, quality: 72 })
@@ -73,7 +73,7 @@ export function BlogFeaturedCard({ post }: { post: CmsContentDetail }) {
       </YStack>
 
       <YStack
-        flex={1}
+        flex={isDesktop ? 1 : undefined}
         gap="$3"
         padding={isDesktop ? '$6' : '$4'}
         justifyContent="center"

@@ -9,6 +9,7 @@ import {
   coWorkRoutes,
   commerceRoutes,
   communityRoutes,
+  isAdminPath,
   isChatPath,
   isChatCallsPath,
   isChatGroupsPath,
@@ -479,4 +480,9 @@ export function buildMobileBottomTabs(
     ...middleTabs,
     { ...auth, label: formatBottomTabLabel(auth.label, widthTier) },
   ]
+}
+
+/** SHERPA sits in the bottom dock on every section except admin. */
+export function hasSherpaBottomTab(pathname: string): boolean {
+  return getMobileBottomTabSection(pathname) != null && !isAdminPath(pathname)
 }

@@ -4,7 +4,6 @@ import { Popover as TPopover, styled } from 'tamagui'
 import { NativeFullscreenAdapt } from '~/components/ui/NativeFullscreenAdapt'
 import { getShadowStyle } from '~/config/tokens'
 import { isNativeFullscreenOverlay } from '~/lib/platform/native-fullscreen'
-import { useAppLayout } from '~/hooks/useAppLayout'
 
 export const Popover = TPopover
 
@@ -38,14 +37,13 @@ export function PopoverContent({
   children,
   ...props
 }: ComponentProps<typeof StyledPopoverContent> & { children?: ReactNode }) {
-  const { safeTop } = useAppLayout()
-
   const sheetProps = {
     width: '100%' as const,
     maxWidth: '100%' as const,
     borderRadius: isNativeFullscreenOverlay ? 0 : undefined,
     borderWidth: isNativeFullscreenOverlay ? 0 : undefined,
-    paddingTop: Math.max(safeTop, 16),
+    // The adapted sheet already clears the status bar; leave room for its close button.
+    paddingTop: 56,
     paddingBottom: 0,
     marginBottom: 0,
     ...(isNativeFullscreenOverlay ? { flex: 1 } : null),

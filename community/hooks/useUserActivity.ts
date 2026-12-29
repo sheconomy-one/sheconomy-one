@@ -88,9 +88,10 @@ export function useUserActivity(userId?: string) {
     setIsLoadingMore(true)
     try {
       const page = await fetchPage(filter, items.length)
+      setError(page.error)
+      if (page.error) return
       setItems((current) => [...current, ...page.items])
       setHasMore(page.hasMore)
-      setError(page.error)
     } catch {
       setError('Could not load more activity')
     } finally {

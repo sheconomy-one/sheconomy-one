@@ -166,7 +166,7 @@ function WishlistRow({
           tone="outline"
           size="$3"
           borderRadius={999}
-          icon={<Icons.FolderInput size={14} />}
+          icon={<Icons.Folder size={14} />}
           onPress={() => onMoveToCollection(item)}
         >
           Move

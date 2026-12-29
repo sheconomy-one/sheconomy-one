@@ -21,7 +21,7 @@ function isAlreadyAtHref(pathname: string, href: string): boolean {
   const [targetPath, targetQuery = ''] = href.split('?')
   if (normalizePath(pathname) !== normalizePath(targetPath ?? '/')) return false
 
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || !window.location) {
     // Native: query-only diffs still count as navigation.
     return !targetQuery
   }

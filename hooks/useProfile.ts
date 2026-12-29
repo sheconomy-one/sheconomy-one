@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import { importSocialProfileHints } from '~/features/auth/services/social-profile-hints'
-import { normalizeAvatarSrc } from '~/components/ui/Avatar'
+import { normalizeStoredAvatarSrc } from '~/lib/media/avatar-src'
 import {
   ensureSessionProfile,
   getSessionProfileSnapshot,
@@ -18,11 +18,11 @@ function withResolvedAvatar(
   user: ReturnType<typeof useSupabase>['user'],
 ): Profile | null {
   if (!profile) return null
-  const fromProfile = normalizeAvatarSrc(profile.avatar_url)
+  const fromProfile = normalizeStoredAvatarSrc(profile.avatar_url)
   if (fromProfile) {
     return profile.avatar_url === fromProfile ? profile : { ...profile, avatar_url: fromProfile }
   }
-  const social = normalizeAvatarSrc(importSocialProfileHints(user).avatarUrl)
+  const social = normalizeStoredAvatarSrc(importSocialProfileHints(user).avatarUrl)
   if (!social) {
     return profile.avatar_url ? { ...profile, avatar_url: null } : profile
   }

@@ -1,7 +1,6 @@
-import { useParams, useRouter } from 'one'
+import { useParams } from 'one'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, Pressable } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Alert, AppState, Platform, Pressable } from 'react-native'
 
 import {
   deleteStory,
@@ -27,7 +26,12 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { useAppBackNavigation } from '~/hooks/useAppBackNavigation'
+import { useAppLayout } from '~/hooks/useAppLayout'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
+import { hasOpenOverlay } from '~/hooks/useOverlayDismiss'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
+import { navigateApp } from '~/lib/platform/navigate'
 import { chatRoutes, communityRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -52,11 +56,20 @@ function formatViewedAt(value: string | null): string {
 
 export function StoryViewerScreen() {
   const communityUi = useCommunityUi()
-  const { userId } = useParams<{ userId: string }>()
-  const router = useRouter()
+  const { userId: routeUserId } = useParams<{ userId: string }>()
+  const { goBack } = useAppBackNavigation()
+  const { isDesktop, mobileTabBarOffset } = useAppLayout()
+  const keyboardVisible = useKeyboardVisible()
   const toast = useAppToast()
   const { user } = useSupabase()
-  const insets = useSafeAreaInsets()
+  const viewerId = user?.id
+  // Authors advance inside this screen so Back still returns to where it opened.
+  const [author, setAuthor] = useState({ route: routeUserId, id: routeUserId })
+  const userId = author.route === routeUserId ? author.id : routeUserId
+  const queueRef = useRef<{ route: string | undefined; ids: string[] } | null>(null)
+  const exitingRef = useRef(false)
+  const dockOffset =
+    Platform.OS === 'web' && !isDesktop && !keyboardVisible ? mobileTabBarOffset : 0
 
   const [slides, setSlides] = useState<StorySlide[]>([])
   const [rings, setRings] = useState<StoryRing[]>([])
@@ -72,7 +85,6 @@ export function StoryViewerScreen() {
   const [viewersLoading, setViewersLoading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const holdingRef = useRef(false)
   const rafRef = useRef<number | null>(null)
   const startedAtRef = useRef(0)
@@ -83,21 +95,37 @@ export function StoryViewerScreen() {
   const pausedRef = useRef(false)
   const videoDurationMsRef = useRef<number | null>(null)
   const slideMediaTypeRef = useRef<string | null>(null)
+  const replyFocusedRef = useRef(false)
 
-  const isOwnStory = Boolean(user?.id && userId && user.id === userId)
+  const isOwnStory = Boolean(viewerId && userId && viewerId === userId)
   const slide = slides[index]
   pausedRef.current = paused
   videoDurationMsRef.current = videoDurationMs
   slideMediaTypeRef.current = slide?.media_type ?? null
 
   const authorQueue = useMemo(() => {
-    if (!userId || !rings.length) return [userId].filter(Boolean) as string[]
-    const start = rings.findIndex((r) => r.user_id === userId)
-    if (start < 0) return [userId]
-    return [...rings.slice(start), ...rings.slice(0, start)].map((r) => r.user_id)
-  }, [rings, userId])
+    if (!routeUserId) return []
+    if (queueRef.current?.route === routeUserId && queueRef.current.ids.length > 1) {
+      return queueRef.current.ids
+    }
+    const start = rings.findIndex((r) => r.user_id === routeUserId)
+    if (start < 0) return [routeUserId]
+    const ids = [...rings.slice(start), ...rings.slice(0, start)]
+      .map((r) => r.user_id)
+      .filter((id, i) => i === 0 || id !== viewerId)
+    queueRef.current = { route: routeUserId, ids }
+    return ids
+  }, [rings, routeUserId, viewerId])
 
+  const close = useCallback(() => {
+    if (exitingRef.current) return
+    exitingRef.current = true
+    goBack()
+  }, [goBack])
+
+  const loadSeqRef = useRef(0)
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current
     if (!userId) {
       setSlides([])
       setIsLoading(false)
@@ -107,46 +135,48 @@ export function StoryViewerScreen() {
     try {
       const [data, ringData] = await Promise.all([
         fetchUserStories(userId),
-        user ? fetchStoryRings(user.id) : Promise.resolve([] as StoryRing[]),
+        viewerId ? fetchStoryRings(viewerId) : Promise.resolve([] as StoryRing[]),
       ])
+      if (seq !== loadSeqRef.current) return
       setRings(ringData)
       setSlides(data)
       const firstUnseen = data.findIndex((s) => !s.user_viewed)
       setIndex(firstUnseen >= 0 ? firstUnseen : 0)
       setProgress(0)
       setVideoDurationMs(null)
+      setReplyText('')
+      setPaused(false)
+      setViewersOpen(false)
     } catch {
-      setSlides([])
+      if (seq === loadSeqRef.current) setSlides([])
     } finally {
-      setIsLoading(false)
+      if (seq === loadSeqRef.current) setIsLoading(false)
     }
-  }, [user, userId])
+  }, [viewerId, userId])
 
   useEffect(() => {
+    exitingRef.current = false
     void load()
   }, [load])
 
   useEffect(() => {
     const current = slides[index]
-    if (!current || !user) return
+    if (!current || !viewerId || isLoading) return
     if (viewedIdsRef.current.has(current.id)) return
     viewedIdsRef.current.add(current.id)
-    void markStoryViewed(current.id, user.id)
-  }, [index, slides, user])
+    void Promise.resolve(markStoryViewed(current.id, viewerId)).catch(() => {})
+  }, [index, isLoading, slides, viewerId])
 
   const goToNextAuthorOrExit = useCallback(() => {
-    if (!userId) {
-      router.push(communityRoutes.home)
-      return
-    }
-    const pos = authorQueue.indexOf(userId)
+    const pos = userId ? authorQueue.indexOf(userId) : -1
     const nextAuthor = pos >= 0 ? authorQueue[pos + 1] : undefined
     if (nextAuthor && nextAuthor !== userId) {
-      router.push(communityRoutes.storyUser(nextAuthor))
+      setIsLoading(true)
+      setAuthor({ route: routeUserId, id: nextAuthor })
       return
     }
-    router.push(communityRoutes.home)
-  }, [authorQueue, router, userId])
+    close()
+  }, [authorQueue, close, routeUserId, userId])
 
   const goNext = useCallback(() => {
     if (advancingRef.current) return
@@ -174,13 +204,13 @@ export function StoryViewerScreen() {
       elapsedRef.current = 0
       return
     }
-    router.back()
-  }, [index, router])
+    close()
+  }, [close, index])
 
   // Animated timed progress + auto-advance (paused while holding / sheet open).
   // For video, duration may arrive after mount — refs keep the running loop current.
   useEffect(() => {
-    if (!slide || viewersOpen) return
+    if (!slide || viewersOpen || isLoading) return
     advancingRef.current = false
     elapsedRef.current = 0
     setProgress(0)
@@ -215,7 +245,29 @@ export function StoryViewerScreen() {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
       rafRef.current = null
     }
-  }, [goNext, slide?.id, viewersOpen])
+  }, [goNext, isLoading, slide?.id, viewersOpen])
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setPaused(true)
+      else if (state === 'active' && !holdingRef.current && !replyFocusedRef.current) setPaused(false)
+    })
+    return () => {
+      sub.remove()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || isLoading || !slide) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || hasOpenOverlay() || replyFocusedRef.current) return
+      if (event.key === 'ArrowRight') goNext()
+      else if (event.key === 'ArrowLeft') goPrev()
+      else if (event.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [close, goNext, goPrev, isLoading, slide])
 
   // Pause / resume web video with hold state.
   useEffect(() => {
@@ -224,66 +276,87 @@ export function StoryViewerScreen() {
     if (paused || viewersOpen) {
       el.pause()
     } else {
-      void el.play().catch(() => {})
+      void el.play().catch(() => {
+        // Browsers block unmuted autoplay; keep the story moving without sound.
+        el.muted = true
+        void el.play().catch(() => {})
+      })
     }
   }, [paused, viewersOpen, slide?.id])
 
-  const clearHoldTimer = () => {
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current)
-      holdTimerRef.current = null
-    }
+  const startHold = () => {
+    holdingRef.current = true
+    setPaused(true)
   }
 
-  const onPressIn = () => {
-    clearHoldTimer()
-    holdTimerRef.current = setTimeout(() => {
-      holdingRef.current = true
-      setPaused(true)
-    }, HOLD_MS)
-  }
-
-  const onPressOut = () => {
-    const wasHolding = holdingRef.current
-    clearHoldTimer()
+  const endHold = () => {
+    if (!holdingRef.current) return
     holdingRef.current = false
-    setPaused(false)
-    return wasHolding
+    if (!replyFocusedRef.current) setPaused(false)
   }
 
   const openViewers = async () => {
     if (!slide || !isOwnStory) return
+    setViewers([])
     setViewersOpen(true)
     setPaused(true)
     setViewersLoading(true)
-    const { items, error } = await fetchStoryViewers(slide.id)
-    setViewersLoading(false)
-    if (error) {
-      toast.show('Could not load viewers', { tone: 'danger', message: error })
-      return
+    try {
+      const { items, error } = await fetchStoryViewers(slide.id)
+      if (error) {
+        toast.show('Could not load viewers', { tone: 'danger', message: error })
+        return
+      }
+      setViewers(items)
+    } catch {
+      toast.show('Could not load viewers', { tone: 'danger' })
+    } finally {
+      setViewersLoading(false)
     }
-    setViewers(items)
   }
 
   const handleDelete = async () => {
     if (!slide || !user || !isOwnStory || isDeleting) return
     setIsDeleting(true)
     const { error } = await deleteStory(slide.id, user.id)
-    setIsDeleting(false)
+      .catch(() => ({ error: 'Please try again.' }))
+      .finally(() => setIsDeleting(false))
     if (error) {
       toast.show('Could not delete story', { tone: 'danger', message: error })
+      setPaused(false)
       return
     }
     toast.show('Story deleted', { tone: 'success' })
     const remaining = slides.filter((s) => s.id !== slide.id)
     if (!remaining.length) {
-      router.push(communityRoutes.home)
+      close()
       return
     }
+    setPaused(false)
     setSlides(remaining)
     setIndex((i) => Math.min(i, remaining.length - 1))
     setProgress(0)
     setVideoDurationMs(null)
+  }
+
+  const confirmDelete = () => {
+    if (!slide || !isOwnStory || isDeleting) return
+    setPaused(true)
+    const cancel = () => setPaused(false)
+    if (Platform.OS === 'web') {
+      if (window.confirm('Delete this story? This cannot be undone.')) void handleDelete()
+      else cancel()
+      return
+    }
+    Alert.alert(
+      'Delete story?',
+      'This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: cancel },
+        { text: 'Delete', style: 'destructive', onPress: () => void handleDelete() },
+      ],
+      { cancelable: true, onDismiss: cancel },
+    )
   }
 
   const handleReply = async () => {
@@ -299,7 +372,8 @@ export function StoryViewerScreen() {
       previewUrl: slide.media_url,
       previewText: slide.content,
     })
-    setIsSendingReply(false)
+      .catch(() => ({ conversationId: null, error: 'Please try again.' }))
+      .finally(() => setIsSendingReply(false))
     if (error) {
       toast.show('Could not send reply', { tone: 'danger', message: error })
       return
@@ -307,7 +381,8 @@ export function StoryViewerScreen() {
     setReplyText('')
     toast.show('Reply sent', { tone: 'success' })
     if (conversationId) {
-      router.push(chatRoutes.conversation(conversationId))
+      exitingRef.current = true
+      navigateApp(chatRoutes.conversation(conversationId))
     }
   }
 
@@ -321,15 +396,43 @@ export function StoryViewerScreen() {
 
   if (!slides.length || !slide) {
     return (
-      <YStack flex={1} alignItems="center" justifyContent="center" backgroundColor="#000" padding={24}>
+      <YStack
+        flex={1}
+        alignItems="center"
+        justifyContent="center"
+        backgroundColor="#000"
+        padding={24}
+        gap={16}
+        marginBottom={dockOffset}
+      >
         <Text color="white">No active stories.</Text>
+        <XStack
+          paddingHorizontal={18}
+          paddingVertical={10}
+          borderRadius={999}
+          backgroundColor={communityUi.brand}
+          cursor="pointer"
+          onPress={close}
+          accessibilityRole="button"
+        >
+          <Text color="white" fontWeight="600">
+            Go back
+          </Text>
+        </XStack>
       </YStack>
     )
   }
 
   return (
-    <YStack flex={1} backgroundColor="#000" position="relative">
-      <XStack position="absolute" top={Math.max(insets.top, 16)} left={16} right={16} gap={4} zIndex={4}>
+    <YStack
+      flex={1}
+      minHeight={0}
+      marginBottom={dockOffset}
+      backgroundColor="#000"
+      position="relative"
+      overflow="hidden"
+    >
+      <XStack position="absolute" top={16} left={16} right={16} gap={4} zIndex={4}>
         {slides.map((s, i) => (
           <YStack
             key={s.id}
@@ -350,7 +453,7 @@ export function StoryViewerScreen() {
 
       <XStack
         position="absolute"
-        top={Math.max(insets.top, 16) + 14}
+        top={30}
         left={16}
         right={16}
         zIndex={5}
@@ -362,7 +465,13 @@ export function StoryViewerScreen() {
           alignItems="center"
           gap={8}
           cursor="pointer"
-          onPress={() => router.back()}
+          onPress={close}
+          width={36}
+          height={36}
+          borderRadius={999}
+          backgroundColor="rgba(0,0,0,0.45)"
+          justifyContent="center"
+          accessibilityRole="button"
           accessibilityLabel="Close story"
         >
           <Icons.X size={22} color="white" />
@@ -395,7 +504,7 @@ export function StoryViewerScreen() {
               backgroundColor="rgba(0,0,0,0.45)"
               cursor="pointer"
               opacity={isDeleting ? 0.5 : 1}
-              onPress={() => void handleDelete()}
+              onPress={confirmDelete}
               accessibilityLabel="Delete story"
             >
               {isDeleting ? <Spinner size="small" color="white" /> : <Icons.Trash2 size={16} color="white" />}
@@ -406,27 +515,45 @@ export function StoryViewerScreen() {
 
       {/* Tap / hold zones — leave bottom strip free for reply bar */}
       <Pressable
-        style={{ position: 'absolute', top: 0, left: 0, bottom: 72, width: '50%', zIndex: 3 }}
-        onPressIn={onPressIn}
-        onPressOut={() => {
-          if (!onPressOut()) goPrev()
-        }}
+        style={{ position: 'absolute', top: 0, left: 0, bottom: isOwnStory ? 0 : 72, width: '50%', zIndex: 3 }}
+        accessibilityLabel="Previous story"
+        delayLongPress={HOLD_MS}
+        onLongPress={startHold}
+        onPressOut={endHold}
+        onPress={goPrev}
       />
       <Pressable
-        style={{ position: 'absolute', top: 0, right: 0, bottom: 72, width: '50%', zIndex: 3 }}
-        onPressIn={onPressIn}
-        onPressOut={() => {
-          if (!onPressOut()) goNext()
-        }}
+        style={{ position: 'absolute', top: 0, right: 0, bottom: isOwnStory ? 0 : 72, width: '50%', zIndex: 3 }}
+        accessibilityLabel="Next story"
+        delayLongPress={HOLD_MS}
+        onLongPress={startHold}
+        onPressOut={endHold}
+        onPress={goNext}
       />
 
-      <YStack flex={1} alignItems="center" justifyContent="center" padding={24} gap={16} paddingBottom={56}>
+      <YStack
+        flex={1}
+        minHeight={0}
+        alignItems="center"
+        justifyContent="center"
+        paddingHorizontal={16}
+        paddingTop={76}
+        gap={16}
+        paddingBottom={isOwnStory ? 24 : 72}
+      >
         {slide.media_type === 'image' && slide.media_url ? (
-          <Image
-            source={{ uri: slide.media_url }}
-            style={{ width: '100%', maxWidth: 520, height: '80%', maxHeight: 640 }}
-            resizeMode="contain"
-          />
+          <YStack flex={1} minHeight={0} width="100%" maxWidth={720} position="relative">
+            <Image
+              src={slide.media_url}
+              width="100%"
+              height="100%"
+              objectFit="contain"
+              displayWidth={720}
+              loading="eager"
+              fetchPriority="high"
+              alt="Story"
+            />
+          </YStack>
         ) : slide.media_type === 'video' && slide.media_url ? (
           Platform.OS === 'web' ? (
             <video
@@ -439,7 +566,7 @@ export function StoryViewerScreen() {
               playsInline
               muted={false}
               controls={false}
-              style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', background: '#000' }}
+              style={{ maxWidth: '100%', maxHeight: '100%', minHeight: 0, flex: 1, objectFit: 'contain', background: '#000' }}
               onLoadedMetadata={(e) => {
                 const d = (e.currentTarget as HTMLVideoElement).duration
                 if (Number.isFinite(d) && d > 0) setVideoDurationMs(Math.round(d * 1000))
@@ -447,10 +574,13 @@ export function StoryViewerScreen() {
               onEnded={goNext}
             />
           ) : (
-            <YStack width="100%" maxWidth={420}>
+            <YStack flex={1} minHeight={0} width="100%" maxWidth={720}>
               <NativeVideoFile
+                fill
+                key={slide.id}
                 uri={slide.media_url}
                 autoPlay
+                nativeControls={false}
                 paused={paused || viewersOpen}
                 onDurationMs={setVideoDurationMs}
                 onEnded={goNext}
@@ -486,8 +616,7 @@ export function StoryViewerScreen() {
           position="absolute"
           left={12}
           right={12}
-          // Absolute inside a full-bleed viewer — clear the nav bar itself.
-          bottom={Math.max(insets.bottom, 16)}
+          bottom={12}
           zIndex={6}
           gap={8}
           alignItems="center"
@@ -504,8 +633,14 @@ export function StoryViewerScreen() {
             borderRadius={999}
             height={44}
             paddingHorizontal={16}
-            onFocus={() => setPaused(true)}
+            returnKeyType="send"
+            onSubmitEditing={() => void handleReply()}
+            onFocus={() => {
+              replyFocusedRef.current = true
+              setPaused(true)
+            }}
             onBlur={() => {
+              replyFocusedRef.current = false
               if (!viewersOpen) setPaused(false)
             }}
           />
@@ -533,7 +668,7 @@ export function StoryViewerScreen() {
           if (!open) setPaused(false)
         }}
         title="Seen by"
-        maxHeightRatio={0.7}
+        fitContent
       >
         {viewersLoading ? (
           <YStack alignItems="center" padding={24}>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ListSheetHost } from '~/components/ui/BottomSheet'
 import { FlashList } from '@shopify/flash-list'
-import { Platform, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { CommunitySuggestionSectionCard } from '~/community/components/CommunitySuggestionSectionCard'
@@ -8,6 +9,7 @@ import { CommunityFeedHeader } from '~/community/components/CommunityFeedHeader'
 import { MutedWordsBar } from '~/community/components/MutedWordsBar'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { FeedPostCard } from '~/community/components/FeedPostCard'
+import { PostSheetHostProvider } from '~/community/components/PostSheetHost'
 import { SponsoredPostImpressionBoundary } from '~/community/components/SponsoredPostImpressionBoundary'
 import type { FeedSort } from '~/community/components/FeedSortBar'
 import type { FeedContentFilter, PaginatedPostsResult } from '~/community/lib/community'
@@ -24,12 +26,11 @@ import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
 import { ScreenState, YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useQueryParam } from '~/hooks/useQueryParams'
-import { APP_LAYOUT } from '~/lib/layout/constants'
 import { isWebRuntime } from '~/lib/platform/capabilities'
 
 const SUGGESTION_INTERVAL = 3
-const FEED_LIST_BOTTOM_PAD =
-  Platform.OS === 'web' ? 24 : APP_LAYOUT.mobileTabBarHeight + 64
+// The app shell already keeps the feed above the tab bar.
+const FEED_LIST_BOTTOM_PAD = 20
 
 /**
  * FlashList v2 is New-Architecture oriented and has been blanking /community
@@ -244,11 +245,14 @@ export function CommunityFeedScreen({
 
   const listFooter = useMemo(
     () => (
-      <YStack paddingVertical="$3" width="100%" paddingBottom={FEED_LIST_BOTTOM_PAD}>
+      <YStack paddingVertical="$3" width="100%">
         {!hasMore && items.length > 0 ? <LoadMoreEnd /> : null}
+        {hasMore && error && !isLoadingMore ? (
+          <LoadMoreSentinel hasMore isLoadingMore={false} onLoadMore={loadMore} failed />
+        ) : null}
       </YStack>
     ),
-    [hasMore, items.length],
+    [error, hasMore, isLoadingMore, items.length, loadMore],
   )
 
   const onEndReached = useCallback(() => {
@@ -257,6 +261,7 @@ export function CommunityFeedScreen({
   }, [hasMore, isLoadingMore, loadMore])
 
   return (
+    <PostSheetHostProvider>
     <CommunityShell
       // Web: shell ScrollView owns the middle column (avoids FlashList blank reload).
       // Native: FlashList owns scrolling inside a locked shell.
@@ -285,6 +290,7 @@ export function CommunityFeedScreen({
           {items.length > 0 ? (
             USE_FLASH_LIST ? (
               <YStack flex={1} minHeight={0} width="100%" style={{ minHeight: 0 }}>
+                <ListSheetHost>
                 <FlashList
                   data={feedEntries}
                   renderItem={renderItem}
@@ -305,6 +311,7 @@ export function CommunityFeedScreen({
                   style={{ flex: 1, width: '100%' }}
                   contentContainerStyle={{ paddingBottom: FEED_LIST_BOTTOM_PAD }}
                 />
+                </ListSheetHost>
               </YStack>
             ) : (
               <YStack width="100%" gap="$3">
@@ -314,6 +321,7 @@ export function CommunityFeedScreen({
                   hasMore={hasMore}
                   isLoadingMore={isLoadingMore}
                   onLoadMore={onEndReached}
+                  failed={!!error}
                 />
                 {!hasMore ? listFooter : null}
               </YStack>
@@ -324,5 +332,6 @@ export function CommunityFeedScreen({
         </ScreenState>
       </YStack>
     </CommunityShell>
+    </PostSheetHostProvider>
   )
 }

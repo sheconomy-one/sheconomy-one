@@ -69,7 +69,7 @@ export function VendorAddTrackingDrawer({
   const busy = submitting || Boolean(easyshipSubmitting)
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={() => { if (!busy) onClose() }}>
       <YStack
         backgroundColor="rgba(0,0,0,0.5)"
         zIndex={100000}

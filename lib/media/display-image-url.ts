@@ -128,8 +128,8 @@ function optimizerOrigin(): string {
   const fromEnv =
     (typeof process !== 'undefined' && process.env.EXPO_PUBLIC_WEB_APP_URL?.trim()) || ''
   const trimmed = fromEnv.replace(/\/$/, '')
-  // Native develop/preview OTAs were baked with the production web host, where
-  // `/api/image` currently returns HTML and blanks every card image.
+  // Native develop/preview OTAs were baked with the production web host.
+  // Point those builds at the matching preview origin so `/api/image` resolves.
   if (
     (appEnv === 'development' || appEnv === 'preview' || appEnv === '') &&
     pointsAtProductionWeb(trimmed)
@@ -186,11 +186,9 @@ export function withDisplayImageSize(
     return `${VERCEL_IMAGE_PATH}?url=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
   }
   const origin = optimizerOrigin()
-  // Every app origin is a Vercel deployment, so native uses the same resized,
-  // edge-cached variant as web instead of the full CloudFront original.
-  if (Platform.OS !== 'web') {
-    return `${origin}${VERCEL_IMAGE_PATH}?url=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
-  }
+  // Native Glide/expo-image times out on `/_vercel/image` under home-grid load
+  // and then paints blank cards. `/api/image` returns a small JPEG from every
+  // app origin, including production.
   return `${origin}${IMAGE_OPTIMIZER_PATH}?u=${encodeURIComponent(cdn)}&w=${width}&q=${quality}&v=${IMAGE_OPTIMIZER_CACHE_VERSION}`
 }
 

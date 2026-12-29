@@ -90,7 +90,7 @@ export function ReturnPolicyFormDrawer({
   const panelPositionStyle = overlayPanelStyle()
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={() => { if (!submitting) onClose() }}>
       <YStack
         backgroundColor="rgba(0,0,0,0.5)"
         zIndex={100000}

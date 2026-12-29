@@ -10,6 +10,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { blogRoutes } from '~/lib/routes'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
 import { copyShareLink, openShareTarget, shareViaSystem } from '~/lib/share/actions'
@@ -19,6 +20,7 @@ export function BlogShareButton({ title, slug }: { title: string; slug: string }
   const ui = useAppUi()
   const toast = useAppToast()
   const [open, setOpen] = useState(false)
+  useOverlayDismiss(open, () => setOpen(false))
   const url = buildAbsoluteUrl(String(blogRoutes.post(slug)))
   const payload = { url, title, text: title }
 

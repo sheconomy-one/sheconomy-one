@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react'
+import { createContext, forwardRef, useContext, type ReactNode } from 'react'
 import type { ElementRef } from 'react'
 
 import { NavCountBadge } from '~/components/navigation/NavCountBadge'
@@ -24,6 +24,9 @@ type MobileTabBarItemProps = {
 
 type YStackRef = ElementRef<typeof YStack>
 
+/** Tighter cells when six tabs share a phone-width dock. */
+export const DenseMobileTabBarContext = createContext(false)
+
 /** Shared mobile bottom-tab cell — icon slot + label + optional badge. */
 export const MobileTabBarItem = forwardRef<
   YStackRef,
@@ -47,7 +50,7 @@ export const MobileTabBarItem = forwardRef<
   },
   ref,
 ) {
-  const compactLabel = label.length > 9
+  const dense = useContext(DenseMobileTabBarContext)
 
   return (
     <YStack
@@ -76,7 +79,7 @@ export const MobileTabBarItem = forwardRef<
         gap={showLabel ? 3 : 0}
         paddingTop={showLabel ? 6 : 8}
         paddingBottom={showLabel ? 4 : 8}
-        paddingHorizontal={4}
+        paddingHorizontal={dense ? 1 : 4}
         borderRadius={18}
         backgroundColor={isFocused ? activePillBg : 'transparent'}
         pointerEvents="none"
@@ -97,11 +100,11 @@ export const MobileTabBarItem = forwardRef<
 
         {showLabel ? (
           <Text
-            fontSize={12}
+            fontSize={dense ? 10.5 : 12}
             fontWeight={isFocused ? '700' : '500'}
             color={isFocused ? activeColor : inactiveColor}
             numberOfLines={2}
-            letterSpacing={isFocused ? 0.15 : 0.05}
+            letterSpacing={dense ? 0 : isFocused ? 0.15 : 0.05}
             textAlign="center"
             width="100%"
             lineHeight={14}

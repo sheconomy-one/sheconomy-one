@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Platform } from 'react-native'
 import { AlertDialog as TAlertDialog, styled, XStack } from 'tamagui'
 
+import { DialogBackHandler } from '~/components/ui/Dialog'
 import * as Icons from '~/components/ui/icons'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useFullscreenOverlayInsets } from '~/hooks/useFullscreenOverlayInsets'
@@ -46,11 +47,12 @@ const StyledAlertDialogContent = styled(
 )
 
 export function AlertDialogCloseButton({ label = 'Close dialog' }: { label?: string }) {
+  const overlayInsets = useFullscreenOverlayInsets()
   return (
     <AlertDialog.Cancel asChild>
       <XStack
         position="absolute"
-        top="$3"
+        top={overlayInsets.top > 0 ? overlayInsets.top + 8 : '$3'}
         right="$3"
         zIndex={20}
         width={36}
@@ -108,6 +110,7 @@ export function AlertDialogContent({
       {...nativeFullscreenProps}
       paddingRight={showClose ? props.paddingRight ?? '$8' : props.paddingRight}
     >
+      <DialogBackHandler scope={(props as { scope?: string }).scope} />
       {showClose ? <AlertDialogCloseButton label={closeLabel} /> : null}
       {children}
     </StyledAlertDialogContent>

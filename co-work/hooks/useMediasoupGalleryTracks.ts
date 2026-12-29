@@ -46,6 +46,7 @@ export function useMediasoupGalleryTracks(input: {
     () =>
       composeMeetingStageTracks(trackRefs, input.localUserId, state.viewMode, activeSpeakerIdentity, {
         hideSelfView: state.hideSelfView,
+        floatSelfInGallery: true,
         hideNonVideoParticipants: state.hideNonVideoParticipants,
         activeSpeakersOnly: state.activeSpeakersOnly,
         spotlightIdentity: spotlightUserId,

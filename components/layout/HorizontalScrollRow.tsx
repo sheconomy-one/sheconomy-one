@@ -23,7 +23,7 @@ export function HorizontalScrollRow({ children, gap = '$3' }: HorizontalScrollRo
         alignItems: 'stretch',
       }}
     >
-      <XStack gap={gap} paddingRight="$4" alignItems="stretch" minHeight={1} width="100%">
+      <XStack gap={gap} paddingRight="$4" alignItems="stretch" minHeight={1}>
         {children}
       </XStack>
     </ScrollView>

@@ -3,7 +3,8 @@ import { Platform } from 'react-native'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const FLAG_KEY = 'sheconomy.auth.biometric_unlock_enabled'
-const UNLOCKED_KEY = 'sheconomy.auth.biometric_session_unlocked'
+/** In memory only, so every cold start asks for unlock again. */
+let sessionUnlocked = false
 
 export type BiometricCapability = {
   supported: boolean
@@ -54,6 +55,8 @@ export async function isBiometricUnlockEnabled(): Promise<boolean> {
 
 export async function setBiometricUnlockEnabled(enabled: boolean): Promise<void> {
   const value = enabled ? '1' : '0'
+  // Turning it on from settings should not lock the current session.
+  if (enabled) sessionUnlocked = true
   try {
     if (Platform.OS !== 'web') {
       try {
@@ -72,20 +75,11 @@ export async function setBiometricUnlockEnabled(enabled: boolean): Promise<void>
 
 /** Soft in-memory/session flag so we don't re-prompt on every navigation. */
 export async function markBiometricUnlocked(unlocked: boolean): Promise<void> {
-  try {
-    if (unlocked) await AsyncStorage.setItem(UNLOCKED_KEY, '1')
-    else await AsyncStorage.removeItem(UNLOCKED_KEY)
-  } catch {
-    // ignore
-  }
+  sessionUnlocked = unlocked
 }
 
 export async function isBiometricUnlockedThisSession(): Promise<boolean> {
-  try {
-    return (await AsyncStorage.getItem(UNLOCKED_KEY)) === '1'
-  } catch {
-    return false
-  }
+  return sessionUnlocked
 }
 
 export async function authenticateWithBiometrics(promptMessage?: string): Promise<{
@@ -99,7 +93,10 @@ export async function authenticateWithBiometrics(promptMessage?: string): Promis
   try {
     const LocalAuthentication = await import('expo-local-authentication')
     const capability = await getBiometricCapability()
-    if (!capability.supported || !capability.enrolled) {
+    const hasPasscode =
+      !capability.enrolled &&
+      (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE
+    if (!capability.enrolled && !hasPasscode) {
       return { success: false, error: `${capability.label} is not available on this device.` }
     }
 

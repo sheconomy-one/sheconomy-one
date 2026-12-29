@@ -7,7 +7,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
-import { toUserFacingError } from '~/lib/errors/user-facing'
+import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
 import { fetchNearbyShops } from '~/lib/location/nearby-shops'
 import type { NearbyShop } from '~/lib/location/types'

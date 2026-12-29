@@ -31,7 +31,7 @@ export function UpdatePromptDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && critical) return
+        if (!next && !critical && !busy) onLater?.()
       }}
     >
       <AlertDialog.Portal>

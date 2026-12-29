@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { shareText } from '~/lib/platform/share'
 import { useRouter } from 'one'
 
 import { Input } from '~/components/ui/Input'
@@ -394,9 +394,12 @@ export function VendorWalletScreen() {
                   icon={<Icons.Share2 size={15} />}
                   onPress={() => {
                     const url = getInviteShareUrl(inviteCode)
-                    void Share.share({
+                    void shareText({
                       message: `Join SHEconomy with my invite code ${inviteCode}: ${url}`,
                       url,
+                    }).then((result) => {
+                      if (result === 'copied') toast.show('Invite copied', { tone: 'success' })
+                      if (result === 'failed') toast.show('Could not share invite', { tone: 'danger' })
                     })
                   }}
                 >

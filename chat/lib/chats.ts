@@ -4,6 +4,7 @@ import { blockedContentMessage, blockedImageMessage } from '~/lib/safety/content
 import { normalizePublicMediaUrl, storagePathToCdnUrl } from '~/lib/media/cdn-url'
 
 import { parseChatListingPayload } from '~/chat/lib/listing-message'
+import { isPresenceOnline } from '~/chat/lib/presence'
 import type {
   ChatEventPayload,
   ChatListingPayload,
@@ -284,10 +285,22 @@ type UserChatRow = {
   last_message_type: string | null
 }
 
+export function chatListDisplayName(row: {
+  chat_name?: string | null
+  other_user_name?: string | null
+  chat_type?: string | null
+}) {
+  return (
+    row.chat_name?.trim() ||
+    row.other_user_name?.trim() ||
+    (row.chat_type === 'group' ? 'Group chat' : 'Chat')
+  )
+}
+
 function mapChatSummary(row: UserChatRow): ChatSummary {
   return {
     id: row.chat_id,
-    name: row.chat_name ?? 'Chat',
+    name: chatListDisplayName(row),
     type: toChatType(row.chat_type),
     lastMessage: row.last_message ?? '',
     lastMessageType: row.last_message_type ?? 'text',
@@ -298,7 +311,7 @@ function mapChatSummary(row: UserChatRow): ChatSummary {
     otherUserId: row.other_user_id,
     otherUserName: row.other_user_name ?? null,
     otherUserAvatar: row.other_user_avatar || null,
-    isOnline: !!row.is_online,
+    isOnline: isPresenceOnline(row.is_online, row.last_seen),
     lastSeen: row.last_seen,
     currentUserRole: row.current_user_role ?? 'member',
     isPinned: !!row.is_pinned,
@@ -916,6 +929,7 @@ type CandidateRow = {
   avatar_url: string | null
   headline: string | null
   is_online: boolean | null
+  last_seen: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -944,6 +958,7 @@ type ParticipantRow = {
     avatar_url: string | null
     headline: string | null
     is_online: boolean | null
+    last_seen: string | null
   } | null
 }
 
@@ -957,7 +972,7 @@ export async function fetchConversationParticipants(
   const { data, error } = await supabase
     .from('conversation_participants')
     .select(
-      'user_id, role, profile:profiles!conversation_participants_user_id_fkey(id, full_name, username, avatar_url, headline, is_online)',
+      'user_id, role, profile:profiles!conversation_participants_user_id_fkey(id, full_name, username, avatar_url, headline, is_online, last_seen)',
     )
     .eq('conversation_id', conversationId)
 
@@ -969,12 +984,12 @@ export async function fetchConversationParticipants(
     if (!id) continue
     map[id] = {
       userId: id,
-      name: row.profile?.full_name ?? row.profile?.username ?? 'Member',
+      name: row.profile?.full_name?.trim() || row.profile?.username || 'Member',
       avatarUrl: row.profile?.avatar_url ?? null,
       username: row.profile?.username ?? null,
       headline: row.profile?.headline ?? null,
       role: toParticipantRole(row.role),
-      isOnline: !!row.profile?.is_online,
+      isOnline: isPresenceOnline(row.profile?.is_online, row.profile?.last_seen),
     }
   }
   return map
@@ -996,34 +1011,78 @@ export async function fetchChatCandidates(
   search: string,
   limit = 30,
 ): Promise<{ items: ChatCandidate[]; error: string | null }> {
-  let query = supabase
-    .from('profiles')
-    .select('id, full_name, username, avatar_url, headline, is_online')
-    .eq('is_deleted', false)
-    .neq('id', currentUserId)
-    .not('full_name', 'is', null)
-    .limit(limit)
+  const baseQuery = () =>
+    supabase
+      .from('profiles')
+      .select('id, full_name, username, avatar_url, headline, is_online, last_seen')
+      .eq('is_deleted', false)
+      .neq('id', currentUserId)
+      .not('full_name', 'is', null)
+      .neq('full_name', '')
 
-  const trimmed = sanitizeIlikeContainsTerm(search)
+  const toItems = (rows: unknown): ChatCandidate[] =>
+    ((rows ?? []) as CandidateRow[])
+      .filter((row) => row.full_name?.trim())
+      .map((row) => ({
+        id: row.id,
+        fullName: row.full_name!.trim(),
+        username: row.username,
+        avatarUrl: row.avatar_url,
+        headline: row.headline?.trim() || null,
+        isOnline: isPresenceOnline(row.is_online, row.last_seen),
+      }))
+
+  const trimmed = sanitizeIlikeContainsTerm(search.replace(/^@/, ''))
   if (trimmed) {
-    query = query.or(`full_name.ilike.%${trimmed}%,username.ilike.%${trimmed}%`)
-  } else {
-    query = query.order('is_online', { ascending: false, nullsFirst: false }).order('full_name')
+    const { data, error } = await baseQuery()
+      .or(`full_name.ilike.%${trimmed}%,username.ilike.%${trimmed}%`)
+      .limit(limit)
+    if (error) return { items: [], error: error.message }
+    return { items: toItems(data), error: null }
   }
 
-  const { data, error } = await query
-  if (error) return { items: [], error: error.message }
+  // Suggest the member's own network first, then recently active people.
+  const [connections, follows, recent] = await Promise.all([
+    supabase
+      .from('connections')
+      .select('sender_id, receiver_id')
+      .eq('status', 'accepted')
+      .or(`sender_id.eq.${currentUserId},receiver_id.eq.${currentUserId}`)
+      .order('updated_at', { ascending: false })
+      .limit(80),
+    supabase
+      .from('follows')
+      .select('following_id')
+      .eq('follower_id', currentUserId)
+      .order('created_at', { ascending: false })
+      .limit(80),
+    baseQuery()
+      .order('last_seen', { ascending: false, nullsFirst: false })
+      .order('full_name')
+      .limit(limit),
+  ])
+  const networkIds = [
+    ...new Set([
+      ...(connections.data ?? []).map((row) =>
+        row.sender_id === currentUserId ? row.receiver_id : row.sender_id,
+      ),
+      ...(follows.data ?? []).map((row) => row.following_id),
+    ]),
+  ].filter((id): id is string => !!id && id !== currentUserId)
 
-  const items = ((data ?? []) as CandidateRow[]).map((row) => ({
-    id: row.id,
-    fullName: row.full_name ?? row.username ?? 'Member',
-    username: row.username,
-    avatarUrl: row.avatar_url,
-    headline: row.headline,
-    isOnline: !!row.is_online,
-  }))
+  let network: ChatCandidate[] = []
+  if (networkIds.length) {
+    const { data } = await baseQuery()
+      .in('id', networkIds.slice(0, 80))
+      .order('last_seen', { ascending: false, nullsFirst: false })
+      .limit(limit)
+    network = toItems(data)
+  }
+  if (recent.error && !network.length) return { items: [], error: recent.error.message }
 
-  return { items, error: null }
+  const seen = new Set(network.map((item) => item.id))
+  const items = [...network, ...toItems(recent.data).filter((item) => !seen.has(item.id))]
+  return { items: items.slice(0, limit), error: null }
 }
 
 // ---------------------------------------------------------------------------
@@ -1044,7 +1103,11 @@ export async function forwardMessage(
     if ((message.type === 'image' || message.type === 'file') && message.mediaUrl) {
       const sourceUrl = await getChatMediaUrl(message.mediaUrl)
       if (!sourceUrl) return { error: 'Media is no longer available.' }
-      const blob = await (await fetch(sourceUrl)).blob()
+      const { uploadBlobFromUri } = await import('~/lib/media/upload-bytes')
+      const blob = await uploadBlobFromUri(
+        sourceUrl,
+        message.type === 'image' ? 'image/jpeg' : 'application/octet-stream',
+      )
       const mimeType =
         blob.type || (message.type === 'image' ? 'image/jpeg' : 'application/octet-stream')
 
@@ -1258,12 +1321,12 @@ export async function fetchContactProfile(userId: string): Promise<ContactProfil
   }
   return {
     id: row.id,
-    fullName: row.full_name ?? row.username ?? 'Member',
+    fullName: row.full_name?.trim() || row.username || 'Member',
     username: row.username,
     avatarUrl: row.avatar_url,
     headline: row.headline,
     bio: row.bio,
-    isOnline: !!row.is_online,
+    isOnline: isPresenceOnline(row.is_online, row.last_seen),
     lastSeen: row.last_seen,
   }
 }

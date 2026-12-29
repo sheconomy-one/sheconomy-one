@@ -4,7 +4,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native'
 import Svg, { Circle, Defs, Mask, Rect as SvgRect } from 'react-native-svg'
@@ -21,6 +20,8 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useFullscreenOverlaySize } from '~/hooks/useFullscreenOverlaySize'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { aspectLabel, type AspectRatioTuple } from '~/lib/media/aspect'
 import {
   aspectFitCropRect,
@@ -67,7 +68,7 @@ export function ImageCropSheet({
 }: ImageCropSheetProps) {
   const maskId = useId().replace(/:/g, '')
   const { safeTop, safeBottom } = useAppLayout()
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+  const { width: windowWidth, height: windowHeight } = useFullscreenOverlaySize()
 
   const [sourceSize, setSourceSize] = useState<{ width: number; height: number } | null>(null)
   const [prepared, setPrepared] = useState<PickedImage | null>(null)
@@ -167,17 +168,7 @@ export function ImageCropSheet({
     }
   }, [image, open, resetTransform])
 
-  useEffect(() => {
-    if (!open || Platform.OS !== 'web') return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onCancel])
+  useOverlayDismiss(open, onCancel)
 
   const onViewportLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout

@@ -23,7 +23,11 @@ export async function ensureFollowing(
 ): Promise<{ error: string | null }> {
   if (!viewerId || !targetUserId || viewerId === targetUserId) return { error: null }
   const state = await fetchProfileFollowState(viewerId, targetUserId)
-  if (state.isFollowing) return { error: null }
+  if (state.isFollowing) {
+    const { setProfileFollowState } = await import('~/community/lib/profile-follow-status-store')
+    setProfileFollowState(targetUserId, state)
+    return { error: null }
+  }
   return followProfileOnly(viewerId, targetUserId)
 }
 

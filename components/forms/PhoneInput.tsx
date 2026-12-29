@@ -20,6 +20,7 @@ import {
   nationalDigits,
   normalizePhoneNumber,
   parseE164Phone,
+  parseStoredPhone,
   toE164Phone,
 } from '~/lib/phone/phone'
 import {
@@ -57,7 +58,7 @@ export type PhoneInputHandle = {
  * Always emits E.164 so shop/profile storage stays a single string.
  */
 export const PhoneInput = forwardRef<PhoneInputHandle, PhoneInputProps>(function PhoneInput({
-  value,
+  value: rawValue,
   onChange,
   onBlur,
   invalid = false,
@@ -69,7 +70,8 @@ export const PhoneInput = forwardRef<PhoneInputHandle, PhoneInputProps>(function
   autoFocus = false,
 }: PhoneInputProps, ref) {
   const ui = useAppUi()
-  const parsed = useMemo(() => (value.trim() ? parseE164Phone(value.trim()) : null), [value])
+  const value = rawValue ?? ''
+  const parsed = useMemo(() => parseStoredPhone(value, defaultCountry), [value, defaultCountry])
   const [country, setCountry] = useState<Country>(parsed?.country ?? defaultCountry)
   const [national, setNational] = useState(parsed?.nationalNumber ?? '')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -93,11 +95,11 @@ export const PhoneInput = forwardRef<PhoneInputHandle, PhoneInputProps>(function
       setNational('')
       return
     }
-    const next = parseE164Phone(value.trim())
+    const next = parseStoredPhone(value, defaultCountry)
     if (!next) return
     setCountry(next.country)
     setNational(next.nationalNumber)
-  }, [value])
+  }, [value, defaultCountry])
 
   useEffect(() => {
     if (

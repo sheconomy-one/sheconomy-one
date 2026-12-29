@@ -1,16 +1,22 @@
 import { useEventListener } from 'expo'
-import { useAudioPlayer } from 'expo-audio'
+import { isCallAudioOwned } from '~/lib/media/call-audio-owner'
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { useEffect, useRef } from 'react'
-import { Image } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { AppState, Image } from 'react-native'
 
-import { Button, YStack } from '~/components/ui/chrome'
+import { Button, Text, XStack, YStack } from '~/components/ui/chrome'
+import { useAppUi } from '~/lib/theme/useAppUi'
+
 type NativeVideoFileProps = {
   uri: string
   posterUri?: string | null
   autoPlay?: boolean
   /** When true, pauses playback (e.g. hold-to-pause in story viewer). */
   paused?: boolean
+  nativeControls?: boolean
+  /** Fill the parent instead of using a 16:9 frame. */
+  fill?: boolean
   onEnded?: () => void
   onDurationMs?: (durationMs: number) => void
 }
@@ -20,16 +26,34 @@ export function NativeVideoFile({
   posterUri = null,
   autoPlay = false,
   paused = false,
+  nativeControls = true,
+  fill = false,
   onEnded,
   onDurationMs,
 }: NativeVideoFileProps) {
   const player = useVideoPlayer({ uri, useCaching: true }, (instance) => {
     instance.loop = false
   })
+  const [failed, setFailed] = useState(false)
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
   const onDurationMsRef = useRef(onDurationMs)
   onDurationMsRef.current = onDurationMs
+
+  const reportDuration = (duration: number) => {
+    if (Number.isFinite(duration) && duration > 0) {
+      onDurationMsRef.current?.(Math.round(duration * 1000))
+    }
+  }
+
+  useEffect(() => {
+    setFailed(false)
+    try {
+      reportDuration(player.duration)
+    } catch {
+      // Player already released.
+    }
+  }, [player])
 
   useEffect(() => {
     if (paused) {
@@ -48,19 +72,30 @@ export function NativeVideoFile({
     }
   }, [autoPlay, paused, player])
 
-  useEffect(() => {
-    const duration = player.duration
-    if (Number.isFinite(duration) && duration > 0) {
-      onDurationMsRef.current?.(Math.round(duration * 1000))
+  useEventListener(player, 'sourceLoad', ({ duration }) => {
+    reportDuration(duration)
+  })
+
+  useEventListener(player, 'statusChange', ({ status }) => {
+    if (status === 'error') setFailed(true)
+    if (status === 'readyToPlay') {
+      setFailed(false)
+      reportDuration(player.duration)
     }
-  }, [player.duration])
+  })
 
   useEventListener(player, 'playToEnd', () => {
     onEndedRef.current?.()
   })
 
   return (
-    <YStack width="100%" aspectRatio={16 / 9} borderRadius={12} overflow="hidden" backgroundColor="#000">
+    <YStack
+      width="100%"
+      {...(fill ? { flex: 1, minHeight: 0 } : { aspectRatio: 16 / 9 })}
+      borderRadius={12}
+      overflow="hidden"
+      backgroundColor="#000"
+    >
       {posterUri && !autoPlay ? (
         <Image
           source={{ uri: posterUri }}
@@ -71,9 +106,41 @@ export function NativeVideoFile({
       <VideoView
         player={player}
         style={{ width: '100%', height: '100%' }}
-        nativeControls
+        nativeControls={nativeControls}
         contentFit="contain"
       />
+      {failed ? (
+        <YStack
+          position="absolute"
+          top={0}
+          left={0}
+          right={0}
+          bottom={0}
+          alignItems="center"
+          justifyContent="center"
+          gap="$2"
+          padding="$3"
+          backgroundColor="#000"
+        >
+          <Text color="white" fontSize={13} textAlign="center">
+            This video could not be played.
+          </Text>
+          <Button
+            size="$2"
+            onPress={() => {
+              setFailed(false)
+              void player
+                .replaceAsync({ uri, useCaching: true })
+                .then(() => {
+                  if (autoPlay && !paused) player.play()
+                })
+                .catch(() => setFailed(true))
+            }}
+          >
+            Try again
+          </Button>
+        </YStack>
+      ) : null}
     </YStack>
   )
 }
@@ -84,45 +151,93 @@ type NativeAudioFileProps = {
   onEnded?: () => void
 }
 
+function formatTime(seconds: number) {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 export function NativeAudioFile({ uri, autoPlay = false, onEnded }: NativeAudioFileProps) {
-  const player = useAudioPlayer(uri)
+  const ui = useAppUi()
+  const [inCall] = useState(isCallAudioOwned)
+  const player = useAudioPlayer(uri, { keepAudioSessionActive: inCall })
+  const status = useAudioPlayerStatus(player)
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
-  const wasPlayingRef = useRef(false)
 
+  const mounted = useRef(true)
   useEffect(() => {
-    if (!autoPlay) return
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  const play = async () => {
+    if (!isCallAudioOwned()) {
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined)
+    }
+    if (!mounted.current) return
     try {
+      if (player.duration > 0 && player.currentTime >= player.duration - 0.1) {
+        await player.seekTo(0)
+      }
       player.play()
     } catch {
-      // ignore
+      // Player already released.
     }
+  }
+
+  useEffect(() => {
+    if (autoPlay) void play()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per player
   }, [autoPlay, player])
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const playing = Boolean((player as { playing?: boolean }).playing)
-      const currentTime = Number((player as { currentTime?: number }).currentTime ?? 0)
-      const duration = Number((player as { duration?: number }).duration ?? 0)
-      if (playing) wasPlayingRef.current = true
-      if (
-        wasPlayingRef.current &&
-        !playing &&
-        duration > 0 &&
-        currentTime >= Math.max(0, duration - 0.35)
-      ) {
-        wasPlayingRef.current = false
-        onEndedRef.current?.()
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'background') return
+      try {
+        player.pause()
+      } catch {
+        // Player already released.
       }
-    }, 400)
-    return () => clearInterval(interval)
+    })
+    return () => sub.remove()
   }, [player])
 
+  useEventListener(player, 'playbackStatusUpdate', ({ didJustFinish }) => {
+    if (!didJustFinish) return
+    void player.seekTo(0).catch(() => undefined)
+    onEndedRef.current?.()
+  })
+
+  const progress = status.duration > 0 ? Math.min(1, status.currentTime / status.duration) : 0
+
   return (
-    <YStack width="100%" borderRadius={12} overflow="hidden" padding="$2">
-      <Button size="$3" onPress={() => player.play()}>
-        Play audio
+    <XStack width="100%" borderRadius={12} padding="$2" gap="$3" alignItems="center">
+      <Button
+        size="$3"
+        onPress={() => {
+          if (status.playing) {
+            try {
+              player.pause()
+            } catch {
+              // Player already released.
+            }
+            return
+          }
+          void play()
+        }}
+      >
+        {status.playing ? 'Pause' : 'Play audio'}
       </Button>
-    </YStack>
+      <YStack flex={1} gap="$1" minWidth={0}>
+        <YStack height={4} borderRadius={2} backgroundColor={ui.borderSubtle} overflow="hidden">
+          <YStack height={4} width={`${Math.round(progress * 100)}%`} backgroundColor={ui.brand} />
+        </YStack>
+        <Text fontSize={12} color={ui.textMuted}>
+          {formatTime(status.currentTime)} / {formatTime(status.duration)}
+        </Text>
+      </YStack>
+    </XStack>
   )
 }

@@ -448,6 +448,10 @@ export function getMeetingStageCss(ui: CoWorkUiTokens, shadows: CoWorkShadows) {
     gap: 10px;
     padding: 16px;
   }
+  .sheconomy-participant-avatar-wrap[data-compact='true'] {
+    gap: 4px;
+    padding: 6px 6px 26px;
+  }
   .sheconomy-participant-avatar-wrap .sheconomy-participant-avatar-label,
   .sheconomy-participant-avatar-label {
     font-size: 12px;

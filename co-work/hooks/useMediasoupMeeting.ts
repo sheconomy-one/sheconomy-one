@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { BuiltinHandlerName } from 'mediasoup-client/types'
 
 import { resolveCallAudioCapture } from '~/co-work/lib/call-audio-options'
+import { createMeetingVoiceGate, stepMeetingVoiceGate } from '~/co-work/lib/meeting-auto-mute'
+import {
+  loadMeetingMediaPrefs,
+  meetingAudioCaptureConstraints,
+  subscribeMeetingMediaPrefs,
+} from '~/co-work/lib/meeting-media-prefs'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import type {
   CameraFacing,
@@ -88,6 +94,8 @@ function useUnavailableVideoEffects(_input: MediasoupVideoEffectsInput): Meeting
 }
 
 const MIC_LEVEL_POLL_MS = 150
+/** Faster sampling on web so auto mute opens on the first syllable. */
+const MIC_GATE_POLL_MS = 60
 
 const EMPTY_SNAPSHOT: MediasoupRoomSnapshot = {
   connection: 'connecting',
@@ -179,11 +187,16 @@ export function useMediasoupMeeting(input: {
     setMeetingCameraIntent(video)
     void (async () => {
       const audioConstraints = await resolveCallAudioCapture().catch(() => undefined)
+      // Auto mute belongs to Co-Work meetings; 1:1 chat calls stay open.
+      const autoMute =
+        mediaMode === 'meeting' &&
+        (await loadMeetingMediaPrefs().then((prefs) => prefs.autoMute !== false).catch(() => true))
       if (cancelled) return
       await next.join({
         audio: initialRef.current.audio,
         video,
         audioConstraints,
+        autoMute,
       })
     })()
     return () => {
@@ -315,23 +328,70 @@ export function useMediasoupMeeting(input: {
   }, [activeOutputDeviceId, deviceApi])
 
   const [inputLevel, setInputLevel] = useState(0)
+  const [autoMutePref, setAutoMutePref] = useState(true)
+  const autoMute = mediaMode === 'meeting' && autoMutePref
   const micOn = snapshot.local.micEnabled
+  const inputDeviceRef = useRef<string | null>(null)
+  inputDeviceRef.current = activeInputDeviceId
+
+  useEffect(() => {
+    let cancelled = false
+    let captureKey: string | null = null
+    void loadMeetingMediaPrefs().then((prefs) => {
+      if (cancelled) return
+      setAutoMutePref(prefs.autoMute !== false)
+      captureKey ??= JSON.stringify(meetingAudioCaptureConstraints(prefs))
+    })
+    const unsubscribe = subscribeMeetingMediaPrefs((prefs) => {
+      setAutoMutePref(prefs.autoMute !== false)
+      const capture = meetingAudioCaptureConstraints(prefs)
+      const key = JSON.stringify(capture)
+      if (captureKey !== null && key !== captureKey && room) {
+        const deviceId = inputDeviceRef.current
+        void room
+          .restartMic({ ...capture, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) })
+          .catch(() => {})
+      }
+      captureKey = key
+    })
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [room])
+
   useEffect(() => {
     if (!room || !micOn) {
       setInputLevel(0)
       return
     }
+    room.setAutoMute(autoMute)
     let cancelled = false
+    let reading = false
+    let gate = createMeetingVoiceGate()
+    const selfPeerId = room.peerId
     const timer = setInterval(() => {
-      void room.getMicLevel().then((level) => {
-        if (!cancelled) setInputLevel((prev) => (Math.abs(prev - level) < 0.01 ? prev : level))
-      })
-    }, MIC_LEVEL_POLL_MS)
+      if (reading) return
+      reading = true
+      void room
+        .getMicLevel()
+        .then((level) => {
+          if (cancelled) return
+          setInputLevel((prev) => (Math.abs(prev - level) < 0.01 ? prev : level))
+          if (!autoMute) return
+          const remoteTalking = room.getSnapshot().speakingPeerIds.some((id) => id !== selfPeerId)
+          gate = stepMeetingVoiceGate(gate, { level, now: Date.now(), remoteTalking })
+          room.setMicTransmit(gate.open)
+        })
+        .finally(() => {
+          reading = false
+        })
+    }, autoMute && !platformRef.current.native ? MIC_GATE_POLL_MS : MIC_LEVEL_POLL_MS)
     return () => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [micOn, room])
+  }, [autoMute, micOn, room])
 
   const retryConnection = useCallback(async () => {
     await room?.reconnect()

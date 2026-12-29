@@ -13,7 +13,8 @@ import {
 import { MEETING_PORTAL_Z_INDEX, MEETING_SIDE_PANEL_Z_INDEX } from '~/co-work/lib/meeting-toolbar'
 import type { MeetingPanelPresentation } from '~/co-work/lib/meeting-responsive'
 import { useCoWorkUi } from '~/co-work/lib/theme'
-import { useComposerKeyboardInset } from '~/hooks/useKeyboardVisible'
+import { useComposerKeyboardInset, useKeyboardVisible } from '~/hooks/useKeyboardVisible'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 
 type MeetingResponsivePanelProps = {
   open: boolean
@@ -54,6 +55,11 @@ export function MeetingResponsivePanel({
   const coworkUi = useCoWorkUi()
   const insets = useSafeAreaInsets()
   const keyboardInset = useComposerKeyboardInset()
+  const keyboardVisible = useKeyboardVisible()
+  useOverlayDismiss(
+    open && Platform.OS === 'web' && presentation === 'bottom-sheet',
+    onClose,
+  )
 
   if (!open) return null
 
@@ -66,7 +72,7 @@ export function MeetingResponsivePanel({
       >
         {/* Dimmed top backdrop: tapping dismisses the sheet while video stays visible on top (Image 1) */}
         <Pressable
-          style={nativeSheetStyles.scrim}
+          style={keyboardInset > 0 ? nativeSheetStyles.scrimFill : nativeSheetStyles.scrim}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close panel"
@@ -75,9 +81,13 @@ export function MeetingResponsivePanel({
         <View
           style={[
             nativeSheetStyles.halfSheet,
+            keyboardInset > 0
+              ? { flex: 1, marginTop: insets.top + 8 }
+              : {
+                  height: `${sheetHeightPercent}%`,
+                  maxHeight: `${Math.max(sheetHeightPercent, 75)}%`,
+                },
             {
-              height: `${sheetHeightPercent}%`,
-              maxHeight: `${Math.max(sheetHeightPercent, 75)}%`,
               backgroundColor: coworkUi.surface,
               borderColor: coworkUi.glassBorder,
               paddingBottom: keyboardInset > 0 ? keyboardInset : Math.max(insets.bottom, 8),
@@ -103,7 +113,7 @@ export function MeetingResponsivePanel({
         dismissOnSnapToBottom={false}
         dismissOnOverlayPress={false}
         disableDrag
-        snapPoints={[sheetHeightPercent]}
+        snapPoints={[keyboardVisible ? 100 : sheetHeightPercent]}
         snapPointsMode="percent"
         zIndex={MEETING_PORTAL_Z_INDEX + 40}
         animation="quick"
@@ -125,7 +135,13 @@ export function MeetingResponsivePanel({
           width="100%"
           maxWidth="100%"
         >
-          <YStack flex={1} minHeight={0} width="100%" overflow="hidden">
+          <YStack
+            flex={1}
+            minHeight={0}
+            width="100%"
+            overflow="hidden"
+            paddingBottom={keyboardInset}
+          >
             {children}
           </YStack>
         </SheetFrame>
@@ -146,7 +162,7 @@ export function MeetingResponsivePanel({
       minHeight={0}
       overflow="hidden"
     >
-      {children}
+      <KeyboardAvoidedByParentContext.Provider value>{children}</KeyboardAvoidedByParentContext.Provider>
     </YStack>
   )
 }
@@ -164,6 +180,14 @@ const nativeSheetStyles = StyleSheet.create({
   scrim: {
     flex: 1,
     width: '100%',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  scrimFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   halfSheet: {

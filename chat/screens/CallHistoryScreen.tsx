@@ -209,7 +209,7 @@ export function CallHistoryScreen() {
           showsVerticalScrollIndicator
           contentContainerStyle={{
             paddingTop: 6,
-            paddingBottom: (Platform.OS === 'web' ? mobileTabBarOffset : 0) + 88,
+            paddingBottom: (Platform.OS === 'web' && !isDesktop ? mobileTabBarOffset : 0) + 16,
           }}
         >
           {entries.map((entry) => {

@@ -9,6 +9,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { BrandLogo } from '~/components/brand/BrandLogo'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -25,9 +26,7 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
   const [menuOpen, setMenuOpen] = useState(false)
 
   const openWhatsApp = () => {
-    if (Platform.OS === 'web') {
-      window.open(WHATSAPP_URL, '_blank')
-    }
+    void openExternalUrl(encodeURI(WHATSAPP_URL))
   }
 
   const handleScrollToForm = () => {

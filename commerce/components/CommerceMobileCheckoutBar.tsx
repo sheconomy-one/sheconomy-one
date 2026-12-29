@@ -9,6 +9,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { BRAND_THEME, getShadowStyle } from '~/config/tokens'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { bottomBarPositionStyle } from '~/lib/layout/styles'
 import { chromeSurfaceStyle } from '~/lib/theme/surfaces'
 import { formatCurrency } from '~/lib/format'
@@ -56,6 +57,10 @@ export function CommerceMobileCheckoutBar({
 }: CommerceMobileCheckoutBarProps) {
   const ui = useAppUi()
   const { mobileTabBarOffset } = useAppLayout()
+  const keyboardVisible = useKeyboardVisible()
+
+  // Keep the field being typed in clear of this bar.
+  if (keyboardVisible) return null
 
   return (
     <XStack

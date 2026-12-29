@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Share } from 'react-native'
+import { shareText } from '~/lib/platform/share'
 import { useLocalSearchParams } from 'one'
 
 import { ScreenCenter } from '~/components/layout/ScreenFill'
@@ -66,7 +66,7 @@ export function InviteRedeemScreen() {
 
   if (!code) {
     return (
-      <ScreenCenter backgroundColor={ui.pageBg} padding="$6" gap="$3">
+      <ScreenCenter backgroundColor={ui.background} padding="$6" gap="$3">
         <Icons.AlertTriangle size={28} color={ui.brand} />
         <Text fontSize={18} fontWeight="700" color={ui.text} textAlign="center">
           Invite link incomplete
@@ -80,7 +80,7 @@ export function InviteRedeemScreen() {
 
   if (!ready) {
     return (
-      <ScreenCenter backgroundColor={ui.pageBg} gap="$3">
+      <ScreenCenter backgroundColor={ui.background} gap="$3">
         <Spinner size="large" color={ui.brand} />
         <Text color={ui.textSecondary}>Opening invite…</Text>
       </ScreenCenter>
@@ -88,7 +88,7 @@ export function InviteRedeemScreen() {
   }
 
   return (
-    <ScreenCenter backgroundColor={ui.pageBg} padding="$6" gap="$4">
+    <ScreenCenter backgroundColor={ui.background} padding="$6" gap="$4">
       <YStack
         width={56}
         height={56}
@@ -125,9 +125,12 @@ export function InviteRedeemScreen() {
           tone="ghost"
           borderRadius={999}
           onPress={() => {
-            void Share.share({
+            void shareText({
               message: `Join me on ${BRAND_NAME}: ${code}`,
               title: `${BRAND_NAME} invite`,
+            }).then((result) => {
+              if (result === 'copied') toast.show('Invite copied', { tone: 'success' })
+              if (result === 'failed') toast.show('Could not share invite', { tone: 'danger' })
             })
           }}
         >

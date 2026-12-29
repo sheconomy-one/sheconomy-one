@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useId,
@@ -9,7 +10,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import {
-  BackHandler,
   Platform,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -17,10 +17,12 @@ import {
 
 import { Sheet, SheetFrame, SheetHandle, SheetOverlay } from '~/components/ui/Sheet'
 import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui/chrome'
+import { KeyboardAvoidedByParentContext, useRevealFocusedInput } from '~/components/ui/ScrollView'
 import { radius } from '~/config/tokens'
 import { useFullscreenOverlayInsets } from '~/hooks/useFullscreenOverlayInsets'
 import { useFullscreenOverlaySize } from '~/hooks/useFullscreenOverlaySize'
 import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 // Approximate non-scrolling chrome heights so the scroll body can extend as
@@ -55,10 +57,13 @@ type SheetLayerStore = {
   getLayers: () => SheetLayer[]
   mount: (id: string, node: ReactNode) => void
   unmount: (id: string) => void
+  lockDrag: (id: string, locked: boolean) => void
+  isDragLocked: () => boolean
 }
 
 function createSheetLayerStore(): SheetLayerStore {
   let layers: SheetLayer[] = []
+  const dragLocks = new Set<string>()
   const listeners = new Set<() => void>()
 
   function emit() {
@@ -91,10 +96,19 @@ function createSheetLayerStore(): SheetLayerStore {
       layers = layers.filter((layer) => layer.id !== id)
       emit()
     },
+    lockDrag(id, locked) {
+      if (dragLocks.has(id) === locked) return
+      if (locked) dragLocks.add(id)
+      else dragLocks.delete(id)
+      emit()
+    },
+    isDragLocked: () => dragLocks.size > 0,
   }
 }
 
 const SheetLayerContext = createContext<SheetLayerStore | null>(null)
+const noopSubscribe = () => () => undefined
+const notLocked = () => false
 
 /** Renders the stacked layers inside the host sheet's frame. */
 function SheetLayerOutlet({ store }: { store: SheetLayerStore }) {
@@ -247,6 +261,8 @@ function SheetSurface({
   const sheetBg = surfaceColor ?? ui.surface
   const grabber = handleColor ?? ui.border
   const stretchBody = fillBody && !scrollable && !fitContent
+  const scrollerRef = useRef<unknown>(null)
+  const revealFocused = useRevealFocusedInput(scrollerRef, scrollable && !isWeb)
 
   const body = (
     <YStack
@@ -268,6 +284,8 @@ function SheetSurface({
         ? { maxHeight }
         : { height: '100%' as const, maxHeight, flex: 1 })}
       backgroundColor={sheetBg}
+      // Full-screen sheets draw edge-to-edge, so clear the status bar / notch.
+      paddingTop={fitContent ? 0 : overlayInsets.top}
       borderTopLeftRadius={fitContent ? 16 : 0}
       borderTopRightRadius={fitContent ? 16 : 0}
       borderBottomLeftRadius={0}
@@ -288,6 +306,8 @@ function SheetSurface({
 
       {scrollable ? (
         <ScrollComponent
+          ref={scrollerRef}
+          {...(revealFocused ? { onFocus: revealFocused } : null)}
           width="100%"
           {...(fitContent ? {} : { flex: 1 })}
           showsVerticalScrollIndicator
@@ -344,6 +364,8 @@ type AppBottomSheetProps = {
   children: ReactNode
   /** Sticky footer below scrollable body (e.g. filter actions). */
   footer?: ReactNode
+  /** Keep the sheet still while its content handles its own drag gestures. */
+  disableDrag?: boolean
   /** Show drag handle above the header. */
   showHandle?: boolean
   /** Wrap body in Sheet.ScrollView (disable for short static content). */
@@ -371,6 +393,40 @@ type AppBottomSheetProps = {
   maxWidth?: number
 }
 
+const ListSheetHostContext = createContext<SheetLayerStore | null>(null)
+
+function ListSheetOutlet({ store }: { store: SheetLayerStore }) {
+  const layers = useSyncExternalStore(store.subscribe, store.getLayers, store.getLayers)
+  return (
+    <>
+      {layers.map((layer) => (
+        <Fragment key={layer.id}>{layer.node}</Fragment>
+      ))}
+    </>
+  )
+}
+
+/**
+ * Sheets declared inside recycled FlashList cells lose presses on iOS/Android.
+ * Wrap a virtualized list with this so every `AppBottomSheet` inside it mounts
+ * above the list instead.
+ */
+export function ListSheetHost({ children }: { children: ReactNode }) {
+  const store = useMemo(() => (isWeb ? null : createSheetLayerStore()), [])
+  if (!store) return <>{children}</>
+  return (
+    <>
+      <ListSheetHostContext.Provider value={store}>{children}</ListSheetHostContext.Provider>
+      <ListSheetOutlet store={store} />
+    </>
+  )
+}
+
+function HostedListSheet({ store, sheet }: { store: SheetLayerStore; sheet: AppBottomSheetProps }) {
+  useSheetLayer(store, Boolean(sheet.open), sheet.open ? <AppBottomSheetCore {...sheet} /> : null)
+  return null
+}
+
 /**
  * Bottom sheet across web, iOS, and Android.
  *
@@ -381,12 +437,23 @@ type AppBottomSheetProps = {
  * detects the parent sheet context via `SheetLayerContext` and renders as a
  * layer over the parent frame instead of a second (invisible) modal.
  */
-export function AppBottomSheet({
+export function AppBottomSheet(props: AppBottomSheetProps) {
+  const listHost = useContext(ListSheetHostContext)
+  const parentLayers = useContext(SheetLayerContext)
+  if (listHost && !parentLayers) return <HostedListSheet store={listHost} sheet={props} />
+  // Closed native sheets still teleport a portal into the root host. Keep only
+  // open ones mounted so sibling sheets don't pile up gesture surfaces.
+  if (!isWeb && !props.open && !parentLayers) return null
+  return <AppBottomSheetCore {...props} />
+}
+
+function AppBottomSheetCore({
   open,
   onOpenChange,
   title,
   children,
   footer,
+  disableDrag = false,
   showHandle = true,
   scrollable = true,
   onScroll,
@@ -400,13 +467,24 @@ export function AppBottomSheet({
   const overlayInsets = useFullscreenOverlayInsets()
   const screen = useFullscreenOverlaySize()
   const keyboardHeight = useKeyboardBottomInset()
-  const nativeKeyboardOffset = !isWeb ? keyboardHeight : 0
+  const nativeKeyboardOffset = keyboardHeight
   const sheetBg = surfaceColor ?? ui.surface
 
   const parentLayers = useContext(SheetLayerContext)
   const asLayer = !isWeb && parentLayers != null
 
   const layerStore = useMemo(() => (isWeb ? null : createSheetLayerStore()), [])
+  const dragLockId = useId()
+  useEffect(() => {
+    if (!asLayer || !parentLayers || !open || !disableDrag) return
+    parentLayers.lockDrag(dragLockId, true)
+    return () => parentLayers.lockDrag(dragLockId, false)
+  }, [asLayer, disableDrag, dragLockId, open, parentLayers])
+  const layerDragLocked = useSyncExternalStore(
+    layerStore?.subscribe ?? noopSubscribe,
+    layerStore?.isDragLocked ?? notLocked,
+    notLocked,
+  )
 
   // Web fit sheets only measure their frame if it already has content while
   // closed; mounting it on open leaves it parked at Tamagui's 10000px offset.
@@ -424,7 +502,9 @@ export function AppBottomSheet({
     onOpenChange(false)
   }
 
-  const surfaceMaxHeight = screen.height - nativeKeyboardOffset
+  useOverlayDismiss(open, close)
+
+  const surfaceMaxHeight = Math.max(200, screen.height - nativeKeyboardOffset)
 
   const surface = open || keepSurfaceMounted ? (
     <SheetSurface
@@ -446,18 +526,23 @@ export function AppBottomSheet({
       scrollComponent={asLayer ? ScrollView : Sheet.ScrollView}
       scrollMaxHeight={
         isWeb
-          ? (`calc(100vh - ${chromeHeight}px)` as unknown as number)
+          ? (`calc(100vh - ${chromeHeight + nativeKeyboardOffset}px)` as unknown as number)
           : fitContent
             ? surfaceMaxHeight - chromeHeight
             : undefined
       }
     >
-      {children}
+      <KeyboardAvoidedByParentContext.Provider value>{children}</KeyboardAvoidedByParentContext.Provider>
     </SheetSurface>
   ) : null
 
   // --- nested: stack inside the parent sheet's frame -----------------------
-  const layerNode = asLayer && open ? <SheetLayerPanel onClose={close}>{surface}</SheetLayerPanel> : null
+  const layerNode =
+    asLayer && open ? (
+      <SheetLayerPanel fitContent={fitContent} onDismiss={close}>
+        {surface}
+      </SheetLayerPanel>
+    ) : null
   useSheetLayer(asLayer ? parentLayers : null, open, layerNode)
 
   if (asLayer) return null
@@ -469,14 +554,14 @@ export function AppBottomSheet({
       onOpenChange={onOpenChange}
       modal
       dismissOnSnapToBottom
+      disableDrag={disableDrag || layerDragLocked}
       snapPoints={fitContent ? ['fit', 0] : [100]}
       snapPointsMode={fitContent ? 'fit' : 'percent'}
       zIndex={100_000}
       animation={SHEET_ANIMATION}
-      // Keep focused inputs above the software keyboard on iOS and Android.
-      // This also covers native nested-sheet layers because they render inside
-      // this top-level sheet frame.
-      moveOnKeyboardChange={!isWeb}
+      // Keyboard avoidance is handled here. Tamagui's translation left a gap
+      // under the status bar and froze fit-sheet content behind the keyboard.
+      moveOnKeyboardChange={false}
     >
       <SheetOverlay animation={SHEET_ANIMATION} />
       <SheetFrame
@@ -492,7 +577,9 @@ export function AppBottomSheet({
           ? {
               width: '100%' as const,
               maxWidth: screen.width,
-              maxHeight: surfaceMaxHeight,
+              // Grow the measured frame by the keyboard so the content rides above it.
+              maxHeight: surfaceMaxHeight + nativeKeyboardOffset,
+              paddingBottom: nativeKeyboardOffset,
             }
           : {
               height: surfaceMaxHeight,
@@ -514,6 +601,11 @@ export function AppBottomSheet({
             {surface}
             <SheetLayerOutlet store={layerStore} />
           </SheetLayerContext.Provider>
+        ) : keepSurfaceMounted ? (
+          // Closed fit sheets stay mounted off-screen; keep them out of the tab order.
+          <div style={{ display: 'contents' }} inert={!open} aria-hidden={!open || undefined}>
+            {surface}
+          </div>
         ) : (
           surface
         )}
@@ -523,18 +615,43 @@ export function AppBottomSheet({
 }
 
 /** Opaque full-frame panel used for a sheet stacked on top of another sheet. */
-function SheetLayerPanel({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+function SheetLayerPanel({
+  children,
+  fitContent,
+  onDismiss,
+}: {
+  children: ReactNode
+  fitContent: boolean
+  onDismiss: () => void
+}) {
   const ui = useAppUi()
 
-  // Android back closes the top-most layer first: handlers fire in reverse
-  // registration order and layers mount in the order they were opened.
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose()
-      return true
-    })
-    return () => subscription.remove()
-  }, [onClose])
+  if (fitContent) {
+    return (
+      <YStack
+        flex={1}
+        width="100%"
+        height="100%"
+        justifyContent="flex-end"
+        backgroundColor="rgba(0,0,0,0.45)"
+        animation={SHEET_ANIMATION}
+        enterStyle={{ opacity: 0 }}
+        opacity={1}
+      >
+        <YStack
+          position="absolute"
+          top={0}
+          left={0}
+          right={0}
+          bottom={0}
+          onPress={onDismiss}
+          accessibilityLabel="Close"
+          accessibilityRole="button"
+        />
+        {children}
+      </YStack>
+    )
+  }
 
   return (
     <YStack

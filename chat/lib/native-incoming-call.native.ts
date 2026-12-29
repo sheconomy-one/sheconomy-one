@@ -16,6 +16,7 @@ export type NativeIncomingCallHandlers = {
 let setupPromise: Promise<boolean> | null = null
 let handlers: NativeIncomingCallHandlers = {}
 const activeUuids = new Set<string>()
+const answeredUuids = new Set<string>()
 
 function normalizeUuid(callId: string): string {
   return callId.trim().toLowerCase()
@@ -96,12 +97,17 @@ export async function setupNativeIncomingCalls(
 
   const onAnswer = ({ callUUID }: { callUUID: string }) => {
     const id = normalizeUuid(callUUID)
+    // Answering inside the app echoes back through CallKit.
+    if (answeredUuids.has(id)) return
+    answeredUuids.add(id)
+    activeUuids.add(id)
     handlers.onAnswer?.(id)
   }
 
   const onEnd = ({ callUUID }: { callUUID: string }) => {
     const id = normalizeUuid(callUUID)
     activeUuids.delete(id)
+    answeredUuids.delete(id)
     handlers.onDecline?.(id)
   }
 
@@ -161,15 +167,13 @@ export function endNativeIncomingCall(callId: string): void {
 
   const uuid = normalizeUuid(callId)
   if (!uuid) return
-  activeUuids.delete(uuid)
+  answeredUuids.delete(uuid)
+  if (!activeUuids.delete(uuid)) return
   try {
-    RNCallKeep.endCall(uuid)
+    // Report rather than request an end, so this is not echoed as a decline.
+    RNCallKeep.reportEndCallWithUUID(uuid, CK_CONSTANTS.END_CALL_REASONS.REMOTE_ENDED)
   } catch {
-    try {
-      RNCallKeep.reportEndCallWithUUID(uuid, CK_CONSTANTS.END_CALL_REASONS.REMOTE_ENDED)
-    } catch {
-      // ignore
-    }
+    // ignore
   }
 }
 
@@ -177,7 +181,8 @@ export function markNativeIncomingCallActive(callId: string): void {
   if (androidCallKeepDisabled()) return
 
   const uuid = normalizeUuid(callId)
-  if (!uuid) return
+  if (!uuid || answeredUuids.has(uuid) || !activeUuids.has(uuid)) return
+  answeredUuids.add(uuid)
   try {
     RNCallKeep.answerIncomingCall(uuid)
   } catch {

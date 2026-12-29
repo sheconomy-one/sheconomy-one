@@ -373,7 +373,7 @@ async function printOrShareHtml(html: string, dialogTitle: string): Promise<Invo
     try {
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
       const url = URL.createObjectURL(blob)
-      const win = window.open(url, '_blank', 'noopener,noreferrer')
+      const win = window.open(url, '_blank')
       if (win) {
         const revoke = () => {
           try {

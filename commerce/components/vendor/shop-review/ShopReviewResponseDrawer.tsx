@@ -95,7 +95,7 @@ export function ShopReviewResponseDrawer({
   const panelPositionStyle = overlayPanelStyle()
 
   return (
-    <ViewportOverlay>
+    <ViewportOverlay onDismiss={() => { if (!(submitting || isModerating)) onClose() }}>
       <YStack
         backgroundColor="rgba(0,0,0,0.5)"
         zIndex={100000}

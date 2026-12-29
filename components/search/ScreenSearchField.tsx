@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
+import { Platform, type TextInput } from 'react-native'
+
 import { Input } from '~/components/ui/Input'
 import { Icons, XStack } from '~/components/ui/chrome'
 import { recordAppSearchTerm } from '~/lib/search/history'
@@ -18,6 +21,7 @@ type ScreenSearchFieldProps = {
   variant?: 'pill' | 'plain'
   /** Show clear button when value is non-empty. */
   clearable?: boolean
+  autoFocus?: boolean
 }
 
 /**
@@ -31,8 +35,19 @@ export function ScreenSearchField({
   onSubmit,
   variant = 'pill',
   clearable = true,
+  autoFocus = false,
 }: ScreenSearchFieldProps) {
   const ui = useAppUi()
+  const [focused, setFocused] = useState(false)
+  const inputRef = useRef<TextInput | null>(null)
+  const deferredFocus = autoFocus && Platform.OS !== 'web'
+
+  useEffect(() => {
+    if (!deferredFocus) return
+    // Native sheets drop an immediate autoFocus while they are still animating in.
+    const timer = setTimeout(() => inputRef.current?.focus(), 350)
+    return () => clearTimeout(timer)
+  }, [deferredFocus])
 
   function handleSubmit() {
     const trimmed = value.trim()
@@ -44,7 +59,7 @@ export function ScreenSearchField({
   }
 
   const isPlain = variant === 'plain'
-  const shellStyle = isPlain ? undefined : marketplaceSearchFieldStyle(ui)
+  const shellStyle = isPlain ? undefined : marketplaceSearchFieldStyle(ui, focused)
 
   return (
     <XStack
@@ -56,7 +71,7 @@ export function ScreenSearchField({
       minHeight={isPlain ? undefined : 42}
       borderRadius={isPlain ? 0 : 999}
       borderWidth={isPlain ? 0 : 2}
-      borderColor={isPlain ? undefined : ui.inputBorder}
+      borderColor={isPlain ? undefined : focused ? ui.brand : ui.inputBorder}
       backgroundColor={isPlain ? 'transparent' : ui.surface}
       width="100%"
       style={shellStyle}
@@ -64,11 +79,15 @@ export function ScreenSearchField({
       <Icons.Search size={isPlain ? 18 : 16} color={ui.textMuted} flexShrink={0} />
 
       <Input
+        ref={inputRef}
         flex={1}
         minWidth={0}
         unstyled
         value={value}
+        autoFocus={autoFocus && !deferredFocus}
         onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onSubmitEditing={handleSubmit}
         returnKeyType="search"
         placeholder={placeholder}

@@ -22,8 +22,8 @@ export type CalendarSyncResult = {
   error?: string
 }
 
-const CONNECTION_SELECT =
-  'id, provider, provider_email, status, last_error, updated_at'
+// last_error is server-only; selecting it makes the whole query fail with 403.
+const CONNECTION_SELECT = 'id, provider, provider_email, status, updated_at'
 
 export async function fetchCalendarConnections(): Promise<CalendarConnection[]> {
   const { data, error } = await supabase
@@ -37,7 +37,7 @@ export async function fetchCalendarConnections(): Promise<CalendarConnection[]> 
     provider: row.provider as CalendarProvider,
     provider_email: (row.provider_email as string | null) ?? null,
     status: row.status as CalendarConnection['status'],
-    last_error: (row.last_error as string | null) ?? null,
+    last_error: null,
     updated_at: (row.updated_at as string | null) ?? null,
   }))
 }

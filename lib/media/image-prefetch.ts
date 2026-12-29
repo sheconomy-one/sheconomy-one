@@ -84,7 +84,13 @@ export function prefetchImages(urls: ReadonlyArray<string | null | undefined>): 
   const fresh: string[] = []
   for (const raw of urls) {
     const url = typeof raw === 'string' ? raw.trim() : ''
-    if (!/^https?:\/\//.test(url) && !url.startsWith('/_vercel/image')) continue
+    if (
+      !/^https?:\/\//.test(url) &&
+      !url.startsWith('/_vercel/image') &&
+      !url.startsWith('/api/image')
+    ) {
+      continue
+    }
     if (seen.has(url) || seen.size >= prefetchCap()) continue
     seen.add(url)
     fresh.push(url)
