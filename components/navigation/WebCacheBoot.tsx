@@ -17,8 +17,13 @@ export function WebCacheBoot() {
 
   useEffect(() => {
     markWebAppHydrated()
-    clearStaleChunkReloadGuard()
-    return scheduleAppBootstrapPrefetch(user?.id ?? null)
+    // Keep the reload guard through hydrate so a failed chunk cannot loop.
+    const timer = setTimeout(() => clearStaleChunkReloadGuard(), 30_000)
+    const stopPrefetch = scheduleAppBootstrapPrefetch(user?.id ?? null)
+    return () => {
+      clearTimeout(timer)
+      stopPrefetch()
+    }
   }, [user?.id])
 
   return null

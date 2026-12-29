@@ -1,6 +1,6 @@
 import { usePathname } from 'one'
 import { Platform } from 'react-native'
-import { useState } from 'react'
+import { useRef, useState, type ElementRef } from 'react'
 
 import { CommunityLeftSidebar } from '~/community/components/CommunityLeftSidebar'
 import { CommunityRightSidebar } from '~/community/components/CommunityRightSidebar'
@@ -12,6 +12,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { usePullToRefresh } from '~/hooks/usePullToRefresh'
 import { LAYOUT_STRETCH, scrollHostTransformReset } from '~/lib/layout/styles'
+import { useScrollMemory } from '~/hooks/useScrollMemory'
 import { isCommunityPath } from '~/lib/routes'
 
 import type { ReactNode } from 'react'
@@ -54,6 +55,8 @@ export function CommunityShell({
   } = useAppLayout()
   const keyboardVisible = useKeyboardVisible()
   const [nativeSlotHeight, setNativeSlotHeight] = useState(0)
+  const scrollRef = useRef<ElementRef<typeof ScrollView> | null>(null)
+  const rememberCommunityScroll = useScrollMemory(pathname ?? '', scrollRef, scroll)
   const showSidebars = isCommunityPath(pathname)
   const { refreshControl, webPullHandlers } = usePullToRefresh({
     onRefresh: scroll ? onRefresh : undefined,
@@ -122,11 +125,14 @@ export function CommunityShell({
 
             {scroll ? (
               <ScrollView
+                ref={scrollRef}
                 flex={1}
                 minWidth={0}
                 minHeight={0}
                 showsVerticalScrollIndicator
                 refreshControl={refreshControl}
+                onScroll={rememberCommunityScroll}
+                scrollEventThrottle={16}
                 {...(webPullHandlers as object)}
                 style={
                   {
