@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { Share } from 'react-native'
@@ -68,6 +68,8 @@ export function FavoritesScreen() {
   const { addToCart } = useCart()
   const [items, setItems] = useState<ListingSummary[]>([])
   const [isFetching, setIsLoading] = useState(true)
+  const hasItemsRef = useRef(false)
+  hasItemsRef.current = items.length > 0
   const isLoading = isFetching || (isFavoritesLoading && items.length === 0)
   const [error, setError] = useState<string | null>(null)
   const [collections, setCollections] = useState<WishlistCollection[]>([])
@@ -168,7 +170,7 @@ export function FavoritesScreen() {
   }, [user?.id])
 
   const loadFavorites = useCallback(async () => {
-    setIsLoading(true)
+    if (!hasItemsRef.current) setIsLoading(true)
     try {
       let ids = favoriteIds
       if (user?.id && activeCollectionId) {

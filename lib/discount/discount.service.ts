@@ -1370,7 +1370,12 @@ export async function uploadDiscountPoster(
 
       const slug = generatePosterSlug(posterName)
       const fileExt = file.name.split('.').pop() ?? 'jpg'
-      const fileName = `${discountId}/${slug}-${Date.now()}.${fileExt}`
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError || !authData.user?.id) {
+        throw new DiscountError(DISCOUNT_ERROR_CODES.NOT_AUTHENTICATED)
+      }
+      // Upload signer requires the signed-in user id in the object path.
+      const fileName = `${authData.user.id}/${discountId}/${slug}-${Date.now()}.${fileExt}`
 
       const uploadResult = await retryOperation(async () => {
         const result = await uploadStorageObject(

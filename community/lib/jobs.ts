@@ -3,6 +3,75 @@ import { supabase } from '~/lib/supabase/client'
 
 export const JOB_PAGE_SIZE = 20
 
+const JOB_TYPE_TO_DB: Record<string, string> = {
+  'Full-time': 'full-time',
+  'Part-time': 'part-time',
+  Contract: 'contract',
+  Internship: 'internship',
+  Freelance: 'contract',
+  Remote: 'remote',
+  'full-time': 'full-time',
+  'part-time': 'part-time',
+  contract: 'contract',
+  internship: 'internship',
+  remote: 'remote',
+}
+
+const JOB_TYPE_LABEL: Record<string, string> = {
+  'full-time': 'Full-time',
+  'part-time': 'Part-time',
+  contract: 'Contract',
+  internship: 'Internship',
+  remote: 'Remote',
+}
+
+const EXPERIENCE_TO_DB: Record<string, string> = {
+  'Entry level': 'entry',
+  Associate: 'mid',
+  'Mid-Senior': 'senior',
+  Director: 'senior',
+  Executive: 'executive',
+  entry: 'entry',
+  mid: 'mid',
+  senior: 'senior',
+  executive: 'executive',
+}
+
+const EXPERIENCE_LABEL: Record<string, string> = {
+  entry: 'Entry level',
+  mid: 'Associate',
+  senior: 'Mid-Senior',
+  executive: 'Executive',
+}
+
+export function toDbJobType(value: string | null | undefined): string {
+  const raw = (value ?? '').trim()
+  return JOB_TYPE_TO_DB[raw] ?? raw.toLowerCase()
+}
+
+export function toDbExperienceLevel(value: string | null | undefined): string {
+  const raw = (value ?? '').trim()
+  return EXPERIENCE_TO_DB[raw] ?? raw.toLowerCase()
+}
+
+export function formatJobTypeLabel(value: string | null | undefined): string {
+  const raw = (value ?? '').trim()
+  return JOB_TYPE_LABEL[raw] ?? raw
+}
+
+export function formatExperienceLabel(value: string | null | undefined): string {
+  const raw = (value ?? '').trim()
+  return EXPERIENCE_LABEL[raw] ?? raw
+}
+
+function withJobLabels<T extends { job_type: string; experience_level: string }>(job: T): T {
+  return {
+    ...job,
+    job_type: formatJobTypeLabel(job.job_type),
+    experience_level: formatExperienceLabel(job.experience_level),
+  }
+}
+
 export type JobListing = {
   id: string
   title: string
@@ -45,8 +114,8 @@ export async function searchJobs(
   const page = params.page ?? 0
   const { data, error } = await supabase.rpc('search_jobs', {
     search_query: params.search ?? '',
-    job_type_filter: params.jobType ?? '',
-    experience_filter: params.experience ?? '',
+    job_type_filter: params.jobType ? toDbJobType(params.jobType) : '',
+    experience_filter: params.experience ? toDbExperienceLevel(params.experience) : '',
     job_location: params.location ?? '',
     is_remote_filter: params.isRemote ?? null,
     limit_count: JOB_PAGE_SIZE,
@@ -55,7 +124,7 @@ export async function searchJobs(
 
   if (error) return { items: [], hasMore: false, error: error.message }
 
-  const items = await enrichWithIndustry((data ?? []) as JobListing[])
+  const items = (await enrichWithIndustry((data ?? []) as JobListing[])).map(withJobLabels)
   return { items, hasMore: items.length === JOB_PAGE_SIZE, error: null }
 }
 
@@ -83,9 +152,9 @@ export async function searchJobsByCompany(
 
   if (error) return { items: [], error: error.message }
 
-  const items = ((data ?? []) as JobListing[]).filter(
-    (job) => job.company_name.toLowerCase() === companyName.toLowerCase(),
-  )
+  const items = ((data ?? []) as JobListing[])
+    .filter((job) => job.company_name.toLowerCase() === companyName.toLowerCase())
+    .map(withJobLabels)
   return { items, error: null }
 }
 
@@ -121,8 +190,8 @@ export async function fetchJob(
       company_logo: row.company_logo,
       description: row.description,
       location: row.location,
-      job_type: row.job_type,
-      experience_level: row.experience_level,
+      job_type: formatJobTypeLabel(row.job_type),
+      experience_level: formatExperienceLabel(row.experience_level),
       salary_range: row.salary_range,
       is_remote: row.is_remote,
       is_active: row.is_active,
@@ -175,8 +244,8 @@ export async function fetchSavedJobs(
     company_logo: null,
     description: row.description,
     location: row.location,
-    job_type: row.job_type,
-    experience_level: row.experience_level,
+    job_type: formatJobTypeLabel(row.job_type),
+    experience_level: formatExperienceLabel(row.experience_level),
     salary_range: row.salary_range,
     is_remote: row.is_remote,
     is_active: row.is_active,
@@ -319,7 +388,7 @@ export async function fetchMyJobApplications(
             title: byId.get(row.job_id)!.title,
             company_name: byId.get(row.job_id)!.company_name,
             location: byId.get(row.job_id)!.location,
-            job_type: byId.get(row.job_id)!.job_type,
+            job_type: formatJobTypeLabel(byId.get(row.job_id)!.job_type),
           }
         : null,
     })),
@@ -357,8 +426,8 @@ export async function createJob(
       company_name: input.companyName.trim(),
       description: input.description.trim(),
       location,
-      job_type: input.jobType,
-      experience_level: input.experienceLevel,
+      job_type: toDbJobType(input.jobType),
+      experience_level: toDbExperienceLevel(input.experienceLevel),
       salary_range: input.salaryRange?.trim() || null,
       is_remote: input.isRemote ?? false,
       requirements: input.requirements?.trim() || null,
@@ -366,7 +435,7 @@ export async function createJob(
       industry: input.industry?.trim() || null,
       posted_by: userId,
       is_active: true,
-      status: 'open',
+      status: 'active',
     })
     .select('id')
     .single()
@@ -378,4 +447,31 @@ export async function createJob(
   invalidateCache(INVALIDATION_TOPICS.communityJobs)
 
   return { data, error: null }
+}
+
+export async function closeJob(
+  jobId: string,
+  userId: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase
+    .from('jobs')
+    .update({ status: 'closed', is_active: false })
+    .eq('id', jobId)
+    .eq('posted_by', userId)
+
+  if (error) return { error: error.message }
+
+  invalidateCache(INVALIDATION_TOPICS.communityJobs)
+  return { error: null }
+}
+
+export async function deleteJob(
+  jobId: string,
+  userId: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.from('jobs').delete().eq('id', jobId).eq('posted_by', userId)
+  if (error) return { error: error.message }
+
+  invalidateCache(INVALIDATION_TOPICS.communityJobs)
+  return { error: null }
 }

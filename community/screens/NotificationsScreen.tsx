@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, memo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react'
 import { ListSheetHost } from '~/components/ui/BottomSheet'
 import { Platform } from 'react-native'
 
@@ -63,6 +63,8 @@ export function NotificationsScreen() {
   const [isLoading, setIsLoading] = useState(!!user && !initial)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(initial?.error ?? null)
+  const hasItemsRef = useRef((initial?.items.length ?? 0) > 0)
+  hasItemsRef.current = items.length > 0
 
   const [product, setProduct] = useState<NotificationProductFilter>('')
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -88,7 +90,7 @@ export function NotificationsScreen() {
         return
       }
       if (append) setIsLoadingMore(true)
-      else setIsLoading(true)
+      else if (!hasItemsRef.current) setIsLoading(true)
       try {
         const result = await fetchNotifications(user.id, pageToLoad, { product, unreadOnly })
         if (result.error) {
@@ -131,7 +133,7 @@ export function NotificationsScreen() {
         setIsLoadingMore(false)
       }
     },
-    [cacheKey, product, unreadOnly, user],
+    [cacheKey, product, unreadOnly, user?.id],
   )
 
   useEffect(() => {

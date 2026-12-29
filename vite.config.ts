@@ -75,6 +75,12 @@ export default defineConfig(({ mode }) => {
       host: true,
       ws: {
         path: '/__vxrnhmr',
+        // Background tabs throttle timers; a short ping window looks like a dead
+        // server and Vite hard-reloads the page the moment the tab is focused.
+        timeout: 300_000,
+      },
+      hmr: {
+        timeout: 300_000,
       },
       watch: {
         // Native build output (tens of thousands of files) pegs the watcher, and any
@@ -551,12 +557,26 @@ if (!(normalizedPreloadPath in preloadedLoaderData) && !(href in preloadedLoader
               return contents
             },
             'dist/esm/router/router.native.js': (contents) => {
-              if (!contents || contents.includes('sheconomy-nav-instant')) return
-              return contents.replace(
-                /if \(\!\(normalizedPreloadPath in preloadedLoaderData\) && \!\(href in preloadedLoaderData\)\) await preloadRoute\(href, true\);/,
-                `// sheconomy-nav-instant: do not await cold preload (was 5–10s per tab)
+              if (!contents) return
+              let next = contents
+              if (!next.includes('sheconomy-spa-no-hard-reload')) {
+                next = next.replace(
+                  /if \(isVersionStale\(\)\) \{\s*window\.location\.href = href;\s*return;\s*\}/,
+                  `// sheconomy-spa-no-hard-reload: keep in-app navigation
+  if (false && isVersionStale()) {
+    window.location.href = href;
+    return;
+  }`,
+                )
+              }
+              if (!next.includes('sheconomy-nav-instant')) {
+                next = next.replace(
+                  /if \(\!\(normalizedPreloadPath in preloadedLoaderData\) && \!\(href in preloadedLoaderData\)\) await preloadRoute\(href, true\);/,
+                  `// sheconomy-nav-instant: do not await cold preload (was 5–10s per tab)
 if (!(normalizedPreloadPath in preloadedLoaderData) && !(href in preloadedLoaderData)) void preloadRoute(href, true);`,
-              )
+                )
+              }
+              return next === contents ? undefined : next
             },
             'dist/cjs/router/router.cjs': (contents) => {
               if (!contents) return
@@ -581,12 +601,26 @@ if (!(normalizedPreloadPath in preloadedLoaderData) && !(href in preloadedLoader
               return next === contents ? undefined : next
             },
             'dist/cjs/router/router.native.js': (contents) => {
-              if (!contents || contents.includes('sheconomy-nav-instant')) return
-              return contents.replace(
-                /if \(\!\(normalizedPreloadPath in preloadedLoaderData\) && \!\(href in preloadedLoaderData\)\) await preloadRoute\(href, true\);/,
-                `// sheconomy-nav-instant: do not await cold preload (was 5–10s per tab)
+              if (!contents) return
+              let next = contents
+              if (!next.includes('sheconomy-spa-no-hard-reload')) {
+                next = next.replace(
+                  /if \(\(0, import_skewProtection\.isVersionStale\)\(\)\) \{\s*window\.location\.href = href;\s*return;\s*\}/,
+                  `// sheconomy-spa-no-hard-reload: keep in-app navigation
+  if (false && (0, import_skewProtection.isVersionStale)()) {
+    window.location.href = href;
+    return;
+  }`,
+                )
+              }
+              if (!next.includes('sheconomy-nav-instant')) {
+                next = next.replace(
+                  /if \(\!\(normalizedPreloadPath in preloadedLoaderData\) && \!\(href in preloadedLoaderData\)\) await preloadRoute\(href, true\);/,
+                  `// sheconomy-nav-instant: do not await cold preload (was 5–10s per tab)
 if (!(normalizedPreloadPath in preloadedLoaderData) && !(href in preloadedLoaderData)) void preloadRoute(href, true);`,
-              )
+                )
+              }
+              return next === contents ? undefined : next
             },
             // Error "Go Home" used window.location.href="/" — unload SPA on every recovery.
             'dist/esm/views/ErrorBoundary.mjs': (contents) => {

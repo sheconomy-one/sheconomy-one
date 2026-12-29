@@ -173,7 +173,9 @@ export const discountFormSchema = z
     is_active: z.boolean().default(true),
     valid_from: z.string().optional(),
     valid_until: z.string().optional(),
-    bogo_rule: bogoRuleFormSchema.optional(),
+    // Create form always seeds an empty BOGO draft. Skip that draft unless the
+    // offer type is actually BOGO, otherwise percentage/fixed/shipping fails.
+    bogo_rule: z.unknown().optional(),
   })
   .refine(
     (data) => {
@@ -188,16 +190,26 @@ export const discountFormSchema = z
       path: ['discount_value'],
     },
   )
-  .refine(
-    (data) => {
-      if (data.discount_type === DISCOUNT_TYPES.BOGO) return data.bogo_rule != null
-      return true
-    },
-    {
-      message: 'BOGO configuration is required.',
-      path: ['bogo_rule'],
-    },
-  )
+  .superRefine((data, ctx) => {
+    if (data.discount_type !== DISCOUNT_TYPES.BOGO) return
+    if (data.bogo_rule == null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'BOGO configuration is required.',
+        path: ['bogo_rule'],
+      })
+      return
+    }
+    const parsed = bogoRuleFormSchema.safeParse(data.bogo_rule)
+    if (parsed.success) return
+    for (const issue of parsed.error.issues) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: issue.message,
+        path: ['bogo_rule', ...issue.path],
+      })
+    }
+  })
 
 export const discountProfileSchema = z
   .object({
@@ -410,7 +422,32 @@ export function parseDiscountUpdate(data: unknown): DiscountValidationResult<Dis
 }
 
 export function parseDiscountForm(data: unknown): DiscountValidationResult<DiscountFormInput> {
-  return toValidationResult(discountFormSchema.safeParse(data))
+  const result = discountFormSchema.safeParse(data)
+  if (!result.success) {
+    return { isValid: false, errors: formatZodErrors(result.error), data: null }
+  }
+  const parsed = result.data
+  const form: DiscountFormInput = {
+    discount_name: parsed.discount_name,
+    discount_code: parsed.discount_code,
+    description: parsed.description,
+    discount_type: parsed.discount_type,
+    discount_value: parsed.discount_value,
+    max_discount_amount: parsed.max_discount_amount,
+    applies_to: parsed.applies_to,
+    min_order_amount: parsed.min_order_amount,
+    max_uses_total: parsed.max_uses_total,
+    max_uses_per_customer: parsed.max_uses_per_customer,
+    eligible_user_types: parsed.eligible_user_types,
+    is_active: parsed.is_active,
+    valid_from: parsed.valid_from,
+    valid_until: parsed.valid_until,
+  }
+  if (parsed.discount_type === DISCOUNT_TYPES.BOGO) {
+    const rule = bogoRuleFormSchema.parse(parsed.bogo_rule)
+    form.bogo_rule = rule
+  }
+  return { isValid: true, errors: [], data: form }
 }
 
 export function parseBogoRule(data: unknown): DiscountValidationResult<BogoRuleInput> {

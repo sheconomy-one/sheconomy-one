@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { Share } from 'react-native'
@@ -32,6 +32,7 @@ import {
 import { filterBySearchQuery } from '~/lib/search'
 import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { BRAND_NAME } from '~/config/brand'
 import { copyToClipboard } from '~/lib/platform/clipboard'
@@ -66,8 +67,14 @@ export function SavedPostsScreen() {
   const ui = useAppUi()
   const toast = useAppToast()
   const { user, isLoading: authLoading } = useSupabase()
-  const [items, setItems] = useState<SavedCommunityPostEntry[]>([])
-  const [loading, setLoading] = useState(true)
+  const savedMemoryKey = user?.id ? `screen:saved:${user.id}` : null
+  const cachedSaved = savedMemoryKey
+    ? peekScreenMemory<SavedCommunityPostEntry[]>(savedMemoryKey)
+    : null
+  const [items, setItems] = useState<SavedCommunityPostEntry[]>(cachedSaved ?? [])
+  const [loading, setLoading] = useState(!cachedSaved)
+  const hasItemsRef = useRef((cachedSaved?.length ?? 0) > 0)
+  hasItemsRef.current = items.length > 0
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<SavedTypeFilter>('all')
@@ -80,10 +87,11 @@ export function SavedPostsScreen() {
       setLoading(false)
       return
     }
-    if (!silent) setLoading(true)
+    if (!silent && !hasItemsRef.current) setLoading(true)
     try {
       const result = await fetchSavedCommunityPosts(user.id)
       setItems(result.items)
+      if (savedMemoryKey) writeScreenMemory(savedMemoryKey, result.items)
       setError(
         result.error
           ? toUserFacingError(result.error, 'Could not load saved posts. Try again.')
@@ -284,7 +292,7 @@ export function SavedPostsScreen() {
         </YStack>
       ) : null}
 
-      {authLoading || loading ? (
+      {(authLoading || loading) && items.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$10">
           <Spinner size="large" />
         </YStack>

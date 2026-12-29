@@ -345,7 +345,7 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
                     <Text fontSize={13} color={ui.textMuted}>
                       {formatBlogDate(content.published_at ?? content.created_at, 'long')}
                     </Text>
-                    <Text fontSize={13} color={ui.textMuted}>Â·</Text>
+                    <Text fontSize={13} color={ui.textMuted}>·</Text>
                     <XStack gap="$1" alignItems="center">
                       <Icons.Clock size={14} color={ui.textMuted} />
                       <Text fontSize={13} color={ui.textMuted}>

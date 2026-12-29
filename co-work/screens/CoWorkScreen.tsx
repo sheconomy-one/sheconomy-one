@@ -672,7 +672,7 @@ export function CoWorkScreen() {
                 icon={<Icons.Download size={16} />}
                 onPress={() => router.push(`${coWorkRoutes.meetings}?tab=past` as never)}
               >
-                Past Meetings &amp; Recordings
+                Past Meetings & Recordings
               </Button>
               <AppLink href={coWorkRoutes.schedule} asChild>
                 <Button tone="outline" size="$3" borderRadius={10} icon={<Icons.Plus size={16} />}>

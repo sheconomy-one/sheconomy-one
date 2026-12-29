@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
 import { DiscountErrorBoundary } from '~/commerce/components/DiscountErrorBoundary'
@@ -12,6 +13,7 @@ import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
+  Image,
   Spinner,
   Text,
   XStack,
@@ -24,6 +26,7 @@ import { toFriendlyDiscountError } from '~/lib/discount/discount.errors'
 import { DISCOUNT_UI_COPY } from '~/lib/discount/discount-ui.copy'
 import type { DiscountBogoUiState } from '~/lib/discount/discount-ui.utils'
 import { parseFormNumber } from '~/lib/discount/discount-ui.utils'
+import type { DiscountPosterMetadata } from '~/lib/discount/discount.type'
 import {
   buildDefaultBogoRuleFormValues,
   buildDefaultDiscountFormValues,
@@ -32,7 +35,10 @@ import {
 import {
   createBogoDiscount,
   createDiscountProfile,
+  deleteDiscountPoster,
+  uploadDiscountPoster,
 } from '~/lib/discount/discount.store'
+import { pickImages, pickedImageToBlob, type PickedImage } from '~/lib/media/pick-image'
 import { vendorRoutes } from '~/lib/routes'
 import { useVendorCurrency } from '~/hooks/useVendorCurrency'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
@@ -45,7 +51,11 @@ export function VendorCreateDiscountScreen() {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const toast = useAppToast()
-  const { isDesktop, safeBottom } = useAppLayout()
+  const { isDesktop, safeBottom, mobileTabBarOffset } = useAppLayout()
+  // Mobile web overlays the tab bar; keep the create action above it.
+  const bottomPad = isDesktop
+    ? 32 + safeBottom
+    : 24 + (Platform.OS === 'web' ? mobileTabBarOffset : safeBottom)
 
   const shop = useAppSelector((state) => state.shop.currentShop)
   const isLoadingMyShops = useAppSelector((state) => state.shop.isLoadingMyShops)
@@ -55,6 +65,7 @@ export function VendorCreateDiscountScreen() {
 
   const [activeStep, setActiveStep] = useState<CreateStep>('details')
   const [createdDiscountId, setCreatedDiscountId] = useState<string | null>(null)
+  const [posters, setPosters] = useState<DiscountPosterMetadata[]>([])
   const [form, setForm] = useState<DiscountCreateFormState>(() => ({
     ...buildDefaultDiscountFormValues(),
     eligible_listings: [],
@@ -91,6 +102,8 @@ export function VendorCreateDiscountScreen() {
         }
       }
       submitForm = { ...form, bogo_rule: rule }
+    } else {
+      submitForm = { ...form, bogo_rule: undefined }
     }
 
     const validation = parseDiscountForm(submitForm)
@@ -166,6 +179,7 @@ export function VendorCreateDiscountScreen() {
       }
 
       toast.show(DISCOUNT_UI_COPY.createSuccess, { tone: 'success' })
+      setPosters([])
       setActiveStep('posters')
     } catch (err) {
       toast.show(DISCOUNT_UI_COPY.createError, {
@@ -193,6 +207,62 @@ export function VendorCreateDiscountScreen() {
     )
   }
 
+  async function pickedPosterToFile(image: PickedImage): Promise<File> {
+    if (image.file) return image.file
+    const blob = await pickedImageToBlob(image)
+    const fileName = image.fileName || 'poster.png'
+    return new File([blob], fileName, { type: image.mimeType || blob.type || 'image/png' })
+  }
+
+  async function handleUploadPoster() {
+    if (!shop?.id || !createdDiscountId) return
+    try {
+      const picked = await pickImages({ multiple: false, maxCount: 1 })
+      const image = picked[0]
+      if (!image) return
+      const file = await pickedPosterToFile(image)
+      const poster = await dispatch(
+        uploadDiscountPoster({
+          discountId: createdDiscountId,
+          file,
+          posterName: form.discount_name.trim() || 'Marketing poster',
+          shopId: shop.id,
+          accessContext,
+          scope: DISCOUNT_FETCH_SCOPE.VENDOR,
+        }),
+      ).unwrap()
+      setPosters((current) => [...current, poster])
+      toast.show(DISCOUNT_UI_COPY.createPage.posterUploadSuccess, { tone: 'success' })
+    } catch (err) {
+      toast.show(DISCOUNT_UI_COPY.createPage.posterUploadError, {
+        tone: 'danger',
+        message: toFriendlyDiscountError(err),
+      })
+    }
+  }
+
+  async function handleDeletePoster(posterId: string) {
+    if (!shop?.id || !createdDiscountId) return
+    try {
+      await dispatch(
+        deleteDiscountPoster({
+          discountId: createdDiscountId,
+          posterId,
+          shopId: shop.id,
+          accessContext,
+          scope: DISCOUNT_FETCH_SCOPE.VENDOR,
+        }),
+      ).unwrap()
+      setPosters((current) => current.filter((poster) => poster.id !== posterId))
+      toast.show(DISCOUNT_UI_COPY.createPage.posterDeleteSuccess, { tone: 'success' })
+    } catch (err) {
+      toast.show(DISCOUNT_UI_COPY.createPage.posterDeleteError, {
+        tone: 'danger',
+        message: toFriendlyDiscountError(err),
+      })
+    }
+  }
+
   return (
     <DiscountErrorBoundary scope="vendor-create-discount" onReset={() => setForm({ ...buildDefaultDiscountFormValues(), eligible_listings: [], eligible_categories: [], bogo_rule: buildDefaultBogoRuleFormValues() })}>
       <YStack
@@ -202,7 +272,7 @@ export function VendorCreateDiscountScreen() {
         gap="$4"
         paddingHorizontal={isDesktop ? '$6' : '$4'}
         paddingTop={isDesktop ? '$6' : '$4'}
-        paddingBottom={(isDesktop ? 32 : 24) + safeBottom}
+        paddingBottom={bottomPad}
       >
         <XStack alignItems="center" gap="$2" cursor="pointer" onPress={() => router.push(vendorRoutes.ads)}>
           <Icons.ChevronLeft size={18} color={ui.textSecondary} />
@@ -243,7 +313,9 @@ export function VendorCreateDiscountScreen() {
               { id: 'details' as const, label: DISCOUNT_UI_COPY.createPage.steps.details },
               {
                 id: 'posters' as const,
-                label: `${DISCOUNT_UI_COPY.createPage.steps.posters} ${DISCOUNT_UI_COPY.createPage.steps.postersLocked}`,
+                label: createdDiscountId
+                  ? DISCOUNT_UI_COPY.createPage.steps.posters
+                  : `${DISCOUNT_UI_COPY.createPage.steps.posters} ${DISCOUNT_UI_COPY.createPage.steps.postersLocked}`,
               },
             ] as const
           ).map((step) => {
@@ -303,12 +375,45 @@ export function VendorCreateDiscountScreen() {
               Marketing posters
             </Text>
             <Text fontSize={13} color={ui.textSecondary} textAlign="center" maxWidth={420} lineHeight={20}>
-              {DISCOUNT_UI_COPY.createPage.saveFirstHint}
+              {createdDiscountId
+                ? DISCOUNT_UI_COPY.createPage.posterReadyHint
+                : DISCOUNT_UI_COPY.createPage.saveFirstHint}
             </Text>
-            <Text fontSize={12} color={ui.textMuted}>
-              Discount ID: {createdDiscountId}
+            <Text fontSize={12} color={ui.textMuted} textAlign="center">
+              {DISCOUNT_UI_COPY.createPage.posterSizes}
             </Text>
-            <Button tone="primary" onPress={() => router.push(vendorRoutes.ads)}>
+            {posters.map((poster) => (
+              <YStack key={poster.id} gap="$2" width="100%" maxWidth={420} alignItems="center">
+                <Image
+                  source={{ uri: poster.url }}
+                  width="100%"
+                  height={120}
+                  objectFit="contain"
+                  borderRadius={radius.card}
+                  backgroundColor={ui.surfaceMuted}
+                />
+                <Text fontSize={12} color={ui.textSecondary}>
+                  {poster.name} · {poster.width}×{poster.height}
+                </Text>
+                <Button
+                  tone="outline"
+                  disabled={loading.deletingPoster}
+                  onPress={() => void handleDeletePoster(poster.id)}
+                >
+                  {DISCOUNT_UI_COPY.createPage.deletePoster}
+                </Button>
+              </YStack>
+            ))}
+            <Button
+              tone="primary"
+              disabled={!createdDiscountId || loading.uploadingPoster}
+              onPress={() => void handleUploadPoster()}
+            >
+              {loading.uploadingPoster
+                ? DISCOUNT_UI_COPY.createPage.uploadingPoster
+                : DISCOUNT_UI_COPY.createPage.uploadPoster}
+            </Button>
+            <Button tone="outline" onPress={() => router.push(vendorRoutes.ads)}>
               Back to discounts
             </Button>
           </YStack>

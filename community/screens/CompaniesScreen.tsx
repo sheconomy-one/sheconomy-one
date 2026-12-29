@@ -1,6 +1,6 @@
 import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityPageHeader } from '~/community/components/CommunityPageHeader'
@@ -30,6 +30,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { communityRoutes } from '~/lib/routes'
 import { useScreenSearch } from '~/hooks/useScreenSearch'
@@ -45,12 +46,22 @@ export function CompaniesScreen() {
   const communityUi = useCommunityUi()
   const router = useRouter()
   const { user } = useSupabase()
+  const userId = user?.id ?? null
   const { input: search, setInput: setSearch, debounced: searchQuery } = useScreenSearch()
-  const [mine, setMine] = useState<CompanyPage[]>([])
-  const [discover, setDiscover] = useState<CompanyPage[]>([])
-  const [page, setPage] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const companiesMemoryKey = `screen:companies:${userId ?? 'guest'}`
+  const cachedCompanies = peekScreenMemory<{
+    mine: CompanyPage[]
+    discover: CompanyPage[]
+    page: number
+    hasMore: boolean
+  }>(companiesMemoryKey)
+  const [mine, setMine] = useState<CompanyPage[]>(cachedCompanies?.mine ?? [])
+  const [discover, setDiscover] = useState<CompanyPage[]>(cachedCompanies?.discover ?? [])
+  const [page, setPage] = useState(cachedCompanies?.page ?? 0)
+  const [hasMore, setHasMore] = useState(cachedCompanies?.hasMore ?? false)
+  const [isLoading, setIsLoading] = useState(!cachedCompanies)
+  const hasCompaniesRef = useRef(!!cachedCompanies)
+  hasCompaniesRef.current = mine.length + discover.length > 0
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -76,10 +87,10 @@ export function CompaniesScreen() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      setIsLoading(true)
+      if (!hasCompaniesRef.current) setIsLoading(true)
       try {
         const [myPages, pages] = await Promise.all([
-          user ? fetchMyCompanies(user.id) : Promise.resolve([]),
+          userId ? fetchMyCompanies(userId) : Promise.resolve([]),
           fetchCompanies(0, searchQuery, { industry, location, size }),
         ])
         if (cancelled) return
@@ -95,12 +106,22 @@ export function CompaniesScreen() {
         setDiscover(pages.items)
         setPage(0)
         setHasMore(pages.hasMore)
+        if (!searchQuery && !industry && !location && !size) {
+          writeScreenMemory(companiesMemoryKey, {
+            mine: myPages,
+            discover: pages.items,
+            page: 0,
+            hasMore: pages.hasMore,
+          })
+        }
       } catch {
         if (cancelled) return
-        setMine([])
-        setDiscover([])
-        setHasMore(false)
-        setError('Could not load pages')
+        if (!hasCompaniesRef.current) {
+          setMine([])
+          setDiscover([])
+          setHasMore(false)
+          setError('Could not load pages')
+        }
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -109,14 +130,14 @@ export function CompaniesScreen() {
     return () => {
       cancelled = true
     }
-  }, [industry, location, reloadKey, searchQuery, size, user])
+  }, [companiesMemoryKey, industry, location, reloadKey, searchQuery, size, userId])
 
   // Newly created company pages appear without a manual route reload.
   useAutoRefresh(INVALIDATION_TOPICS.communityCompanies, () => {
     void (async () => {
       try {
         const [myPages, pages] = await Promise.all([
-          user ? fetchMyCompanies(user.id) : Promise.resolve([]),
+          userId ? fetchMyCompanies(userId) : Promise.resolve([]),
           fetchCompanies(0, searchQuery, { industry, location, size }),
         ])
         setMine(myPages)
@@ -222,7 +243,7 @@ export function CompaniesScreen() {
         </ScrollView>
       </CommunityCard>
 
-      {isLoading ? (
+      {isLoading && mine.length + discover.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>

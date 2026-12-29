@@ -1,23 +1,41 @@
-import { lazy, Suspense, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { recoverStaleChunk } from '~/lib/platform/recover-stale-chunk'
+
+const resolvedScreens = new WeakMap<
+  () => Promise<{ default: ComponentType<any> }>,
+  ComponentType<any>
+>()
 
 /** Code-split a route screen so guest gates do not download the signed-in tree. */
 export function lazyRouteScreen<P extends object>(
   loader: () => Promise<{ default: ComponentType<P> }>,
 ) {
-  const Screen = lazy(() =>
-    loader().catch((error) => {
-      recoverStaleChunk(error)
-      throw error
-    }),
-  )
   return function LazyRouteScreen(props: P) {
-    return (
-      <Suspense fallback={<SoftLoadFallback />}>
-        <Screen {...props} />
-      </Suspense>
-    )
+    const cached = resolvedScreens.get(loader) as ComponentType<P> | undefined
+    const [Screen, setScreen] = useState<ComponentType<P> | null>(() => cached ?? null)
+    const [failed, setFailed] = useState(false)
+
+    useEffect(() => {
+      if (Screen) return
+      let cancelled = false
+      void loader()
+        .then((module) => {
+          resolvedScreens.set(loader, module.default)
+          if (!cancelled) setScreen(() => module.default)
+        })
+        .catch((error) => {
+          recoverStaleChunk(error)
+          if (!cancelled) setFailed(true)
+        })
+      return () => {
+        cancelled = true
+      }
+    }, [Screen])
+
+    if (failed && !Screen) return <SoftLoadFallback />
+    if (!Screen) return <SoftLoadFallback />
+    return <Screen {...props} />
   }
 }

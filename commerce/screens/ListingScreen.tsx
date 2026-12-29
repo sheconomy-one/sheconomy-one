@@ -90,6 +90,7 @@ import {
   LISTING_STOREFRONT_METADATA_KEYS as LISTING_METADATA_KEYS,
   readMetadataBoolean,
 } from '~/lib/listing/listing-storefront-metadata'
+import { stripInternalListingReviewNotes } from '~/lib/listing/listing.utils'
 import { effectiveUnitPrice, listingSellingPrice } from '~/lib/listing/product-catalog'
 import { useListingReviews } from '~/commerce/hooks/useListingReviews'
 import { useCanonicalListingSlug } from '~/commerce/hooks/useCanonicalSlug'
@@ -318,7 +319,7 @@ export function ListingScreen({
       if (!listing) return null
       const primaryImage =
         images.find((image) => image.is_primary)?.image_url ?? images[0]?.image_url ?? null
-      const plainDescription = (listing.description ?? '')
+      const plainDescription = stripInternalListingReviewNotes(listing.description ?? '')
         .replace(/<[^>]+>/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()

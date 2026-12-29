@@ -86,7 +86,14 @@ export function NetworkScreen() {
       })
   }, [user?.id, authLoading])
 
-  if (authLoading || (user && network.isLoading)) {
+  const networkHasContent =
+    network.connections.length +
+      network.pendingReceived.length +
+      network.pendingSent.length +
+      network.suggestions.length >
+    0
+
+  if (authLoading || (user && network.isLoading && !networkHasContent)) {
     return (
       <CommunityShell wide>
         <YStack alignItems="center" paddingVertical="$10">

@@ -247,6 +247,7 @@ export async function joinGroup(
     joined_at: new Date().toISOString(),
   })
   if (!error) {
+    await supabase.rpc('increment_members_count', { group_id: groupId })
     void import('~/community/lib/group-membership-status-store').then(
       ({ setGroupMembershipState }) => {
         setGroupMembershipState(groupId, {
@@ -264,12 +265,15 @@ export async function leaveGroup(
   groupId: string,
   userId: string,
 ): Promise<{ error: string | null }> {
-  const { error } = await supabase
+  const { error, count } = await supabase
     .from('group_members')
-    .delete()
+    .delete({ count: 'exact' })
     .eq('group_id', groupId)
     .eq('user_id', userId)
   if (!error) {
+    if ((count ?? 0) > 0) {
+      await supabase.rpc('decrement_members_count', { group_id: groupId })
+    }
     void import('~/community/lib/group-membership-status-store').then(
       ({ setGroupMembershipState }) => {
         setGroupMembershipState(groupId, {

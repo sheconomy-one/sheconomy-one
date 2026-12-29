@@ -194,7 +194,7 @@ export function HashtagFeedScreen() {
     <PostSheetHostProvider>
     <CommunityShell scroll={false}>
       <YStack flex={1} minHeight={0} width="100%">
-        {isLoading ? (
+        {isLoading && items.length === 0 ? (
           <YStack alignItems="center" paddingVertical="$8">
             {listHeader}
             <Spinner size="large" />

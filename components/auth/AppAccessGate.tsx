@@ -53,7 +53,7 @@ function GuestSignIn({ returnTo, pending }: { returnTo?: string | null; pending?
 
 /**
  * `children` holds the root `<Slot />`. The router refuses to navigate while it
- * is unmounted, so keep it mounted (hidden) under the guest sign-in screen.
+ * is unmounted, so keep it mounted under the guest sign-in overlay.
  * Otherwise the auth back button looks dead after a notification or deep link.
  */
 function GuestSignInKeepingSlot({
@@ -66,12 +66,25 @@ function GuestSignInKeepingSlot({
   pending?: boolean
 }) {
   return (
-    <>
-      <YStack display="none" aria-hidden>
+    <YStack flex={1} width="100%" minHeight="100%" position="relative">
+      {/* Keep the navigator laid out. iOS drops later deep links when the Slot
+          is display:none under the guest sign-in overlay. */}
+      <YStack flex={1} width="100%" minHeight="100%">
         {children}
       </YStack>
-      <GuestSignIn returnTo={returnTo} pending={pending} />
-    </>
+      <YStack
+        position="absolute"
+        top={0}
+        right={0}
+        bottom={0}
+        left={0}
+        zIndex={1000}
+        width="100%"
+        height="100%"
+      >
+        <GuestSignIn returnTo={returnTo} pending={pending} />
+      </YStack>
+    </YStack>
   )
 }
 
@@ -152,18 +165,9 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
     if (isAuthenticated || guestCanBrowseWhileAuthLoads || guestCanBrowsePath) {
       return <Shell documentScroll={useDocumentScroll}>{children}</Shell>
     }
-    // Guests on community/chat must not SSR a blank loader — paint sign-in.
+    // Guests on community/chat must not wait on a blank loader — paint sign-in
+    // on web, Android, and iOS while auth is still settling.
     if (!isAuthenticated && guestSignInReturnTo) {
-      if (Platform.OS !== 'web') {
-        return (
-          <>
-            <YStack display="none" aria-hidden>
-              {children}
-            </YStack>
-            <Loading />
-          </>
-        )
-      }
       return (
         <GuestSignInKeepingSlot returnTo={guestSignInReturnTo} pending>
           {children}

@@ -46,7 +46,7 @@ export function StoriesScreen() {
         />
       </CommunityCard>
 
-      {isLoading ? (
+      {isLoading && rings.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>
