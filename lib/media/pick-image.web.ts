@@ -9,6 +9,15 @@ import type {
 } from '~/lib/media/pick-image'
 import { WEB_FILE_INPUT_ACCEPT } from '~/lib/media/media-accept'
 
+const VIDEO_FILE_EXT = /\.(mp4|webm|mov|m4v|ogv|ogg)$/i
+
+function isPickedVideoFile(file: File): boolean {
+  const mime = (file.type || '').toLowerCase()
+  if (mime.startsWith('video/')) return true
+  if (mime) return false
+  return VIDEO_FILE_EXT.test(file.name)
+}
+
 export type {
   PickedDocument,
   PickedImage,
@@ -107,7 +116,9 @@ export async function pickVideos(options: PickVideosOptions = {}): Promise<Picke
     input.style.display = 'none'
 
     input.onchange = () => {
-      const files = Array.from(input.files ?? []).slice(0, maxCount)
+      const files = Array.from(input.files ?? [])
+        .filter((file) => isPickedVideoFile(file))
+        .slice(0, maxCount)
       resolve(
         files.map((file) => ({
           uri: URL.createObjectURL(file),

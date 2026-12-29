@@ -1,6 +1,7 @@
 import { AI_NAME } from '~/config/brand'
 import type { Href } from 'one'
 
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { Icons } from '~/components/ui/chrome'
 import {
   type AccessTier,
@@ -21,7 +22,7 @@ import {
 
 export type AccountMenuItem = {
   id: string
-  icon: typeof Icons.User
+  icon: typeof Icons.User | typeof SherpaMark
   label: string
   description?: string
   href: Href
@@ -40,7 +41,7 @@ export type AccountMenuSection = {
 
 export type AccountQuickAction = {
   id: string
-  icon: typeof Icons.User
+  icon: typeof Icons.User | typeof SherpaMark
   label: string
   href: Href
   badge?: number
@@ -74,7 +75,7 @@ const ADMIN_HOME = '/admin' as Href
 
 type StaffDashboardLink = {
   id: string
-  icon: typeof Icons.User
+  icon: typeof Icons.User | typeof SherpaMark
   label: string
   description: string
   href: Href
@@ -124,7 +125,7 @@ type ItemContext = { tier: AccessTier; isTierKnown: boolean }
 function item(
   ctx: ItemContext,
   id: string,
-  icon: typeof Icons.User,
+  icon: typeof Icons.User | typeof SherpaMark,
   label: string,
   href: Href | string,
   feature?: AppFeature,
@@ -223,7 +224,7 @@ export function getAccountMenuSections({
       item(ctx, 'help', Icons.HelpCircle, 'Help & Support', routes.help, undefined, {
         description: 'FAQs and contact for every tab',
       }),
-      item(ctx, 'ai-assist', Icons.Sparkles, `Ask ${AI_NAME}`, routes.help, undefined, {
+      item(ctx, 'ai-assist', SherpaMark, `Ask ${AI_NAME}`, routes.help, undefined, {
         description: 'Contextual help for every product',
         action: 'open-ai',
       }),

@@ -33,12 +33,15 @@ export function ProfileOnboardingNudge() {
   const pathname = usePathname()
   const dispatch = useDispatch()
   const { user, isLoading } = useSupabase()
+  const userId = user?.id ?? null
+  const userRef = useRef(user)
+  userRef.current = user
   const show = useSelector((s: RootState) => s.profileCompletion.showBasicProfileModal)
   const [profile, setProfile] = useState<OnboardingProfile | null>(null)
   const enrichedFor = useRef<string | null>(null)
 
   useEffect(() => {
-    if (isLoading || !user?.id) {
+    if (isLoading || !userId) {
       dispatch(setShowBasicProfileModal(false))
       return
     }
@@ -47,12 +50,12 @@ export function ProfileOnboardingNudge() {
     let cancelled = false
     void (async () => {
       let row: OnboardingProfile | null
-      if (enrichedFor.current === user.id) {
-        row = await fetchOnboardingProfile(user.id)
+      if (enrichedFor.current === userId) {
+        row = await fetchOnboardingProfile(userId)
       } else {
-        const result = await enrichProfileFromAuth(user)
+        const result = await enrichProfileFromAuth(userRef.current)
         row = result.profile
-        if (row && !result.error) enrichedFor.current = user.id
+        if (row && !result.error) enrichedFor.current = userId
       }
       if (cancelled || !row) return
       setProfile(row)
@@ -71,9 +74,9 @@ export function ProfileOnboardingNudge() {
     return () => {
       cancelled = true
     }
-  }, [dispatch, isLoading, pathname, user])
+  }, [dispatch, isLoading, pathname, userId])
 
-  if (!show || !user || pathname.startsWith('/auth/')) return null
+  if (!show || !userId || pathname.startsWith('/auth/')) return null
   if (profile?.onboarding_completed_at) return null
 
   return (

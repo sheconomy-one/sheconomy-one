@@ -504,7 +504,7 @@ export function CreatePostForm({
     if (!user) return
     fetchMyCompanies(user.id).then((rows) => setCompanies(rows.map((c) => ({ id: c.id, name: c.name }))))
     fetchMyGroups(user.id).then((rows) => setGroups(rows.map((g) => ({ id: g.id, title: g.title }))))
-  }, [user])
+  }, [user?.id])
 
   // Default the product picker to the first shop once shops load.
   useEffect(() => {

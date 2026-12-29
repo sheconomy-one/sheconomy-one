@@ -3,7 +3,8 @@ import { usePathname } from 'one'
 
 import { AI_NAME } from '~/config/brand'
 import { useComposerState } from '~/community/lib/composer-store'
-import { Icons, YStack } from '~/components/ui/chrome'
+import { SherpaMark } from '~/components/ai/SherpaMark'
+import { YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
@@ -104,7 +105,7 @@ export function AiAssistFab() {
       aria-label={`Ask ${AI_NAME}`}
       onPress={() => openAssist()}
     >
-      <Icons.Sparkles size={22} color={ui.onBrand} />
+      <SherpaMark size={22} color={ui.onBrand} />
     </YStack>
   )
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { isReachabilityResponseOk } from '~/lib/connectivity/reachability'
 import { resolveOnline } from '~/lib/connectivity/resolve-online'
 
 describe('resolveOnline', () => {
@@ -24,5 +25,18 @@ describe('resolveOnline', () => {
     expect(resolveOnline({ isConnected: undefined, isInternetReachable: false })).toBe(false)
     expect(resolveOnline({ isConnected: null, isInternetReachable: true })).toBe(true)
     expect(resolveOnline({ isConnected: null, isInternetReachable: null })).toBe(true)
+  })
+})
+
+describe('isReachabilityResponseOk', () => {
+  it('treats any HTTP response below 500 as a live network', () => {
+    expect(isReachabilityResponseOk({ status: 200 })).toBe(true)
+    expect(isReachabilityResponseOk({ status: 404 })).toBe(true)
+    expect(isReachabilityResponseOk({ status: 301 })).toBe(true)
+  })
+
+  it('treats server errors and empty statuses as unreachable', () => {
+    expect(isReachabilityResponseOk({ status: 500 })).toBe(false)
+    expect(isReachabilityResponseOk({ status: 0 })).toBe(false)
   })
 })

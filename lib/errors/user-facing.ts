@@ -8,6 +8,8 @@ import { Alert, Platform } from 'react-native'
 const TECHNICAL_PATTERNS: RegExp[] = [
   /unable to resolve data for blob/i,
   /specified blob is invalid/i,
+  /is not defined/i,
+  /ReferenceError/i,
   /network request failed/i,
   /failed to fetch/i,
   /fetch failed/i,

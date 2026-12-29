@@ -90,4 +90,27 @@ describe('upload fallback', () => {
     expect(result.error).toBeTruthy()
     vi.unstubAllGlobals()
   })
+
+  it('reports progress through the caller callback', async () => {
+    vi.stubGlobal('XMLHttpRequest', undefined)
+    invoke.mockImplementation(async (name: string) =>
+      name === 'media-upload-url'
+        ? { data: null, error: { message: 'not found', context: { status: 404 } } }
+        : { data: { ok: true }, error: null },
+    )
+    upload.mockResolvedValue({ error: null })
+    const onProgress = vi.fn()
+
+    const result = await uploadDirectToS3({
+      bucket: 'post-images',
+      path: 'u1/posts/a.jpg',
+      body: new Uint8Array([1, 2, 3]).buffer,
+      contentType: 'image/jpeg',
+      onProgress,
+    })
+
+    expect(result.error).toBeNull()
+    expect(onProgress).toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
 })

@@ -1,3 +1,4 @@
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import {
   Icons,
   Text,
@@ -83,7 +84,7 @@ export function ProductHelpBanner({
             })
           }
         >
-          <Icons.Sparkles size={14} color={ui.onBrand} />
+          <SherpaMark size={14} color={ui.onBrand} />
           <Text fontSize={12} fontWeight="700" color={ui.onBrand}>
             Ask {AI_NAME}
           </Text>

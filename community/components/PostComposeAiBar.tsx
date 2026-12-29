@@ -16,6 +16,7 @@ import { dataUrlToPostPhoto, postPhotosToDataUrls } from '~/community/lib/post-i
 import { mergeMemberHashtags } from '~/community/lib/post-draft-complete'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { fetchPublicProfile } from '~/community/lib/network'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
@@ -397,7 +398,7 @@ export function PostComposeAiBar({
           {loading ? (
             <Spinner size="small" color={communityUi.brand} />
           ) : (
-            <Icons.Sparkles size={14} color={communityUi.brand} />
+            <SherpaMark size={14} color={communityUi.brand} />
           )}
           <Text fontSize={12} fontWeight="700" color={communityUi.brand}>
             {loading

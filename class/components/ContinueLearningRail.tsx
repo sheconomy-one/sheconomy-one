@@ -54,7 +54,7 @@ export function ContinueLearningRail({ mediaType }: ContinueLearningRailProps) {
     return () => {
       active = false
     }
-  }, [user, recentIds, mediaType])
+  }, [user?.id, recentIds, mediaType])
 
   if (!user) return null
   if (!loading && programs.length === 0) return null

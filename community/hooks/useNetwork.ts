@@ -11,6 +11,7 @@ import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function useNetwork() {
   const { user, isLoading: authLoading } = useSupabase()
+  const userId = user?.id ?? null
   const [connections, setConnections] = useState<NetworkMember[]>([])
   const [pendingReceived, setPendingReceived] = useState<NetworkMember[]>([])
   const [pendingSent, setPendingSent] = useState<NetworkMember[]>([])
@@ -20,7 +21,7 @@ export function useNetwork() {
   const [actionUserId, setActionUserId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setConnections([])
       setPendingReceived([])
       setPendingSent([])
@@ -33,7 +34,7 @@ export function useNetwork() {
     setError(null)
 
     try {
-      const summary = await fetchNetworkSummaryCached(user.id)
+      const summary = await fetchNetworkSummaryCached(userId)
       setConnections(summary.connections)
       setPendingReceived(summary.pendingReceived)
       setPendingSent(summary.pendingSent)
@@ -44,7 +45,7 @@ export function useNetwork() {
     } finally {
       setIsLoading(false)
     }
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
     if (authLoading) return
@@ -53,14 +54,14 @@ export function useNetwork() {
 
   const connect = useCallback(
     async (member: NetworkMember) => {
-      if (!user) return { error: 'Sign in to connect' }
+      if (!userId) return { error: 'Sign in to connect' }
 
       setActionUserId(member.user_id)
-      const result = await sendConnectionRequest(user.id, member.user_id)
+      const result = await sendConnectionRequest(userId, member.user_id)
       setActionUserId(null)
 
       if (!result.error) {
-        invalidateNetworkSummary(user.id)
+        invalidateNetworkSummary(userId)
         setSuggestions((items) => items.filter((item) => item.user_id !== member.user_id))
         setPendingSent((items) => [
           ...items,
@@ -75,7 +76,7 @@ export function useNetwork() {
 
       return result
     },
-    [user],
+    [userId],
   )
 
   const acceptInvitation = useCallback(async (member: NetworkMember) => {
