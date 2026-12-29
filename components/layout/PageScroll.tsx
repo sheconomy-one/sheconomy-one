@@ -13,6 +13,7 @@ import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { notifyViewportChanged } from '~/lib/layout/viewport-scroll'
 import { isSellerLandingPath } from '~/lib/routes'
+import { recallScroll, rememberScroll } from '~/lib/navigation/scroll-memory'
 
 type PageScrollProps = {
   children: React.ReactNode
@@ -41,6 +42,9 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
     refreshing,
   })
   const scrollRef = useRef<ElementRef<typeof ScrollView> | null>(null)
+  const lastYRef = useRef(0)
+  // Ignore the mount-time scrollTop 0 so a remount cannot wipe the saved offset.
+  const restoringRef = useRef(recallScroll(pathname) > 0)
 
   useEffect(() => {
     setSellerLandingPageScrollController({
@@ -65,11 +69,71 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
   }, [setScrollY])
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    setScrollY(event.nativeEvent.contentOffset.y)
+    const y = event.nativeEvent.contentOffset.y
+    lastYRef.current = y
+    setScrollY(y)
+    if (!restoringRef.current) rememberScroll(pathname, y)
     notifyViewportChanged()
   }
 
   const useDocumentScroll = Platform.OS === 'web' && isDesktopWeb
+
+  useEffect(() => {
+    const target = recallScroll(pathname)
+    if (target <= 0) {
+      restoringRef.current = false
+      return
+    }
+
+    restoringRef.current = true
+    let cancelled = false
+    let attempts = 0
+    const restore = () => {
+      if (cancelled) return
+      attempts += 1
+      if (useDocumentScroll && typeof window !== 'undefined') {
+        window.scrollTo(0, target)
+        lastYRef.current = window.scrollY
+        if (Math.abs(window.scrollY - target) < 2 || attempts >= 45) {
+          restoringRef.current = false
+          return
+        }
+      } else {
+        const node = scrollRef.current as {
+          scrollTo?: (opts: { y: number; animated?: boolean }) => void
+        } | null
+        node?.scrollTo?.({ y: target, animated: false })
+        if (attempts >= 45) {
+          restoringRef.current = false
+          return
+        }
+      }
+      requestAnimationFrame(restore)
+    }
+    const frame = requestAnimationFrame(restore)
+    return () => {
+      cancelled = true
+      restoringRef.current = false
+      cancelAnimationFrame(frame)
+      const y =
+        useDocumentScroll && typeof window !== 'undefined' ? window.scrollY : lastYRef.current
+      if (y > 0) rememberScroll(pathname, y)
+    }
+  }, [pathname, useDocumentScroll])
+
+  useEffect(() => {
+    if (!useDocumentScroll || typeof window === 'undefined') return
+    const onScroll = () => {
+      lastYRef.current = window.scrollY
+      if (!restoringRef.current) rememberScroll(pathname, window.scrollY)
+      setScrollY(window.scrollY)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (window.scrollY > 0) rememberScroll(pathname, window.scrollY)
+    }
+  }, [pathname, setScrollY, useDocumentScroll])
 
   if (useDocumentScroll) {
     return (

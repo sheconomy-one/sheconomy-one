@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Platform } from 'react-native'
 
 import {
+  chunkUrlFromError,
   clearStaleChunkReloadGuard,
   installStaleChunkRecovery,
   isStaleChunkError,
@@ -44,6 +45,13 @@ describe('stale chunk recovery', () => {
       ),
     ).toBe(true)
     expect(isStaleChunkError(new Error('network down'))).toBe(false)
+    expect(
+      chunkUrlFromError(
+        new TypeError(
+          'Failed to fetch dynamically imported module: https://www.sheconomy.in/assets/index_ssr-CUT5FPCa.js',
+        ),
+      ),
+    ).toBe('https://www.sheconomy.in/assets/index_ssr-CUT5FPCa.js')
   })
 
   it('reloads once, then waits before trying again', () => {
@@ -68,6 +76,30 @@ describe('stale chunk recovery', () => {
     expect(
       nativeSafe.recoverStaleChunk(new TypeError('Failed to fetch dynamically imported module')),
     ).toBe(false)
+  })
+
+  it('keeps the current page when Vite reports a preload miss', async () => {
+    vi.resetModules()
+    Platform.OS = 'web'
+    const listeners = new Map<string, (event: Event) => void>()
+    vi.stubGlobal('window', {
+      location: { reload },
+      addEventListener: (type: string, handler: (event: Event) => void) => {
+        listeners.set(type, handler)
+      },
+    })
+
+    const web = await import('~/lib/platform/recover-stale-chunk')
+    web.installStaleChunkRecovery()
+    const event = {
+      payload: new TypeError(
+        'Failed to fetch dynamically imported module: https://www.sheconomy.in/assets/route.js',
+      ),
+      preventDefault: vi.fn(),
+    }
+    listeners.get('vite:preloadError')?.(event as unknown as Event)
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('boots when a native window has no addEventListener', async () => {
