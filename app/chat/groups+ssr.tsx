@@ -1,17 +1,7 @@
-import { lazy, Suspense } from 'react'
+import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
 
-import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
-
-const LazyChatScreen = lazy(() =>
-  import('~/chat/screens/ChatScreen').then((module) => ({
-    default: module.ChatScreen,
+export default lazyRouteScreen(() =>
+  import('~/chat/screens/ChatGroupsScreen').then((module) => ({
+    default: module.ChatGroupsScreen,
   })),
 )
-
-export default function ChatGroupsRoute() {
-  return (
-    <Suspense fallback={<SoftLoadFallback />}>
-      <LazyChatScreen filter="groups" />
-    </Suspense>
-  )
-}

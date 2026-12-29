@@ -80,6 +80,13 @@ describe('toUserFacingError', () => {
       ),
     ).toBe('Something went wrong. Please try again shortly.')
   })
+
+  it('hides ReferenceError upload text in production', () => {
+    setDev(false)
+    expect(toUserFacingError('onProgress is not defined')).toBe(
+      'Something went wrong. Please try again shortly.',
+    )
+  })
 })
 
 describe('developerErrorText', () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   fetchSponsoredCampaigns,
@@ -9,18 +9,21 @@ import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function useSponsoredCampaigns() {
   const { user, isLoading: authLoading } = useSupabase()
+  const userId = user?.id ?? null
   const [campaigns, setCampaigns] = useState<SponsoredCampaign[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [actingId, setActingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const hasCampaignsRef = useRef(false)
+  hasCampaignsRef.current = campaigns.length > 0
 
   const refresh = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setCampaigns([])
       setIsLoading(false)
       return
     }
-    setIsLoading(true)
+    if (!hasCampaignsRef.current) setIsLoading(true)
     try {
       const result = await fetchSponsoredCampaigns()
       setCampaigns(result.data ?? [])
@@ -31,7 +34,7 @@ export function useSponsoredCampaigns() {
     } finally {
       setIsLoading(false)
     }
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
     if (authLoading) return

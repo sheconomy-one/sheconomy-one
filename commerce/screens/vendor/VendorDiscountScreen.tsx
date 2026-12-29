@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { exportCsv } from '~/lib/platform/share'
 import { useRouter } from 'one'
 
@@ -57,7 +58,10 @@ export function VendorDiscountScreen() {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const toast = useAppToast()
-  const { isDesktop, safeBottom } = useAppLayout()
+  const { isDesktop, safeBottom, mobileTabBarOffset } = useAppLayout()
+  const bottomPad = isDesktop
+    ? 32 + safeBottom
+    : 24 + (Platform.OS === 'web' ? mobileTabBarOffset : safeBottom)
 
   const shop = useAppSelector((state) => state.shop.currentShop)
   const isLoadingMyShops = useAppSelector((state) => state.shop.isLoadingMyShops)
@@ -241,7 +245,7 @@ export function VendorDiscountScreen() {
         gap="$4"
         paddingHorizontal={isDesktop ? '$6' : '$4'}
         paddingTop={isDesktop ? '$6' : '$4'}
-        paddingBottom={(isDesktop ? 32 : 24) + safeBottom}
+        paddingBottom={bottomPad}
       >
         <XStack alignItems="center" justifyContent="space-between" gap="$3" flexWrap="wrap">
           <YStack gap="$1" flex={1} minWidth={220}>

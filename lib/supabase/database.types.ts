@@ -19915,6 +19915,7 @@ export type Database = {
           p_device_id: string
           p_device_label?: string
           p_geo?: Json
+          p_heartbeat?: boolean
           p_ip?: string
           p_platform?: string
           p_provider?: string

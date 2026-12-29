@@ -6,16 +6,28 @@ import {
   type UserListKind,
   type UserListMember,
 } from '~/community/lib/user-lists'
+import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
+
+type UserListSnapshot = {
+  items: UserListMember[]
+  totalCount: number
+  page: number
+  hasMore: boolean
+}
 
 export function useUserList(kind: UserListKind, userId?: string, enabled = true) {
-  const [items, setItems] = useState<UserListMember[]>([])
-  const [totalCount, setTotalCount] = useState(0)
-  const [page, setPage] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const memoryKey = enabled && userId ? `screen:user-list:${kind}:${userId}` : null
+  const cached = memoryKey ? peekScreenMemory<UserListSnapshot>(memoryKey) : null
+  const [items, setItems] = useState<UserListMember[]>(cached?.items ?? [])
+  const [totalCount, setTotalCount] = useState(cached?.totalCount ?? 0)
+  const [page, setPage] = useState(cached?.page ?? 0)
+  const [hasMore, setHasMore] = useState(cached?.hasMore ?? false)
+  const [isLoading, setIsLoading] = useState(!cached)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
+  const hasItemsRef = useRef((cached?.items.length ?? 0) > 0)
+  hasItemsRef.current = items.length > 0
 
   const paginated =
     kind === 'followers' ||
@@ -37,7 +49,7 @@ export function useUserList(kind: UserListKind, userId?: string, enabled = true)
 
       const requestId = ++requestIdRef.current
       if (append) setIsLoadingMore(true)
-      else setIsLoading(true)
+      else if (!hasItemsRef.current) setIsLoading(true)
 
       try {
         const result = await fetchUserListByKind(kind, userId, pageToLoad)
@@ -56,7 +68,16 @@ export function useUserList(kind: UserListKind, userId?: string, enabled = true)
             const next = append ? [...current, ...result.items] : result.items
             // Always unique by user id so list length never exceeds real people.
             const byId = new Map(next.map((item) => [item.user_id, item]))
-            return Array.from(byId.values())
+            const unique = Array.from(byId.values())
+            if (memoryKey && !append) {
+              writeScreenMemory(memoryKey, {
+                items: unique,
+                totalCount: result.totalCount,
+                page: pageToLoad,
+                hasMore: paginated ? result.hasMore : false,
+              })
+            }
+            return unique
           })
           setTotalCount(result.totalCount)
           setPage(pageToLoad)
@@ -77,13 +98,10 @@ export function useUserList(kind: UserListKind, userId?: string, enabled = true)
         }
       }
     },
-    [enabled, kind, paginated, userId],
+    [enabled, kind, memoryKey, paginated, userId],
   )
 
   useEffect(() => {
-    setPage(0)
-    setItems([])
-    setTotalCount(0)
     void loadPage(0, false)
   }, [kind, userId, loadPage])
 

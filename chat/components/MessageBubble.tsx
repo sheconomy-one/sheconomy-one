@@ -260,6 +260,20 @@ export const MessageBubble = memo(function MessageBubble({
   const textColor = isOwn ? chat.bubbleOutText : chat.bubbleInText
   const metaColor = isOwn ? chat.bubbleMetaOut : chat.bubbleMetaIn
 
+  // Web has no reliable long-press, so right-click also opens message actions.
+  // File/poll/event/listing bubbles keep their primary click for open/vote.
+  const webActionProps =
+    onRequestActions && Platform.OS === 'web'
+      ? {
+          onLongPress: onRequestActions,
+          delayLongPress: 280,
+          onContextMenu: (event: { preventDefault?: () => void }) => {
+            event.preventDefault?.()
+            onRequestActions()
+          },
+        }
+      : {}
+
   const pressProps = selectionMode
     ? { onPress: onToggleSelect }
     : isDeleted
@@ -267,13 +281,13 @@ export const MessageBubble = memo(function MessageBubble({
       : isCall
         ? { onPress: onCallBack }
         : isPoll || isEvent || isListing
-          ? // Interactive controls live inside; only long-press opens actions (native).
+          ? // Interactive controls live inside; long-press / right-click opens actions.
             Platform.OS === 'web'
-            ? {}
+            ? webActionProps
             : { onLongPress: onRequestActions, delayLongPress: 280 }
           : isFile
             ? Platform.OS === 'web'
-              ? { onPress: onOpenFile }
+              ? { onPress: onOpenFile, ...webActionProps }
               : { onPress: onOpenFile, onLongPress: onRequestActions, delayLongPress: 280 }
             : onRequestActions
               ? Platform.OS === 'web'

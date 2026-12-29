@@ -64,6 +64,10 @@ describe('toast text resolution', () => {
       title: 'Checkout failed',
       message: 'Please try again shortly.',
     })
+    expect(resolveToastText('Could not post', 'onProgress is not defined')).toEqual({
+      title: 'Could not post',
+      message: 'Please try again shortly.',
+    })
     expect(resolveToastText(undefined, 'Something went wrong')).toEqual({
       title: 'Something went wrong',
     })

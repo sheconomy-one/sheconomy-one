@@ -251,8 +251,11 @@ export async function uploadDirectToS3(opts: {
   contentType: string
   onProgress?: UploadProgressHandler
 }): Promise<{ data: S3DirectUploadResult | null; error: string | null }> {
+  // Bind locally so a production minify cannot drop `opts.` and throw
+  // `onProgress is not defined` before the upload starts.
+  const reportProgress = opts.onProgress
   try {
-    opts.onProgress?.(0)
+    reportProgress?.(0)
     const body = bytesFromUploadBlob(opts.body) ?? opts.body
     const compressed = STORAGE_FIRST_BUCKETS.has(opts.bucket)
       ? { body, contentType: opts.contentType }
@@ -262,7 +265,7 @@ export async function uploadDirectToS3(opts: {
         const signed = await requestPresignedPut(opts.bucket, opts.path, compressed.contentType)
         const payload =
           Platform.OS === 'web' ? compressed.body : await toUploadBytes(compressed.body)
-        await putToS3(signed.uploadUrl, payload, compressed.contentType, opts.onProgress)
+        await putToS3(signed.uploadUrl, payload, compressed.contentType, reportProgress)
         return {
           data: { path: signed.path, publicUrl: signed.publicUrl },
           error: null,
@@ -278,11 +281,11 @@ export async function uploadDirectToS3(opts: {
       opts.path,
       compressed.body,
       compressed.contentType,
-      opts.onProgress,
+      reportProgress,
     )
     return { data, error: null }
   } catch (error) {
-    opts.onProgress?.(0)
+    reportProgress?.(0)
     return {
       data: null,
       error: toUserFacingError(error, 'Upload failed.'),

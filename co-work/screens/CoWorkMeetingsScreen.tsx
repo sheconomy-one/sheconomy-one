@@ -1,18 +1,15 @@
 import { useRouter } from 'one'
 import { AppState, Linking, Platform, type AppStateStatus } from 'react-native'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-const AuthSignInFlow = lazy(() =>
-  import('~/components/auth/AuthSignInFlow').then((module) => ({
-    default: module.AuthSignInFlow,
-  })),
-)
+import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { AppPage, LAYOUT_STRETCH } from '~/components/layout/FullWidthLayout'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
   Icons,
   ScreenState,
+  Spinner,
   Text,
   XStack,
   YStack,
@@ -108,7 +105,7 @@ export function CoWorkMeetingsScreen() {
   const { ui } = useCoWorkTheme()
   const router = useRouter()
   const toast = useAppToast()
-  const { user, profile, isAuthenticated } = useProfile()
+  const { user, profile, isAuthenticated, isLoading: profileLoading } = useProfile()
   const tab = useQueryParam('tab')
   const [activeTab, setActiveTab] = useState<TabKey>(tab === 'past' ? 'past' : 'upcoming')
   const [recordingsByMeeting, setRecordingsByMeeting] = useState<Record<string, HostRecordingEntry>>({})
@@ -220,7 +217,7 @@ export function CoWorkMeetingsScreen() {
     } finally {
       if (!opts?.silent) setLoading(false)
     }
-  }, [user])
+  }, [user?.id])
 
   useEffect(() => {
     void load()
@@ -234,11 +231,17 @@ export function CoWorkMeetingsScreen() {
     return () => sub.remove()
   }, [load])
 
+  if (profileLoading) {
+    return (
+      <YStack flex={1} alignItems="center" justifyContent="center" padding="$6">
+        <Spinner size="large" />
+      </YStack>
+    )
+  }
+
   if (!isAuthenticated || !user) {
     return (
-      <Suspense fallback={null}>
-        <AuthSignInFlow returnTo={String(coWorkRoutes.meetings)} />
-      </Suspense>
+      <AuthSignInFlow returnTo={String(coWorkRoutes.meetings)} />
     )
   }
 

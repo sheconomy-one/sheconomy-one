@@ -6,6 +6,7 @@ import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Icons,
   Image,
+  Spinner,
   Text,
   XStack,
   YStack,
@@ -88,6 +89,8 @@ export function CartScreen() {
     items: cartItems,
     savedItems,
     error,
+    isLoading: cartLoading,
+    refresh: refreshCart,
     updateQuantity,
     removeItem,
     addToCart,
@@ -625,7 +628,14 @@ export function CartScreen() {
               : undefined
           }
         >
-          {items.length === 0 ? (
+          {cartLoading && items.length === 0 && savedItems.length === 0 ? (
+            <YStack gap="$4" width="100%">
+              <MarketplacePageTitle title="Cart" hasSideRails={hasSideRails} />
+              <YStack alignItems="center" paddingVertical="$8">
+                <Spinner size="large" />
+              </YStack>
+            </YStack>
+          ) : items.length === 0 ? (
             <YStack gap="$4" width="100%">
               <MarketplacePageTitle title="Cart" hasSideRails={hasSideRails} />
               <MarketplaceCard hasSideRails={hasSideRails} padding="$8">
@@ -645,7 +655,12 @@ export function CartScreen() {
                         ? 'Move items from Saved for later into your cart when you’re ready.'
                         : `Discover unique finds from ${BRAND_NAME} makers and shops.`}
                   </Text>
-                  <YStack width={hasSideRails ? 280 : '100%'}>
+                  <YStack width={hasSideRails ? 280 : '100%'} gap="$3">
+                    {displayError ? (
+                      <MarketplacePrimaryButton onPress={() => void refreshCart()}>
+                        Try again
+                      </MarketplacePrimaryButton>
+                    ) : null}
                     <MarketplacePrimaryButton onPress={() => navigateApp(commerceRoutes.home)}>
                       Discover today&apos;s finds
                     </MarketplacePrimaryButton>
@@ -682,9 +697,12 @@ export function CartScreen() {
                       </Text>
                     ) : null}
                     {displayError ? (
-                      <Text color={c.brand} fontSize={14}>
-                        {displayError}
-                      </Text>
+                      <YStack gap="$2">
+                        <Text color={c.brand} fontSize={14}>
+                          {displayError}
+                        </Text>
+                        <CommerceLink onPress={() => void refreshCart()}>Try again</CommerceLink>
+                      </YStack>
                     ) : null}
                     {savedForLaterShelf}
                     {/* Keep discovery inside the grid column so StickyRail's
@@ -705,9 +723,12 @@ export function CartScreen() {
                       </Text>
                     ) : null}
                     {displayError ? (
-                      <Text color={c.brand} fontSize={14}>
-                        {displayError}
-                      </Text>
+                      <YStack gap="$2">
+                        <Text color={c.brand} fontSize={14}>
+                          {displayError}
+                        </Text>
+                        <CommerceLink onPress={() => void refreshCart()}>Try again</CommerceLink>
+                      </YStack>
                     ) : null}
                     {savedForLaterShelf}
                     {discoveryRails}
@@ -727,9 +748,12 @@ export function CartScreen() {
                 </Text>
               ) : null}
               {displayError ? (
-                <Text color={c.brand} fontSize={14}>
-                  {displayError}
-                </Text>
+                <YStack gap="$2">
+                  <Text color={c.brand} fontSize={14}>
+                    {displayError}
+                  </Text>
+                  <CommerceLink onPress={() => void refreshCart()}>Try again</CommerceLink>
+                </YStack>
               ) : null}
               {mobileSummary}
               {savedForLaterShelf}

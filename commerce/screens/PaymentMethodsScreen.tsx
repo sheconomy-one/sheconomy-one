@@ -40,7 +40,7 @@ import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { QA } from '~/lib/qa/test-ids'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 type AddMode = 'card' | 'upi' | null
 
@@ -51,6 +51,8 @@ export function PaymentMethodsScreen() {
   const { user } = useProfile()
   const [methods, setMethods] = useState<ParsedPaymentMethod[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const hasMethodsRef = useRef(false)
+  hasMethodsRef.current = methods.length > 0
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [addMode, setAddMode] = useState<AddMode>(null)
@@ -74,7 +76,7 @@ export function PaymentMethodsScreen() {
       return
     }
 
-    setIsLoading(true)
+    if (!hasMethodsRef.current) setIsLoading(true)
     try {
       const result = await fetchBuyerPaymentMethods(user.id)
       setMethods((result.methods ?? []).map(parsePaymentMethod))
@@ -213,7 +215,7 @@ export function PaymentMethodsScreen() {
             subtitle="Save debit cards, credit cards, and UPI IDs for faster checkout"
           />
 
-          {isLoading ? (
+          {isLoading && methods.length === 0 ? (
             <YStack alignItems="center" paddingVertical="$8">
               <Spinner size="large" />
             </YStack>

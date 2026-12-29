@@ -11,6 +11,11 @@ export function invalidateNetworkSummary(userId?: string): void {
   }
 }
 
+/** Last successful summary for this member, even after the freshness window. */
+export function peekNetworkSummary(userId: string): NetworkSummary | null {
+  return cached?.userId === userId ? cached.summary : null
+}
+
 /** Shared network summary — invitations + suggestions strips reuse one fetch. */
 export async function fetchNetworkSummaryCached(userId: string): Promise<NetworkSummary> {
   if (cached?.userId === userId && Date.now() - cached.at < NETWORK_FRESH_MS) {

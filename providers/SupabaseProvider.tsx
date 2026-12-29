@@ -5,6 +5,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { heartbeatLoginSession, recordLoginSession } from '~/features/auth/services/login-sessions'
 import { completeStrayOAuthRedirect } from '~/features/auth/services/oauth'
 import { enrichProfileFromAuth } from '~/features/auth/services/profile-enrichment'
+import { stabilizeAuthSession } from '~/lib/auth/session-identity'
 import { applyPendingReferralForUser } from '~/lib/referral/invite'
 import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase'
@@ -57,7 +58,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
       .getSession()
       .then(({ data: { session } }) => {
         if (!isMounted) return
-        setSession(session)
+        setSession((previous) => stabilizeAuthSession(previous, session))
         setIsLoading(false)
         if (session?.user) {
           lastHandledUserId = session.user.id
@@ -74,7 +75,10 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      setSession(nextSession)
+      // USER_UPDATED can keep the same access token while profile metadata changes.
+      setSession((previous) =>
+        stabilizeAuthSession(previous, nextSession, { replaceUser: event === 'USER_UPDATED' }),
+      )
       setIsLoading(false)
       const currentUserId = nextSession?.user?.id ?? null
       if (event === 'SIGNED_IN' && nextSession?.user) {

@@ -187,5 +187,9 @@ export function ListingMobileStickyBuyBar({
   )
 }
 
-/** Approx height for scroll padding under the sticky bar (two-row native layout). */
-export const LISTING_MOBILE_STICKY_BAR_HEIGHT = Platform.OS === 'web' ? 76 : 118
+/**
+ * Scroll padding under the sticky bar.
+ * Web empty state is ~113px (price + actions). In-cart adds a stepper and
+ * checkout row, so keep extra clearance or accordion headers sit under the bar.
+ */
+export const LISTING_MOBILE_STICKY_BAR_HEIGHT = Platform.OS === 'web' ? 156 : 168

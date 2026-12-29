@@ -10,14 +10,16 @@ export function useSponsoredFeed(enabled = true) {
   const { user, isLoading: authLoading } = useSupabase()
   const [items, setItems] = useState<SponsoredFeedItem[]>([])
 
+  const userId = user?.id ?? null
+
   const refresh = useCallback(async () => {
-    if (!enabled || !user) {
+    if (!enabled || !userId) {
       setItems([])
       return
     }
     const result = await fetchSponsoredFeedItems(2)
     if (result.data) setItems(result.data)
-  }, [enabled, user])
+  }, [enabled, userId])
 
   useEffect(() => {
     if (authLoading) return

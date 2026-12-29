@@ -289,7 +289,17 @@ export function CompanyPageScreen() {
                 }}
               />
               {isManager ? (
-                <Button tone="outline" borderRadius={999} onPress={() => setIsEditing((value) => !value)}>
+                <Button
+                  tone="outline"
+                  borderRadius={999}
+                  onPress={() => {
+                    setIsEditing((value) => {
+                      const next = !value
+                      if (next) setTab('about')
+                      return next
+                    })
+                  }}
+                >
                   {isEditing ? 'Cancel edit' : 'Edit page'}
                 </Button>
               ) : null}

@@ -55,7 +55,7 @@ export function SavedProgramsRail({ mediaType }: SavedProgramsRailProps) {
     return () => {
       active = false
     }
-  }, [user, savedIds, mediaType])
+  }, [user?.id, savedIds, mediaType])
 
   async function handleShareSaved() {
     if (!programs.length) return

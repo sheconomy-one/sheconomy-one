@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   removeConnection,
@@ -6,45 +6,58 @@ import {
   sendConnectionRequest,
   type NetworkMember,
 } from '~/community/lib/network'
-import { fetchNetworkSummaryCached, invalidateNetworkSummary } from '~/community/lib/network-summary-cache'
+import {
+  fetchNetworkSummaryCached,
+  invalidateNetworkSummary,
+  peekNetworkSummary,
+} from '~/community/lib/network-summary-cache'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function useNetwork() {
   const { user, isLoading: authLoading } = useSupabase()
-  const [connections, setConnections] = useState<NetworkMember[]>([])
-  const [pendingReceived, setPendingReceived] = useState<NetworkMember[]>([])
-  const [pendingSent, setPendingSent] = useState<NetworkMember[]>([])
-  const [suggestions, setSuggestions] = useState<NetworkMember[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const userId = user?.id ?? null
+  const cached = userId ? peekNetworkSummary(userId) : null
+  const [connections, setConnections] = useState<NetworkMember[]>(cached?.connections ?? [])
+  const [pendingReceived, setPendingReceived] = useState<NetworkMember[]>(
+    cached?.pendingReceived ?? [],
+  )
+  const [pendingSent, setPendingSent] = useState<NetworkMember[]>(cached?.pendingSent ?? [])
+  const [suggestions, setSuggestions] = useState<NetworkMember[]>(cached?.suggestions ?? [])
+  const [isLoading, setIsLoading] = useState(!cached)
+  const [error, setError] = useState<string | null>(cached?.error ?? null)
   const [actionUserId, setActionUserId] = useState<string | null>(null)
+  const hasDataRef = useRef(!!cached)
+  hasDataRef.current =
+    connections.length + pendingReceived.length + pendingSent.length + suggestions.length > 0
 
   const load = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setConnections([])
       setPendingReceived([])
       setPendingSent([])
       setSuggestions([])
       setIsLoading(false)
+      hasDataRef.current = false
       return
     }
 
-    setIsLoading(true)
+    if (!hasDataRef.current) setIsLoading(true)
     setError(null)
 
     try {
-      const summary = await fetchNetworkSummaryCached(user.id)
+      const summary = await fetchNetworkSummaryCached(userId)
       setConnections(summary.connections)
       setPendingReceived(summary.pendingReceived)
       setPendingSent(summary.pendingSent)
       setSuggestions(summary.suggestions)
       setError(summary.error)
+      hasDataRef.current = true
     } catch {
       setError('Could not load your network')
     } finally {
       setIsLoading(false)
     }
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
     if (authLoading) return
@@ -53,14 +66,14 @@ export function useNetwork() {
 
   const connect = useCallback(
     async (member: NetworkMember) => {
-      if (!user) return { error: 'Sign in to connect' }
+      if (!userId) return { error: 'Sign in to connect' }
 
       setActionUserId(member.user_id)
-      const result = await sendConnectionRequest(user.id, member.user_id)
+      const result = await sendConnectionRequest(userId, member.user_id)
       setActionUserId(null)
 
       if (!result.error) {
-        invalidateNetworkSummary(user.id)
+        invalidateNetworkSummary(userId)
         setSuggestions((items) => items.filter((item) => item.user_id !== member.user_id))
         setPendingSent((items) => [
           ...items,
@@ -75,7 +88,7 @@ export function useNetwork() {
 
       return result
     },
-    [user],
+    [userId],
   )
 
   const acceptInvitation = useCallback(async (member: NetworkMember) => {

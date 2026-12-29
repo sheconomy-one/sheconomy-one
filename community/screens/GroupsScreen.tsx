@@ -1,6 +1,6 @@
 import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityPageHeader } from '~/community/components/CommunityPageHeader'
@@ -11,6 +11,7 @@ import {
   type FilterOption,
 } from '~/community/components/CommunityFilters'
 import { fetchGroupFacets, fetchGroups, fetchMyGroups, type Group } from '~/community/lib/groups'
+import { htmlToPlainText } from '~/community/lib/post-text'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { ScreenSearchField } from '~/components/search'
@@ -25,6 +26,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { communityRoutes } from '~/lib/routes'
 import { QA } from '~/lib/qa/test-ids'
@@ -46,12 +48,22 @@ export function GroupsScreen() {
   const communityUi = useCommunityUi()
   const router = useRouter()
   const { user } = useSupabase()
+  const userId = user?.id ?? null
   const { input: search, setInput: setSearch, debounced: searchQuery } = useScreenSearch()
-  const [mine, setMine] = useState<Group[]>([])
-  const [discover, setDiscover] = useState<Group[]>([])
-  const [page, setPage] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const groupsMemoryKey = `screen:groups:${userId ?? 'guest'}`
+  const cachedGroups = peekScreenMemory<{
+    mine: Group[]
+    discover: Group[]
+    page: number
+    hasMore: boolean
+  }>(groupsMemoryKey)
+  const [mine, setMine] = useState<Group[]>(cachedGroups?.mine ?? [])
+  const [discover, setDiscover] = useState<Group[]>(cachedGroups?.discover ?? [])
+  const [page, setPage] = useState(cachedGroups?.page ?? 0)
+  const [hasMore, setHasMore] = useState(cachedGroups?.hasMore ?? false)
+  const [isLoading, setIsLoading] = useState(!cachedGroups)
+  const hasGroupsRef = useRef(!!cachedGroups)
+  hasGroupsRef.current = mine.length + discover.length > 0
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -76,10 +88,10 @@ export function GroupsScreen() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      setIsLoading(true)
+      if (!hasGroupsRef.current) setIsLoading(true)
       try {
         const [myGroups, pages] = await Promise.all([
-          user ? fetchMyGroups(user.id) : Promise.resolve([]),
+          userId ? fetchMyGroups(userId) : Promise.resolve([]),
           fetchGroups(0, searchQuery, { groupType, location, industry }),
         ])
         if (cancelled) return
@@ -95,12 +107,22 @@ export function GroupsScreen() {
         setDiscover(pages.items)
         setPage(0)
         setHasMore(pages.hasMore)
+        if (!searchQuery && !groupType && !location && !industry) {
+          writeScreenMemory(groupsMemoryKey, {
+            mine: myGroups,
+            discover: pages.items,
+            page: 0,
+            hasMore: pages.hasMore,
+          })
+        }
       } catch {
         if (cancelled) return
-        setMine([])
-        setDiscover([])
-        setHasMore(false)
-        setError('Could not load groups')
+        if (!hasGroupsRef.current) {
+          setMine([])
+          setDiscover([])
+          setHasMore(false)
+          setError('Could not load groups')
+        }
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -109,14 +131,14 @@ export function GroupsScreen() {
     return () => {
       cancelled = true
     }
-  }, [groupType, industry, location, reloadKey, searchQuery, user])
+  }, [groupType, groupsMemoryKey, industry, location, reloadKey, searchQuery, userId])
 
   // Newly created groups appear without a manual route reload.
   useAutoRefresh(INVALIDATION_TOPICS.communityGroups, () => {
     void (async () => {
       try {
         const [myGroups, pages] = await Promise.all([
-          user ? fetchMyGroups(user.id) : Promise.resolve([]),
+          userId ? fetchMyGroups(userId) : Promise.resolve([]),
           fetchGroups(0, searchQuery, { groupType, location, industry }),
         ])
         setMine(myGroups)
@@ -223,7 +245,7 @@ export function GroupsScreen() {
         </ScrollView>
       </CommunityCard>
 
-      {isLoading ? (
+      {isLoading && mine.length + discover.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>
@@ -310,7 +332,7 @@ function GroupSection({ title, items }: { title: string; items: Group[] }) {
               pressStyle={{ opacity: 0.92 }}
             >
               <YStack width={36} height={36} flexShrink={0}>
-                <Avatar name={group.title} src={group.avatar_url ?? undefined} size={36} />
+                <Avatar name={htmlToPlainText(group.title)} src={group.avatar_url ?? undefined} size={36} />
               </YStack>
               <YStack flex={1} minWidth={0} gap={2}>
                 <Text
@@ -321,7 +343,7 @@ function GroupSection({ title, items }: { title: string; items: Group[] }) {
                   numberOfLines={1}
                   ellipsizeMode="tail"
                 >
-                  {group.title}
+                  {htmlToPlainText(group.title)}
                 </Text>
                 <Text
                   fontSize={13}

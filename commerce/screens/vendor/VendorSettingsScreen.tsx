@@ -974,6 +974,9 @@ function GeneralSettings({ ui, shop, isDesktop, safeBottom }: GeneralSettingsPro
   const dispatch = useAppDispatch()
   const toast = useAppToast()
   const { user } = useSupabase()
+  const { mobileTabBarOffset } = useAppLayout()
+  const saveBarBottomPad =
+    16 + (Platform.OS === 'web' && !isDesktop ? mobileTabBarOffset : Platform.OS !== 'web' ? safeBottom : 0)
 
   const form = useAppSelector((s) => s.shop.formData)
   const validation = useAppSelector((s) => s.shop.validation)
@@ -1397,7 +1400,7 @@ function GeneralSettings({ ui, shop, isDesktop, safeBottom }: GeneralSettingsPro
         flexWrap="wrap"
         paddingHorizontal={isDesktop ? '$6' : '$4'}
         paddingTop="$3"
-        paddingBottom={16 + (Platform.OS !== 'web' ? safeBottom : 0)}
+        paddingBottom={saveBarBottomPad}
         borderTopWidth={1}
         borderTopColor={ui.borderSubtle}
         backgroundColor={ui.surface}

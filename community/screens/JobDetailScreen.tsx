@@ -1,11 +1,12 @@
 import { useParams, useRouter } from 'one'
+import { Alert, Platform } from 'react-native'
 import { AppLink } from '~/components/navigation/AppLink'
 import { useEffect, useMemo, useState } from 'react'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { ProfileLink } from '~/community/components/ProfileLink'
-import { applyToJob, fetchJob, fetchJobApplicants, saveJob, unsaveJob, type JobApplicant, type JobListing } from '~/community/lib/jobs'
+import { applyToJob, closeJob, deleteJob, fetchJob, fetchJobApplicants, saveJob, unsaveJob, type JobApplicant, type JobListing } from '~/community/lib/jobs'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { TextArea } from '~/components/ui/Input'
 import { useAppToast } from '~/components/ui/useAppToast'
@@ -18,7 +19,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { ShareButton } from '~/components/share'
-import { routes } from '~/lib/routes'
+import { communityRoutes, routes } from '~/lib/routes'
 import { getJobShareUrl } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { usePageSeo } from '~/components/seo/RouteSeo'
@@ -107,6 +108,45 @@ export function JobDetailScreen() {
     if (!result.error) setJob({ ...job, is_saved: !job.is_saved })
   }
 
+  async function handleCloseJob() {
+    if (!user || !job) return
+    setIsSaving(true)
+    const result = await closeJob(job.id, user.id)
+    setIsSaving(false)
+    if (result.error) {
+      toast.show('Could not close job', { tone: 'danger', message: result.error })
+      return
+    }
+    setJob({ ...job, is_active: false })
+    toast.show('Job closed', { tone: 'success' })
+  }
+
+  async function handleDeleteJob() {
+    if (!user || !job) return
+    setIsSaving(true)
+    const result = await deleteJob(job.id, user.id)
+    setIsSaving(false)
+    if (result.error) {
+      toast.show('Could not delete job', { tone: 'danger', message: result.error })
+      return
+    }
+    toast.show('Job deleted', { tone: 'success' })
+    router.push(communityRoutes.jobs)
+  }
+
+  function confirmDeleteJob() {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm('Delete this job? This cannot be undone.')) {
+        void handleDeleteJob()
+      }
+      return
+    }
+    Alert.alert('Delete job?', 'This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void handleDeleteJob() },
+    ])
+  }
+
   if (isLoading) {
     return (
       <CommunityShell wide>
@@ -165,7 +205,7 @@ export function JobDetailScreen() {
         </Text>
         <Text fontSize={14} color={communityUi.textMuted}>
           {job.location} · {job.job_type} · {job.experience_level}
-          {job.is_remote ? ' · Remote' : ''}
+          {job.is_remote && job.location !== 'Remote' ? ' · Remote' : ''}
         </Text>
         {job.salary_range ? (
           <Text fontSize={14} color={communityUi.text}>
@@ -255,6 +295,32 @@ export function JobDetailScreen() {
           </YStack>
         ) : null}
       </CommunityCard>
+
+      {isOwner ? (
+        <CommunityCard padding={16} gap={12}>
+          <Text fontWeight="700" color={communityUi.text}>
+            Manage this job
+          </Text>
+          <XStack gap={8} flexWrap="wrap">
+            <Button
+              tone="outline"
+              borderRadius={999}
+              disabled={isSaving || !job.is_active}
+              onPress={() => void handleCloseJob()}
+            >
+              {job.is_active ? 'Close job' : 'Closed'}
+            </Button>
+            <Button
+              tone="outline"
+              borderRadius={999}
+              disabled={isSaving}
+              onPress={confirmDeleteJob}
+            >
+              Delete job
+            </Button>
+          </XStack>
+        </CommunityCard>
+      ) : null}
 
       {isOwner ? (
         <CommunityCard padding={16} gap={12}>

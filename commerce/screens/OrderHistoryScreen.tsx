@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
@@ -96,6 +96,8 @@ export function OrderHistoryScreen() {
   const [groups, setGroups] = useState<BuyerCheckoutGroupListRow[]>([])
   const [orphanOrders, setOrphanOrders] = useState<CustomerOrderHistoryRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const hasOrdersRef = useRef(false)
+  hasOrdersRef.current = groups.length + orphanOrders.length > 0
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<OrderStatusFilter>('all')
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null)
@@ -181,7 +183,7 @@ export function OrderHistoryScreen() {
       return
     }
 
-    setIsLoading(true)
+    if (!hasOrdersRef.current) setIsLoading(true)
     try {
       const [groupResult, historyResult] = await Promise.all([
         fetchBuyerCheckoutGroupList(user.id),
@@ -243,7 +245,7 @@ export function OrderHistoryScreen() {
             })}
           </HorizontalScrollRow>
 
-          {isLoading ? (
+          {isLoading && isEmpty ? (
             <YStack alignItems="center" paddingVertical="$8">
               <Spinner size="large" />
             </YStack>

@@ -29,9 +29,15 @@ type RecordResult = {
   error: string | null
 }
 
+function isMissingHeartbeatArg(message: string | undefined): boolean {
+  if (!message) return false
+  return /p_heartbeat|could not find the function|schema cache/i.test(message)
+}
+
 /** Record / refresh this device's login session after authenticated events. */
 export async function recordLoginSession(options?: {
   provider?: string | null
+  heartbeat?: boolean
 }): Promise<RecordResult> {
   const {
     data: { session },
@@ -41,14 +47,20 @@ export async function recordLoginSession(options?: {
   }
 
   const deviceId = await getOrCreateDeviceId()
-  const { data, error } = await supabase.rpc('record_auth_login_session' as never, {
+  const payload = {
     p_device_id: deviceId,
     p_device_label: getDefaultDeviceLabel(),
     p_platform: getDevicePlatform(),
     p_user_agent: getUserAgent(),
     p_auth_session_id: session.access_token?.slice(0, 36) ?? null,
     p_provider: options?.provider ?? null,
-  } as never)
+    p_heartbeat: Boolean(options?.heartbeat),
+  }
+  let { data, error } = await supabase.rpc('record_auth_login_session' as never, payload as never)
+  if (error && isMissingHeartbeatArg(error.message)) {
+    const { p_heartbeat: _ignored, ...legacy } = payload
+    ;({ data, error } = await supabase.rpc('record_auth_login_session' as never, legacy as never))
+  }
 
   if (error) {
     return { session: null, is_suspicious: false, error: error.message }
@@ -154,5 +166,5 @@ export async function heartbeatLoginSession(): Promise<void> {
   const now = Date.now()
   if (now - getStoredHeartbeat() < 5 * 60 * 1000) return
   setStoredHeartbeat(now)
-  await recordLoginSession()
+  await recordLoginSession({ heartbeat: true })
 }

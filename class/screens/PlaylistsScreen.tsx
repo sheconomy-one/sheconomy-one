@@ -33,7 +33,7 @@ export function PlaylistsScreen() {
   const router = useRouter()
   const pathname = usePathname()
   const mediaType = isClassAudioPath(pathname) ? 'audio' : 'video'
-  const { isAuthenticated, signIn } = useAuth()
+  const { isAuthenticated, isLoading: authLoading, signIn } = useAuth()
   const [playlists, setPlaylists] = useState<ProgramPlaylist[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -125,7 +125,11 @@ export function PlaylistsScreen() {
           </AppLink>
         </XStack>
 
-        {!isAuthenticated ? (
+        {authLoading ? (
+          <YStack paddingVertical="$10" alignItems="center">
+            <Spinner size="large" />
+          </YStack>
+        ) : !isAuthenticated ? (
           <YStack
             gap="$3"
             padding="$5"

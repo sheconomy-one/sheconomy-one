@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
@@ -23,6 +23,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { communityRoutes } from '~/lib/routes'
 import { QA } from '~/lib/qa/test-ids'
@@ -59,12 +60,20 @@ function labelForValue(options: FilterOption[], value: string): string | undefin
 
 export function EventsScreen() {
   const communityUi = useCommunityUi()
-  const [items, setItems] = useState<CommunityEvent[]>([])
-  const [page, setPage] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const eventsMemoryKey = 'screen:events:default'
+  const cachedEvents = peekScreenMemory<{
+    items: CommunityEvent[]
+    page: number
+    hasMore: boolean
+  }>(eventsMemoryKey)
+  const [items, setItems] = useState<CommunityEvent[]>(cachedEvents?.items ?? [])
+  const [page, setPage] = useState(cachedEvents?.page ?? 0)
+  const [hasMore, setHasMore] = useState(cachedEvents?.hasMore ?? false)
+  const [isLoading, setIsLoading] = useState(!cachedEvents?.items.length)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const hasItemsRef = useRef((cachedEvents?.items.length ?? 0) > 0)
+  hasItemsRef.current = items.length > 0
 
   const [eventType, setEventType] = useState('')
   const [format, setFormat] = useState('any')
@@ -76,7 +85,7 @@ export function EventsScreen() {
   const load = useCallback(
     async (pageToLoad: number, append: boolean, silent = false) => {
       if (append) setIsLoadingMore(true)
-      else if (!silent) setIsLoading(true)
+      else if (!silent && !hasItemsRef.current) setIsLoading(true)
       try {
         const result = await fetchUpcomingEvents(pageToLoad, {
           eventType,
@@ -96,6 +105,13 @@ export function EventsScreen() {
         setItems((current) => (append ? [...current, ...result.items] : result.items))
         setHasMore(result.hasMore)
         setPage(pageToLoad)
+        if (!append && !eventType && format === 'any' && price === 'any' && datePosted === 'any') {
+          writeScreenMemory(eventsMemoryKey, {
+            items: result.items,
+            page: pageToLoad,
+            hasMore: result.hasMore,
+          })
+        }
       } catch {
         if (!append) {
           setItems([])
@@ -203,7 +219,7 @@ export function EventsScreen() {
         </ScrollView>
       </CommunityCard>
 
-      {isLoading ? (
+      {isLoading && items.length === 0 ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>

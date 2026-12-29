@@ -11,7 +11,12 @@ import {
 } from 'react'
 
 import { qualityFromNetInfo, setNetworkQuality } from '~/lib/connectivity/network-quality'
+import { isReachabilityResponseOk } from '~/lib/connectivity/reachability'
 import { resolveOnline } from '~/lib/connectivity/resolve-online'
+
+NetInfo.configure({
+  reachabilityTest: async (response) => isReachabilityResponseOk(response),
+})
 
 type ConnectivityContextValue = {
   isOnline: boolean

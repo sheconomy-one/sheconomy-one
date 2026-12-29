@@ -58,7 +58,7 @@ export default function DevAutoScreenShareRoute() {
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [user?.id])
 
   return (
     <AppErrorBoundary scope="DevAutoShare" alwaysShowError>
