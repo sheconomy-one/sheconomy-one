@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { AuthButton } from '~/components/auth/AuthAccountButton'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { Icons, XStack, YStack } from '~/components/ui/chrome'
 import { AI_NAME } from '~/config/brand'
 import { useAiAssistOptional } from '~/providers/ai-assist-context'
@@ -258,7 +259,7 @@ export function AppMobileBottomTabs() {
           alignItems="center"
           justifyContent="center"
         >
-          <Icons.Sparkles size={17} color={ui.onBrand} />
+          <SherpaMark size={17} color={ui.onBrand} />
         </YStack>
       </MobileTabBarItem>,
     )

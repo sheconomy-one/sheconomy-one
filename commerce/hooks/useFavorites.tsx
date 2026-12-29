@@ -55,12 +55,14 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const syncedRef = useRef(false)
+  const loadedForUserRef = useRef<string | null>(null)
   const userId = user?.id ?? null
 
   const loadFavorites = useCallback(async () => {
     if (authLoading) return
 
-    setIsLoading(true)
+    // Keep hearts on screen during a background reload for the same member.
+    if (loadedForUserRef.current !== userId) setIsLoading(true)
     setError(null)
 
     try {
@@ -82,6 +84,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         const localIds = await readLocalFavoriteIds()
         setFavoriteIds(localIds)
       }
+      loadedForUserRef.current = userId
     } catch {
       setError('Could not load your favorites.')
     } finally {

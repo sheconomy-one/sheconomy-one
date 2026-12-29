@@ -82,7 +82,7 @@ export function useUnreadNotifications() {
       return
     }
     await refreshSharedCount(user.id)
-  }, [user])
+  }, [user?.id])
 
   useEffect(() => {
     const listener: CountListener = (next) => setCount(next)

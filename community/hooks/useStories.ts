@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchStoryRings, type StoryRing } from '~/community/lib/stories'
 import { subscribeStoryRefresh } from '~/community/lib/story-refresh'
@@ -9,23 +9,27 @@ export function useStoryRings() {
   const { user } = useSupabase()
   const [rings, setRings] = useState<StoryRing[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const ringsRef = useRef(rings)
+  ringsRef.current = rings
+
+  const userId = user?.id ?? null
 
   const load = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setRings([])
       setIsLoading(false)
       return
     }
-    setIsLoading(true)
+    if (ringsRef.current.length === 0) setIsLoading(true)
     try {
-      const data = await fetchStoryRings(user.id)
+      const data = await fetchStoryRings(userId)
       setRings(data)
     } catch {
       setRings([])
     } finally {
       setIsLoading(false)
     }
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
     void load()
@@ -57,7 +61,7 @@ export function useStoryRings() {
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [load, user])
+  }, [load, userId])
 
   return { rings, isLoading, refresh: load }
 }

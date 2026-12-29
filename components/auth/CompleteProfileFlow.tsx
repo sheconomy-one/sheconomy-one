@@ -78,6 +78,8 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
   const ui = useAppUi()
   const toast = useAppToast()
   const { user, completeSignIn } = useAuth()
+  const userRef = useRef(user)
+  userRef.current = user
   const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState<OnboardingProfile | null>(null)
   const [steps, setSteps] = useState<Step[]>(['basics', 'phone', 'prefs', 'interests', 'intents'])
@@ -116,15 +118,16 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
   )
 
   const reload = useCallback(async () => {
-    if (!user?.id) return
-    const enriched = await enrichProfileFromAuth(user)
-    const row = enriched.profile ?? (await fetchOnboardingProfile(user.id))
+    const currentUser = userRef.current
+    if (!currentUser?.id) return
+    const enriched = await enrichProfileFromAuth(currentUser)
+    const row = enriched.profile ?? (await fetchOnboardingProfile(currentUser.id))
     setProfile(row)
     const nextSteps = resolveOnboardingSteps(row)
     setSteps(nextSteps)
     setStepIndex(0)
 
-    const hints = importSocialProfileHints(user)
+    const hints = importSocialProfileHints(currentUser)
     if (hints.providers.length) {
       setSocialHintLine(
         `Imported from ${hints.providers.map((p) => p.replace('_oidc', '')).join(', ')}`,
@@ -153,7 +156,7 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
       setLanguage(await detectPreferredLanguage())
     }
     setLoading(false)
-  }, [user])
+  }, [user?.id])
 
   useEffect(() => {
     void reload()

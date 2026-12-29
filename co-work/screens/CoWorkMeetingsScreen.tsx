@@ -220,7 +220,7 @@ export function CoWorkMeetingsScreen() {
     } finally {
       if (!opts?.silent) setLoading(false)
     }
-  }, [user])
+  }, [user?.id])
 
   useEffect(() => {
     void load()

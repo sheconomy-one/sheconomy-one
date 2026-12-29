@@ -325,7 +325,7 @@ function MenuRow({
   badge,
   testID,
 }: {
-  icon: typeof Icons.User
+  icon: AccountMenuItem['icon']
   label: string
   description?: string
   onPress: () => void

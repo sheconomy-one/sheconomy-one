@@ -22,12 +22,13 @@ const emptyState: FollowedShopsState = {
 
 export function useFollowedShops(limit = 12) {
   const { user, isLoading: authLoading } = useSupabase()
+  const userId = user?.id ?? null
   const [state, setState] = useState<FollowedShopsState>(emptyState)
   const [isLoading, setIsLoading] = useState(true)
   const loadedForUserRef = useRef<string | null>(null)
 
   const reload = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setState(emptyState)
       loadedForUserRef.current = null
       setIsLoading(false)
@@ -37,11 +38,11 @@ export function useFollowedShops(limit = 12) {
     // Follow/unfollow notifications trigger background reloads. Preserve the
     // rendered recommendation rail after the first load instead of collapsing
     // it back to a loading placeholder.
-    if (loadedForUserRef.current !== user.id) setIsLoading(true)
+    if (loadedForUserRef.current !== userId) setIsLoading(true)
     try {
       const [idsResult, shopsResult] = await Promise.all([
-        fetchFollowedShopIds(user.id),
-        fetchFollowedShops(user.id, limit),
+        fetchFollowedShopIds(userId),
+        fetchFollowedShops(userId, limit),
       ])
 
       setState({
@@ -49,13 +50,13 @@ export function useFollowedShops(limit = 12) {
         items: shopsResult.items,
         error: idsResult.error ?? shopsResult.error,
       })
-      loadedForUserRef.current = user.id
+      loadedForUserRef.current = userId
     } catch {
       setState({ ids: [], items: [], error: 'Could not load followed shops' })
     } finally {
       setIsLoading(false)
     }
-  }, [limit, user])
+  }, [limit, userId])
 
   useEffect(() => {
     if (authLoading) return
@@ -67,7 +68,7 @@ export function useFollowedShops(limit = 12) {
   const idSet = useMemo(() => new Set(state.ids), [state.ids])
 
   return {
-    isAuthenticated: !!user,
+    isAuthenticated: !!userId,
     isLoading: authLoading || isLoading,
     error: state.error,
     ids: state.ids,

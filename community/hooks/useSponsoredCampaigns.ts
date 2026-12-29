@@ -9,13 +9,14 @@ import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function useSponsoredCampaigns() {
   const { user, isLoading: authLoading } = useSupabase()
+  const userId = user?.id ?? null
   const [campaigns, setCampaigns] = useState<SponsoredCampaign[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [actingId, setActingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setCampaigns([])
       setIsLoading(false)
       return
@@ -31,7 +32,7 @@ export function useSponsoredCampaigns() {
     } finally {
       setIsLoading(false)
     }
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
     if (authLoading) return

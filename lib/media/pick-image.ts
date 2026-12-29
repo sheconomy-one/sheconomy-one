@@ -140,7 +140,14 @@ export async function pickVideos(options: PickVideosOptions = {}): Promise<Picke
     input.style.display = 'none'
 
     input.onchange = () => {
-      const files = Array.from(input.files ?? []).slice(0, maxCount)
+      const files = Array.from(input.files ?? [])
+        .filter((file) => {
+          const mime = (file.type || '').toLowerCase()
+          if (mime.startsWith('video/')) return true
+          if (mime) return false
+          return /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(file.name)
+        })
+        .slice(0, maxCount)
       resolve(
         files.map((file) => ({
           uri: URL.createObjectURL(file),

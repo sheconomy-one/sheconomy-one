@@ -84,7 +84,7 @@ export function NetworkScreen() {
         setGuestSuggestions([])
         setGuestLoading(false)
       })
-  }, [user, authLoading])
+  }, [user?.id, authLoading])
 
   if (authLoading || (user && network.isLoading)) {
     return (
