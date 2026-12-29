@@ -164,6 +164,27 @@ async function loadSourceBytes(source: string): Promise<{ bytes: Buffer; content
   return { bytes, contentType }
 }
 
+/** Formats jimp cannot decode but browsers and native image views can. */
+function undecodableImageMime(bytes: Buffer): string | null {
+  if (bytes.byteLength < 12) return null
+  const head = bytes.toString('latin1', 0, 12)
+  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'image/webp'
+  if (head.startsWith('GIF8')) return 'image/gif'
+  if (head.slice(4, 8) === 'ftyp') {
+    const brand = head.slice(8, 12)
+    if (brand === 'avif' || brand === 'avis') return 'image/avif'
+    if (['heic', 'heix', 'hevc', 'heim', 'heis', 'mif1', 'msf1'].includes(brand)) return 'image/heic'
+  }
+  return null
+}
+
+function decodableImageMime(bytes: Buffer): string | null {
+  if (bytes.byteLength < 4) return null
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'image/jpeg'
+  if (bytes[0] === 0x89 && bytes.toString('latin1', 1, 4) === 'PNG') return 'image/png'
+  return null
+}
+
 async function resizeSource(
   source: string,
   width: number,
@@ -185,10 +206,19 @@ async function resizeSource(
     return { mime: contentType || 'application/octet-stream', bytes: loaded.bytes }
   }
 
+  const passthrough = undecodableImageMime(loaded.bytes)
+  if (passthrough) return { mime: passthrough, bytes: loaded.bytes }
+
   const Jimp = await loadJimp()
   if (!Jimp) return null
 
-  const image = await Jimp.read(loaded.bytes)
+  const image = await Jimp.read(loaded.bytes).catch((error: unknown) => {
+    if (decodableImageMime(loaded.bytes)) return null
+    throw error
+  })
+  if (!image) {
+    return { mime: decodableImageMime(loaded.bytes) ?? 'image/jpeg', bytes: loaded.bytes }
+  }
   const longEdge = Math.max(image.width, image.height)
   const alreadySmall =
     longEdge <= width &&

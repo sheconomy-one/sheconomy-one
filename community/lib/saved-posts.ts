@@ -184,39 +184,59 @@ export async function fetchSavedCommunityPosts(
     return { items: [], error: toUserFacingError(error, 'Could not load saved posts. Try again.') }
   }
 
+  const seen = new Set<string>()
+  const rows = (data ?? []).filter((row) => {
+    if (seen.has(row.post_id)) return false
+    seen.add(row.post_id)
+    return true
+  })
+
   const posts: SavedCommunityPostEntry[] = []
-  for (const row of data ?? []) {
-    const result = await fetchPostById(row.post_id)
-    if (result.data) {
+  for (let start = 0; start < rows.length; start += 8) {
+    const batch = rows.slice(start, start + 8)
+    const results = await Promise.all(batch.map((row) => fetchPostById(row.post_id)))
+    batch.forEach((row, index) => {
+      const post = results[index]?.data
+      if (!post) return
       posts.push({
         postId: row.post_id,
         collectionName: normalizeCollectionName((row as SavedPostRow).collection_name),
         notes: (row as SavedPostRow).notes ?? null,
         createdAt: (row as SavedPostRow).created_at,
-        post: result.data,
+        post,
       })
-    }
+    })
   }
 
   return { items: posts, error: null }
 }
 
-export function buildSavedPostSections(items: SavedCommunityPostEntry[]): SavedCommunityPostSection[] {
-  const shopNow = items.filter((entry) => Boolean(entry.post.products?.length || entry.post.product))
-  const creatorPicks = items.filter(
-    (entry) =>
-      !shopNow.some((candidate) => candidate.postId === entry.postId) &&
-      Boolean(entry.post.shop || entry.post.author_verified || entry.post.originalPost),
+export function buildSavedPostSections(entries: SavedCommunityPostEntry[]): SavedCommunityPostSection[] {
+  const claimedIds = new Set<string>()
+  const items = entries.filter((entry) => {
+    if (claimedIds.has(entry.postId)) return false
+    claimedIds.add(entry.postId)
+    return true
+  })
+  claimedIds.clear()
+  const claim = (match: (entry: SavedCommunityPostEntry) => boolean) =>
+    items.filter((entry) => {
+      if (claimedIds.has(entry.postId) || !match(entry)) return false
+      claimedIds.add(entry.postId)
+      return true
+    })
+
+  const shopNow = claim((entry) => Boolean(entry.post.products?.length || entry.post.product))
+  const creatorPicks = claim((entry) =>
+    Boolean(entry.post.shop || entry.post.author_verified || entry.post.originalPost),
   )
-  const readLater = items.filter((entry) => entry.post.post_type === 'article' || Boolean(entry.post.article_title))
-  const events = items.filter((entry) => entry.post.post_type === 'event' || Boolean(entry.post.event_title))
-  const claimedIds = new Set([
-    ...shopNow.map((entry) => entry.postId),
-    ...creatorPicks.map((entry) => entry.postId),
-    ...readLater.map((entry) => entry.postId),
-    ...events.map((entry) => entry.postId),
-  ])
-  const moreSaved = items.filter((entry) => !claimedIds.has(entry.postId))
+  const readLater = claim((entry) => entry.post.post_type === 'article' || Boolean(entry.post.article_title))
+  const events = claim((entry) => entry.post.post_type === 'event' || Boolean(entry.post.event_title))
+  const shownIds = new Set(
+    [shopNow, creatorPicks, readLater, events].flatMap((list) => list.slice(0, 6).map((entry) => entry.postId)),
+  )
+  // Anything past a section's preview cap stays reachable below.
+  const moreSaved = items.filter((entry) => !shownIds.has(entry.postId))
 
   return [
     shopNow.length

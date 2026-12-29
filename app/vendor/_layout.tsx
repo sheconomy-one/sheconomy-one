@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
-import { Slot, useGlobalSearchParams, usePathname, useRouter } from 'one'
+import { Slot, usePathname, useRouter } from 'one'
 
 import { RequireVendorRole } from '~/components/auth/RouteGuard'
 import {
@@ -12,7 +12,8 @@ import {
 } from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { APP_LAYOUT } from '~/lib/layout/constants'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import {
   edgePanelPositionStyle,
   overlayBackdropStyle,
@@ -28,9 +29,14 @@ import { VendorKycRequiredBanner } from '~/commerce/components/vendor/VendorKycR
 import { VendorSidebar } from '~/commerce/components/vendor/VendorSidebar'
 import {
   getActiveVendorNavItem,
-  resolveVendorActiveSubId,
   type VendorNavItem,
 } from '~/commerce/components/vendor/vendor-nav'
+import {
+  useVendorActiveSubId,
+  useVendorEntryParams,
+  useVendorSectionId,
+  VendorEntryParamsRestore,
+} from '~/commerce/components/vendor/useVendorActiveSubId'
 import { useShopPayuKyc } from '~/commerce/hooks/useShopPayuKyc'
 
 const EXPANDED_WIDTH = 268
@@ -41,21 +47,23 @@ const TOPBAR_HEIGHT = 60
 export function VendorLayout() {
   const ui = useAppUi()
   // No `safeTop` here — AppShell already wraps routes in a top SafeAreaView.
-  const { isDesktop, hasSideRails, safeBottom, desktopHeaderHeight } = useAppLayout()
+  const { isDesktop, hasSideRails, mobileTabBarOffset, desktopHeaderHeight } = useAppLayout()
+  const keyboardVisible = useKeyboardVisible()
   const router = useRouter()
   const pathname = usePathname()
   const dispatch = useAppDispatch()
 
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  useOverlayDismiss(drawerOpen, () => setDrawerOpen(false))
 
   const currentShop = useAppSelector((s) => s.shop.currentShop)
   const { status: kycStatus, isLoading: kycLoading, allowsSelling } = useShopPayuKyc(
     currentShop?.id,
   )
   const mobileTabPad = !isDesktop
-    ? Platform.OS === 'web'
-      ? APP_LAYOUT.mobileTabBarHeight + Math.max(safeBottom, 8)
+    ? Platform.OS === 'web' && !keyboardVisible
+      ? mobileTabBarOffset + 16
       : 16
     : 0
   const showKycBanner = Boolean(currentShop?.id) && !kycLoading && !allowsSelling
@@ -69,9 +77,13 @@ export function VendorLayout() {
     void dispatch(loadMyShops(undefined))
   }, [dispatch])
 
-  const active = getActiveVendorNavItem(pathname)
-  const globalParams = useGlobalSearchParams() as Record<string, string | string[] | undefined>
-  const activeSubId = resolveVendorActiveSubId(pathname, globalParams.section)
+  const entryParams = useVendorEntryParams()
+  const activeSubId = useVendorActiveSubId()
+  // Native pathnames carry no query, so pass the section for the title.
+  const activeSection = useVendorSectionId()
+  const active = getActiveVendorNavItem(
+    activeSection ? `${pathname}?section=${encodeURIComponent(activeSection)}` : pathname,
+  )
 
   function handleSelect(item: VendorNavItem) {
     setDrawerOpen(false)
@@ -79,16 +91,24 @@ export function VendorLayout() {
   }
 
   const desktopHeight =
-    Platform.OS === 'web' ? (`calc(100dvh - ${desktopHeaderHeight}px)` as const) : undefined
+    Platform.OS === 'web' && isDesktop
+      ? (`calc(100dvh - ${desktopHeaderHeight}px)` as const)
+      : undefined
+  // Mobile web and native fill the shell between the vendor top bar and the dock.
+  const fillShell = Platform.OS !== 'web' || !isDesktop
 
   return (
     <RequireVendorRole signInReturnTo="/vendor/myshop">
+      <VendorEntryParamsRestore
+        entry={entryParams}
+        setParams={(params) => router.setParams(params)}
+      />
       <YStack
         width="100%"
         maxWidth="100%"
         backgroundColor={ui.background}
-        flex={Platform.OS === 'web' ? undefined : 1}
-        minHeight={Platform.OS === 'web' ? undefined : 0}
+        flex={fillShell ? 1 : undefined}
+        minHeight={fillShell ? 0 : undefined}
       >
         {/* Phones/tablets hide the marketplace header in Manage Shop — keep Back + product tabs. */}
         {!isDesktop ? (
@@ -141,10 +161,10 @@ export function VendorLayout() {
         <XStack
           width="100%"
           alignItems="stretch"
-          flex={Platform.OS === 'web' ? undefined : 1}
-          minHeight={Platform.OS === 'web' ? undefined : 0}
+          flex={fillShell ? 1 : undefined}
+          minHeight={fillShell ? 0 : undefined}
           style={
-            Platform.OS === 'web'
+            desktopHeight
               ? ({ height: desktopHeight, minHeight: desktopHeight } as const)
               : undefined
           }
@@ -157,9 +177,9 @@ export function VendorLayout() {
               borderRightWidth={1}
               borderRightColor={ui.borderSubtle}
               backgroundColor={ui.surface}
-              height="100%"
               minHeight={0}
               overflow="hidden"
+              alignSelf="stretch"
               style={
                 Platform.OS === 'web'
                   ? ({ position: 'sticky', top: desktopHeaderHeight } as const)

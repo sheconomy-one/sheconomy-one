@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Platform } from 'react-native'
 import type { ComponentType } from 'react'
 
 import { RequireAdmin } from '~/components/auth/RouteGuard'
@@ -25,6 +24,7 @@ import {
   YStack,
 } from '~/components/ui'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { exportCsv } from '~/lib/platform/share'
 import { supabase } from '~/lib/supabase'
 import { USER_ROLES } from '~/lib/profile/profile.type'
 
@@ -329,15 +329,7 @@ function SellerLeadsCRM() {
   const pagedLeads = filteredLeads.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const exportCSV = () => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return
-    const csv = buildSellerLeadsCsv(filteredLeads)
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'seller_leads.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    void exportCsv('seller_leads', buildSellerLeadsCsv(filteredLeads)).catch(() => undefined)
   }
 
   const openModal = (lead: LeadWithJourney) => {
@@ -451,7 +443,7 @@ function SellerLeadsCRM() {
                 <SelectViewport>
                   {DATE_PRESET_OPTIONS.map((opt, index) => (
                     <SelectItem key={opt.value} value={opt.value} index={index}>
-                      {opt.label}
+                      <Select.ItemText>{opt.label}</Select.ItemText>
                     </SelectItem>
                   ))}
                 </SelectViewport>

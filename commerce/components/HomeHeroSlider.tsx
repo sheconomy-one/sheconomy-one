@@ -3,7 +3,8 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 import type { Href } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
-import { Animated, Linking, Platform, StyleSheet } from 'react-native'
+import { Animated, AppState, Dimensions, Easing, Linking, Platform, StyleSheet, View } from 'react-native'
+import { canAutoplay } from '~/lib/platform/autoplay'
 import { LinearGradient } from 'expo-linear-gradient'
 
 import { brandColors } from '~/config/brand-colors'
@@ -13,6 +14,7 @@ import type { CommerceStats, HomeHeroImageSet } from '~/commerce/lib/commerce'
 import { commerceRoutes } from '~/lib/routes'
 import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/lib/platform/open-in-app'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { usePagerScrollGuard } from '~/hooks/usePagerScrollGuard'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { feedback } from '~/lib/platform/feedback'
@@ -46,6 +48,7 @@ type HomeHeroSliderProps = {
 }
 
 const AUTO_ADVANCE_MS = 7000
+const ACTIVE_DOT_WIDTH = 28
 /** After a swipe, let the slide the user landed on settle before auto-advance takes over again. */
 const RESUME_AFTER_TOUCH_MS = 4000
 const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
@@ -242,6 +245,10 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
   const [paused, setPaused] = useState(isWeb)
   const scrollRef = useRef<ScrollView>(null)
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const frameRef = useRef<View | null>(null)
+  const [suspended, setSuspended] = useState(false)
+  const autoPaused = paused || suspended
+  const guard = usePagerScrollGuard()
 
   // Keep the first slide still on web until the visitor interacts. Auto-advance
   // during a lab trace shifts the hero and the sections under it (CLS).
@@ -260,25 +267,57 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
     (index: number) => {
       if (!viewportWidth || slides.length === 0) return
       const next = ((index % slides.length) + slides.length) % slides.length
+      guard.begin(next * viewportWidth)
       scrollRef.current?.scrollTo({ x: next * viewportWidth, animated: true })
       setActiveIndex(next)
     },
-    [slides.length, viewportWidth],
+    [guard, slides.length, viewportWidth],
   )
 
   const slideKey = slides.map((slide) => slide.id).join('|')
   useEffect(() => {
+    guard.release()
     scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false })
     setActiveIndex(0)
-  }, [slideKey])
+  }, [guard, slideKey])
+
+  // Native: stop rotating while off screen, covered, backgrounded, or when
+  // the system asks for reduced motion.
+  useEffect(() => {
+    if (isWeb || !showNav) return
+    let cancelled = false
+    const check = () => {
+      if (cancelled) return
+      if (!canAutoplay()) {
+        setSuspended(true)
+        return
+      }
+      const frame = frameRef.current
+      if (!frame?.measureInWindow) return
+      frame.measureInWindow((_x, y, width, height) => {
+        if (cancelled) return
+        const screen = Dimensions.get('window')
+        const visible = Math.min(y + height, screen.height) - Math.max(y, 0)
+        setSuspended(!width || !height || visible < height * 0.5)
+      })
+    }
+    const appState = AppState.addEventListener('change', check)
+    const timer = setInterval(check, 1000)
+    check()
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      appState.remove()
+    }
+  }, [showNav])
 
   useEffect(() => {
-    if (!showNav || paused || !viewportWidth) return
+    if (!showNav || autoPaused || !viewportWidth) return
     const timer = setInterval(() => {
       goTo(activeIndex + 1)
     }, AUTO_ADVANCE_MS)
     return () => clearInterval(timer)
-  }, [activeIndex, goTo, paused, showNav, viewportWidth])
+  }, [activeIndex, autoPaused, goTo, showNav, viewportWidth])
 
   const clearResumeTimer = useCallback(() => {
     if (resumeTimer.current) {
@@ -316,7 +355,9 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!viewportWidth) return
-    const index = Math.round(event.nativeEvent.contentOffset.x / viewportWidth)
+    const offset = event.nativeEvent.contentOffset.x
+    if (guard.isTransitioning(offset)) return
+    const index = Math.round(offset / viewportWidth)
     if (index !== activeIndex && index >= 0 && index < slides.length) {
       setActiveIndex(index)
     }
@@ -324,6 +365,7 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
 
   function handleMomentumEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!viewportWidth) return
+    guard.release()
     const index = Math.round(event.nativeEvent.contentOffset.x / viewportWidth)
     if (index !== activeIndex && index >= 0 && index < slides.length) {
       void feedback('selection')
@@ -363,10 +405,21 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
         {...(isWeb ? ({ 'data-home-hero-frame': 'true' } as Record<string, string>) : null)}
         style={isDesktop ? heroShadow : undefined}
         onLayout={(event) => setViewportWidth(event.nativeEvent.layout.width)}
-        onTouchStart={pause}
+        onTouchStart={() => {
+          guard.release()
+          pause()
+        }}
         onTouchEnd={resumeAfterTouch}
         onTouchCancel={resumeAfterTouch}
       >
+        {isWeb ? null : (
+          <View
+            ref={frameRef}
+            collapsable={false}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <ScrollView
           ref={scrollRef}
           horizontal
@@ -406,7 +459,7 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
               slides={slides}
               activeIndex={activeIndex}
               onSelect={selectSlide}
-              paused={paused}
+              paused={autoPaused}
               autoAdvanceMs={AUTO_ADVANCE_MS}
             />
           </>
@@ -526,7 +579,7 @@ function HeroSlidePanel({ slide, width, height, density, isActive, ui }: HeroSli
                         />
                       ) : undefined
                     }
-                    onPress={() => void Linking.openURL(action.url)}
+                    onPress={() => void Linking.openURL(action.url).catch(() => {})}
                     accessibilityLabel={action.label}
                   >
                     {action.label}
@@ -785,7 +838,7 @@ function HeroPagination({
             <YStack
               key={slide.id}
               height={6}
-              width={isActive ? 28 : 8}
+              width={isActive ? ACTIVE_DOT_WIDTH : 8}
               borderRadius={999}
               // The active pill is a translucent track so the progress fill inside
               // it is actually visible; it used to be white-on-white.
@@ -878,7 +931,9 @@ function HeroDotProgressNative({
     const animation = Animated.timing(progress, {
       toValue: 1,
       duration: autoAdvanceMs,
-      useNativeDriver: false,
+      easing: Easing.linear,
+      useNativeDriver: true,
+      isInteraction: false,
     })
     animation.start()
 
@@ -889,7 +944,17 @@ function HeroDotProgressNative({
     <Animated.View
       style={[
         styles.dotFill,
-        { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) },
+        {
+          width: ACTIVE_DOT_WIDTH,
+          transform: [
+            {
+              translateX: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-ACTIVE_DOT_WIDTH, 0],
+              }),
+            },
+          ],
+        },
       ]}
     />
   )

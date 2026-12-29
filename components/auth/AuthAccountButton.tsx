@@ -5,7 +5,9 @@ import { MobileTabBarItem } from '~/components/navigation/app/MobileTabBarItem'
 import { Avatar } from '~/components/ui/Avatar'
 import { Icons, Text, XStack, YStack } from '~/components/ui/chrome'
 import { buildSignInUrl } from '~/lib/auth/redirect'
+import { importSocialProfileHints } from '~/features/auth/services/social-profile-hints'
 import { useProfile } from '~/hooks/useProfile'
+import { normalizeStoredAvatarSrc } from '~/lib/media/avatar-src'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { BRAND_NAME } from '~/config/brand'
@@ -56,12 +58,14 @@ export function AuthAccountButton({
 }: AuthAccountButtonProps) {
   const ui = useAppUi()
   const pathname = usePathname()
-  const { isAuthenticated, isLoading, profile } = useProfile()
+  const { isAuthenticated, isLoading, profile, user } = useProfile()
   const showSignedInChrome = isAuthenticated || isLoading
   const [menuOpen, setMenuOpen] = useState(false)
 
   const signInHref = buildSignInUrl(pathname)
-  const displayName = profile?.full_name || profile?.username || 'Account'
+  const hints = profile ? null : importSocialProfileHints(user)
+  const displayName = profile?.full_name || profile?.username || hints?.fullName || 'Account'
+  const avatarUrl = profile ? profile.avatar_url : normalizeStoredAvatarSrc(hints?.avatarUrl)
 
   const trigger =
     variant === 'tab' ? (
@@ -87,7 +91,7 @@ export function AuthAccountButton({
             borderRadius={999}
             padding={1}
           >
-            <Avatar name={displayName} src={profile?.avatar_url ?? undefined} size="$2.5" />
+            <Avatar name={displayName} src={avatarUrl ?? undefined} size="$2.5" />
           </YStack>
         ) : (
           <Icons.User
@@ -101,7 +105,7 @@ export function AuthAccountButton({
       <HeaderTrigger
         isAuthenticated={showSignedInChrome}
         displayName={displayName}
-        avatarUrl={profile?.avatar_url}
+        avatarUrl={avatarUrl}
         ui={ui}
         compact={compact}
       />

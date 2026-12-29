@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Dimensions, Platform, type View } from 'react-native'
+import { AppState, Dimensions, Platform, type View } from 'react-native'
 
 import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
 
@@ -29,7 +29,7 @@ export function useInfiniteScroll(
 ) {
   const sentinelRef = useRef<SentinelNode>(null)
   const onLoadMoreRef = useRef(onLoadMore)
-  const { scrollY } = useAppBarScroll()
+  const { subscribe: subscribeScroll } = useAppBarScroll()
   const marginPx = parseMarginPx(rootMargin)
   const inFlight = useRef(false)
 
@@ -60,7 +60,7 @@ export function useInfiniteScroll(
     if (Platform.OS === 'web' && typeof (node as HTMLElement).getBoundingClientRect === 'function') {
       const rect = (node as HTMLElement).getBoundingClientRect()
       if (rect.height === 0 && rect.width === 0) return
-      if (rect.top <= window.innerHeight + marginPx) trigger()
+      if (rect.top <= window.innerHeight + marginPx && rect.bottom >= -marginPx) trigger()
       return
     }
 
@@ -96,16 +96,29 @@ export function useInfiniteScroll(
 
     observer.observe(node)
     return () => observer.disconnect()
-  }, [enabled, rootMargin, scrollY, trigger])
+  }, [enabled, rootMargin, trigger])
 
   // Native (+ web ScrollView): scroll position + interval so already-visible
   // sentinels keep loading until they leave the viewport / hasMore ends.
   useEffect(() => {
     if (!enabled) return
     checkNativeVisibility()
-    const id = setInterval(checkNativeVisibility, 120)
-    return () => clearInterval(id)
-  }, [enabled, scrollY, checkNativeVisibility])
+    let lastCheck = 0
+    const unsubscribe = subscribeScroll(() => {
+      const now = Date.now()
+      if (now - lastCheck < 100) return
+      lastCheck = now
+      checkNativeVisibility()
+    })
+    const id = setInterval(() => {
+      if (Platform.OS !== 'web' && AppState.currentState !== 'active') return
+      checkNativeVisibility()
+    }, 250)
+    return () => {
+      unsubscribe()
+      clearInterval(id)
+    }
+  }, [enabled, subscribeScroll, checkNativeVisibility])
 
   useEffect(() => {
     if (!enabled) return

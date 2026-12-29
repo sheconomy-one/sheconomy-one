@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { Input } from '~/components/ui/Input'
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Badge,
@@ -89,7 +90,7 @@ export function AdminShopPayuKycPanel({
       toast.show('Could not open the document', { tone: 'danger' })
       return
     }
-    if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener,noreferrer')
+    await openExternalUrl(url)
   }
 
   function allDocs(): Array<{ label: string; path: string }> {

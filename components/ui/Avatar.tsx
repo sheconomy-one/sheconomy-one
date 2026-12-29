@@ -5,8 +5,12 @@ import type { GetProps } from 'tamagui'
 import { YStack } from 'tamagui'
 import { SizableText } from '~/components/ui/Text'
 import { BRAND_THEME } from '~/config/tokens'
-import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
-import { withDisplayImageSize } from '~/lib/media/display-image-url'
+import { avatarSrcCandidates } from '~/lib/media/avatar-src'
+
+export { normalizeAvatarSrc } from '~/lib/media/avatar-src'
+
+/** How long a resized avatar may stall before the original photo is tried. */
+const AVATAR_STALL_MS = 8_000
 
 type SizeToken = '$1' | '$2' | '$2.5' | '$3' | '$4' | '$5' | '$6' | '$7' | '$8' | '$10'
 
@@ -38,32 +42,6 @@ function resolvePx(size: SizeToken | number | undefined): number {
   return AVATAR_PX.$6
 }
 
-/** Trim / reject empty & non-loadable junk so we never mount a broken image. */
-export function normalizeAvatarSrc(src?: string | null): string | undefined {
-  if (typeof src !== 'string') return undefined
-  const trimmed = src.trim()
-  if (!trimmed) return undefined
-  // Remote URLs, picker previews, and common native photo-library schemes.
-  if (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://')
-  ) {
-    return normalizePublicMediaUrl(trimmed) || trimmed
-  }
-  if (
-    trimmed.startsWith('blob:') ||
-    trimmed.startsWith('data:') ||
-    trimmed.startsWith('file:') ||
-    trimmed.startsWith('ph://') ||
-    trimmed.startsWith('assets-library://') ||
-    trimmed.startsWith('content://') ||
-    trimmed.startsWith('/')
-  ) {
-    return trimmed
-  }
-  return undefined
-}
-
 /**
  * Initials-fallback avatar — pass `name` to auto-derive the fallback text.
  *
@@ -74,29 +52,37 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
   { src, name, size = '$6', ring = false, borderWidth, borderColor, style, ...props },
   ref,
 ) {
-  const normalized = normalizeAvatarSrc(src)
   const px = resolvePx(size)
-  const displaySrc = useMemo(
-    () => (normalized ? withDisplayImageSize(normalized, px * 2) : undefined),
-    [normalized, px],
-  )
-  // Key failure to the current display URL so a new src retries
+  const candidates = useMemo(() => avatarSrcCandidates(src, px), [src, px])
+  const sourceKey = candidates[0]
+  // Key attempts to the current source so a new src starts over
   // without an effect that can fight image onError and loop.
-  const [failedFor, setFailedFor] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState<{ key: string; index: number } | null>(null)
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
 
-  const failed = Boolean(displaySrc) && failedFor === displaySrc
-  const activeSrc = failed ? undefined : displaySrc
+  const index = attempt && attempt.key === sourceKey ? attempt.index : 0
+  const activeSrc = candidates[index]
   const loaded = Boolean(activeSrc) && loadedFor === activeSrc
-  const showImage = !!activeSrc && !failed
+  const showImage = !!activeSrc
+
+  const advance = () => {
+    if (!sourceKey) return
+    setAttempt((prev) => {
+      const current = prev && prev.key === sourceKey ? prev.index : 0
+      return current === index ? { key: sourceKey, index: index + 1 } : prev
+    })
+  }
 
   useEffect(() => {
-    if (!activeSrc || loaded) return
-    // A decode that never finishes (HTML optimizer miss, truncated bytes) used
-    // to leave a garbled tile. Fall back to initials and keep the rest of the UI.
-    const timer = setTimeout(() => setFailedFor(activeSrc), 2800)
+    if (!sourceKey || !activeSrc || loaded || index >= candidates.length - 1) return
+    const timer = setTimeout(() => {
+      setAttempt((prev) => {
+        const current = prev && prev.key === sourceKey ? prev.index : 0
+        return current === index ? { key: sourceKey, index: index + 1 } : prev
+      })
+    }, AVATAR_STALL_MS)
     return () => clearTimeout(timer)
-  }, [activeSrc, loaded])
+  }, [activeSrc, candidates.length, index, loaded, sourceKey])
 
   const trimmedName = name?.trim() || ''
   const initials = trimmedName
@@ -104,8 +90,8 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
         .split(/\s+/)
         .filter(Boolean)
         .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase())
-        .join('') || trimmedName[0]?.toUpperCase() || ''
+        .map((part) => Array.from(part)[0]?.toUpperCase())
+        .join('') || Array.from(trimmedName)[0]?.toUpperCase() || ''
     : ''
 
   const ringWidth = ring ? 2 : 0
@@ -174,10 +160,10 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
           onLoad={() => {
             if (activeSrc) setLoadedFor(activeSrc)
           }}
-          onError={() => {
-            if (!displaySrc) return
-            setFailedFor(displaySrc)
+          onDisplay={() => {
+            if (activeSrc) setLoadedFor(activeSrc)
           }}
+          onError={advance}
           style={{
             position: 'absolute',
             top: 0,

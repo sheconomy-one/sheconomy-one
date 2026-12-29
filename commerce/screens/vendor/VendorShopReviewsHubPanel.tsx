@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 
 import { ShopReviewErrorBoundary } from '~/commerce/components/ShopReviewErrorBoundary'
 import { ShopReviewFilterTabs } from '~/commerce/components/vendor/shop-review/ShopReviewFilterTabs'
@@ -151,10 +151,7 @@ export function VendorShopReviewsHubPanel({
     try {
       const rows = buildShopReviewExportRows(filteredReviews.length ? filteredReviews : ownerReviews)
       const csv = rowsToCsv(rows)
-      await Share.share({
-        title: `${shopName ?? 'Shop'} reviews`,
-        message: csv,
-      })
+      await exportCsv(`${shopName ?? 'Shop'} reviews`, csv)
       toast.show(SHOP_REVIEW_UI_COPY.exportSuccess, { tone: 'success' })
     } catch (error) {
       toast.show(SHOP_REVIEW_UI_COPY.exportFailed, {

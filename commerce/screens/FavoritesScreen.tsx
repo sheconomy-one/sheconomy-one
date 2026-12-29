@@ -67,7 +67,8 @@ export function FavoritesScreen() {
   const { favoriteIds, isLoading: isFavoritesLoading, error: favoritesError, toggleFavorite } = useFavorites()
   const { addToCart } = useCart()
   const [items, setItems] = useState<ListingSummary[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [isFetching, setIsLoading] = useState(true)
+  const isLoading = isFetching || (isFavoritesLoading && items.length === 0)
   const [error, setError] = useState<string | null>(null)
   const [collections, setCollections] = useState<WishlistCollection[]>([])
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null)
@@ -117,9 +118,9 @@ export function FavoritesScreen() {
         await Share.share({
           title: 'Wishlist',
           message: `Wishlist on ${BRAND_NAME}\n${result.shareUrl}`,
-          url: result.shareUrl,
         })
-      } catch {
+      } catch (error) {
+        if ((error as { name?: string })?.name === 'AbortError') return
         const copied = await copyToClipboard(result.shareUrl)
         toast.show(copied ? 'Wishlist link copied' : 'Could not share wishlist', {
           tone: copied ? 'success' : 'danger',
@@ -148,7 +149,8 @@ export function FavoritesScreen() {
 
     try {
       await Share.share({ title: 'Wishlist', message })
-    } catch {
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return
       const copied = await copyToClipboard(message)
       toast.show(copied ? 'Wishlist copied' : 'Could not share wishlist', {
         tone: copied ? 'success' : 'danger',
@@ -166,7 +168,7 @@ export function FavoritesScreen() {
   }, [user?.id])
 
   const loadFavorites = useCallback(async () => {
-    if (user?.id || favoriteIds.length > 0) setIsLoading(true)
+    setIsLoading(true)
     try {
       let ids = favoriteIds
       if (user?.id && activeCollectionId) {
@@ -429,16 +431,13 @@ export function FavoritesScreen() {
             onRetry={() => void loadFavorites()}
             emptyMessage="Your wishlist is empty. Save items with the heart, or move them here from Saved for later on your cart."
             showQuickAdd
+            keepAll
           />
-        ) : (
+        ) : items.length === 0 && (isLoading || error) ? (
           <ListingBrowseView
             title="Saved items"
-            subtitle={
-              items.length > 0
-                ? `${items.length} saved ${items.length === 1 ? 'item' : 'items'}`
-                : 'Items you save will appear here'
-            }
-            items={items}
+            subtitle={error ? 'We could not load your saved items' : 'Loading your saved items'}
+            items={[]}
             isLoading={isLoading}
             isLoadingMore={false}
             hasMore={false}
@@ -448,7 +447,7 @@ export function FavoritesScreen() {
             emptyMessage="Your wishlist is empty. Save items with the heart, or move them here from Saved for later on your cart."
             showQuickAdd
           />
-        )}
+        ) : null}
 
         {user && items.length > 0 ? (
           <YStack gap="$2" paddingTop="$2">
@@ -485,12 +484,12 @@ export function FavoritesScreen() {
           }}
         />
 
-        {!isLoading && items.length === 0 ? (
+        {!isLoading && !error && items.length === 0 ? (
           <YStack gap="$4">
             <MarketplaceEmptyState
               hasSideRails={hasSideRails}
               icon={<Icons.Heart size={48} color={ui.brand} />}
-              title="No favorites yet"
+              title={activeCollectionId ? 'This collection is empty' : 'No favorites yet'}
               subtitle="Save items you love with the heart icon, then come back anytime to buy or share them."
               action={
                 <YStack width={hasSideRails ? 280 : '100%'} gap="$2">

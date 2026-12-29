@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 import { useRouter } from 'one'
 
 import { DiscountErrorBoundary } from '~/commerce/components/DiscountErrorBoundary'
@@ -207,7 +207,7 @@ export function VendorDiscountScreen() {
       toast.show(DISCOUNT_UI_COPY.exportEmpty, { tone: 'info' })
       return
     }
-    await Share.share({ title: 'Discounts export', message: csv })
+    await exportCsv('Discounts export', csv)
     toast.show(DISCOUNT_UI_COPY.exportSuccess, { tone: 'success' })
   }
 

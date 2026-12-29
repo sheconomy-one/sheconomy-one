@@ -1,11 +1,21 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Platform } from 'react-native'
-import { Dialog as TDialog, styled, XStack } from 'tamagui'
+import { Dialog as TDialog, styled, useDialogContext, XStack } from 'tamagui'
 
 import * as Icons from '~/components/ui/icons'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { isNativeFullscreenOverlay } from '~/lib/platform/native-fullscreen'
 import { useFullscreenOverlayInsets } from '~/hooks/useFullscreenOverlayInsets'
+import { KeyboardAvoidedByParentContext } from '~/components/ui/ScrollView'
+import { getWebLayoutHeight, useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
+
+/** Android Back or Escape closes the dialog this is rendered inside. */
+export function DialogBackHandler({ scope }: { scope?: string }) {
+  const dialog = useDialogContext(scope)
+  useOverlayDismiss(!!dialog?.open, () => dialog.onOpenChange(false))
+  return null
+}
 
 /**
  * Restyled Tamagui Dialog — same compound API (`Dialog.Trigger`,
@@ -53,11 +63,12 @@ const StyledDialogContent = styled(
 )
 
 export function DialogCloseButton({ label = 'Close dialog' }: { label?: string }) {
+  const overlayInsets = useFullscreenOverlayInsets()
   return (
     <Dialog.Close asChild>
       <XStack
         position="absolute"
-        top="$3"
+        top={overlayInsets.top > 0 ? overlayInsets.top + 8 : '$3'}
         right="$3"
         zIndex={20}
         width={36}
@@ -88,6 +99,7 @@ export function DialogContent({
   children?: ReactNode
 }) {
   const overlayInsets = useFullscreenOverlayInsets()
+  const keyboardHeight = useKeyboardBottomInset()
   const paddingRight =
     props.padding === 0 || props.padding === '$0'
       ? props.paddingRight
@@ -106,19 +118,26 @@ export function DialogContent({
           borderWidth: 0,
           paddingTop: Math.max(overlayInsets.top, 16),
           // Bottom-anchored on an edge-to-edge screen — clear the nav bar.
-          paddingBottom: overlayInsets.bottom,
+          paddingBottom: keyboardHeight > 0 ? keyboardHeight : overlayInsets.bottom,
           marginBottom: 0,
           ...(Platform.OS !== 'web' ? { flex: 1 } : null),
         }
       : {
           paddingBottom: 0,
           marginBottom: 0,
+          ...(keyboardHeight > 0
+            ? {
+                bottom: keyboardHeight,
+                maxHeight: Math.max(200, getWebLayoutHeight() - keyboardHeight - 16),
+              }
+            : null),
         }
 
   return (
     <StyledDialogContent position="relative" {...props} {...nativeFullscreenProps} paddingRight={paddingRight}>
+      <DialogBackHandler scope={(props as { scope?: string }).scope} />
       {showClose ? <DialogCloseButton label={closeLabel} /> : null}
-      {children}
+      <KeyboardAvoidedByParentContext.Provider value>{children}</KeyboardAvoidedByParentContext.Provider>
     </StyledDialogContent>
   )
 }

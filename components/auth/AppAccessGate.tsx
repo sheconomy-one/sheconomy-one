@@ -21,17 +21,31 @@ type AppAccessGateProps = {
   children: ReactNode
 }
 
-function GuestSignIn({ returnTo }: { returnTo?: string | null }) {
+function GuestSignIn({ returnTo, pending }: { returnTo?: string | null; pending?: boolean }) {
   const body = (
     <Suspense fallback={<SoftLoadFallback />}>
       <AuthSignInFlow returnTo={returnTo ?? undefined} />
     </Suspense>
   )
   if (Platform.OS === 'web') {
+    // The boot script in app/_layout marks browsers with a stored session, so
+    // members see a skeleton instead of the SSR sign-in form while auth loads.
+    const fill = { flex: 1, minHeight: '100%', width: '100%' } as const
     return (
-      <div role="main" style={{ display: 'flex', flex: 1, minHeight: '100%', width: '100%' }}>
-        {body}
-      </div>
+      <>
+        <div
+          role="main"
+          data-she-pending-guest={pending ? '' : undefined}
+          style={{ display: 'flex', ...fill }}
+        >
+          {body}
+        </div>
+        {pending ? (
+          <div data-she-pending-skeleton="" style={fill}>
+            <SoftLoadFallback />
+          </div>
+        ) : null}
+      </>
     )
   }
   return body
@@ -45,16 +59,18 @@ function GuestSignIn({ returnTo }: { returnTo?: string | null }) {
 function GuestSignInKeepingSlot({
   children,
   returnTo,
+  pending,
 }: {
   children: ReactNode
   returnTo?: string | null
+  pending?: boolean
 }) {
   return (
     <>
       <YStack display="none" aria-hidden>
         {children}
       </YStack>
-      <GuestSignIn returnTo={returnTo} />
+      <GuestSignIn returnTo={returnTo} pending={pending} />
     </>
   )
 }
@@ -138,7 +154,21 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
     }
     // Guests on community/chat must not SSR a blank loader — paint sign-in.
     if (!isAuthenticated && guestSignInReturnTo) {
-      return <GuestSignInKeepingSlot returnTo={guestSignInReturnTo}>{children}</GuestSignInKeepingSlot>
+      if (Platform.OS !== 'web') {
+        return (
+          <>
+            <YStack display="none" aria-hidden>
+              {children}
+            </YStack>
+            <Loading />
+          </>
+        )
+      }
+      return (
+        <GuestSignInKeepingSlot returnTo={guestSignInReturnTo} pending>
+          {children}
+        </GuestSignInKeepingSlot>
+      )
     }
     return <Loading />
   }

@@ -4,14 +4,17 @@
 `media-upload-url` edge function. **Delivery** is always CloudFront
 `https://dfasp73o8frrg.cloudfront.net/{bucket}/…`.
 
-The app does **not** write or read media from Supabase Storage for new uploads.
-Supabase Auth still gates who may request a presigned URL.
+Supabase Auth gates who may request a presigned URL. If the presigned upload is
+unavailable, the client stores the file in Supabase Storage and waits for
+`mirror-storage-object` to copy it to S3 before reporting success. The app still
+only reads media from CloudFront.
 
 Display sizes: cards, avatars, and galleries request `/api/image?u=<cloudfront>&w=<edge>`
 so the browser/native client downloads a resized JPEG/PNG instead of the camera
-original. The optimizer only fetches `dfasp73o8frrg.cloudfront.net`. If resize
-fails it 302s back to the original CloudFront object. New image uploads are
-compressed toward a 1600px long edge before the S3 PUT.
+original. The optimizer only fetches `dfasp73o8frrg.cloudfront.net`. Formats it
+cannot resize, such as WebP, are served unchanged. If an optimized image fails,
+the client falls back to the CloudFront original. New web image uploads are
+compressed toward a 1600px long edge before upload.
 
 ## Flow
 

@@ -20,6 +20,8 @@ type SearchSuggestPanelProps = {
   onRemoveRecent?: (term: string) => void
   onHitPress?: () => void
   onAskAi?: () => void
+  onSubmit?: () => void
+  autoFocusSearch?: boolean
 }
 
 function groupSuggestHits(hits: SearchHit[]): Array<{ kind: SearchHit['kind']; hits: SearchHit[] }> {
@@ -45,6 +47,8 @@ export function SearchSuggestPanel({
   onRemoveRecent,
   onHitPress,
   onAskAi,
+  onSubmit,
+  autoFocusSearch,
 }: SearchSuggestPanelProps) {
   const ui = useAppUi()
   const trimmed = query.trim()
@@ -185,6 +189,8 @@ export function SearchSuggestPanel({
       searchValue={query}
       onSearchChange={onQueryChange}
       searchPlaceholder={`Search anything or Ask ${AI_NAME}`}
+      autoFocusSearch={autoFocusSearch}
+      onSearchSubmit={onSubmit}
     >
       {body}
     </AdaptiveTypeaheadPanel>

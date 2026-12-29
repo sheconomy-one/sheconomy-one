@@ -117,7 +117,6 @@ export function AddressFormDrawer({
         if (!next && !submitting) onClose()
       }}
       title={title}
-      maxHeightRatio={0.96}
       footer={
         <XStack gap="$2" width="100%">
           <Button

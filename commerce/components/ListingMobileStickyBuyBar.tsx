@@ -10,6 +10,7 @@ import {
 import { ListingPriceBlock } from '~/commerce/components/ListingPriceBlock'
 import { ListingQuantityStepper } from '~/commerce/components/ListingQuantityStepper'
 import { BRAND_THEME, getShadowStyle } from '~/config/tokens'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { bottomBarPositionStyle } from '~/lib/layout/styles'
 import { chromeSurfaceStyle } from '~/lib/theme/surfaces'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -67,7 +68,14 @@ export function ListingMobileStickyBuyBar({
 }: ListingMobileStickyBuyBarProps) {
   const ui = useAppUi()
   const { mobileTabBarOffset } = useAppLayout()
+  const keyboardVisible = useKeyboardVisible()
   const isNative = Platform.OS !== 'web'
+  // Native tabs sit in-flow under the page, so the bar pins to the page bottom.
+  // Web tabs overlay the page, so the bar still clears `mobileTabBarOffset`.
+  const stickyBottomOffset = isNative ? 0 : mobileTabBarOffset
+
+  // Keep the field being typed in clear of this bar.
+  if (keyboardVisible) return null
 
   return (
     <YStack
@@ -80,7 +88,7 @@ export function ListingMobileStickyBuyBar({
       borderTopColor={ui.borderSubtle}
       gap="$2"
       style={{
-        ...bottomBarPositionStyle(isNative ? 0 : mobileTabBarOffset),
+        ...bottomBarPositionStyle(stickyBottomOffset),
         ...getShadowStyle('md'),
         ...chromeSurfaceStyle(ui),
         ...(Platform.OS === 'web'

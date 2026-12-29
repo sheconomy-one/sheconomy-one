@@ -113,9 +113,9 @@ describe('meeting stage tracks', () => {
     expect(result.stageTracks).toHaveLength(3)
     expect(result.filmstripTracks).toEqual([])
     expect(result.stageTracks.map((item) => item.participant.identity)).toEqual([
+      'local',
       'remote-1',
       'remote-2',
-      'local',
     ])
   })
 
@@ -160,13 +160,13 @@ describe('meeting stage tracks', () => {
     )
 
     expect(result.stageTracks.map((item) => item.participant.name)).toEqual([
+      'Zara',
       'Ben',
       'Amy',
       'Cara',
       'Dev',
       'Eve',
       'mia',
-      'Zara',
     ])
     expect(nextActive.stageTracks.map((item) => item.participant.name)).toEqual(
       result.stageTracks.map((item) => item.participant.name),
@@ -187,11 +187,12 @@ describe('meeting stage tracks', () => {
       'remote-speaker',
       { pinnedIdentities: ['remote-pinned'] },
     )
-    expect(result.stageTracks[0]).toBe(pinned)
+    expect(result.stageTracks[0]).toBe(local)
+    expect(result.stageTracks[1]).toBe(pinned)
     expect(withSpeaker.stageTracks.map((item) => item.participant.identity)).toEqual([
+      'local',
       'remote-pinned',
       'remote-speaker',
-      'local',
     ])
   })
 
@@ -218,10 +219,10 @@ describe('meeting stage tracks', () => {
     )
 
     expect(result.stageTracks.map((item) => item.participant.identity)).toEqual([
+      'local',
       'remote-on',
       'remote-off',
       'remote-speaking',
-      'local',
     ])
   })
 
@@ -256,6 +257,28 @@ describe('meeting stage tracks', () => {
     expect(result.pipTrack).toBeNull()
   })
 
+  it('floats self-view over the gallery like one-on-one view', () => {
+    const localCamera = track('local', 'camera')
+    const remoteCamera = track('remote', 'camera')
+    const secondRemote = track('remote-2', 'camera')
+    const result = composeMeetingStageTracks(
+      [localCamera, remoteCamera, secondRemote],
+      'local',
+      'gallery',
+      null,
+      { floatSelfInGallery: true },
+    )
+    expect(result.pipTrack).toBe(localCamera)
+    expect(result.stageTracks).toEqual([remoteCamera, secondRemote])
+    expect(result.cameraTiles).toBe(3)
+
+    const alone = composeMeetingStageTracks([localCamera], 'local', 'gallery', null, {
+      floatSelfInGallery: true,
+    })
+    expect(alone.stageTracks).toEqual([localCamera])
+    expect(alone.pipTrack).toBeNull()
+  })
+
   it('gallery shows every camera as a tile, including 1:1 side by side', () => {
     const localCamera = track('local', 'camera')
     const remoteCamera = track('remote', 'camera')
@@ -267,6 +290,7 @@ describe('meeting stage tracks', () => {
 
     const oneOnOne = composeMeetingStageTracks([localCamera, remoteCamera], 'local', 'gallery')
     expect(oneOnOne.stageTracks).toHaveLength(2)
+    expect(oneOnOne.stageTracks[0]).toBe(localCamera)
     expect(oneOnOne.pipTrack).toBeNull()
 
     const group = composeMeetingStageTracks(
@@ -275,6 +299,7 @@ describe('meeting stage tracks', () => {
       'gallery',
     )
     expect(group.stageTracks).toHaveLength(3)
+    expect(group.stageTracks[0]).toBe(localCamera)
     expect(group.pipTrack).toBeNull()
   })
 

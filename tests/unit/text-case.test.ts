@@ -28,6 +28,8 @@ describe('toTitleCase', () => {
     ['cotton kurta 3XL with 200g pouch', 'Cotton Kurta 3XL with 200g Pouch'],
     ['iPhone cover', 'iPhone Cover'],
     ['HANDMADE LED LAMP', 'Handmade LED Lamp'],
+    ['sheconomy test account', 'SHEconomy Test Account'],
+    ['SHECONOMY STORE', 'SHEconomy Store'],
   ])('%s → %s', (input, expected) => {
     expect(toTitleCase(input)).toBe(expected)
   })

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import { ListingCard } from '~/commerce/components/ListingCard'
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
@@ -36,9 +37,11 @@ export function SponsoredListingCard({
   fill = true,
 }: SponsoredListingCardProps) {
   const ui = useAppUi()
-  const { ref, inView } = useInView({ threshold: 0.5 })
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [hidden, setHidden] = useState(false)
+  const [, setRecordedId] = useState<string | null>(null)
+  const recorded = recordedImpressions.has(item.ad.creative_id)
+  const { ref, inView } = useInView({ threshold: 0.5, enabled: !hidden && !recorded })
 
   useEffect(() => {
     if (!inView || hidden || recordedImpressions.has(item.ad.creative_id)) {
@@ -48,6 +51,7 @@ export function SponsoredListingCard({
     }
     timerRef.current = setTimeout(() => {
       recordedImpressions.add(item.ad.creative_id)
+      setRecordedId(item.ad.creative_id)
       onImpression(item)
       timerRef.current = null
     }, 1000)
@@ -61,13 +65,21 @@ export function SponsoredListingCard({
 
   return (
     <YStack
-      ref={ref}
+      ref={Platform.OS === 'web' ? ref : undefined}
       width="100%"
       gap="$2"
       onPress={() => onClick(item)}
       accessibilityLabel={`Sponsored ${item.kind}`}
       testID={`sponsored-${item.kind}-${item.entityId}`}
     >
+      {Platform.OS !== 'web' ? (
+        <View
+          ref={ref as never}
+          collapsable={false}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       <XStack alignItems="center" justifyContent="space-between" gap="$2" minHeight={22}>
         <Text fontSize={11} fontWeight="800" color={ui.textSecondary}>
           Sponsored

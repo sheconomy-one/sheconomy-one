@@ -1,5 +1,6 @@
 import { Children, type ReactNode, useEffect } from 'react'
 import { Platform, type StyleProp, type ViewStyle } from 'react-native'
+import { useAppLayout } from '~/hooks/useAppLayout'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 import { XStack, YStack } from '~/components/ui/chrome'
@@ -29,6 +30,13 @@ export function blogCardColumnWidth(isDesktop: boolean, isTablet: boolean): stri
   if (cols === 1) return '100%'
   const gaps = GAP * (cols - 1)
   return `calc((100% - ${gaps}px) / ${cols})`
+}
+
+/** Featured article sits side by side on desktop and large native tablets. */
+export function useBlogFeaturedRow(): boolean {
+  const { isDesktop, isNative } = useAppLayout()
+  const { width } = useStableWindowDimensions()
+  return isDesktop || (isNative && width >= 980)
 }
 
 function ensureGridCss() {
@@ -80,16 +88,29 @@ export function BlogPostsGrid({ children }: { children: ReactNode }) {
   }
 
   const cols = blogGridColumns(width)
-  const cardWidth =
-    cols === 1 ? '100%' : (`calc((100% - ${GAP * (cols - 1)}px) / ${cols})` as const)
+  if (cols === 1) {
+    return (
+      <YStack gap={GAP} width="100%">
+        {children}
+      </YStack>
+    )
+  }
 
+  // Yoga has no calc(), so each slot takes a percentage and pads its own gutter.
+  const slotWidth = `${Math.floor(10000 / cols) / 100}%` as const
   return (
-    <XStack gap={GAP} flexWrap="wrap" width="100%" alignItems="stretch">
+    <XStack
+      flexWrap="wrap"
+      alignItems="stretch"
+      rowGap={GAP}
+      marginHorizontal={-GAP / 2}
+      alignSelf="stretch"
+    >
       {Children.map(children, (child) => (
         <YStack
-          width={cardWidth as any}
+          width={slotWidth}
           flexShrink={0}
-          maxWidth="100%"
+          paddingHorizontal={GAP / 2}
           style={{ minWidth: 0 } as StyleProp<ViewStyle>}
         >
           {child}

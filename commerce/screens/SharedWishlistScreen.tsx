@@ -102,6 +102,7 @@ export function SharedWishlistScreen({ token }: SharedWishlistScreenProps) {
         ) : (
           <>
             <ListingBrowseView
+              keepAll
               title="Saved picks"
               subtitle={`${items.length} listing${items.length === 1 ? '' : 's'} on this list`}
               items={items}

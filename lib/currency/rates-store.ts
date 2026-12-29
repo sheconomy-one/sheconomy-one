@@ -46,6 +46,8 @@ export function setExchangeRateTableMemory(table: ExchangeRateTable | null) {
   if (typeof window === 'undefined') {
     if (table) {
       ;(globalThis as Record<string, unknown>).__sheconomyExchangeRates = table
+    } else {
+      delete (globalThis as Record<string, unknown>).__sheconomyExchangeRates
     }
   }
   notify()

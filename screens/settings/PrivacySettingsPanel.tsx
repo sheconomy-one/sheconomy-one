@@ -264,7 +264,11 @@ export function PrivacySettingsPanel() {
           <PreferenceRow
             icon={Icons.Activity}
             title="External analytics"
-            subtitle="Allow third-party analytics and advertising pixels. No external analytics load when off."
+            subtitle={
+              Platform.OS === 'web'
+                ? 'Allow advertising pixels and session-recording tools. Basic site usage analytics stays on.'
+                : 'Allow third-party analytics and advertising pixels. No external analytics load when off.'
+            }
             checked={adPreferences.externalAnalytics}
             disabled={adPreferencesLoading || savingAdPreference !== null}
             onCheckedChange={(next) => {

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform } from 'react-native'
-import { useRouter } from 'one'
+import { BackHandler, Platform } from 'react-native'
+import { usePathname } from 'one'
+
+import { closeActiveCall } from '~/chat/lib/active-call'
+import { endNativeIncomingCall, markNativeIncomingCallActive } from '~/chat/lib/native-incoming-call'
+import { useAppBackNavigation } from '~/hooks/useAppBackNavigation'
+import { hasOpenOverlay } from '~/hooks/useOverlayDismiss'
 
 import type { CallType } from '~/chat/lib/calls'
 import {
@@ -34,13 +39,19 @@ import {
 import type { Meeting } from '~/co-work/lib/types'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { chatRoutes } from '~/lib/routes'
+import { chatRoutes, isChatCallPath } from '~/lib/routes'
 import { supportsMeetingVideo } from '~/lib/platform/capabilities'
 import { meetingViewportStyle } from '~/lib/platform/viewport'
 import { brandColors } from '~/config/brand-colors'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase/client'
-import { minimizeGlobalSession, enterGlobalSessionPip } from '~/lib/session/global-session'
+import {
+  clearGlobalSession,
+  enterGlobalSessionPip,
+  minimizeGlobalSession,
+  peekGlobalSession,
+  useGlobalSession,
+} from '~/lib/session/global-session'
 import { useRegisterGlobalSession } from '~/lib/session/useRegisterGlobalSession'
 import {
   detectSessionPipCapabilities,
@@ -70,8 +81,18 @@ function formatDuration(totalSeconds: number) {
 }
 
 export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: ChatCallScreenProps) {
-  const router = useRouter()
+  const pathname = usePathname()
+  const onCallRoute = isChatCallPath(pathname ?? '')
+  const onCallRouteRef = useRef(onCallRoute)
+  onCallRouteRef.current = onCallRoute
+  const { goBack } = useAppBackNavigation()
+  const goBackRef = useRef(goBack)
+  goBackRef.current = goBack
+  const leaveRoute = useCallback(() => {
+    if (onCallRouteRef.current) goBackRef.current()
+  }, [])
   const { user, profile, isAuthenticated, isLoading } = useProfile()
+  const userId = user?.id
   const { safeTop, safeBottom } = useAppLayout()
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -103,13 +124,15 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
       if (row.status !== 'ringing') {
         setAwaitingAnswer(false)
       }
-      void fetchCallerProfile(row.callerId).then((caller) => {
-        if (!cancelled) {
-          setRingerName(caller.name)
-          setRingerAvatar(caller.avatarUrl)
-        }
-      })
-    })
+      void fetchCallerProfile(row.callerId)
+        .then((caller) => {
+          if (!cancelled) {
+            setRingerName(caller.name)
+            setRingerAvatar(caller.avatarUrl)
+          }
+        })
+        .catch(() => {})
+    }).catch(() => {})
     return () => {
       cancelled = true
     }
@@ -163,14 +186,14 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
   }, [code])
 
   useEffect(() => {
-    if (!meeting || !user || awaitingAnswer) return
+    if (!meeting || !userId || awaitingAnswer) return
     let cancelled = false
     async function join() {
       try {
         await joinMeetingParticipant(
           meeting!.id,
-          user!.id,
-          meeting!.host_id === user!.id,
+          userId!,
+          meeting!.host_id === userId,
           false,
           meetingSessionIdRef.current,
           profile?.full_name || profile?.username || 'Guest',
@@ -185,7 +208,9 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
     return () => {
       cancelled = true
     }
-  }, [awaitingAnswer, meeting, profile?.full_name, profile?.username, user])
+    // Joining once per call; a late profile load must not rejoin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingAnswer, meeting, userId])
 
   useEffect(() => {
     if (!joined) return
@@ -195,6 +220,13 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
     }, 1000)
     return () => clearInterval(timer)
   }, [joined])
+
+  const finish = useCallback(() => {
+    if (callId) endNativeIncomingCall(callId)
+    clearGlobalSession(code)
+    leaveRoute()
+    closeActiveCall(code)
+  }, [callId, code, leaveRoute])
 
   useEffect(() => {
     if (!callId) return
@@ -210,8 +242,9 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
             updated.status === 'declined' ||
             updated.status === 'missed'
           ) {
+            if (hungUpRef.current) return
             hungUpRef.current = true
-            router.push(chatRoutes.home)
+            finish()
           }
         },
       )
@@ -219,7 +252,7 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [callId, router])
+  }, [callId, finish])
 
   const hangUp = useCallback(async () => {
     if (hungUpRef.current) return
@@ -239,8 +272,52 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
     } catch {
       // Best-effort hangup — still leave the UI.
     }
-    router.push(chatRoutes.home)
-  }, [callId, meeting, router, user])
+    finish()
+  }, [callId, finish, meeting, user])
+
+  // Leaving the call route keeps a live call in the bubble and drops a pending one.
+  const wasOnRouteRef = useRef(onCallRoute)
+  useEffect(() => {
+    const left = wasOnRouteRef.current && !onCallRoute
+    wasOnRouteRef.current = onCallRoute
+    if (!left || hungUpRef.current) return
+    const session = peekGlobalSession()
+    if (session?.kind === 'call') {
+      if (session.presentation === 'fullscreen') minimizeGlobalSession()
+      return
+    }
+    if (awaitingAnswer || error) {
+      hungUpRef.current = true
+      closeActiveCall(code)
+      return
+    }
+    void hangUp()
+  }, [awaitingAnswer, code, error, hangUp, onCallRoute])
+
+  const session = useGlobalSession()
+  const live = session?.kind === 'call'
+  const fullscreen = !live || session.presentation === 'fullscreen'
+  const wasFullscreenRef = useRef(fullscreen)
+  useEffect(() => {
+    const collapsedNow = wasFullscreenRef.current && !fullscreen
+    wasFullscreenRef.current = fullscreen
+    if (collapsedNow && !hungUpRef.current) leaveRoute()
+  }, [fullscreen, leaveRoute])
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !fullscreen || awaitingAnswer) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (hasOpenOverlay()) return false
+      if (peekGlobalSession()?.kind === 'call') {
+        minimizeGlobalSession()
+      } else if (error) {
+        finish()
+      } else {
+        void hangUp()
+      }
+      return true
+    })
+    return () => sub.remove()
+  }, [awaitingAnswer, error, finish, fullscreen, hangUp])
 
   if (isLoading && !user) {
     return (
@@ -271,7 +348,10 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
         onAccept={() => {
           void (async () => {
             try {
-              if (callId) await updateCallStatus(callId, 'active')
+              if (callId) {
+                markNativeIncomingCallActive(callId)
+                await updateCallStatus(callId, 'active')
+              }
               setAwaitingAnswer(false)
             } catch {
               setAwaitingAnswer(false)
@@ -279,13 +359,15 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
           })()
         }}
         onDecline={() => {
+          if (hungUpRef.current) return
+          hungUpRef.current = true
           void (async () => {
             try {
               if (callId) await updateCallStatus(callId, 'declined')
             } catch {
               // ignore
             }
-            router.push(chatRoutes.home)
+            finish()
           })()
         }}
       />
@@ -299,21 +381,49 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
         <Text color="#c9b6c1" marginTop="$3">
           Connecting…
         </Text>
+        <Text
+          color={DECLINE}
+          fontWeight="700"
+          cursor="pointer"
+          padding="$3"
+          onPress={() => {
+            hungUpRef.current = true
+            if (callId) void updateCallStatus(callId, 'ended').catch(() => {})
+            finish()
+          }}
+        >
+          Cancel
+        </Text>
       </ScreenCenter>
     )
   }
 
-  if (error || !meeting) {
+  const unsupported = !supportsMeetingVideo()
+  if (error || !meeting || !meeting.room_id || unsupported) {
+    const message = error
+      ? error
+      : !meeting
+        ? 'Call unavailable'
+        : unsupported
+          ? 'This browser cannot make calls. Open SHEconomy in a supported browser or the app.'
+          : 'This call is not ready. Try calling again.'
     return (
       <ScreenCenter backgroundColor={SURFACE} padding="$6" gap="$3">
         <Text color="#f2385a" fontWeight="700" textAlign="center">
-          {error ?? 'Call unavailable'}
+          {message}
         </Text>
         <Text
           color={ACCEPT}
           fontWeight="700"
           cursor="pointer"
-          onPress={() => router.push(chatRoutes.home)}
+          padding="$2"
+          onPress={() => {
+            if (meeting) void hangUp()
+            else {
+              hungUpRef.current = true
+              finish()
+            }
+          }}
         >
           Back to chats
         </Text>
@@ -321,22 +431,13 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
     )
   }
 
-  if (!supportsMeetingVideo()) {
+  if (!joined) {
     return (
-      <ScreenCenter backgroundColor={SURFACE} padding="$6" gap="$3">
-        <Text color="#fff" textAlign="center">
-          Allow microphone{resolvedCallType === 'video' ? ' and camera' : ''} access to continue this call.
-        </Text>
-      </ScreenCenter>
-    )
-  }
-
-  if (!joined || !meeting.room_id) {
-    return (
-      <ScreenCenter backgroundColor={SURFACE}>
+      <ScreenCenter backgroundColor={SURFACE} gap="$3">
         <Spinner size="large" color={ACCEPT} />
-        <Text color="#c9b6c1" marginTop="$3">
-          Joining call…
+        <Text color="#c9b6c1">Joining call…</Text>
+        <Text color={DECLINE} fontWeight="700" cursor="pointer" padding="$2" onPress={() => void hangUp()}>
+          Cancel
         </Text>
       </ScreenCenter>
     )
@@ -402,7 +503,6 @@ function ChatCallConnected({
   onHangUp: () => void
 }) {
   const toast = useAppToast()
-  const router = useRouter()
 
   const minimizeCall = useCallback(() => {
     // Keep the call on GlobalSession mini-player only. Opening InstantMeetingHost
@@ -412,8 +512,7 @@ function ChatCallConnected({
       tone: 'success',
       message: meetingBrowsingMinimizedNotice('call'),
     })
-    router.push(chatRoutes.home)
-  }, [router, toast])
+  }, [toast])
 
   const enterCallPip = useCallback(() => {
     const caps = detectSessionPipCapabilities()
@@ -437,6 +536,7 @@ function ChatCallConnected({
     kind: 'call',
     code,
     title: peerName,
+    avatarUrl: peerAvatar,
     subtitle: callType === 'video' ? 'Video call' : 'Voice call',
     maximizeHref: String(chatRoutes.call(code, { type: callType })),
     media: {
@@ -468,8 +568,12 @@ function ChatCallConnected({
       safeBottom={safeBottom}
       callMedia={callMedia}
       onHangUp={onHangUp}
-      onMinimize={minimizeCall}
-      onPictureInPicture={enterCallPip}
+      onMinimize={callMedia ? minimizeCall : undefined}
+      onPictureInPicture={
+        callMedia && callType === 'video' && detectSessionPipCapabilities().supported
+          ? enterCallPip
+          : undefined
+      }
     />
   )
 }
@@ -503,7 +607,7 @@ function ChatCallOverlay({
 
   return (
     <YStack
-      position={Platform.OS === 'web' ? ('fixed' as never) : 'absolute'}
+      position="absolute"
       top={0}
       left={0}
       right={0}
@@ -527,7 +631,7 @@ function ChatCallOverlay({
         </Text>
       </YStack>
 
-      {callType === 'audio' || cameraOff ? (
+      {callMedia && (callType === 'audio' || cameraOff) ? (
         <YStack flex={1} alignItems="center" justifyContent="center" pointerEvents="none">
           <Avatar size="$10" name={peerName} src={peerAvatar ?? undefined} />
         </YStack>
@@ -539,9 +643,10 @@ function ChatCallOverlay({
         alignSelf="center"
         alignItems="center"
         justifyContent="center"
-        gap={22}
+        gap={14}
+        flexWrap="wrap"
         width="100%"
-        maxWidth={360}
+        maxWidth={420}
         pointerEvents="auto"
       >
         <CallControlButton
@@ -552,27 +657,20 @@ function ChatCallOverlay({
           {muted ? <Icons.MicOff size={24} color="#fff" /> : <Icons.Mic size={24} color="#fff" />}
         </CallControlButton>
 
-        <CallControlButton
-          label={
-            Platform.OS === 'web'
-              ? 'Speaker'
-              : callMedia?.speakerOn
-                ? 'Speaker'
-                : 'Phone'
-          }
-          color={callMedia?.speakerOn || Platform.OS === 'web' ? ACCEPT : MUTED}
-          onPress={() => {
-            // Web has no earpiece route — output is OS/browser managed.
-            if (Platform.OS === 'web') return
-            void callMedia?.toggleSpeaker()
-          }}
-        >
-          {callMedia?.speakerOn || Platform.OS === 'web' ? (
-            <Icons.Volume2 size={24} color="#fff" />
-          ) : (
-            <Icons.Phone size={24} color="#fff" />
-          )}
-        </CallControlButton>
+        {/* Web has no earpiece route — output is OS/browser managed. */}
+        {Platform.OS === 'web' ? null : (
+          <CallControlButton
+            label={callMedia?.speakerOn ? 'Speaker' : 'Phone'}
+            color={callMedia?.speakerOn ? ACCEPT : MUTED}
+            onPress={() => void callMedia?.toggleSpeaker()}
+          >
+            {callMedia?.speakerOn ? (
+              <Icons.Volume2 size={24} color="#fff" />
+            ) : (
+              <Icons.Phone size={24} color="#fff" />
+            )}
+          </CallControlButton>
+        )}
 
         {showVideoChrome ? (
           <CallControlButton

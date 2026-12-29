@@ -100,6 +100,8 @@ export function LocationAssistActions({ onResolved, disabled }: LocationAssistAc
       }
 
       await resolveFromCoords(position.coords)
+    } catch {
+      setError('Could not get your location.')
     } finally {
       setBusy(false)
     }
@@ -122,6 +124,7 @@ export function LocationAssistActions({ onResolved, disabled }: LocationAssistAc
           backgroundColor={ui.surface}
           cursor={disabled || busy ? 'default' : 'pointer'}
           opacity={disabled ? 0.55 : 1}
+          role="button"
           onPress={() => void handleCurrentLocation()}
         >
           {busy ? (
@@ -148,6 +151,7 @@ export function LocationAssistActions({ onResolved, disabled }: LocationAssistAc
           backgroundColor={ui.surface}
           cursor={disabled ? 'default' : 'pointer'}
           opacity={disabled ? 0.55 : 1}
+          role="button"
           onPress={() => {
             if (!disabled) {
               setMapCoords(sharedLocation?.coords ?? mapCoords)

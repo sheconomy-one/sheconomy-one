@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/chrome'
 import { BrandLogo } from '~/components/brand/BrandLogo'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { usePagerScrollGuard } from '~/hooks/usePagerScrollGuard'
 import { BRAND_NAME } from '~/config/brand'
 
 type AuthOnboardingProps = {
@@ -59,6 +60,7 @@ export function AuthOnboarding({ onFinish, variant = 'auth', returnTo }: AuthOnb
   const [activeIndex, setActiveIndex] = useState(0)
   const [viewportWidth, setViewportWidth] = useState(0)
   const scrollRef = useRef<ScrollView>(null)
+  const guard = usePagerScrollGuard()
 
   const isLast = activeIndex >= slides.length - 1
 
@@ -66,14 +68,15 @@ export function AuthOnboarding({ onFinish, variant = 'auth', returnTo }: AuthOnb
     (index: number) => {
       if (!viewportWidth || slides.length === 0) return
       const next = Math.max(0, Math.min(index, slides.length - 1))
+      guard.begin(next * viewportWidth)
       scrollRef.current?.scrollTo({ x: next * viewportWidth, animated: true })
       setActiveIndex(next)
     },
-    [slides.length, viewportWidth],
+    [guard, slides.length, viewportWidth],
   )
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (!viewportWidth) return
+    if (!viewportWidth || guard.isTransitioning(event.nativeEvent.contentOffset.x)) return
     const index = Math.round(event.nativeEvent.contentOffset.x / viewportWidth)
     if (index !== activeIndex && index >= 0 && index < slides.length) {
       setActiveIndex(index)
@@ -171,6 +174,7 @@ export function AuthOnboarding({ onFinish, variant = 'auth', returnTo }: AuthOnb
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onScroll={handleScroll}
+          onScrollBeginDrag={guard.release}
           scrollEventThrottle={16}
           decelerationRate="fast"
           width="100%"

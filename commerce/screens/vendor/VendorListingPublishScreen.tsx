@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'one'
 
 import { ListingPublishErrorBoundary } from '~/commerce/components/ListingPublishErrorBoundary'
@@ -11,7 +12,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { APP_LAYOUT } from '~/lib/layout/constants'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { loadAttributes } from '~/lib/listing/listing-attributes.store'
 import { loadImages } from '~/lib/listing/listing-images.store'
 import { loadMaterials } from '~/lib/listing/listing-materials.store'
@@ -107,8 +108,14 @@ function VendorListingPublishContent() {
   const router = useRouter()
   const toast = useAppToast()
   const dispatch = useAppDispatch()
-  const { isDesktop, safeBottom } = useAppLayout()
-  const footerSafeBottom = isDesktop ? safeBottom : safeBottom + APP_LAYOUT.mobileTabBarHeight
+  const { isDesktop, safeBottom, mobileTabBarOffset } = useAppLayout()
+  const keyboardVisible = useKeyboardVisible()
+  // Native shell already ends above the dock; mobile web overlays it.
+  const footerSafeBottom = isDesktop
+    ? safeBottom
+    : Platform.OS === 'web' && !keyboardVisible
+      ? mobileTabBarOffset
+      : 0
   const params = useLocalSearchParams<{ id?: string }>()
 
   const editListingId = typeof params.id === 'string' ? params.id : undefined

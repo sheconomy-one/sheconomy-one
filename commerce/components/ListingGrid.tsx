@@ -2,10 +2,8 @@ import { useEffect, useMemo, type CSSProperties } from 'react'
 import { Platform } from 'react-native'
 
 import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
-import { IdleMount } from '~/components/IdleMount'
-import { ViewportMount } from '~/components/ViewportMount'
-import { XStack, YStack } from '~/components/ui/chrome'
-import { shouldSkipBackgroundPrefetch } from '~/lib/connectivity/network-quality'
+import { XStack } from '~/components/ui/chrome'
+import { useDeferredReveal } from '~/hooks/useDeferredReveal'
 import { useOptionalMarketplacePersonalization } from '~/commerce/context/MarketplacePersonalizationContext'
 import { hasListingImages } from '~/lib/listing-images'
 import type { ListingSummary } from '~/lib/supabase/commerce'
@@ -22,6 +20,8 @@ type ListingGridProps = {
   columns?: 2 | 3 | 4 | 5 | 6
   compact?: boolean
   personalize?: boolean
+  /** Saved collections: show every listing in the given order. */
+  keepAll?: boolean
   showQuickAdd?: boolean
   /**
    * How many organic cards (from the start) get LCP-priority images.
@@ -83,6 +83,7 @@ export function ListingGrid({
   columns = 5,
   compact,
   personalize = true,
+  keepAll = false,
   showQuickAdd,
   priorityCount = 0,
   firstPaintCount,
@@ -91,15 +92,17 @@ export function ListingGrid({
   onSponsoredEvent,
 }: ListingGridProps) {
   const marketplace = useOptionalMarketplacePersonalization()
+  const { revealed, placeholderRef } = useDeferredReveal(!!firstPaintCount)
 
   const visibleListings = useMemo(() => {
+    if (keepAll) return listings
     const filtered = listings.filter((listing) =>
       hasListingImages(listing.image_urls, listing.image_url),
     )
 
     if (!personalize || !marketplace) return filtered
     return marketplace.personalizeListings(filtered, { sort: true })
-  }, [listings, marketplace, personalize])
+  }, [keepAll, listings, marketplace, personalize])
 
   useEffect(() => {
     prefetchListingCardImages(visibleListings)
@@ -172,28 +175,15 @@ export function ListingGrid({
       <div data-listing-grid="true" style={gridStyle}>
         {firstPaint.map(renderEntry)}
         {rest.length > 0 ? (
-          <div style={{ gridColumn: '1 / -1', width: '100%' }}>
-            {shouldSkipBackgroundPrefetch() ? (
-              <ViewportMount
-                rootMargin="480px"
-                minHeight={Math.ceil(rest.length / 2) * 280}
-                fallback={<YStack width="100%" minHeight={Math.ceil(rest.length / 2) * 280} />}
-              >
-                <div data-listing-grid="true" style={gridStyle}>
-                  {rest.map(renderEntry)}
-                </div>
-              </ViewportMount>
-            ) : (
-              <IdleMount
-                timeoutMs={600}
-                fallback={<YStack width="100%" minHeight={Math.ceil(rest.length / 2) * 280} />}
-              >
-                <div data-listing-grid="true" style={gridStyle}>
-                  {rest.map(renderEntry)}
-                </div>
-              </IdleMount>
-            )}
-          </div>
+          revealed ? (
+            rest.map(renderEntry)
+          ) : (
+            <div
+              ref={placeholderRef}
+              data-grid-placeholder="true"
+              style={{ gridColumn: '1 / -1', width: '100%', minHeight: Math.ceil(rest.length / 2) * 280 }}
+            />
+          )
         ) : null}
       </div>
     )

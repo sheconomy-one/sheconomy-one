@@ -90,6 +90,8 @@ describe('SHERPA result copy and expiry', () => {
     caps.state = 'COMPLETED'
     caps.result = { tools: ['cart.view', 'cart.add', 'wishlist.view', 'order.track', 'shop.create', 'shop.update', 'profile.view', 'coupon.list', 'search.listings'] }
     expect(formatSherpaResult(caps)).toContain('9 actions')
+    expect(formatSherpaResult(caps)).not.toContain('cart.view')
+    expect(formatSherpaResult(caps)).toMatch(/cart|order|shop/i)
 
     const empty = createSherpaWorkflow({ userId: 'user-1', tool: 'order.track' })
     empty.state = 'COMPLETED'

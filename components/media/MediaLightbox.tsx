@@ -54,6 +54,7 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
   const [scale, setScale] = useState(1)
   const zoomedRef = useRef(false)
   const zoomRef = useRef<ZoomableImageHandle>(null)
+  const [stage, setStage] = useState({ width: 0, height: 0 })
 
   useEffect(() => {
     if (!open) return
@@ -85,10 +86,6 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
   useEffect(() => {
     if (!open || Platform.OS !== 'web') return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onOpenChange(false)
-        return
-      }
       if (event.key === '=' || event.key === '+') {
         event.preventDefault()
         zoomRef.current?.zoomIn()
@@ -109,12 +106,13 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onOpenChange, goTo, index])
+  }, [open, goTo, index])
 
   if (!open || !slides.length) return null
 
   const slide = slides[index]
-  const safeAreaTop = Platform.OS === 'ios' ? 54 : Platform.OS === 'android' ? 28 : 16
+  const stageWidth = stage.width || windowWidth
+  const stageHeight = stage.height || Math.max(windowHeight - 200, 240)
   const canZoomIn = scale < IMAGE_ZOOM_MAX - 0.02
   const canZoomOut = scale > IMAGE_ZOOM_MIN + 0.02
 
@@ -125,9 +123,20 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
       title="Media"
       showHandle
       scrollable={false}
+      fillBody
     >
-      <View style={[styles.root, { minHeight: Math.max(windowHeight - 140, 360) }]} accessibilityViewIsModal>
-        <View style={[styles.stage, { width: windowWidth, height: windowHeight }]}>
+      <View
+        style={styles.root}
+        accessibilityViewIsModal
+        onLayout={(event) => {
+          const width = Math.round(event.nativeEvent.layout.width)
+          const height = Math.round(event.nativeEvent.layout.height)
+          if (width > 0 && height > 0 && (width !== stage.width || height !== stage.height)) {
+            setStage({ width, height })
+          }
+        }}
+      >
+        <View style={styles.stage}>
           {slide?.kind === 'image' ? (
             <ZoomableImage
               key={`${slide.url}-${index}`}
@@ -143,8 +152,8 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
           ) : slide ? (
             <PostMediaSlide
               item={slide}
-              width={windowWidth}
-              height={windowHeight}
+              width={stageWidth}
+              height={stageHeight}
               fit="contain"
               autoplayInView
             />
@@ -154,7 +163,7 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
         {chromeVisible ? (
           <XStack
             position="absolute"
-            top={safeAreaTop}
+            top={12}
             left={16}
             right={16}
             zIndex={30}
@@ -183,7 +192,7 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
         {chromeVisible && slide?.kind === 'image' ? (
           <XStack
             position="absolute"
-            bottom={Platform.OS === 'web' ? 28 : 48}
+            bottom={16}
             alignSelf="center"
             left={0}
             right={0}
@@ -258,7 +267,7 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
         {chromeVisible && slides.length > 1 && slide?.kind !== 'image' ? (
           <XStack
             position="absolute"
-            bottom={Platform.OS === 'web' ? 28 : 40}
+            bottom={16}
             left={0}
             right={0}
             justifyContent="center"
@@ -285,6 +294,10 @@ export function MediaLightbox({ items, open, onOpenChange, initialIndex = 0 }: M
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    minHeight: 0,
+    width: '100%',
+    overflow: 'hidden',
+    borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.97)',
   },
   stage: {

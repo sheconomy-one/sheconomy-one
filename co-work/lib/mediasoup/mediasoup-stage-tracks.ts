@@ -114,9 +114,28 @@ export function withMediasoupRosterPlaceholders(
   if (roster.length === 0) return trackRefs
   const present = new Set(trackRefs.map((track) => track.participant.identity))
   const missing = roster.filter((person) => !present.has(person.identity))
-  if (missing.length === 0) return trackRefs
+  // The media server may not carry a profile photo; the meeting roster does.
+  const avatars = new Map(
+    roster.flatMap((person) => (person.avatarUrl ? [[person.identity, person.avatarUrl] as const] : [])),
+  )
+  const needsAvatar = (track: MediasoupTrackRef) =>
+    !track.participant.avatarUrl && avatars.has(track.participant.identity)
+  const filled = trackRefs.some(needsAvatar)
+    ? trackRefs.map((track) =>
+        needsAvatar(track)
+          ? {
+              ...track,
+              participant: {
+                ...track.participant,
+                avatarUrl: avatars.get(track.participant.identity) ?? null,
+              },
+            }
+          : track,
+      )
+    : trackRefs
+  if (missing.length === 0) return filled
   return [
-    ...trackRefs,
+    ...filled,
     ...missing.map(
       (person): MediasoupTrackRef => ({
         source: 'camera',

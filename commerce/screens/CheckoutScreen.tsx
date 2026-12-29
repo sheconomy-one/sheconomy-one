@@ -117,7 +117,7 @@ const SUMMARY_WIDTH = 320
 export function CheckoutScreen() {
   const c = useCommercePalette()
   const ui = useAppUi()
-  const { hasSideRails, mobileTabBarOffset } = useAppLayout()
+  const { hasSideRails } = useAppLayout()
   const { user, isAuthenticated, profile } = useProfile()
   const { formatMoney, convertMoney, preferredCurrency } = useFormatCurrency()
   const { cart, items: cartItems, isLoading, refresh, error: cartError, updateQuantity, removeItem } =
@@ -1289,7 +1289,7 @@ export function CheckoutScreen() {
           borderRadius={12}
           paddingBottom={
             showMobileBar
-              ? checkoutBarHeight + (Platform.OS === 'web' ? mobileTabBarOffset : 0) + 24
+              ? checkoutBarHeight + 24
               : undefined
           }
         >

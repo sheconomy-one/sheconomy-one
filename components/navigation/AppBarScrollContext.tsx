@@ -1,27 +1,53 @@
-import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useState, useSyncExternalStore } from 'react'
 
 import { YStack } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
 
-type AppBarScrollContextValue = {
-  scrollY: number
+type AppBarScrollStore = {
   setScrollY: (y: number) => void
+  getScrollY: () => number
+  subscribe: (listener: () => void) => () => void
 }
 
-const AppBarScrollContext = createContext<AppBarScrollContextValue | null>(null)
+function createStore(): AppBarScrollStore {
+  let scrollY = 0
+  const listeners = new Set<() => void>()
+  return {
+    getScrollY: () => scrollY,
+    setScrollY: (y) => {
+      if (y === scrollY) return
+      scrollY = y
+      listeners.forEach((listener) => listener())
+    },
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
 
-const noop = () => {}
+const fallbackStore: AppBarScrollStore = {
+  getScrollY: () => 0,
+  setScrollY: () => {},
+  subscribe: () => () => {},
+}
 
+const AppBarScrollContext = createContext<AppBarScrollStore>(fallbackStore)
+
+/**
+ * Scroll offset lives in a store so each scroll frame only reaches the
+ * subscribers that care, instead of re-rendering every page scroller.
+ */
 export function AppBarScrollProvider({ children }: { children: React.ReactNode }) {
-  const [scrollY, setScrollY] = useState(0)
-  const value = useMemo(() => ({ scrollY, setScrollY }), [scrollY])
+  const [store] = useState(createStore)
   const { isDesktopWeb } = useAppLayout()
   const useDocumentScroll = Platform.OS === 'web' && isDesktopWeb
 
   return (
-    <AppBarScrollContext.Provider value={value}>
+    <AppBarScrollContext.Provider value={store}>
       <YStack flex={useDocumentScroll ? undefined : 1} width="100%" maxWidth="100%">
         {children}
       </YStack>
@@ -30,9 +56,12 @@ export function AppBarScrollProvider({ children }: { children: React.ReactNode }
 }
 
 export function useAppBarScroll() {
-  const context = useContext(AppBarScrollContext)
-  if (!context) {
-    return { scrollY: 0, setScrollY: noop }
-  }
-  return context
+  return useContext(AppBarScrollContext)
+}
+
+/** Re-renders only when the offset crosses `threshold`. */
+export function useAppBarScrolledPast(threshold: number) {
+  const store = useContext(AppBarScrollContext)
+  const getSnapshot = useCallback(() => store.getScrollY() > threshold, [store, threshold])
+  return useSyncExternalStore(store.subscribe, getSnapshot, () => false)
 }

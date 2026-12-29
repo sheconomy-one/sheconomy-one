@@ -14,7 +14,9 @@ import type {
 function mapPermission(
   status: Contacts.PermissionStatus,
   canAskAgain?: boolean,
+  accessPrivileges?: Contacts.ContactsPermissionResponse['accessPrivileges'],
 ): ContactPermissionStatus {
+  if (accessPrivileges === 'limited') return 'limited'
   if (status === Contacts.PermissionStatus.GRANTED) return 'granted'
   if (status === 'limited' as Contacts.PermissionStatus) return 'limited'
   if (status === Contacts.PermissionStatus.DENIED) {
@@ -61,12 +63,12 @@ export const contactPickerService: ContactPickerService = {
 
   async getPermissionStatus() {
     const current = await Contacts.getPermissionsAsync()
-    return mapPermission(current.status, current.canAskAgain)
+    return mapPermission(current.status, current.canAskAgain, current.accessPrivileges)
   },
 
   async requestPermission() {
     const current = await Contacts.requestPermissionsAsync()
-    return mapPermission(current.status, current.canAskAgain)
+    return mapPermission(current.status, current.canAskAgain, current.accessPrivileges)
   },
 
   async openSystemSettings() {
@@ -74,6 +76,11 @@ export const contactPickerService: ContactPickerService = {
   },
 
   async pickContacts() {
+    // Android reads the picked contact from the contacts provider, which needs access first.
+    if (Platform.OS === 'android') {
+      const permission = await this.requestPermission()
+      if (permission !== 'granted' && permission !== 'limited') return []
+    }
     // Prefer one-shot system picker (no full address-book read).
     const viaPicker = await pickViaSystemPicker()
     if (viaPicker) return mergeSelectedContacts(viaPicker)

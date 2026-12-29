@@ -39,6 +39,7 @@ export type OrderAddressSummary = {
 
 export type OrderCustomerSummary = {
   full_name?: string | null
+  avatar_url?: string | null
   phone?: string | null
   email?: string | null
 }

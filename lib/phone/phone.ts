@@ -112,6 +112,31 @@ export function parseE164Phone(e164: string): { country: Country; nationalNumber
   return { country: match, nationalNumber: normalized.slice(match.dialCode.length) }
 }
 
+/**
+ * Parse a stored phone for editing. Legacy rows often keep bare national
+ * digits (`9876543210`), which must not be read as an international prefix.
+ */
+export function parseStoredPhone(
+  value: string,
+  fallbackCountry: Country = DEFAULT_COUNTRY,
+): { country: Country; nationalNumber: string } | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith('+') || trimmed.startsWith('00')) {
+    return parseE164Phone(normalizePhoneNumber(trimmed, fallbackCountry))
+  }
+  const digits = nationalDigits(trimmed)
+  if (!digits) return null
+  if (digits.length <= fallbackCountry.maxLength) {
+    return { country: fallbackCountry, nationalNumber: digits }
+  }
+  const national = digits.startsWith('0') ? digits.replace(/^0+/, '') : ''
+  if (national && national.length <= fallbackCountry.maxLength) {
+    return { country: fallbackCountry, nationalNumber: national }
+  }
+  return parseE164Phone(`+${digits}`)
+}
+
 export function isValidPhone(value: string, country: Country = DEFAULT_COUNTRY) {
   const trimmed = value.trim()
   if (!trimmed) return false

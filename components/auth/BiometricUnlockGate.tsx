@@ -34,6 +34,8 @@ export function BiometricUnlockGate({ children }: { children: React.ReactNode })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const userId = session?.user?.id ?? null
+
   const evaluate = useCallback(async () => {
     if (Platform.OS === 'web') {
       setChecking(false)
@@ -45,7 +47,7 @@ export function BiometricUnlockGate({ children }: { children: React.ReactNode })
     setChecking(true)
     const cap = await getBiometricCapability()
     setLabel(cap.label)
-    const need = await shouldRequireBiometricUnlock(!!session?.user)
+    const need = await shouldRequireBiometricUnlock(!!userId)
     setLocked(need)
     setChecking(false)
     if (need) {
@@ -53,18 +55,18 @@ export function BiometricUnlockGate({ children }: { children: React.ReactNode })
       if (result.success) setLocked(false)
       else setError(result.error)
     }
-  }, [isLoading, session?.user])
+  }, [isLoading, userId])
 
   useEffect(() => {
     void evaluate()
   }, [evaluate])
 
   useEffect(() => {
-    if (!session?.user) {
+    if (!isLoading && !userId) {
       void markBiometricUnlocked(false)
       setLocked(false)
     }
-  }, [session?.user])
+  }, [isLoading, userId])
 
   if (Platform.OS === 'web') return <>{children}</>
   if (locked && (checking || busy)) {

@@ -2,6 +2,14 @@
 
 ## This pass
 
+- SHErpa chat now prefers the live edge model for every turn, including guests.
+  The owned `/v1/assist` host stays the compatible fallback. Catalog template
+  replies are rejected so a buyer or seller question is answered as a conversation.
+- The same sheet covers buyer and seller features. Writes still need confirmation.
+  Payments, refunds, payouts, KYC, publish, and account deletion stay on the secure screens.
+
+## Previous pass
+
 - Audited the existing TypeScript action engine, 40 specialists, and owned host `/health`
 - Expanded the tool registry with real cart, wishlist, order tracking, coupon,
   inventory, price, shop description, profile, and capabilities operations

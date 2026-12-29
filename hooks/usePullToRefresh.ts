@@ -25,6 +25,8 @@ export function usePullToRefresh({ onRefresh, refreshing: refreshingProp }: UseP
     if (refreshingProp === undefined) setInternalRefreshing(true)
     try {
       await onRefresh()
+    } catch {
+      // The screen keeps its current content when a refresh fails.
     } finally {
       if (refreshingProp === undefined) setInternalRefreshing(false)
     }
@@ -46,12 +48,15 @@ export function usePullToRefresh({ onRefresh, refreshing: refreshingProp }: UseP
   const webPullHandlers =
     onRefresh && Platform.OS === 'web'
       ? {
-          onTouchStart: (event: { touches?: Array<{ clientY: number }> }) => {
+          onTouchStart: (event: {
+            touches?: Array<{ clientY: number }>
+            currentTarget?: { scrollTop?: number }
+          }) => {
             const y = event.touches?.[0]?.clientY
-            if (typeof y === 'number') {
-              pullStartY.current = y
-              pulling.current = false
-            }
+            pulling.current = false
+            // Only a pull that starts at the top counts as a refresh.
+            pullStartY.current =
+              typeof y === 'number' && (event.currentTarget?.scrollTop ?? 0) <= 0 ? y : null
           },
           onTouchMove: (event: {
             touches?: Array<{ clientY: number }>
@@ -61,14 +66,16 @@ export function usePullToRefresh({ onRefresh, refreshing: refreshingProp }: UseP
             const y = event.touches?.[0]?.clientY
             const scrollTop = event.currentTarget?.scrollTop ?? 0
             if (start == null || typeof y !== 'number') return
-            if (scrollTop <= 0 && y - start > 72) {
-              pulling.current = true
-            }
+            pulling.current = scrollTop <= 0 && y - start > 72
           },
           onTouchEnd: () => {
             if (pulling.current) {
               void runRefresh()
             }
+            pullStartY.current = null
+            pulling.current = false
+          },
+          onTouchCancel: () => {
             pullStartY.current = null
             pulling.current = false
           },

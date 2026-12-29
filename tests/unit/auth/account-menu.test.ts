@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('~/components/ui', () => {
+vi.mock('~/components/ui/chrome', () => {
   const Icon = () => null
   return {
     Icons: new Proxy({}, { get: () => Icon }),

@@ -6,6 +6,7 @@ import { useComposerState } from '~/community/lib/composer-store'
 import { Icons, YStack } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import {
   isAdminPath,
   isCartPath,
@@ -23,10 +24,12 @@ import { useAiAssistOptional } from '~/providers/ai-assist-context'
 
 /** Space to clear ChatListPane’s “new message” FAB (58px) + gap. */
 const CHAT_COMPOSE_FAB_CLEARANCE = 72
+/** Space to clear a conversation’s message composer and quick replies. */
+const CHAT_COMPOSER_CLEARANCE = 176
 
 /**
- * Floating entry for signed-in AI assistant — shared web / iOS / Android.
- * Sits above the mobile tab bar and bottom-right on desktop.
+ * Floating entry for the AI assistant on desktop and on screens without the
+ * mobile bottom dock. Docked screens open SHERPA from the bottom tab bar.
  * On the chat inbox list it stacks above the compose FAB so the two don’t overlap.
  * Hidden while composing a post so it cannot cover the Post button.
  */
@@ -38,6 +41,7 @@ export function AiAssistFab() {
   const { isDesktop, mobileTabBarOffset, safeRight, safeBottom } = useAppLayout()
   const instantMeeting = useInstantMeetingSession()
   const globalSession = useGlobalSession()
+  const keyboardVisible = useKeyboardVisible()
   const instantFullscreen =
     !!instantMeeting &&
     globalSession?.presentation !== 'minimized' &&
@@ -53,7 +57,8 @@ export function AiAssistFab() {
     isShopPath(pathname ?? '') ||
     isAdminPath(pathname ?? '') ||
     isCoWorkMeetingRoomPath(pathname ?? '') ||
-    instantFullscreen
+    instantFullscreen ||
+    keyboardVisible
   ) {
     return null
   }
@@ -64,11 +69,12 @@ export function AiAssistFab() {
   const stackAboveChatCompose =
     !isDesktop && isChatPath(pathname) && !isChatConversationPath(pathname)
 
-  const bottom =
-    (isDesktop
-      ? Math.max(safeBottom, 24)
-      : Math.max(mobileTabBarOffset + 12, safeBottom + 12)) +
-    (stackAboveChatCompose ? CHAT_COMPOSE_FAB_CLEARANCE : 0)
+  const bottom = isChatConversationPath(pathname)
+    ? safeBottom + CHAT_COMPOSER_CLEARANCE
+    : (isDesktop
+        ? Math.max(safeBottom, 24)
+        : Math.max(mobileTabBarOffset + 12, safeBottom + 12)) +
+      (stackAboveChatCompose ? CHAT_COMPOSE_FAB_CLEARANCE : 0)
   const right = Math.max(safeRight, 16)
 
   return (

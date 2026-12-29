@@ -93,12 +93,12 @@ function useIncomingRing(active: boolean) {
             osc.stop(ctx.currentTime + 0.35)
             window.setTimeout(beep, 900)
           }
-          void ctx.resume().then(beep)
+          void ctx.resume().then(beep).catch(() => {})
           webAudio = {
             ctx,
             stop: () => {
               stopped = true
-              void ctx.close()
+              void ctx.close().catch(() => {})
             },
           }
         }

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Platform, View } from 'react-native'
 import { usePathname } from 'one'
 
 import { YStack } from '~/components/ui/chrome'
+import { KeyboardAvoidedByParentContext } from '~/components/ui/ScrollView'
 import { InteractionMount } from '~/components/InteractionMount'
 import { AppAccessGate } from '~/components/auth/AppAccessGate'
 import { ScreenFill } from '~/components/layout/ScreenFill'
@@ -11,9 +12,8 @@ import { AppBarScrollProvider } from '~/components/navigation/AppBarScrollContex
 import { DesktopScrollTracker } from '~/components/navigation/DesktopScrollTracker'
 import { CommerceDesktopFooter } from '~/commerce/navigation/CommerceDesktopFooter'
 import { useAppLayout } from '~/hooks/useAppLayout'
-import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAuthScreen } from '~/hooks/useAuthScreen'
-import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
+import { useKeyboardBottomInset, useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import {
   isAdminPath,
   isChatConversationPath,
@@ -66,6 +66,11 @@ const GenderVerificationHost = lazy(() =>
     default: module.GenderVerificationHost,
   })),
 )
+const ChatCallHost = lazy(() =>
+  import('~/chat/components/ChatCallHost').then((module) => ({
+    default: module.ChatCallHost,
+  })),
+)
 const GlobalSessionHost = lazy(() =>
   import('~/components/session/GlobalSessionHost').then((module) => ({
     default: module.GlobalSessionHost,
@@ -80,6 +85,7 @@ const BindRecentMeetingCodes = lazy(() =>
 import { WarmTopTabRoutes } from '~/components/navigation/app/WarmTopTabRoutes'
 import { AppDesktopHeader } from '~/components/navigation/app/AppDesktopHeader'
 import { AppMobileBottomTabs } from '~/components/navigation/app/AppMobileBottomTabs'
+import { hasSherpaBottomTab } from '~/components/navigation/app/config'
 import { AppMobileHeader } from '~/components/navigation/app/AppMobileHeader'
 
 function DeferredShellHosts({
@@ -182,17 +188,7 @@ function useCompactMobileTopBar() {
 export function AppShell({ children }: AppShellProps) {
   const ui = useAppUi()
   const { user } = useSupabase()
-  const { isDesktop, isDesktopWeb, mobileTabBarOffset, mobileHeaderHeight, safeTop } = useAppLayout()
-  const [nativeHeaderHeight, setNativeHeaderHeight] = useState(mobileHeaderHeight)
-  const [nativeTabHeight, setNativeTabHeight] = useState(mobileTabBarOffset + 16)
-  const [nativeShellLaidOut, setNativeShellLaidOut] = useState(0)
-  const { height: windowHeight } = useStableWindowDimensions()
-  const nativeShellHeight =
-    Platform.OS === 'web'
-      ? undefined
-      : nativeShellLaidOut > 0
-        ? nativeShellLaidOut
-        : Math.max(320, Math.round(windowHeight - safeTop))
+  const { isDesktop, isDesktopWeb } = useAppLayout()
   const pathname = usePathname()
   const chromeless = useChromelessRoute()
   const authScreen = useAuthScreen()
@@ -221,13 +217,16 @@ export function AppShell({ children }: AppShellProps) {
   const hideMobileHeader = !isDesktop && isVendorPath(pathname)
 
   const keyboardHeight = useKeyboardBottomInset()
-  const isKeyboardOpen = keyboardHeight > 0
+  const isKeyboardOpen = useKeyboardVisible()
 
   const useChromelessLayout = chromeless || authScreen.chromeless
   // Meeting overlay owns its own safe-area padding (header/dock). Wrapping the
   // shell in top+bottom SafeArea left white/black letterbox rails on phones.
   const meetingEdgeToEdge = chromeless && !authScreen.chromeless
   const showMobileBottomTabs = !isDesktop && !chatConversationMobile && !isSellerLanding
+  // The bottom dock carries SHERPA; the floating button stays for desktop and dockless screens.
+  const sherpaInBottomTabs =
+    showMobileBottomTabs && !useChromelessLayout && hasSherpaBottomTab(pathname ?? '')
   const liveMediaRoute =
     pathname.startsWith('/co-work') ||
     pathname.startsWith('/cowork') ||
@@ -240,10 +239,12 @@ export function AppShell({ children }: AppShellProps) {
           <IncomingCallHost />
           <BindRecentMeetingCodes />
           <InstantMeetingHost />
+          <ChatCallHost />
           <GlobalSessionHost />
         </>
       ) : null}
-      <AiAssistFab />
+      {/* Sign-in keeps its own actions clear of the floating button. */}
+      {sherpaInBottomTabs || authScreen.chromeless ? null : <AiAssistFab />}
       <ImageCropHost />
     </>
   )
@@ -293,7 +294,7 @@ export function AppShell({ children }: AppShellProps) {
               maxWidth="100%"
               backgroundColor={ui.background}
               overflow="hidden"
-              paddingBottom={Platform.OS !== 'web' ? keyboardHeight : 0}
+              paddingBottom={keyboardHeight}
               style={
                 authScreen.chromeless && !chromeless
                   ? authViewportStyle()
@@ -308,7 +309,7 @@ export function AppShell({ children }: AppShellProps) {
                   {children}
                 </div>
               ) : (
-                children
+                <KeyboardAvoidedByParentContext.Provider value>{children}</KeyboardAvoidedByParentContext.Provider>
               )}
             </ScreenFill>
           ) : documentDesktop ? (
@@ -364,10 +365,6 @@ export function AppShell({ children }: AppShellProps) {
               <DesktopScrollTracker />
               {Platform.OS !== 'web' ? (
                 <View
-                  onLayout={(event) => {
-                    const next = Math.round(event.nativeEvent.layout.height)
-                    if (next > 0 && next !== nativeShellLaidOut) setNativeShellLaidOut(next)
-                  }}
                   style={{
                     flex: 1,
                     minHeight: 0,
@@ -376,14 +373,10 @@ export function AppShell({ children }: AppShellProps) {
                     overflow: 'hidden',
                     backgroundColor: ui.background,
                     paddingBottom: keyboardHeight,
+                    position: 'relative',
                   }}
                 >
-                  <View
-                    onLayout={(event) => {
-                      const next = Math.round(event.nativeEvent.layout.height)
-                      if (next !== nativeHeaderHeight) setNativeHeaderHeight(next)
-                    }}
-                  >
+                  <View style={{ flexShrink: 0 }}>
                     {!hideMobileHeader ? (
                       <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
                     ) : null}
@@ -391,44 +384,23 @@ export function AppShell({ children }: AppShellProps) {
                   </View>
                   <View
                     style={{
-                      height: Math.max(
-                        240,
-                        (nativeShellHeight ?? 0) -
-                          nativeHeaderHeight -
-                          keyboardHeight -
-                          (!chatConversationMobile && !isSellerLanding && !isKeyboardOpen
-                            ? nativeTabHeight
-                            : 0),
-                      ),
-                      maxHeight: Math.max(
-                        240,
-                        (nativeShellHeight ?? 0) -
-                          nativeHeaderHeight -
-                          keyboardHeight -
-                          (!chatConversationMobile && !isSellerLanding && !isKeyboardOpen
-                            ? nativeTabHeight
-                            : 0),
-                      ),
-                      flexGrow: 0,
-                      flexShrink: 0,
+                      // In-flow dock: overlay + spacer/padding/margin all left
+                      // height:100% screens painting under the tab bar.
+                      flex: 1,
+                      minHeight: 0,
                       width: '100%',
                       overflow: 'hidden',
                     }}
                   >
-                    {children}
+                    <KeyboardAvoidedByParentContext.Provider value>
+                      <View style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}>
+                        {children}
+                      </View>
+                    </KeyboardAvoidedByParentContext.Provider>
                   </View>
                   <WarmTopTabRoutes />
                   {!chatConversationMobile && !isSellerLanding && !isKeyboardOpen ? (
-                    <View
-                      onLayout={(event) => {
-                        const next = Math.round(event.nativeEvent.layout.height)
-                        if (next > 0 && next !== nativeTabHeight) setNativeTabHeight(next)
-                      }}
-                      style={{
-                        width: '100%',
-                        flexShrink: 0,
-                      }}
-                    >
+                    <View style={{ flexShrink: 0, width: '100%' }}>
                       <AppMobileBottomTabs />
                     </View>
                   ) : null}
@@ -444,7 +416,7 @@ export function AppShell({ children }: AppShellProps) {
                 position="relative"
                 backgroundColor={ui.background}
                 overflow={clipShellOverflow ? 'hidden' : 'visible'}
-                paddingBottom={0}
+                paddingBottom={keyboardHeight}
                 style={lockViewport ? lockedAppShellStyle() : appShellStyle(isDesktopWeb)}
               >
                 {isDesktop || Platform.OS === 'web' ? <AppDesktopHeader /> : null}
@@ -483,13 +455,10 @@ export function AppShell({ children }: AppShellProps) {
             </AppBarScrollProvider>
           )}
 
-          {deferGlobalHosts ? (
-            <InteractionMount>
-              <Suspense fallback={null}>{globalHosts}</Suspense>
-            </InteractionMount>
-          ) : (
+          {/* One stable tree: swapping wrappers on route changes remounted live calls. */}
+          <InteractionMount immediate={!deferGlobalHosts}>
             <Suspense fallback={null}>{globalHosts}</Suspense>
-          )}
+          </InteractionMount>
         </YStack>
       </AppAccessGate>
       {/* Outside the gate so an intent redirect can still open the modal. */}

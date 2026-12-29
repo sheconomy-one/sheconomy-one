@@ -4,6 +4,7 @@ import type {
 } from '~/lib/listing/visual-preview'
 import type { PickedImage } from '~/lib/media/pick-image'
 import { ownedAiServiceUrl } from '~/lib/ai/owned-service'
+import { isNativeRuntime } from '~/lib/platform/capabilities'
 
 export type VisualPreviewResult = {
   mode: VisualPreviewMode
@@ -41,10 +42,20 @@ async function requestSherpaTryOn(
   await appendPickedImage(form, 'person', params.userImage, 'person.jpg')
   if (params.productImageUrl) {
     try {
-      const response = await fetch(params.productImageUrl)
-      if (response.ok) {
-        const blob = await response.blob()
-        form.append('product', blob, 'product.jpg')
+      if (isNativeRuntime()) {
+        const FileSystem = await import('expo-file-system/legacy')
+        const target = `${FileSystem.cacheDirectory}try-on-product-${Date.now()}.jpg`
+        const downloaded = await FileSystem.downloadAsync(params.productImageUrl, target)
+        if (downloaded.status >= 200 && downloaded.status < 300) {
+          const type = downloaded.mimeType?.startsWith('image/') ? downloaded.mimeType : 'image/jpeg'
+          appendNativeFile(form, 'product', downloaded.uri, 'product.jpg', type)
+        }
+      } else {
+        const response = await fetch(params.productImageUrl)
+        if (response.ok) {
+          const blob = await response.blob()
+          form.append('product', blob, 'product.jpg')
+        }
       }
     } catch {
       // The service can fetch the product URL itself.
@@ -69,7 +80,22 @@ async function requestSherpaTryOn(
   return payload
 }
 
+/** React Native only uploads multipart files described by a local URI. */
+function appendNativeFile(form: FormData, field: string, uri: string, name: string, type: string) {
+  form.append(field, { uri, name, type } as unknown as Blob)
+}
+
 async function appendPickedImage(form: FormData, field: string, image: PickedImage, fallbackName: string) {
+  if (isNativeRuntime()) {
+    appendNativeFile(
+      form,
+      field,
+      image.uri,
+      image.fileName || fallbackName,
+      image.mimeType || 'image/jpeg',
+    )
+    return
+  }
   if (image.file) {
     form.append(field, image.file, image.fileName || fallbackName)
     return

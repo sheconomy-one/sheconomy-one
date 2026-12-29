@@ -82,6 +82,8 @@ export function ReturnOrderItemSheet({
       } else {
         setEvidenceUrls((current) => [...current, ...data.map((row) => row.publicUrl)].slice(0, 4))
       }
+    } catch {
+      toast.show('Could not add those photos. Please try again.', { tone: 'danger' })
     } finally {
       setUploading(false)
     }
@@ -270,6 +272,8 @@ export function ExchangeOrderItemSheet({
       } else {
         setEvidenceUrls((current) => [...current, ...data.map((row) => row.publicUrl)].slice(0, 4))
       }
+    } catch {
+      toast.show('Could not add those photos. Please try again.', { tone: 'danger' })
     } finally {
       setUploading(false)
     }
@@ -546,6 +550,8 @@ export function WriteReviewSheet({
       } else {
         setImageUrls((current) => [...current, ...data.map((row) => row.publicUrl)].slice(0, 4))
       }
+    } catch {
+      toast.show('Could not add those photos. Please try again.', { tone: 'danger' })
     } finally {
       setUploading(false)
     }

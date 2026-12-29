@@ -144,7 +144,7 @@ export default function AdminPaymentsPage() {
             <SelectViewport>
               {STATUS_OPTIONS.map((value) => (
                 <SelectItem key={value} value={value} index={0}>
-                  {value}
+                  <Select.ItemText>{value}</Select.ItemText>
                 </SelectItem>
               ))}
             </SelectViewport>

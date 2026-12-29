@@ -20,6 +20,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { chatRoutes, routes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -34,7 +35,9 @@ type ChatScreenProps = {
 export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
   const theme = useChatTheme()
   const router = useRouter()
-  const { isDesktop, mobileTabBarOffset } = useAppLayout()
+  const { isDesktop, hasSideRails, mobileTabBarOffset } = useAppLayout()
+  const splitPane = isDesktop || hasSideRails
+  const keyboardVisible = useKeyboardVisible()
   const { user, isLoading: authLoading } = useSupabase()
   const currentUserId = user?.id ?? null
 
@@ -118,7 +121,7 @@ export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
   }
 
   // ---- Desktop: two-pane workspace ----------------------------------------
-  if (isDesktop) {
+  if (splitPane) {
     return (
       <XStack
         width="100%"
@@ -200,7 +203,7 @@ export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
             onSelect={(chat) => router.push(chatRoutes.conversation(chat.id))}
             onNewChat={openNewChat}
             onChanged={reload}
-            tabClearance={Platform.OS === 'web' ? mobileTabBarOffset : 0}
+            tabClearance={Platform.OS === 'web' && !keyboardVisible ? mobileTabBarOffset : 0}
           />
         </YStack>
       )}

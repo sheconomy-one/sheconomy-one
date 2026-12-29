@@ -1,3 +1,5 @@
+import { Platform } from 'react-native'
+
 import type {
   PickedDocument,
   PickImagesOptions,
@@ -7,6 +9,7 @@ import type {
   PickedMedia,
   PickedVideo,
 } from '~/lib/media/pick-image'
+import { uploadBlobFromBytes } from '~/lib/media/upload-bytes'
 
 export type {
   PickedDocument,
@@ -18,15 +21,22 @@ export type {
   PickVideosOptions,
 }
 
+/**
+ * The system photo pickers on iOS and Android 13+ need no library permission.
+ * Older Android still asks for storage access.
+ */
+async function ensureLibraryAccess(ImagePicker: typeof import('expo-image-picker')) {
+  if (Platform.OS !== 'android' || Number(Platform.Version) >= 33) return
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+  if (!permission.granted) {
+    throw new Error('Photo library permission is required to upload media.')
+  }
+}
+
 export async function pickImages(options: PickImagesOptions = {}): Promise<PickedImage[]> {
   try {
     const ImagePicker = await import('expo-image-picker')
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-
-    if (!permission.granted) {
-      throw new Error('Photo library permission is required to upload images.')
-    }
-
+    await ensureLibraryAccess(ImagePicker)
     const aspect = options.aspect
     const allowsEditing =
       options.allowsEditing ?? (!!aspect && !options.multiple)
@@ -54,7 +64,7 @@ export async function pickImages(options: PickImagesOptions = {}): Promise<Picke
   } catch (error) {
     const message =
       error instanceof Error && error.message.includes('Cannot find module')
-        ? 'Image picker is not available. Run: yarn add expo-image-picker'
+        ? 'This feature is not available on this device.'
         : error instanceof Error
           ? error.message
           : 'Could not open photo library.'
@@ -88,7 +98,7 @@ export async function pickMedia(options: PickMediaOptions = {}): Promise<PickedM
     } catch (error) {
       const message =
         error instanceof Error && error.message.includes('Cannot find module')
-          ? 'Document picker is not available. Run: yarn add expo-document-picker'
+          ? 'This feature is not available on this device.'
           : error instanceof Error
             ? error.message
             : 'Could not open files.'
@@ -98,12 +108,7 @@ export async function pickMedia(options: PickMediaOptions = {}): Promise<PickedM
 
   try {
     const ImagePicker = await import('expo-image-picker')
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-
-    if (!permission.granted) {
-      throw new Error('Photo library permission is required to upload media.')
-    }
-
+    await ensureLibraryAccess(ImagePicker)
     const maxCount = options.maxCount ?? (options.multiple ? 5 : 1)
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images', 'videos'],
@@ -111,6 +116,8 @@ export async function pickMedia(options: PickMediaOptions = {}): Promise<PickedM
       selectionLimit: maxCount,
       videoMaxDuration: 180,
       quality: 0.85,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     })
 
     if (result.canceled) return []
@@ -121,14 +128,16 @@ export async function pickMedia(options: PickMediaOptions = {}): Promise<PickedM
         ('type' in asset && asset.type === 'video')
       return {
         uri: asset.uri,
-        mimeType: asset.mimeType ?? (isVideo ? 'video/mp4' : 'image/jpeg'),
+        mimeType: isVideo
+          ? asset.mimeType ?? 'video/mp4'
+          : normalizeImageMime(asset.mimeType, asset.uri, asset.fileName),
         fileName: asset.fileName ?? undefined,
       }
     })
   } catch (error) {
     const message =
       error instanceof Error && error.message.includes('Cannot find module')
-        ? 'Media picker is not available. Run: yarn add expo-image-picker'
+        ? 'This feature is not available on this device.'
         : error instanceof Error
           ? error.message
           : 'Could not open media library.'
@@ -139,12 +148,7 @@ export async function pickMedia(options: PickMediaOptions = {}): Promise<PickedM
 export async function pickVideos(options: PickVideosOptions = {}): Promise<PickedVideo[]> {
   try {
     const ImagePicker = await import('expo-image-picker')
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-
-    if (!permission.granted) {
-      throw new Error('Photo library permission is required to upload videos.')
-    }
-
+    await ensureLibraryAccess(ImagePicker)
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
       allowsMultipleSelection: !!options.multiple,
@@ -163,7 +167,7 @@ export async function pickVideos(options: PickVideosOptions = {}): Promise<Picke
   } catch (error) {
     const message =
       error instanceof Error && error.message.includes('Cannot find module')
-        ? 'Video picker is not available. Run: yarn add expo-image-picker'
+        ? 'This feature is not available on this device.'
         : error instanceof Error
           ? error.message
           : 'Could not open video library.'
@@ -183,8 +187,8 @@ export async function captureImage(): Promise<PickedImage | null> {
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       quality: 0.85,
-      allowsEditing: true,
-      aspect: [1, 1],
+      // Callers that need a crop open the in-app crop sheet.
+      allowsEditing: false,
       preferredAssetRepresentationMode:
         ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     })
@@ -202,7 +206,7 @@ export async function captureImage(): Promise<PickedImage | null> {
   } catch (error) {
     const message =
       error instanceof Error && error.message.includes('Cannot find module')
-        ? 'Camera is not available. Run: yarn add expo-image-picker'
+        ? 'This feature is not available on this device.'
         : error instanceof Error
           ? error.message
           : 'Could not open the camera.'
@@ -233,7 +237,7 @@ export async function pickDocument(): Promise<PickedDocument | null> {
   } catch (error) {
     const message =
       error instanceof Error && error.message.includes('Cannot find module')
-        ? 'Document picker is not available. Run: yarn add expo-document-picker'
+        ? 'This feature is not available on this device.'
         : error instanceof Error
           ? error.message
           : 'Could not open documents.'
@@ -318,7 +322,7 @@ export async function readPickedImageBytes(image: PickedImage): Promise<PickedIm
 
 export async function pickedImageToBlob(image: PickedImage): Promise<Blob> {
   const bytes = await readPickedImageBytes(image)
-  return new Blob([new Uint8Array(bytes.buffer)], { type: bytes.mimeType })
+  return uploadBlobFromBytes(bytes.buffer, bytes.mimeType)
 }
 
 export function releasePickedImage(_image: PickedImage) {}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Linking, Platform } from 'react-native'
+
+import { openUrl } from '~/lib/platform/openUrl'
 
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { Field, Input } from '~/components/ui/Input'
@@ -39,12 +40,7 @@ type ShepayEasyConnectProps = {
 
 async function openExternalUrl(url: string | null | undefined) {
   if (!url) return
-  if (Platform.OS === 'web') {
-    window.open(url, '_blank', 'noopener,noreferrer')
-    return
-  }
-  const canOpen = await Linking.canOpenURL(url)
-  if (canOpen) await Linking.openURL(url)
+  await openUrl(url)
 }
 
 export function ShepayEasyConnect({

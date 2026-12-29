@@ -140,7 +140,7 @@ export function DiscountCreateForm({
                 <SelectViewport>
                   {typeOptions.map((option, index) => (
                     <SelectItem key={option.value} index={index} value={option.value}>
-                      {option.label}
+                      <Select.ItemText>{option.label}</Select.ItemText>
                     </SelectItem>
                   ))}
                 </SelectViewport>
@@ -203,7 +203,7 @@ export function DiscountCreateForm({
                   <SelectViewport>
                     {appliesOptions.map((option, index) => (
                       <SelectItem key={option.value} index={index} value={option.value}>
-                        {option.label}
+                        <Select.ItemText>{option.label}</Select.ItemText>
                       </SelectItem>
                     ))}
                   </SelectViewport>
@@ -360,16 +360,16 @@ export function DiscountCreateForm({
                 <SelectContent zIndex={300001}>
                   <SelectViewport>
                     <SelectItem index={0} value={DISCOUNT_USER_TYPES.ALL}>
-                      All customers
+                      <Select.ItemText>All customers</Select.ItemText>
                     </SelectItem>
                     <SelectItem index={1} value={DISCOUNT_USER_TYPES.NEW}>
-                      New customers
+                      <Select.ItemText>New customers</Select.ItemText>
                     </SelectItem>
                     <SelectItem index={2} value={DISCOUNT_USER_TYPES.RETURNING}>
-                      Returning customers
+                      <Select.ItemText>Returning customers</Select.ItemText>
                     </SelectItem>
                     <SelectItem index={3} value={DISCOUNT_USER_TYPES.VIP}>
-                      VIP customers
+                      <Select.ItemText>VIP customers</Select.ItemText>
                     </SelectItem>
                   </SelectViewport>
                 </SelectContent>

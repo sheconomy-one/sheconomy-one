@@ -274,6 +274,7 @@ export function ClassesScreen({
             hasMore={feed.hasMore}
             isLoadingMore={feed.isLoadingMore}
             onLoadMore={feed.loadMore}
+            failed={!!feed.error}
           />
           {!feed.hasMore ? <LoadMoreEnd /> : null}
         </YStack>
@@ -320,6 +321,7 @@ export function ClassesScreen({
             hasMore={feed.hasMore}
             isLoadingMore={feed.isLoadingMore}
             onLoadMore={feed.loadMore}
+            failed={!!feed.error}
           />
           {!feed.hasMore ? <LoadMoreEnd /> : null}
         </YStack>

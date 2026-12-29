@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Platform } from 'react-native'
 import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
@@ -14,7 +15,11 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { MeetingBackgroundPreview } from '~/co-work/components/MeetingBackgroundPreview'
+import { KeyboardAvoidedByParentContext } from '~/components/ui/ScrollView'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
+import { useGlobalSession } from '~/lib/session/global-session'
 import { meetingBarStyle, useCoWorkTheme } from '~/co-work/lib/theme'
 import {
   loadRememberedMeetingDisplayName,
@@ -61,6 +66,13 @@ export function MeetingJoinScreen({
   const { ui: coworkUi, shadows: coworkShadows } = useCoWorkTheme()
   const { isTablet, isDesktop } = useAppLayout()
   const centered = isTablet || isDesktop
+  // Rendered by InstantMeetingHost, outside AppShell's keyboard-padded area.
+  const keyboardHeight = useKeyboardBottomInset()
+  const globalPresentation = useGlobalSession()?.presentation
+  useOverlayDismiss(
+    Platform.OS === 'android' && globalPresentation !== 'minimized' && globalPresentation !== 'pip',
+    onBack,
+  )
   const safeProfileName = safeMeetingDisplayName(profileName)
   const [displayName, setDisplayName] = useState(safeProfileName)
   const [editing, setEditing] = useState(false)
@@ -376,16 +388,19 @@ export function MeetingJoinScreen({
       alignItems={centered ? 'center' : 'stretch'}
       justifyContent={centered ? 'center' : 'flex-start'}
       paddingHorizontal={centered ? 24 : 0}
+      paddingBottom={keyboardHeight}
     >
-      <ScrollView
-        flex={1}
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: centered ? 'center' : 'flex-start',
-        }}
-      >
-        {body}
-      </ScrollView>
+      <KeyboardAvoidedByParentContext.Provider value>
+        <ScrollView
+          flex={1}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: centered ? 'center' : 'flex-start',
+          }}
+        >
+          {body}
+        </ScrollView>
+      </KeyboardAvoidedByParentContext.Provider>
     </YStack>
   )
 }

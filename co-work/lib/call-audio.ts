@@ -37,3 +37,4 @@ export async function toggleCallSpeaker(speakerOn: boolean): Promise<CallAudioRo
 }
 
 export async function showCallAudioOutputPicker(): Promise<void> {}
+export async function restoreCallAudioProcessing(): Promise<void> {}

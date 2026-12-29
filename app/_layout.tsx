@@ -24,6 +24,7 @@ import { UserLocationProvider } from '~/lib/location/UserLocationContext'
 import { RegionPreferencesProvider } from '~/lib/locale/RegionPreferencesContext'
 import { ScreenZoomProvider } from '~/lib/zoom/ScreenZoomContext'
 import { screenFillStyle } from '~/lib/platform/viewport'
+import { APP_LAYOUT } from '~/lib/layout/constants'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
 import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
 import { FIGTREE_PRELOAD_HREFS, useAppFonts } from '~/hooks/useAppFonts'
@@ -33,6 +34,8 @@ import { DictationProvider } from '~/providers/DictationProvider'
 import { PushNotificationsProvider } from '~/providers/PushNotificationsProvider'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
+import { useInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
+import { isCoWorkMeetingRoomPath } from '~/lib/routes'
 import {
   peekSsrExchangeRates,
   serializeSsrExchangeRates,
@@ -86,7 +89,7 @@ export default function Layout() {
           <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
           <meta
             name="viewport"
-            content="width=device-width, initial-scale=1, maximum-scale=5"
+            content="width=device-width, initial-scale=1, maximum-scale=5, interactive-widget=resizes-content"
           />
           <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
           <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
@@ -119,9 +122,17 @@ export default function Layout() {
             content="-NBqtpzczzj-BY1yV4J8jtUZZAjChrU5HUFYuYIcMtI"
           />
           <ExternalAnalyticsScripts />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.+-auth-token$/.test(k)&&localStorage.getItem(k)){document.documentElement.setAttribute('data-she-session','1');break}}}catch(e){}`,
+            }}
+          />
           <style
             dangerouslySetInnerHTML={{
               __html: `
+[data-she-pending-skeleton] { display: none; }
+html[data-she-session] [data-she-pending-guest] { display: none !important; }
+html[data-she-session] [data-she-pending-skeleton] { display: flex; }
 html, body, #root {
   width: 100%;
   max-width: 100%;
@@ -261,9 +272,9 @@ body {
 [data-listing-grid="true"] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)) !important;
 }
-[data-listing-grid="true"] > * {
+[data-listing-grid="true"] > :not([data-grid-placeholder]) {
   content-visibility: auto;
-  contain-intrinsic-size: 280px;
+  contain-intrinsic-size: auto 280px;
 }
 [data-shop-grid="true"] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)) !important;
@@ -560,6 +571,15 @@ function AppProviders({ children }: { children: React.ReactNode }) {
 function ThemedApp({ children }: { children: React.ReactNode }) {
   const userScheme = useUserScheme()
   const insets = useSafeAreaInsets()
+  const pathname = usePathname()
+  const meeting = useInstantMeetingSession()
+  const toastTop =
+    Platform.OS === 'web'
+      ? '$8'
+      : insets.top +
+        (meeting || isCoWorkMeetingRoomPath(pathname ?? '')
+          ? 72
+          : APP_LAYOUT.mobileHeaderHeight + 8)
 
   return (
     <TamaguiProvider
@@ -589,7 +609,7 @@ function ThemedApp({ children }: { children: React.ReactNode }) {
             {children}
             {/* Viewport hosts the portal the toast renders into — mount it first. */}
             <ToastViewport
-              top={Platform.OS === 'web' ? '$8' : insets.top + 8}
+              top={toastTop}
               left={0}
               right={0}
             />

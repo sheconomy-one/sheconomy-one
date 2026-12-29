@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { shareText } from '~/lib/platform/share'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommercePanel } from '~/commerce/components/CommercePanel'
@@ -122,14 +122,12 @@ export function RewardsHubScreen() {
       return
     }
     const url = getInviteShareUrlWithRewardsUtm(inviteCode)
-    try {
-      await Share.share({
-        message: `${REWARDS_BRAND.tagline}\nJoin me on SHEconomy — earn Rewards while sellers keep 100%.\n${url}`,
-        url,
-      })
-    } catch {
-      // user cancelled
-    }
+    const result = await shareText({
+      message: `${REWARDS_BRAND.tagline}\nJoin me on SHEconomy — earn Rewards while sellers keep 100%.\n${url}`,
+      url,
+    })
+    if (result === 'copied') toast.show('Invite link copied', { tone: 'success' })
+    else if (result === 'failed') toast.show('Could not share invite', { tone: 'danger' })
   }
 
   if (authLoading) {
@@ -218,7 +216,7 @@ export function RewardsHubScreen() {
         <XStack gap="$2" flexWrap="wrap">
           <Button
             tone="primary"
-            icon={<Icons.Share size={15} />}
+            icon={<Icons.Share2 size={15} />}
             onPress={() => void handleInviteShare()}
           >
             Invite for Rewards

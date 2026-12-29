@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef } from 'react'
 
 import { useDictationOptional } from '~/providers/dictation-context'
 
@@ -74,6 +74,12 @@ export function useDictationField(options: UseDictationFieldOptions) {
     },
     [canRegister, dictationCtx, onBlur],
   )
+
+  const releaseTarget = dictationCtx?.releaseTarget
+  useEffect(() => {
+    const id = idRef.current
+    return () => releaseTarget?.(id)
+  }, [releaseTarget])
 
   return {
     onFocus: handleFocus,

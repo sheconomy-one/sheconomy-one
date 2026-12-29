@@ -198,7 +198,7 @@ export function CustomShippingPartnerPanel({
                         fontSize={12}
                         color={ui.brand}
                         cursor="pointer"
-                        onPress={() => void Linking.openURL(partner.website!)}
+                        onPress={() => void Linking.openURL(partner.website!).catch(() => {})}
                       >
                         {copy.visitWebsite}
                       </Text>

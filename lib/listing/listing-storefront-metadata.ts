@@ -6,14 +6,17 @@ export const LISTING_STOREFRONT_METADATA_KEYS = {
   FOLLOWERS_ONLY: 'followers_only',
   ALLOW_PREORDER: 'allow_preorder',
   EXPECTED_SHIP_AT: 'expected_ship_at',
+  REPLENISHABLE: 'replenishable',
 } as const
 
-export function readMetadataBoolean(
-  meta: Record<string, unknown>,
-  key: string,
-  fallback: boolean,
-): boolean {
-  const value = meta[key]
+/** Card previews and slimmed payloads can carry null metadata. */
+function readMetadataValue(meta: unknown, key: string): unknown {
+  if (!meta || typeof meta !== 'object') return undefined
+  return (meta as Record<string, unknown>)[key]
+}
+
+export function readMetadataBoolean(meta: unknown, key: string, fallback: boolean): boolean {
+  const value = readMetadataValue(meta, key)
   if (typeof value === 'boolean') return value
   if (value === 'true') return true
   if (value === 'false') return false
@@ -28,6 +31,7 @@ export const STOREFRONT_LISTING_METADATA_KEYS = [
   LISTING_STOREFRONT_METADATA_KEYS.FOLLOWERS_ONLY,
   LISTING_STOREFRONT_METADATA_KEYS.ALLOW_PREORDER,
   LISTING_STOREFRONT_METADATA_KEYS.EXPECTED_SHIP_AT,
+  LISTING_STOREFRONT_METADATA_KEYS.REPLENISHABLE,
   'processing_days_min',
   'processing_days_max',
   'transit_days_min',
@@ -61,12 +65,8 @@ export function slimStorefrontListingSummary<T extends { listing_metadata?: unkn
   }
 }
 
-export function readMetadataString(
-  meta: Record<string, unknown>,
-  key: string,
-  fallback = '',
-): string {
-  const value = meta[key]
+export function readMetadataString(meta: unknown, key: string, fallback = ''): string {
+  const value = readMetadataValue(meta, key)
   if (value === null || value === undefined) return fallback
   return String(value)
 }

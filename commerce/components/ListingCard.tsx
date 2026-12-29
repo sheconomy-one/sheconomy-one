@@ -1,8 +1,9 @@
 import { memo, useState, useMemo, useEffect, useRef } from 'react'
-import { Platform } from 'react-native'
+import { Dimensions, Platform, StyleSheet, View } from 'react-native'
 import { useRouter } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
+import { canAutoplay } from '~/lib/platform/autoplay'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Icons,
@@ -28,6 +29,7 @@ import { LISTING_STOREFRONT_METADATA_KEYS as LISTING_METADATA_KEYS } from '~/lib
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingBadge } from '~/commerce/components/ListingBadge'
 import { ListingImage } from '~/commerce/components/ListingImage'
+import { listingMediaKind } from '~/commerce/lib/listing-media'
 import {
   LISTING_CARD_DISPLAY_SIZE,
   prefetchListingGalleryImages,
@@ -103,8 +105,10 @@ export const ListingCard = memo(function ListingCard({
       : []
   const [previewImageIndex, setPreviewImageIndex] = useState(0)
   const [carouselPaused, setCarouselPaused] = useState(false)
-  const [previewImageReady, setPreviewImageReady] = useState(false)
+  const [loadedFrame, setLoadedFrame] = useState<{ id: string; index: number } | null>(null)
+  const previewImageReady = loadedFrame?.id === listing.id && loadedFrame.index === previewImageIndex
   const pauseResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mediaFrameRef = useRef<View | null>(null)
   const cardTitle = listing.card_title || listing.title
   const canCarousel = imageUrls.length > 1
   const listingMeta =
@@ -131,15 +135,25 @@ export const ListingCard = memo(function ListingCard({
     ) {
       return
     }
+    let cancelled = false
     const timer = setInterval(() => {
-      setPreviewImageIndex((current) => (current + 1) % imageUrls.length)
+      const frame = mediaFrameRef.current
+      if (!canAutoplay() || !frame?.measureInWindow) return
+      // Only rotate cards on screen; offscreen cards would keep the app busy.
+      frame.measureInWindow((x, y, width, height) => {
+        if (cancelled || !width || !height) return
+        const screen = Dimensions.get('window')
+        const visibleH = Math.min(y + height, screen.height) - Math.max(y, 0)
+        const visibleW = Math.min(x + width, screen.width) - Math.max(x, 0)
+        if (visibleH < height * 0.5 || visibleW < width * 0.5) return
+        setPreviewImageIndex((current) => (current + 1) % imageUrls.length)
+      })
     }, LISTING_CARD_CAROUSEL_MS)
-    return () => clearInterval(timer)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
   }, [canCarousel, carouselPaused, imageUrls.length, previewImageReady])
-
-  useEffect(() => {
-    setPreviewImageReady(false)
-  }, [listing.id, previewImageIndex])
 
   useEffect(() => {
     return () => {
@@ -155,10 +169,26 @@ export const ListingCard = memo(function ListingCard({
 
   // Drive the visible frame from the carousel index (avoid reorder tricks that
   // can fight memoized image components / URL normalization).
-  const displayUrls = useMemo(() => {
-    const active = imageUrls[previewImageIndex] ?? imageUrls[0]
-    return active ? [active] : []
-  }, [imageUrls, previewImageIndex])
+  const activeUrl = imageUrls[previewImageIndex] ?? imageUrls[0]
+  // Keep the last loaded photo on top while the next one downloads.
+  const heldIndex =
+    canCarousel &&
+    !previewImageReady &&
+    loadedFrame?.id === listing.id &&
+    imageUrls[loadedFrame.index] &&
+    activeUrl &&
+    listingMediaKind(activeUrl) !== 'video'
+      ? loadedFrame.index
+      : null
+  const frames = useMemo(() => {
+    const toFrame = (index: number) => {
+      const url = imageUrls[index] ?? imageUrls[0]
+      return { index, urls: url ? [url] : [] }
+    }
+    return heldIndex != null
+      ? [toFrame(previewImageIndex), toFrame(heldIndex)]
+      : [toFrame(previewImageIndex)]
+  }, [heldIndex, imageUrls, previewImageIndex])
 
   const listingSlug = getListingSlug(listing)
   const listingHref = routes.listing(Platform.OS === 'web' ? listingSlug : listing.id)
@@ -207,17 +237,31 @@ export const ListingCard = memo(function ListingCard({
           }
         : null)}
     >
-      <ListingImage
-        key={`${listing.id}:${previewImageIndex}`}
-        imageUrls={displayUrls}
-        alt={cardTitle}
-        width="100%"
-        height="100%"
-        objectFit="cover"
-        displaySize={LISTING_CARD_DISPLAY_SIZE}
-        priority={priority}
-        onLoad={() => setPreviewImageReady(true)}
-      />
+      {frames.map((frame) => (
+        <YStack
+          key={`${listing.id}:${frame.index}`}
+          position="absolute"
+          top={0}
+          left={0}
+          right={0}
+          bottom={0}
+        >
+          <ListingImage
+            imageUrls={frame.urls}
+            alt={cardTitle}
+            width="100%"
+            height="100%"
+            objectFit="cover"
+            displaySize={LISTING_CARD_DISPLAY_SIZE}
+            priority={priority}
+            onLoad={() => {
+              if (frame.index === previewImageIndex) {
+                setLoadedFrame({ id: listing.id, index: frame.index })
+              }
+            }}
+          />
+        </YStack>
+      ))}
     </YStack>
   )
 
@@ -295,6 +339,14 @@ export const ListingCard = memo(function ListingCard({
           if (canCarousel) setCarouselPaused(false)
         }}
       >
+        {canCarousel && Platform.OS !== 'web' ? (
+          <View
+            ref={mediaFrameRef}
+            collapsable={false}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
         {onOpen ? media : <AppLink href={listingHref} asChild>{media}</AppLink>}
         <FavoriteButton listingId={listing.id} size={compact ? 18 : 20} />
         {canCarousel ? (

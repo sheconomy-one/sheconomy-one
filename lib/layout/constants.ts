@@ -10,7 +10,7 @@ export const APP_LAYOUT = {
    * Mobile tab dock content height only (icons + labels + dock padding).
    * Safe-area / home-indicator is added separately in `useAppLayout`.
    */
-  mobileTabBarHeight: 56,
+  mobileTabBarHeight: 68,
   desktopHeaderHeight: 60,
   mobileHeaderHeight: 96,
   stickyTopDesktop: 60,

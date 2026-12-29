@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isUpcomingMeeting } from '~/co-work/lib/meetings'
+import { isUpcomingMeeting, MY_MEETINGS_FETCH_LIMIT } from '~/co-work/lib/meetings'
 
 const NOW = Date.parse('2026-10-09T07:30:00.000Z')
 
@@ -54,5 +54,9 @@ describe('isUpcomingMeeting', () => {
     expect(isUpcomingMeeting({ ...old, is_recurring: true, repeat: 'weekly' as const }, NOW)).toBe(true)
     expect(isUpcomingMeeting({ ...base, status: 'ended' as const }, NOW)).toBe(false)
     expect(isUpcomingMeeting({ ...base, status: 'cancelled' as const }, NOW)).toBe(false)
+  })
+
+  it('loads enough hosted meetings that a just-ended recording is not dropped', () => {
+    expect(MY_MEETINGS_FETCH_LIMIT).toBeGreaterThanOrEqual(250)
   })
 })

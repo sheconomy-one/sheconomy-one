@@ -9,6 +9,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useCoWorkTheme, useMeetingControlPalette } from '~/co-work/lib/theme'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import type { MeetingAudioQuality } from '~/co-work/lib/meeting-audio-quality'
 
 type DeviceItem = {
@@ -62,14 +63,8 @@ export function MeetingAudioDeviceFlyout({
     }
 
     if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
-      setMicrophones([
-        { deviceId: 'default', label: 'Default System Microphone' },
-        { deviceId: 'internal', label: 'Built-in Audio Input' },
-      ])
-      setSpeakers([
-        { deviceId: 'default', label: 'Default System Speaker' },
-        { deviceId: 'internal', label: 'Built-in Speaker' },
-      ])
+      setMicrophones([{ deviceId: 'default', label: 'Default System Microphone' }])
+      setSpeakers([{ deviceId: 'default', label: 'Default System Speaker' }])
       return
     }
 
@@ -100,6 +95,7 @@ export function MeetingAudioDeviceFlyout({
     audioQuality?.activeOutputDeviceId,
   ])
 
+  useOverlayDismiss(open, onClose)
   if (!open) return null
 
   const selectedMic = audioQuality?.activeInputDeviceId || activeMic
@@ -284,10 +280,7 @@ export function MeetingVideoDeviceFlyout({
     }
 
     if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
-      setCameras([
-        { deviceId: 'default', label: 'FaceTime HD Camera' },
-        { deviceId: 'external', label: 'External USB Camera' },
-      ])
+      setCameras([{ deviceId: 'default', label: 'Built-in Camera' }])
       return
     }
 
@@ -305,6 +298,7 @@ export function MeetingVideoDeviceFlyout({
     })
   }, [open, audioQuality, audioQuality?.videoDevices, audioQuality?.activeVideoDeviceId])
 
+  useOverlayDismiss(open, onClose)
   if (!open) return null
 
   const selectedCam = audioQuality?.activeVideoDeviceId || activeCam

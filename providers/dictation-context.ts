@@ -22,6 +22,8 @@ export type DictationContextValue = {
   clearError: () => void
   focusTarget: (target: DictationTarget) => void
   blurTarget: (id: string) => void
+  /** Drop a field that left the screen and stop the mic if it was the target. */
+  releaseTarget?: (id: string) => void
 }
 
 export const DictationContext = createSharedContext<DictationContextValue | null>(

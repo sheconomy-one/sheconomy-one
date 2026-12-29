@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Platform } from 'react-native'
-import { useLocalSearchParams } from 'one'
+
+import { useVendorSectionId } from '~/commerce/components/vendor/useVendorActiveSubId'
+import { useShopPayuKyc } from '~/commerce/hooks/useShopPayuKyc'
 
 import {
   Avatar,
@@ -112,8 +114,7 @@ export function VendorSettingsScreen() {
   const isLoadingMyShops = useAppSelector((s) => s.shop.isLoadingMyShops)
   const myShopsLoaded = useAppSelector((s) => s.shop.myShopsLoaded)
 
-  const params = useLocalSearchParams<{ section?: string }>()
-  const activeId = resolveSectionId(params.section)
+  const activeId = resolveSectionId(useVendorSectionId() ?? undefined)
   const section = getSettingsSection(activeId)
 
   useEffect(() => {
@@ -303,7 +304,25 @@ function SettingsHub({
   safeBottom: number
 }) {
   const section = getSettingsSection('hub')
-  const verified = Boolean(shop.verified)
+  const kyc = useShopPayuKyc(shop.id)
+  // `shop.verified` is the storefront badge; payout readiness comes from KYC.
+  const verified = kyc.isLoading ? Boolean(shop.verified) : kyc.allowsSelling
+  const inReview = kyc.status === 'submitted' || kyc.status === 'payu_pending'
+  const needsChanges = kyc.status === 'changes_requested' || kyc.status === 'rejected'
+  const statusLabel = verified
+    ? 'Verified'
+    : inReview
+      ? 'Under review'
+      : needsChanges
+        ? 'Changes requested'
+        : 'Action needed'
+  const statusHint = verified
+    ? 'Payout KYC is complete. Settlements can release after delivery.'
+    : inReview
+      ? 'Your payout details are being reviewed. We will let you know when it is done.'
+      : needsChanges
+        ? 'Update the requested payout details or documents and submit again.'
+        : 'Upload KYC documents under Verification. After admin approval, PayU creates your payout account automatically.'
 
   return (
     <YStack flex={1} minHeight={0} width="100%" maxWidth="100%">
@@ -329,17 +348,19 @@ function SettingsHub({
               <Icons.ShieldCheck size={20} color="#CA8A04" />
             )}
             <Text fontSize={15} fontWeight="800" color={ui.text}>
-              Verification: {verified ? 'Verified' : 'Action needed'}
+              Verification: {statusLabel}
             </Text>
           </XStack>
           <Text fontSize={13} color={ui.textSecondary} lineHeight={19}>
-            {verified
-              ? 'Payout KYC is complete. Settlements can release after delivery.'
-              : 'Upload KYC documents under Verification. After admin approval, PayU creates your payout account automatically.'}
+            {statusHint}
           </Text>
           <AppLink href={vendorRoutes.settingsSection('verification') as Href} asChild>
             <Button size="$3" tone="primary" borderRadius={999} alignSelf="flex-start">
-              {verified ? 'View verification' : 'Start verification'}
+              {verified || inReview
+                ? 'View verification'
+                : needsChanges
+                  ? 'Update verification'
+                  : 'Start verification'}
             </Button>
           </AppLink>
         </YStack>
@@ -719,7 +740,7 @@ function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
               <SelectViewport>
                 {inviteRoles.map((value) => (
                   <SelectItem key={value} value={value} index={0}>
-                    {value}
+                    <Select.ItemText>{value}</Select.ItemText>
                   </SelectItem>
                 ))}
               </SelectViewport>
@@ -791,10 +812,10 @@ function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
                       <SelectContent>
                         <SelectViewport>
                           <SelectItem value="manager" index={0}>
-                            manager
+                            <Select.ItemText>manager</Select.ItemText>
                           </SelectItem>
                           <SelectItem value="staff" index={1}>
-                            staff
+                            <Select.ItemText>staff</Select.ItemText>
                           </SelectItem>
                         </SelectViewport>
                       </SelectContent>

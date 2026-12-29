@@ -2,14 +2,18 @@
  * Direct-to-S3 media upload (CloudFront delivery).
  * 1) Ask edge function `media-upload-url` for a presigned PUT
  * 2) PUT bytes to S3
- * Never writes to Supabase Storage.
+ * When that path is unavailable, the bytes go through Supabase Storage and are
+ * mirrored to S3 before the upload reports success.
  */
 
 import { Platform } from 'react-native'
 
 import { compressUploadImage } from '~/lib/media/compress-upload-image'
 import { toCdnPublicUrl } from '~/lib/media/cdn-url'
+import { mirrorStorageObjectToCdn } from '~/lib/media/mirror-storage-cdn'
+import { bytesFromUploadBlob, toUploadBytes } from '~/lib/media/upload-bytes'
 import { supabase } from '~/lib/supabase/client'
+import { supabaseConfig } from '~/lib/supabase/env'
 import type { UploadProgressHandler } from '~/lib/supabase/storage-upload-progress'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 
@@ -38,7 +42,9 @@ async function requestPresignedPut(
     body: { bucket, path, contentType },
   })
   if (error) {
-    throw new Error(error.message || 'Could not prepare upload.')
+    throw Object.assign(new Error(error.message || 'Could not prepare upload.'), {
+      context: (error as { context?: unknown }).context,
+    })
   }
   const payload = (data ?? {}) as PresignResponse
   if (!payload.uploadUrl) {
@@ -135,7 +141,109 @@ async function putToS3(
   onProgress?.(100)
 }
 
-/** Upload bytes straight to S3; returns CloudFront public URL. */
+/** Skip the presigned path for the rest of the session once it is known to be down. */
+let directUploadUnavailable = false
+
+function presignStatus(error: unknown): number | null {
+  const context = (error as { context?: { status?: number } } | null)?.context
+  return typeof context?.status === 'number' ? context.status : null
+}
+
+export function storageObjectUploadUrl(bucket: string, path: string): string {
+  const encoded = path
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  return `${supabaseConfig.url}/storage/v1/object/${encodeURIComponent(bucket)}/${encoded}`
+}
+
+async function putToStorage(
+  bucket: string,
+  path: string,
+  body: Blob | ArrayBuffer | Uint8Array,
+  contentType: string,
+  onProgress?: UploadProgressHandler,
+): Promise<void> {
+  if (Platform.OS === 'web' && typeof XMLHttpRequest !== 'undefined') {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+    const token = session?.access_token
+    if (!token) throw new Error('Not signed in')
+    const blob =
+      body instanceof Blob
+        ? body
+        : new Blob([body instanceof Uint8Array ? (body as Uint8Array<ArrayBuffer>) : body], {
+            type: contentType,
+          })
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', storageObjectUploadUrl(bucket, path))
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      xhr.setRequestHeader('apikey', supabaseConfig.anonKey)
+      xhr.setRequestHeader('Content-Type', contentType)
+      xhr.setRequestHeader('x-upsert', STORAGE_FIRST_BUCKETS.has(bucket) ? 'false' : 'true')
+      xhr.setRequestHeader('cache-control', '3600')
+      xhr.upload.onprogress = (event) => {
+        if (!event.lengthComputable) return
+        onProgress?.(Math.round((event.loaded / event.total) * 90))
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve()
+        else reject(new Error(xhr.responseText || `Upload failed (${xhr.status})`))
+      }
+      xhr.onerror = () => reject(new Error('Upload failed'))
+      xhr.ontimeout = () => reject(new Error('Upload timed out. Check your connection and try again.'))
+      xhr.timeout = NATIVE_UPLOAD_TIMEOUT_MS
+      xhr.send(blob)
+    })
+    return
+  }
+
+  const bytes = await toUploadBytes(body)
+  if (bytes.byteLength <= 0) throw new Error('Image data is empty.')
+  const { error } = await withTimeout(
+    supabase.storage.from(bucket).upload(path, bytes, {
+      contentType,
+      upsert: !STORAGE_FIRST_BUCKETS.has(bucket),
+      cacheControl: '3600',
+    }),
+    NATIVE_UPLOAD_TIMEOUT_MS,
+    'Upload timed out. Check your connection and try again.',
+  )
+  if (error) throw new Error(error.message || 'Upload failed.')
+  onProgress?.(90)
+}
+
+/**
+ * Payout verification downloads KYC files from Supabase Storage, so these are
+ * written there first and copied to the CDN for viewing.
+ */
+const STORAGE_FIRST_BUCKETS = new Set(['shop-kyc-documents', 'shop-gst-documents'])
+
+async function uploadThroughStorage(
+  bucket: string,
+  path: string,
+  body: Blob | ArrayBuffer | Uint8Array,
+  contentType: string,
+  onProgress?: UploadProgressHandler,
+): Promise<S3DirectUploadResult> {
+  await putToStorage(bucket, path, body, contentType, onProgress)
+  try {
+    await withTimeout(
+      mirrorStorageObjectToCdn(bucket, path),
+      NATIVE_UPLOAD_TIMEOUT_MS,
+      'Upload timed out. Check your connection and try again.',
+    )
+  } catch (error) {
+    if (!STORAGE_FIRST_BUCKETS.has(bucket)) throw error
+  }
+  onProgress?.(100)
+  return { path, publicUrl: toCdnPublicUrl(bucket, path) }
+}
+
+/** Upload bytes to S3; returns CloudFront public URL. */
 export async function uploadDirectToS3(opts: {
   bucket: string
   path: string
@@ -144,16 +252,37 @@ export async function uploadDirectToS3(opts: {
   onProgress?: UploadProgressHandler
 }): Promise<{ data: S3DirectUploadResult | null; error: string | null }> {
   try {
-    onProgress?.(0)
-    const compressed = await compressUploadImage(opts.body, opts.contentType)
-    const signed = await requestPresignedPut(opts.bucket, opts.path, compressed.contentType)
-    await putToS3(signed.uploadUrl, compressed.body, compressed.contentType, opts.onProgress)
-    return {
-      data: { path: signed.path, publicUrl: signed.publicUrl },
-      error: null,
+    opts.onProgress?.(0)
+    const body = bytesFromUploadBlob(opts.body) ?? opts.body
+    const compressed = STORAGE_FIRST_BUCKETS.has(opts.bucket)
+      ? { body, contentType: opts.contentType }
+      : await compressUploadImage(body, opts.contentType)
+    if (!directUploadUnavailable && !STORAGE_FIRST_BUCKETS.has(opts.bucket)) {
+      try {
+        const signed = await requestPresignedPut(opts.bucket, opts.path, compressed.contentType)
+        const payload =
+          Platform.OS === 'web' ? compressed.body : await toUploadBytes(compressed.body)
+        await putToS3(signed.uploadUrl, payload, compressed.contentType, opts.onProgress)
+        return {
+          data: { path: signed.path, publicUrl: signed.publicUrl },
+          error: null,
+        }
+      } catch (error) {
+        const status = presignStatus(error)
+        // 400/403 are specific to this object; anything else means the direct path is down.
+        if (status !== 400 && status !== 403) directUploadUnavailable = true
+      }
     }
+    const data = await uploadThroughStorage(
+      opts.bucket,
+      opts.path,
+      compressed.body,
+      compressed.contentType,
+      opts.onProgress,
+    )
+    return { data, error: null }
   } catch (error) {
-    onProgress?.(0)
+    opts.onProgress?.(0)
     return {
       data: null,
       error: toUserFacingError(error, 'Upload failed.'),

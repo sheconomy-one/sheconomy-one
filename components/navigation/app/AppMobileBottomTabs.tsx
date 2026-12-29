@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { AuthButton } from '~/components/auth/AuthAccountButton'
-import { XStack, YStack } from '~/components/ui/chrome'
+import { Icons, XStack, YStack } from '~/components/ui/chrome'
+import { AI_NAME } from '~/config/brand'
+import { useAiAssistOptional } from '~/providers/ai-assist-context'
 import { tabBarPositionStyle } from '~/lib/layout/styles'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { openHumanVerification } from '~/lib/gender-verification/open-request'
@@ -23,13 +25,17 @@ import {
   buildMobileBottomTabs,
   getMobileBottomTabMiddleTabs,
   getMobileBottomTabSection,
+  hasSherpaBottomTab,
   type AppMobileTabItem,
 } from '~/components/navigation/app/config'
 import {
   getBottomTabWidthTier,
   shouldShowBottomTabLabels,
 } from '~/components/navigation/app/mobile-tab-bar-width'
-import { MobileTabBarItem } from '~/components/navigation/app/MobileTabBarItem'
+import {
+  DenseMobileTabBarContext,
+  MobileTabBarItem,
+} from '~/components/navigation/app/MobileTabBarItem'
 import { warmProductTabRoute } from '~/components/navigation/app/warm-product-tab-route'
 import {
   collapseLiveMeetingForBrowsing,
@@ -88,6 +94,7 @@ export function AppMobileBottomTabs() {
 
   const section = getMobileBottomTabSection(pathname)
   const keyboardVisible = useKeyboardVisible()
+  const assist = useAiAssistOptional()
 
   if (tabs.length === 0 || keyboardVisible) {
     return null
@@ -140,6 +147,123 @@ export function AppMobileBottomTabs() {
     navigateApp(tab.href)
   }
 
+  const showSherpa = !!assist && hasSherpaBottomTab(pathname ?? '')
+  const sherpaOpen = !!assist?.open
+  const dense = showSherpa && tabs.length >= 5 && width < 480
+
+  const items = tabs.map((tab) => {
+    const isAuthTab = tab.label === 'You'
+    const isFocused = isTabFocused(tab)
+
+    if (isAuthTab) {
+      return (
+        <YStack
+          key={`${tab.label}-${String(tab.href)}`}
+          flex={1}
+          minWidth={0}
+          alignSelf="stretch"
+        >
+          <AuthButton
+            variant="tab"
+            isFocused={isFocused}
+            activeColor={activeColor}
+            inactiveColor={inactiveColor}
+            activePillBg={activePillBg}
+            surfaceColor={dockSurface}
+            tabLabel={tab.label}
+            showTabLabel={showLabels}
+          />
+        </YStack>
+      )
+    }
+
+    const Icon = tab.icon
+    const iconNode = (
+      <Icon
+        size={isFocused ? TAB_ICON.active : TAB_ICON.inactive}
+        color={isFocused ? activeColor : inactiveColor}
+        fill={isFocused && tab.label !== 'Shops' ? activeColor : 'none'}
+        strokeWidth={isFocused ? 2.4 : 1.85}
+      />
+    )
+
+    // Action tabs (e.g. Create Post) trigger an overlay instead of routing.
+    if (tab.onPress) {
+      return (
+        <MobileTabBarItem
+          key={`${tab.label}-${String(tab.href)}`}
+          flex={1}
+          minWidth={0}
+          alignSelf="stretch"
+          label={tab.label}
+          showLabel={showLabels}
+          isFocused={isFocused}
+          activeColor={activeColor}
+          inactiveColor={inactiveColor}
+          activePillBg={activePillBg}
+          badgeBorderColor={dockSurface}
+          testID={QA.bottomTab(tabTestSection, tab.label)}
+          onPress={tab.onPress}
+        >
+          {iconNode}
+        </MobileTabBarItem>
+      )
+    }
+
+    return (
+      <MobileTabBarItem
+        key={`${tab.label}-${String(tab.href)}`}
+        flex={1}
+        minWidth={0}
+        alignSelf="stretch"
+        label={tab.label}
+        showLabel={showLabels}
+        isFocused={isFocused}
+        activeColor={activeColor}
+        inactiveColor={inactiveColor}
+        activePillBg={activePillBg}
+        badgeBorderColor={dockSurface}
+        testID={QA.bottomTab(tabTestSection, tab.label)}
+        onPress={() => pressTab(tab)}
+        onPressIn={() => warmProductTabRoute(String(tab.href))}
+      >
+        {iconNode}
+      </MobileTabBarItem>
+    )
+  })
+
+  if (showSherpa && assist) {
+    items.push(
+      <MobileTabBarItem
+        key="sherpa"
+        flex={1}
+        minWidth={0}
+        alignSelf="stretch"
+        label={AI_NAME}
+        accessibilityLabel={`Ask ${AI_NAME}`}
+        showLabel={showLabels}
+        isFocused={sherpaOpen}
+        activeColor={activeColor}
+        inactiveColor={activeColor}
+        activePillBg={activePillBg}
+        badgeBorderColor={dockSurface}
+        testID={QA.bottomTab(tabTestSection, AI_NAME)}
+        onPress={() => (sherpaOpen ? assist.closeAssist() : assist.openAssist())}
+      >
+        <YStack
+          width={30}
+          height={30}
+          borderRadius={999}
+          backgroundColor={ui.brand}
+          alignItems="center"
+          justifyContent="center"
+        >
+          <Icons.Sparkles size={17} color={ui.onBrand} />
+        </YStack>
+      </MobileTabBarItem>,
+    )
+  }
+
   return (
     <YStack
       {...(Platform.OS === 'web' ? ({ 'data-app-mobile-tabs': 'true' } as Record<string, string>) : null)}
@@ -174,86 +298,9 @@ export function AppMobileBottomTabs() {
           surface: dockSurface,
         })}
       >
-        {tabs.map((tab) => {
-          const isAuthTab = tab.label === 'You'
-          const isFocused = isTabFocused(tab)
-
-          if (isAuthTab) {
-            return (
-              <YStack
-                key={`${tab.label}-${String(tab.href)}`}
-                flex={1}
-                minWidth={0}
-                alignSelf="stretch"
-              >
-                <AuthButton
-                  variant="tab"
-                  isFocused={isFocused}
-                  activeColor={activeColor}
-                  inactiveColor={inactiveColor}
-                  activePillBg={activePillBg}
-                  surfaceColor={dockSurface}
-                  tabLabel={tab.label}
-                  showTabLabel={showLabels}
-                />
-              </YStack>
-            )
-          }
-
-          const Icon = tab.icon
-          const iconNode = (
-            <Icon
-              size={isFocused ? TAB_ICON.active : TAB_ICON.inactive}
-              color={isFocused ? activeColor : inactiveColor}
-              fill={isFocused && tab.label !== 'Shops' ? activeColor : 'none'}
-              strokeWidth={isFocused ? 2.4 : 1.85}
-            />
-          )
-
-          // Action tabs (e.g. Create Post) trigger an overlay instead of routing.
-          if (tab.onPress) {
-            return (
-              <MobileTabBarItem
-                key={`${tab.label}-${String(tab.href)}`}
-                flex={1}
-                minWidth={0}
-                alignSelf="stretch"
-                label={tab.label}
-                showLabel={showLabels}
-                isFocused={isFocused}
-                activeColor={activeColor}
-                inactiveColor={inactiveColor}
-                activePillBg={activePillBg}
-                badgeBorderColor={dockSurface}
-                testID={QA.bottomTab(tabTestSection, tab.label)}
-                onPress={tab.onPress}
-              >
-                {iconNode}
-              </MobileTabBarItem>
-            )
-          }
-
-          return (
-            <MobileTabBarItem
-              key={`${tab.label}-${String(tab.href)}`}
-              flex={1}
-              minWidth={0}
-              alignSelf="stretch"
-              label={tab.label}
-              showLabel={showLabels}
-              isFocused={isFocused}
-              activeColor={activeColor}
-              inactiveColor={inactiveColor}
-              activePillBg={activePillBg}
-              badgeBorderColor={dockSurface}
-              testID={QA.bottomTab(tabTestSection, tab.label)}
-              onPress={() => pressTab(tab)}
-              onPressIn={() => warmProductTabRoute(String(tab.href))}
-            >
-              {iconNode}
-            </MobileTabBarItem>
-          )
-        })}
+        <DenseMobileTabBarContext.Provider value={dense}>
+          {items}
+        </DenseMobileTabBarContext.Provider>
       </XStack>
     </YStack>
   )

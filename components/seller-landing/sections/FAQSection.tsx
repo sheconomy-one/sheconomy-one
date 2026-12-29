@@ -1,4 +1,3 @@
-import { Platform } from 'react-native'
 
 import {
   Icons,
@@ -8,6 +7,7 @@ import {
 } from '~/components/ui/chrome'
 import { BRAND_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
+import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -50,9 +50,7 @@ const WHATSAPP_URL =
   'https://wa.me/918448991181?text=Hi, I have a question about selling on SHEconomy'
 
 function openWhatsApp() {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.open(WHATSAPP_URL, '_blank')
-  }
+  void openExternalUrl(encodeURI(WHATSAPP_URL))
 }
 
 /** FAQ item — numbered title + answer, terminated by a divider. */

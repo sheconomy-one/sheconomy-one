@@ -109,7 +109,7 @@ const VENDOR_ORDER_SELECT = `
     shipping_address:addresses!shipping_address_id (
       address_line_1, address_line_2, city, state, country, postal_code, address_label
     ),
-    profiles!user_id ( full_name, phone, email )
+    profiles!user_id ( full_name, phone, email, avatar_url )
   ),
   listings (
     id,
@@ -196,7 +196,7 @@ export async function getVendorOrderItem(
           customer_notes, special_instructions,
           billing_address:addresses!billing_address_id (*),
           shipping_address:addresses!shipping_address_id (*),
-          profiles!user_id ( full_name, email, phone ),
+          profiles!user_id ( full_name, email, phone, avatar_url ),
           order_status_logs ( * )
         ),
         listings ( id, title, description, listing_images ( id, image_url, is_primary, display_order, image_metadata ) ),
@@ -573,7 +573,7 @@ export async function searchVendorOrders(
       .select(
         `
         *,
-        orders!inner ( id, order_number, order_status, total_amount, created_at, profiles!user_id ( full_name, email ) ),
+        orders!inner ( id, order_number, order_status, total_amount, created_at, profiles!user_id ( full_name, email, avatar_url ) ),
         listings ( id, title, listing_images ( id, image_url, is_primary, display_order, image_metadata ) )
         `,
         { count: 'exact' },

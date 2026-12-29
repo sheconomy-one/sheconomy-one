@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Dimensions, Platform } from 'react-native'
+import { AppState, Dimensions, Platform } from 'react-native'
 import type { View } from 'react-native'
 
 type UseInViewOptions = {
@@ -45,6 +45,7 @@ export function useInView({ threshold = 0.55, enabled = true }: UseInViewOptions
     const tick = () => {
       const view = node as View
       if (!view || typeof view.measureInWindow !== 'function') return
+      if (AppState.currentState === 'background') return
       view.measureInWindow((x, y, width, height) => {
         if (cancelled) return
         if (!width || !height) {

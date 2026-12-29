@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform } from 'react-native'
+import { Platform } from 'react-native'
 
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
 import { Field, Input } from '~/components/ui/Input'
@@ -228,13 +228,7 @@ function SearchSelectSheet({
 
   return (
     <CommunityAdaptiveSheet open={open} onOpenChange={onOpenChange} title={title} maxWidth={480}>
-      {Platform.OS === 'web' ? (
-        body
-      ) : (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          {body}
-        </KeyboardAvoidingView>
-      )}
+      {body}
     </CommunityAdaptiveSheet>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Image, Platform } from 'react-native'
+import { Platform } from 'react-native'
 
+import { Avatar } from '~/components/ui/Avatar'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
@@ -10,7 +11,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
-import { pickedImageToBlob, type PickedImage } from '~/lib/media/pick-image'
+import { readPickedImageBytes, type PickedImage } from '~/lib/media/pick-image'
 import { captureImageWithCrop, cropIfNeeded, pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { uploadImage } from '~/lib/profile/profile.service'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
@@ -41,12 +42,16 @@ export function AvatarCaptureField({
   const [busy, setBusy] = useState<'library' | 'camera' | 'drop' | null>(null)
   const { progress: uploadProgress, track: trackUpload, reset: resetUpload } = useUploadProgress()
 
-  async function uploadPicked(uri: string, mimeType: string, fileName?: string) {
-    const blob = await pickedImageToBlob({ uri, mimeType, fileName })
+  async function uploadPicked(image: PickedImage) {
+    const bytes = await readPickedImageBytes(image)
+    const mimeType = bytes.mimeType || image.mimeType || 'image/jpeg'
+    // Web moderation screens Blobs; native uploads send raw bytes.
+    const blob: Blob | ArrayBuffer =
+      Platform.OS === 'web' ? (image.file ?? new Blob([bytes.buffer], { type: mimeType })) : bytes.buffer
     trackUpload(1)
     const result = await uploadImage(
       userId,
-      { blob, mimeType: mimeType || 'image/jpeg', fileName },
+      { blob, mimeType, fileName: image.fileName ?? bytes.fileName },
       'avatar',
       { onProgress: trackUpload },
     )
@@ -63,7 +68,7 @@ export function AvatarCaptureField({
     try {
       const cropped = await cropIfNeeded(image, 'avatar', { cropTitle: 'Profile photo' })
       if (!cropped) return
-      await uploadPicked(cropped.uri, cropped.mimeType, cropped.fileName)
+      await uploadPicked(cropped)
       toast.show('Photo updated', { tone: 'success' })
     } catch (error) {
       toast.show('Could not update photo', {
@@ -88,7 +93,7 @@ export function AvatarCaptureField({
       })
       const image = picked[0]
       if (!image) return
-      await uploadPicked(image.uri, image.mimeType, image.fileName)
+      await uploadPicked(image)
       toast.show('Photo updated', { tone: 'success' })
     } catch (error) {
       toast.show('Could not update photo', {
@@ -110,7 +115,7 @@ export function AvatarCaptureField({
         cropTitle: 'Profile photo',
       })
       if (!shot) return
-      await uploadPicked(shot.uri, shot.mimeType, shot.fileName)
+      await uploadPicked(shot)
       toast.show('Photo updated', { tone: 'success' })
     } catch (error) {
       toast.show('Could not take photo', {
@@ -133,11 +138,7 @@ export function AvatarCaptureField({
     >
       <XStack gap="$3" alignItems="center">
         {avatarUrl ? (
-          <Image
-            source={{ uri: avatarUrl }}
-            style={{ width: 72, height: 72, borderRadius: 36 }}
-            accessibilityLabel="Profile photo"
-          />
+          <Avatar src={avatarUrl} name="Profile photo" size={72} />
         ) : (
           <YStack
             width={72}

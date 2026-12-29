@@ -69,6 +69,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { useStableMedia } from '~/hooks/useStableMedia'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { LocationPickerField } from '~/components/geo'
 import { SearchSelectField } from '~/components/forms/SearchSelectField'
 import { INDUSTRY_OPTIONS } from '~/lib/datasets/industries'
@@ -108,7 +109,9 @@ export function ProfileView({
   sidebarFooter,
 }: ProfileViewProps) {
   const media = useStableMedia()
-  const isSideBySide = media.gtLg
+  const { width: windowWidth } = useStableWindowDimensions()
+  // Native tablets never report gtLg, so size the two-column profile by width.
+  const isSideBySide = media.gtLg || (Platform.OS !== 'web' && windowWidth >= 1000)
   const { details, isLoading: detailsLoading, refresh } = useProfileDetails(profile.id)
   const [analytics, setAnalytics] = useState<ProfileAnalytics | null>(null)
   const [openToWork, setOpenToWork] = useState<OpenToWorkPrefs>({ enabled: false })
@@ -1182,6 +1185,7 @@ function ActivitySection({
               isLoadingMore={activity.isLoadingMore}
               onLoadMore={() => void activity.loadMore()}
               label="Show more activity"
+              failed={!!activity.error}
             />
           </YStack>
         )}

@@ -18,6 +18,7 @@ import {
   type PlaceSuggestion,
   type ResolvedAddress,
 } from '~/lib/location'
+import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type AddressAutocompleteFieldProps = {
@@ -35,6 +36,7 @@ export function AddressAutocompleteField({
   disabled,
 }: AddressAutocompleteFieldProps) {
   const ui = useAppUi()
+  const { isDesktop } = useAppLayout()
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([])
   const [loading, setLoading] = useState(false)
@@ -83,12 +85,14 @@ export function AddressAutocompleteField({
       setPanelOpen(false)
       return
     }
+    // The mobile sheet has its own search field, so it stays up until dismissed.
+    if (!isDesktop && panelOpen) return
     if (query.trim().length >= 2) {
       setPanelOpen(loading || suggestions.length > 0)
     } else {
       setPanelOpen(false)
     }
-  }, [focused, loading, query, suggestions.length])
+  }, [focused, isDesktop, loading, panelOpen, query, suggestions.length])
 
   async function handleSelect(suggestion: PlaceSuggestion) {
     setLoading(true)
@@ -101,6 +105,7 @@ export function AddressAutocompleteField({
       onResolved(details.data)
       setQuery(details.data.formatted || suggestion.description)
       setSuggestions([])
+      setFocused(false)
       setPanelOpen(false)
     }
   }
@@ -125,9 +130,14 @@ export function AddressAutocompleteField({
           backgroundColor="transparent"
           value={query}
           editable={!disabled}
-          onChangeText={setQuery}
+          onChangeText={(next) => {
+            setFocused(true)
+            setQuery(next)
+          }}
           onFocus={() => setFocused(true)}
-          onBlur={() => setTimeout(() => setFocused(false), 180)}
+          onBlur={() => {
+            if (isDesktop) setTimeout(() => setFocused(false), 180)
+          }}
           placeholder={placeholder}
           autoComplete={Platform.OS === 'web' ? ('street-address' as never) : undefined}
           textContentType={Platform.OS === 'ios' ? 'fullStreetAddress' : undefined}
@@ -137,7 +147,10 @@ export function AddressAutocompleteField({
 
       <AdaptiveTypeaheadPanel
         open={panelOpen}
-        onOpenChange={setPanelOpen}
+        onOpenChange={(next) => {
+          if (!next) setFocused(false)
+          setPanelOpen(next)
+        }}
         title="Addresses"
         maxHeight={480}
         zIndex={500}

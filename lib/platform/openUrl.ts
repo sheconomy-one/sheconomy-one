@@ -3,6 +3,7 @@ import type { Href } from 'one'
 
 import { navigateApp } from '~/lib/platform/navigate'
 import { inAppPathFromUrl } from '~/lib/platform/inAppPath'
+import { openWebTab } from '~/lib/platform/openWebTab'
 
 export { inAppPathFromUrl } from '~/lib/platform/inAppPath'
 
@@ -36,19 +37,12 @@ export async function openExternalUrl(url: string): Promise<boolean> {
   }
 
   if (Platform.OS === 'web') {
-    if (typeof window === 'undefined') return false
-    const opened = window.open(url, '_blank', 'noopener,noreferrer')
-    return Boolean(opened)
+    return openWebTab(url)
   }
 
   try {
-    // Android often reports canOpenURL=false for https OAuth URLs unless every
-    // host is listed in queries — still attempt openURL for http(s).
-    const isHttp = /^https?:\/\//i.test(url)
-    if (!isHttp) {
-      const canOpen = await Linking.canOpenURL(url)
-      if (!canOpen) return false
-    }
+    // canOpenURL reports false for schemes missing from the app's query list,
+    // so try directly and let a missing handler reject.
     await Linking.openURL(url)
     return true
   } catch {

@@ -43,6 +43,8 @@ export function DictationMicButton({
   useEffect(() => {
     setPlatformSupports(isContinuousDictationAvailable())
   }, [])
+  const releaseTarget = dictation?.releaseTarget
+  useEffect(() => () => releaseTarget?.(`dictation-bind-${bindId}`), [bindId, releaseTarget])
   const listening = Boolean(dictation?.listening)
   const blocked = Boolean(disabled)
 

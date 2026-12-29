@@ -50,7 +50,7 @@ describe('meeting parity batch — reactions, media, PMI, gallery prefs', () => 
   })
 
   it('formats a PMI display code from user id', () => {
-    expect(formatPersonalMeetingDisplayCode('abc123def456')).toMatch(/[A-Z0-9]{3} [A-Z0-9]{3} [A-Z0-9]{4}/)
+    expect(formatPersonalMeetingDisplayCode('abc123def456')).toMatch(/^[A-Z0-9]{3} [A-Z0-9]{3} [A-Z0-9]{3}$/)
   })
 
   it('exposes scheduleOnPersonalMeeting helper', async () => {

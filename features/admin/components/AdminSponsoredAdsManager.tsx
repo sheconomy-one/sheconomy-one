@@ -7,6 +7,7 @@ import {
   sponsoredCampaignCtr,
   type SponsoredCampaign,
 } from '~/community/lib/sponsored-ads'
+import { Input } from '~/components/ui/Input'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Button,
@@ -26,6 +27,13 @@ export function AdminSponsoredAdsManager() {
   const [loading, setLoading] = useState(true)
   const [actingId, setActingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [noteFor, setNoteFor] = useState<{ id: string; action: 'reject' | 'refund' } | null>(null)
+  const [note, setNote] = useState('')
+
+  function openNote(campaign: SponsoredCampaign, action: 'reject' | 'refund') {
+    setNote('')
+    setNoteFor({ id: campaign.id, action })
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -48,24 +56,26 @@ export function AdminSponsoredAdsManager() {
   async function act(
     campaign: SponsoredCampaign,
     action: 'approve' | 'reject' | 'pause' | 'refund',
+    reason?: string,
   ) {
-    const reason =
-      action === 'reject'
-        ? window.prompt('Reason shown to the advertiser:')?.trim()
-        : action === 'refund'
-          ? window.prompt('Optional support note for the PayU refund:')?.trim() || 'Approved by staff'
-          : undefined
+    if (actingId) return
     if (action === 'reject' && !reason) return
 
     setActingId(campaign.id)
-    const result = await sponsoredAdminAction(action, campaign.id, reason)
-    setActingId(null)
-    if (result.error) {
-      toast.show('Could not update campaign', { tone: 'danger', message: result.error })
-      return
+    try {
+      const result = await sponsoredAdminAction(action, campaign.id, reason)
+      if (result.error) {
+        toast.show('Could not update campaign', { tone: 'danger', message: result.error })
+        return
+      }
+      setNoteFor(null)
+      toast.show('Campaign updated', { tone: 'success' })
+      await load()
+    } catch {
+      toast.show('Could not update campaign', { tone: 'danger', message: 'Please try again.' })
+    } finally {
+      setActingId(null)
     }
-    toast.show('Campaign updated', { tone: 'success' })
-    await load()
   }
 
   return (
@@ -155,7 +165,7 @@ export function AdminSponsoredAdsManager() {
                       tone="outline"
                       size="$3"
                       disabled={actingId === campaign.id}
-                      onPress={() => act(campaign, 'reject')}
+                      onPress={() => openNote(campaign, 'reject')}
                     >
                       Reject
                     </Button>
@@ -176,12 +186,42 @@ export function AdminSponsoredAdsManager() {
                     tone="primary"
                     size="$3"
                     disabled={actingId === campaign.id}
-                    onPress={() => act(campaign, 'refund')}
+                    onPress={() => openNote(campaign, 'refund')}
                   >
                     Refund unspent budget
                   </Button>
                 ) : null}
               </XStack>
+
+              {noteFor?.id === campaign.id ? (
+                <YStack gap="$2">
+                  <Input
+                    value={note}
+                    onChangeText={setNote}
+                    autoFocus
+                    placeholder={
+                      noteFor.action === 'reject'
+                        ? 'Reason shown to the advertiser'
+                        : 'Optional support note for the PayU refund'
+                    }
+                  />
+                  <XStack gap="$2" flexWrap="wrap">
+                    <Button
+                      tone="primary"
+                      size="$3"
+                      disabled={actingId === campaign.id || (noteFor.action === 'reject' && !note.trim())}
+                      onPress={() =>
+                        act(campaign, noteFor.action, note.trim() || 'Approved by staff')
+                      }
+                    >
+                      {noteFor.action === 'reject' ? 'Confirm rejection' : 'Confirm refund'}
+                    </Button>
+                    <Button tone="ghost" size="$3" onPress={() => setNoteFor(null)}>
+                      Cancel
+                    </Button>
+                  </XStack>
+                </YStack>
+              ) : null}
             </YStack>
           ))}
         </YStack>

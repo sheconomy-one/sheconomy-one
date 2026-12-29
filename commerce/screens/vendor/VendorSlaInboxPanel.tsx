@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 import { useRouter } from 'one'
 
 import { Input, TextArea } from '~/components/ui/Input'
@@ -47,7 +47,7 @@ import { VendorAddTrackingDrawer, type TrackingFormValues } from '~/commerce/scr
 import { VendorOrderIssueDetailDrawer } from '~/commerce/screens/vendor/VendorOrderIssueDetailDrawer'
 import { getIssuesByOrder, getVendorIssues, updateIssueStatus } from '~/lib/orders/order-issue.service'
 import type { EnrichedOrderIssue } from '~/lib/orders/order-issue.type'
-import { ISSUE_STATUS, ORDER_STATUS, type Json } from '~/lib/orders/order.constants'
+import { ISSUE_STATUS, ORDER_STATUS } from '~/lib/orders/order.constants'
 import { createTracking } from '~/lib/orders/delivery.store'
 import { getOrderPayments, selectOrderPayments } from '~/lib/orders/payment.store'
 import { formatOrderDate } from '~/lib/orders/order.utils'
@@ -55,7 +55,7 @@ import { getVendorOrderItem, getVendorOrders } from '~/lib/orders/vendor-orders.
 import type { VendorOrderItem } from '~/lib/orders/vendor-orders.type'
 import { resolveVendorShippingAddress } from '~/lib/orders/vendor-orders.utils'
 import { vendorRoutes } from '~/lib/routes'
-import { supabase } from '~/lib/supabase'
+import { supabase, type Json } from '~/lib/supabase'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { processEasyshipShipment } from '~/lib/vendor-shipping/easyship-shipping-credit'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
@@ -256,10 +256,10 @@ export function VendorSlaInboxPanel({
       toast.show('No rows to export', { tone: 'info' })
       return
     }
-    await Share.share({
-      title: activeFilter === 'ship_now' || activeFilter === 'pickup_issues' ? 'Manifest export' : 'Orders to ship export',
-      message: csv,
-    })
+    await exportCsv(
+      activeFilter === 'ship_now' || activeFilter === 'pickup_issues' ? 'Manifest export' : 'Orders to ship export',
+      csv,
+    )
   }
 
   function toggleSelected(id: string) {

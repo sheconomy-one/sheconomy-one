@@ -27,6 +27,7 @@ import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { communityRoutes } from '~/lib/routes'
 import { QA } from '~/lib/qa/test-ids'
 import { useScreenSearch } from '~/hooks/useScreenSearch'
+import { useAppLayout } from '~/hooks/useAppLayout'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 const JOB_TYPE_OPTIONS: FilterOption[] = [
@@ -78,6 +79,7 @@ function labelForValue(options: FilterOption[], value: string): string | undefin
 
 export function JobsScreen() {
   const communityUi = useCommunityUi()
+  const { hasSideRails } = useAppLayout()
   const { user } = useSupabase()
   const { input: search, setInput: setSearch, debounced: searchQuery } = useScreenSearch()
   const [jobTypes, setJobTypes] = useState<string[]>([])
@@ -308,6 +310,70 @@ export function JobsScreen() {
           unifiedScope="jobs"
         />
 
+        {hasSideRails ? (
+          <XStack gap={8} alignItems="center" flexWrap="wrap" paddingVertical={2}>
+            <CommunityFilterPill
+              label="Job type"
+              summary={
+                jobTypes.length === 1
+                  ? jobTypes[0]
+                  : jobTypes.length > 1
+                    ? `Job type · ${jobTypes.length}`
+                    : undefined
+              }
+              active={jobTypes.length > 0}
+              onPress={() => setActiveSheet('jobType')}
+            />
+            <CommunityFilterPill
+              label="Experience"
+              summary={experience || undefined}
+              active={!!experience}
+              onPress={() => setActiveSheet('experience')}
+            />
+            <CommunityFilterPill
+              label="Company"
+              summary={company || undefined}
+              active={!!company}
+              onPress={() => setActiveSheet('company')}
+            />
+            <CommunityFilterPill
+              label="Industry"
+              summary={industry || undefined}
+              active={!!industry}
+              onPress={() => setActiveSheet('industry')}
+            />
+            <CommunityFilterPill
+              label="On-site/remote"
+              summary={remote !== 'any' ? labelForValue(REMOTE_OPTIONS, remote) : undefined}
+              active={remote !== 'any'}
+              onPress={() => setActiveSheet('remote')}
+            />
+            <CommunityFilterPill
+              label="Date posted"
+              summary={datePosted !== 'any' ? labelForValue(DATE_OPTIONS, datePosted) : undefined}
+              active={datePosted !== 'any'}
+              onPress={() => setActiveSheet('date')}
+            />
+            <CommunityFilterPill
+              label="Sort by"
+              summary={labelForValue(SORT_OPTIONS, sort)}
+              active={sort !== 'recent'}
+              onPress={() => setActiveSheet('sort')}
+            />
+            {activeCount > 0 ? (
+              <Text
+                fontSize={13}
+                fontWeight="600"
+                color={communityUi.brand}
+                cursor="pointer"
+                paddingHorizontal={6}
+                onPress={clearAll}
+              >
+                Clear all
+              </Text>
+            ) : null}
+          </XStack>
+        ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <XStack gap={8} alignItems="center" paddingVertical={2}>
             <CommunityFilterPill
@@ -372,6 +438,7 @@ export function JobsScreen() {
             ) : null}
           </XStack>
         </ScrollView>
+        )}
       </CommunityCard>
 
       {isLoading ? (

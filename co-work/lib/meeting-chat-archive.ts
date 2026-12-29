@@ -64,15 +64,8 @@ export function chatArchiveToPlainText(entry: MeetingChatArchiveEntry): string {
 export async function copyMeetingChatText(text: string): Promise<boolean> {
   const value = text.trim()
   if (!value) return false
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value)
-      return true
-    }
-  } catch {
-    // fall through
-  }
-  return false
+  const { copyToClipboard } = await import('~/lib/platform/clipboard')
+  return copyToClipboard(value)
 }
 
 export function downloadMeetingChatText(input: {
@@ -88,8 +81,10 @@ export function downloadMeetingChatText(input: {
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = input.filename || `meeting-${input.meetingId}-chat.txt`
+    document.body.appendChild(anchor)
     anchor.click()
-    URL.revokeObjectURL(url)
+    anchor.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 30_000)
     return true
   } catch {
     return false

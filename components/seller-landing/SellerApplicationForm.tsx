@@ -1194,7 +1194,7 @@ export function SellerApplicationForm() {
                           autoComplete={'one-time-code' as never}
                           {...(Platform.OS === 'web'
                             ? ({ inputMode: 'numeric' } as object)
-                            : { keyboardType: 'number-pad' as never })}
+                            : { keyboardType: 'number-pad' as never, returnKeyType: 'done' as const })}
                           style={{
                             width: width < 380 ? 40 : 44,
                             height: 52,

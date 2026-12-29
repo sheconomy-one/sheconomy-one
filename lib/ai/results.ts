@@ -2,6 +2,7 @@
  * Human-readable SHErpa workflow results. Never invent live commerce data.
  */
 
+import { getSherpaTool } from '~/lib/ai/tools'
 import type { SherpaWorkflow } from '~/lib/ai/workflows'
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -34,9 +35,12 @@ export function formatSherpaResult(workflow: SherpaWorkflow): string {
     case 'capabilities.list': {
       const tools = Array.isArray(result.tools) ? result.tools.map(String) : []
       if (!tools.length) return 'No actions are available yet.'
-      const preview = tools.slice(0, 8).join(', ')
-      return tools.length > 8
-        ? `I can run ${tools.length} actions, including ${preview}.`
+      const labels = tools
+        .map((name) => getSherpaTool(name)?.description)
+        .filter((label): label is string => Boolean(label))
+      const preview = labels.slice(0, 6).join('; ')
+      return labels.length > 6
+        ? `I can help with ${labels.length} actions, including ${preview}.`
         : `I can help with: ${preview}.`
     }
     case 'shop.check_name':

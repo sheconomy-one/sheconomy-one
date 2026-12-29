@@ -6,5 +6,6 @@ export {
   Accuracy,
   getCurrentPositionAsync,
   getForegroundPermissionsAsync,
+  getLastKnownPositionAsync,
   requestForegroundPermissionsAsync,
 } from 'expo-location'

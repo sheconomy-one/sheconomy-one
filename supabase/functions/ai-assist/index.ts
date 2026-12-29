@@ -196,6 +196,24 @@ function productPlaybook(product: AiProduct): string {
   }
 }
 
+/** Whole-app map so a Community or shop question can still cover buyer and seller work. */
+function fullFeaturePlaybook(): string {
+  return [
+    'SHEconomy feature map. Answer across the whole app, even when the current tab is only one product.',
+    'Buyers: search and browse the marketplace, open a listing, cart, coupons, checkout, addresses, payment methods, orders and tracking, returns from order details, favorites, wallet, following shops, community feed, posts, comments, network, jobs, groups, events, companies, chat, calls, classes, and Co-Work meetings.',
+    'Sellers: create a shop after verification, Manage shop, listings, inventory, price, bundles, catalog sync, shop orders, delivery and tracking, discounts, ads, analytics, customers, reviews, shop wallet, payouts, KYC, shipping and return settings, and seller help.',
+    'Also help with settings, notifications, profile, help articles, and a human handoff.',
+    'Payments, refunds, payouts, listing publish, KYC submit, message send, and account deletion stay on the existing secure screens. Guide the member there. Do not claim those actions are finished.',
+    'If asked what you can do, explain buyer and seller help in plain language. Do not answer with a random catalog listing.',
+  ].join('\n')
+}
+
+function wantsCapabilityOverview(message: string): boolean {
+  return /\b(what can you (?:do|help)|what can sherpa|list (?:your )?capabilities|help a buyer|help a seller|buyer and a seller|entire features)\b/i.test(
+    message,
+  )
+}
+
 type Intent =
   | 'shop_buy'
   | 'orders'
@@ -671,6 +689,14 @@ const SHOPPING_STOP_WORDS = new Set([
 /** Pull a marketplace search phrase from natural language ("want to buy tshirt" → "tshirt"). */
 function extractShoppingQuery(message: string): string | null {
   const lower = message.toLowerCase().trim()
+  if (wantsCapabilityOverview(message)) return null
+  if (
+    /\b(get paid|payouts?|start selling|add a listing|create a listing|open a shop|seller verification|shop orders?)\b/.test(
+      lower,
+    )
+  ) {
+    return null
+  }
   // App surfaces are not marketplace product queries.
   if (
     /\b(community events?|community groups?|company pages?|stories?|playlists?|video call|audio call|co-?work meetings?|seller wallet|shop ads?|favorites?|wishlist|onboard|privacy policy|terms of use|jobs?|hiring|open to work|class\s*(?:video|audio|playlists?)|kyc|seller verification|try[\s-]?on|followed shops?|group (?:order|checkout)|import contacts?|invite (?:link|code)|community analytics|hashtags?)\b/.test(
@@ -728,7 +754,7 @@ type ListingSearchRow = {
   title: string
   slug: string
   price: number | string | null
-  currency?: string | null
+  shops?: { shop_currency?: string | null } | { shop_currency?: string | null }[] | null
   listing_metadata?: unknown
 }
 
@@ -757,9 +783,11 @@ function listingSellingPrice(row: {
   return sale
 }
 
-function listingPriceFact(row: ListingSearchRow): string {
+function listingPriceFact(row: Pick<ListingSearchRow, 'price' | 'shops' | 'listing_metadata'>): string {
   const amount = listingSellingPrice(row)
-  const currency = (row.currency || 'INR').toUpperCase()
+  // Currency belongs to the shop; listings have no currency column.
+  const shop = Array.isArray(row.shops) ? row.shops[0] : row.shops
+  const currency = (shop?.shop_currency || 'INR').toUpperCase()
   if (amount == null) return 'price —'
   return `${currency} ${amount}`
 }
@@ -794,7 +822,7 @@ async function searchListingsForQuery(
     if (ids.length) {
       const { data: listings } = await service
         .from('listings')
-        .select('id, title, slug, price, currency, listing_metadata')
+        .select('id, title, slug, price, listing_metadata, shops(shop_currency)')
         .in('id', ids)
         .eq('is_active', true)
       const byId = new Map((listings ?? []).map((row) => [row.id, row]))
@@ -811,7 +839,7 @@ async function searchListingsForQuery(
   const orFilter = terms.map((t) => `title.ilike.%${t.replace(/[%_,]/g, '')}%`).join(',')
   const { data, error } = await service
     .from('listings')
-    .select('id, title, slug, price, currency, listing_metadata')
+    .select('id, title, slug, price, listing_metadata, shops(shop_currency)')
     .eq('is_active', true)
     .or(orFilter)
     .order('created_at', { ascending: false })
@@ -826,7 +854,7 @@ async function searchListingsForQuery(
 
 async function buildGrounding(
   service: SupabaseClient,
-  userId: string,
+  userId: string | null,
   product: AiProduct,
   context: Record<string, unknown>,
   message?: string,
@@ -871,7 +899,7 @@ async function buildGrounding(
   if (context.listing_id) {
     const { data: listing } = await service
       .from('listings')
-      .select('id, title, stock, price, currency, listing_metadata, shop_id, is_active')
+      .select('id, title, stock, price, listing_metadata, shop_id, is_active, shops(shop_currency)')
       .eq('id', String(context.listing_id))
       .maybeSingle()
     if (listing) {
@@ -882,7 +910,7 @@ async function buildGrounding(
   } else if (context.listing_slug) {
     const { data: listing } = await service
       .from('listings')
-      .select('id, title, stock, price, currency, listing_metadata, shop_id, is_active')
+      .select('id, title, stock, price, listing_metadata, shop_id, is_active, shops(shop_currency)')
       .eq('slug', String(context.listing_slug))
       .maybeSingle()
     if (listing) {
@@ -892,7 +920,7 @@ async function buildGrounding(
     }
   }
 
-  if (product === 'commerce' || product === 'account') {
+  if (userId && (product === 'commerce' || product === 'account')) {
     const { data: orders } = await service
       .from('orders')
       .select('order_number, order_status, status, created_at')
@@ -908,6 +936,8 @@ async function buildGrounding(
     } else {
       facts.push('No recent orders found for this user.')
     }
+  } else if (!userId && (product === 'commerce' || product === 'account')) {
+    facts.push('Guest shopper. Sign in to see personal orders, cart, or wallet.')
   }
 
   if (product === 'commerce') {
@@ -930,38 +960,51 @@ async function buildGrounding(
   }
 
   if (product === 'chat') {
-    const { count } = await service
-      .from('conversation_participants')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-    facts.push(`Conversation memberships: ${count ?? 0}`)
+    if (userId) {
+      const { count } = await service
+        .from('conversation_participants')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+      facts.push(`Conversation memberships: ${count ?? 0}`)
+    } else {
+      facts.push('Guest chat user. Sign in to see personal conversations.')
+    }
     facts.push('Chat tips: start from /chat; mute in thread header; groups support multi-member chats.')
   }
 
   if (product === 'cowork') {
-    const now = new Date().toISOString()
-    const { data: meetings } = await service
-      .from('meetings')
-      .select('title, scheduled_at, meeting_code, status')
-      .eq('host_id', userId)
-      .gte('scheduled_at', now)
-      .order('scheduled_at', { ascending: true })
-      .limit(3)
-    if (meetings?.length) {
-      facts.push(
-        `Upcoming hosted meetings: ${meetings
-          .map((m) => `${m.title || 'Meeting'} @ ${m.scheduled_at} (code ${m.meeting_code})`)
-          .join('; ')}`,
-      )
+    if (userId) {
+      const now = new Date().toISOString()
+      const { data: meetings } = await service
+        .from('meetings')
+        .select('title, scheduled_at, meeting_code, status')
+        .eq('host_id', userId)
+        .gte('scheduled_at', now)
+        .order('scheduled_at', { ascending: true })
+        .limit(3)
+      if (meetings?.length) {
+        facts.push(
+          `Upcoming hosted meetings: ${meetings
+            .map((m) => `${m.title || 'Meeting'} @ ${m.scheduled_at} (code ${m.meeting_code})`)
+            .join('; ')}`,
+        )
+      } else {
+        facts.push('No upcoming hosted meetings.')
+      }
     } else {
-      facts.push('No upcoming hosted meetings.')
+      facts.push('Guest Co-Work user. Sign in to see hosted meetings.')
     }
     facts.push(
       'Co-Work tips: schedule at /co-work/schedule (AI draft supported); host/join at /co-work; share meeting code or /co-work/meeting/{code}; allow camera/mic permissions.',
     )
   }
 
-  if (product === 'shop') {
+  if (product === 'shop' && !userId) {
+    facts.push('Guest seller view. Sign in to see owned shops, stock, and shop orders.')
+    facts.push('Create a shop at /sellerlanding after verification.')
+  }
+
+  if (product === 'shop' && userId) {
     const { data: shops } = await service
       .from('shops')
       .select('id, shop_name, slug')
@@ -991,7 +1034,7 @@ async function buildGrounding(
       const { count: openOrders } = await service
         .from('order_items')
         .select('id', { count: 'exact', head: true })
-        .in('shop_id', shopIds)
+        .in('vendor_id', shopIds)
       facts.push(`Order line items across owned shops (sample count): ${openOrders ?? 0}`)
 
       const { count: activeListings } = await service
@@ -1006,37 +1049,45 @@ async function buildGrounding(
   }
 
   if (product === 'community') {
-    const { count: following } = await service
-      .from('follows')
-      .select('id', { count: 'exact', head: true })
-      .eq('follower_id', userId)
-    facts.push(`People this user follows: ${following ?? 0}`)
-    const { count: followers } = await service
-      .from('follows')
-      .select('id', { count: 'exact', head: true })
-      .eq('following_id', userId)
-    facts.push(`Followers: ${followers ?? 0}`)
+    if (userId) {
+      const { count: following } = await service
+        .from('follows')
+        .select('id', { count: 'exact', head: true })
+        .eq('follower_id', userId)
+      facts.push(`People this user follows: ${following ?? 0}`)
+      const { count: followers } = await service
+        .from('follows')
+        .select('id', { count: 'exact', head: true })
+        .eq('following_id', userId)
+      facts.push(`Followers: ${followers ?? 0}`)
+    } else {
+      facts.push('Guest community member. Sign in to see follows and personal network counts.')
+    }
     facts.push(
       'Community tips: post on /community, grow network at /community/network, jobs at /community/jobs.',
     )
   }
 
   if (product === 'class') {
-    const { count: enrollments } = await service
-      .from('class_enrollment')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-    facts.push(`Class enrollments: ${enrollments ?? 0}`)
+    if (userId) {
+      const { count: enrollments } = await service
+        .from('class_enrollment')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+      facts.push(`Class enrollments: ${enrollments ?? 0}`)
+    } else {
+      facts.push('Guest learner. Sign in to see enrolled classes.')
+    }
     const { data: courses } = await service
-      .from('class_course')
-      .select('title, slug')
-      .eq('is_published', true)
-      .order('created_at', { ascending: false })
+      .from('programs')
+      .select('id, title, seo_slug')
+      .not('published_at', 'is', null)
+      .order('published_at', { ascending: false })
       .limit(4)
     if (courses?.length) {
       facts.push(
         `Published classes: ${courses
-          .map((p) => `${p.title}${p.slug ? ` → /class/${p.slug}` : ''}`)
+          .map((p) => `${p.title} → /class/${p.seo_slug?.trim() || p.id}`)
           .join('; ')}`,
       )
     } else {
@@ -1123,6 +1174,9 @@ function formatMeetingDraftReply(draft: {
 /** Grounded in-app assistant used when Gemini is unavailable or errors. */
 function fallbackReply(product: AiProduct, message: string, facts: string[]): string {
   const lower = message.toLowerCase()
+  if (wantsCapabilityOverview(message)) {
+    return 'I can help buyers search, shop, track orders, and use Community, Chat, Class, and Co-Work. Sellers can open a shop, manage listings and orders, and get guidance on payouts and verification. Ask in your own words and I will take the next step with you. Payments, KYC, and publishing stay on the secure screens.'
+  }
   const intent = detectIntent(product, message)
   const help = helpHref(product)
   const orderFact = facts.find((f) => f.startsWith('Recent orders:'))
@@ -2617,12 +2671,13 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     )
 
-    const { data: authData, error: authError } = await supabase.auth.getUser()
-    if (authError || !authData.user) return json({ error: 'Unauthorized' }, 401)
-    const userId = authData.user.id
+    const { data: authData } = await supabase.auth.getUser()
+    const userId = authData.user?.id ?? null
 
     const body = (await req.json()) as AssistBody
     const action = String(body.action ?? '')
+    // Guests may chat. Every other action still needs the signed-in user.
+    if (!userId && action !== 'chat') return json({ error: 'Unauthorized' }, 401)
     const product = normalizeProduct(body.product)
     const contextPage = typeof body.contextPage === 'string' ? body.contextPage : undefined
     const context =
@@ -3218,10 +3273,20 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'chat') {
-      const message = typeof body.message === 'string' ? body.message.trim() : ''
+      const message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : ''
       if (!message) return json({ error: 'message required' }, 400)
 
+      const chatDb = userId ? supabase : service
       let sessionId = typeof body.sessionId === 'string' ? body.sessionId : null
+      if (sessionId) {
+        const { data: existing } = await chatDb
+          .from('ai_sessions')
+          .select('id, user_id')
+          .eq('id', sessionId)
+          .maybeSingle()
+        const owned = userId ? existing?.user_id === userId : Boolean(existing && existing.user_id == null)
+        if (!owned) sessionId = null
+      }
       const shoppingQuery = extractShoppingQuery(message)
       const intent = detectIntent(product, message)
       const requestedAgent = isSherpaAgent(context.sherpa_agent) ? context.sherpa_agent : null
@@ -3289,7 +3354,9 @@ Deno.serve(async (req) => {
         'Answer in 2–5 short sentences. Lead with the useful answer, then one clear next step.',
         'Name screens the way members see them (Orders, Cart, Favorites, Manage shop, Community, Chat, Class, Co-Work). Deep links already carry the paths — do not paste raw URLs.',
         'Stay on the user’s intent. For shopping, recommend Matching marketplace listings and Search. Do NOT dump account/settings or unrelated order lists unless asked.',
+        'You are a live assistant. Answer the question that was asked. Never reply with a random catalog listing when the member asked about features, selling, orders, or help.',
         'Use grounding facts for personalization. Never invent order numbers, stock, prices, meetings, or listings not in the facts.',
+        userId ? '' : 'This member is browsing as a guest. Explain public features and ask them to sign in for personal orders, shop data, or writes.',
         'On a listing, stay on that product unless the user clearly asks to leave it.',
         'Prefer concrete next steps. Never ask for passwords or full payment card numbers.',
         humanHandoff
@@ -3303,18 +3370,19 @@ Deno.serve(async (req) => {
         `Routed agent: ${agent}.`,
         `Product focus: ${effectiveProduct}.`,
         productPlaybook(effectiveProduct),
+        fullFeaturePlaybook(),
         `Grounding facts:\n- ${facts.join('\n- ')}`,
       ]
         .filter(Boolean)
         .join('\n')
 
       if (!sessionId) {
-        const { data: session, error: sessionError } = await supabase
+        const { data: session, error: sessionError } = await chatDb
           .from('ai_sessions')
           .insert({
             user_id: userId,
             product: effectiveProduct,
-            context: { ...context, shopping_query: shoppingQuery, schedule_requested: scheduleRequested },
+            context: { ...context, shopping_query: shoppingQuery, schedule_requested: scheduleRequested, guest: !userId },
             title: message.slice(0, 80),
             system_prompt: systemPrompt,
             model: Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite',
@@ -3325,26 +3393,27 @@ Deno.serve(async (req) => {
         if (sessionError || !session) throw sessionError ?? new Error('Failed to create session')
         sessionId = session.id
       } else {
-        await supabase
+        let sessionUpdate = chatDb
           .from('ai_sessions')
           .update({
             product: effectiveProduct,
-            context: { ...context, shopping_query: shoppingQuery, schedule_requested: scheduleRequested },
+            context: { ...context, shopping_query: shoppingQuery, schedule_requested: scheduleRequested, guest: !userId },
             updated_at: new Date().toISOString(),
             system_prompt: systemPrompt,
           })
           .eq('id', sessionId)
-          .eq('user_id', userId)
+        sessionUpdate = userId ? sessionUpdate.eq('user_id', userId) : sessionUpdate.is('user_id', null)
+        await sessionUpdate
       }
 
-      await supabase.from('ai_messages').insert({
+      await chatDb.from('ai_messages').insert({
         session_id: sessionId,
         role: 'user',
         content: message,
         metadata: { product: effectiveProduct, shoppingQuery, intent, agent, humanHandoff, scheduleRequested, context },
       })
 
-      const { data: history } = await supabase
+      const { data: history } = await chatDb
         .from('ai_messages')
         .select('role, content')
         .eq('session_id', sessionId)
@@ -3383,7 +3452,7 @@ Deno.serve(async (req) => {
         usedFallback = false
       }
 
-      await supabase.from('ai_messages').insert({
+      await chatDb.from('ai_messages').insert({
         session_id: sessionId,
         role: 'assistant',
         content: answer,
@@ -3405,7 +3474,7 @@ Deno.serve(async (req) => {
         },
       })
 
-      await supabase
+      await chatDb
         .from('ai_sessions')
         .update({
           updated_at: new Date().toISOString(),

@@ -4,10 +4,11 @@ import {
 } from '~/features/contacts/services/normalize-contacts'
 import type { ContactPickerService, ContactPermissionStatus, SelectedContact } from '~/features/contacts/types'
 
+/** The Contact Picker API returns plain string arrays. */
 type ContactInfo = {
-  name?: Array<{ displayName?: string; givenName?: string; familyName?: string }>
-  email?: Array<{ value?: string }>
-  tel?: Array<{ value?: string }>
+  name?: string[]
+  email?: string[]
+  tel?: string[]
 }
 
 type ContactsManager = {
@@ -47,17 +48,15 @@ export const contactPickerService: ContactPickerService = {
     try {
       const results = await manager.select(['name', 'email', 'tel'], { multiple: true })
       const mapped = (results ?? []).map((row, index) => {
-        const name =
-          row.name?.[0]?.displayName ||
-          [row.name?.[0]?.givenName, row.name?.[0]?.familyName].filter(Boolean).join(' ')
+        const name = row.name?.find(Boolean)?.trim()
         return createSelectedContact({
           localId: `web-${index}-${Date.now()}`,
           displayName: name || 'Contact',
           phoneNumbers: (row.tel ?? [])
-            .map((t) => ({ value: t.value || '' }))
+            .map((t) => ({ value: t || '' }))
             .filter((t) => t.value),
           emails: (row.email ?? [])
-            .map((e) => ({ value: e.value || '' }))
+            .map((e) => ({ value: e || '' }))
             .filter((e) => e.value),
         })
       })

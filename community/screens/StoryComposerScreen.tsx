@@ -1,5 +1,6 @@
 import { useRouter } from 'one'
 import { useState } from 'react'
+import { Platform } from 'react-native'
 
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityShell } from '~/community/components/CommunityShell'
@@ -63,6 +64,9 @@ export function StoryComposerScreen() {
   })
   useUnsavedChangesGuard({ isDirty: !!content.trim() && !isPosting })
 
+  const isLightBg = bgColor === brandColors.roseSurface
+  const textColor = isLightBg ? '#1a0a12' : '#ffffff'
+
   const picked = storyMedia[0]
   const isVideoStory = picked?.mimeType?.startsWith('video/')
 
@@ -120,6 +124,7 @@ export function StoryComposerScreen() {
         content: mode === 'text' ? content : content.trim() || undefined,
         mediaUrl,
         backgroundColor: bgColor,
+        textColor,
       })
 
       if (result.error) {
@@ -128,10 +133,14 @@ export function StoryComposerScreen() {
         return
       }
 
-      await clearFormDraft(STORY_DRAFT_KEY)
+      mediaUrl = undefined
+      await clearFormDraft(STORY_DRAFT_KEY).catch(() => undefined)
       toast.show('Story posted', { tone: 'success' })
       refreshStories()
-      router.push(communityRoutes.home)
+      router.replace(communityRoutes.home)
+    } catch {
+      await deleteStoryMediaUrl(mediaUrl).catch(() => undefined)
+      toast.show('Could not post story', { tone: 'danger', message: 'Try again shortly.' })
     } finally {
       setIsPosting(false)
       resetUpload()
@@ -160,6 +169,7 @@ export function StoryComposerScreen() {
             size="$3"
             minHeight={44}
             backgroundColor={mode === 'text' ? communityUi.brand : communityUi.divider}
+            color={mode === 'text' ? 'white' : communityUi.text}
             onPress={() => setMode('text')}
             accessibilityState={{ selected: mode === 'text' }}
             accessibilityLabel="Text story"
@@ -170,6 +180,7 @@ export function StoryComposerScreen() {
             size="$3"
             minHeight={44}
             backgroundColor={mode === 'media' ? communityUi.brand : communityUi.divider}
+            color={mode === 'media' ? 'white' : communityUi.text}
             onPress={() => setMode('media')}
             accessibilityState={{ selected: mode === 'media' }}
             accessibilityLabel="Photo or video story"
@@ -211,7 +222,10 @@ export function StoryComposerScreen() {
                 value={content}
                 onChangeText={setContent}
                 placeholder="Share a moment..."
-                color="white"
+                color={textColor}
+                placeholderTextColor={
+                  (isLightBg ? 'rgba(26,10,18,0.6)' : 'rgba(255,255,255,0.75)') as never
+                }
                 backgroundColor="transparent"
                 borderWidth={0}
                 fontSize={20}
@@ -223,7 +237,11 @@ export function StoryComposerScreen() {
           <>
             <ImageUploadField
               label="Story media"
-              hint="Upload a photo or video, or drag & drop on web. Photos use 9:16."
+              hint={
+                Platform.OS === 'web'
+                  ? 'Upload a photo or video, or drag & drop. Photos use 9:16.'
+                  : 'Upload a photo or video. Photos use 9:16.'
+              }
               accept="media"
               value={storyMedia}
               onChange={setStoryMedia}

@@ -1,10 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Platform, View } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { View } from 'react-native'
 
 import {
   recordSponsoredImpressionOnce,
   type SponsoredFeedItem,
 } from '~/community/lib/sponsored-ads'
+import { useInView } from '~/hooks/useInView'
 
 export function SponsoredPostImpressionBoundary({
   item,
@@ -13,24 +14,18 @@ export function SponsoredPostImpressionBoundary({
   item: SponsoredFeedItem
   children: ReactNode
 }) {
-  const ref = useRef<View>(null)
+  const [recorded, setRecorded] = useState<SponsoredFeedItem | null>(null)
+  const { ref, inView } = useInView({ threshold: 0.5, enabled: recorded !== item })
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof IntersectionObserver === 'undefined') return
-    const node = ref.current as unknown as Element | null
-    if (!node) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5)) {
-          recordSponsoredImpressionOnce(item)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.5 },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [item])
+    if (!inView || recorded === item) return
+    recordSponsoredImpressionOnce(item)
+    setRecorded(item)
+  }, [inView, item, recorded])
 
-  return <View ref={ref}>{children}</View>
+  return (
+    <View ref={ref} collapsable={false}>
+      {children}
+    </View>
+  )
 }

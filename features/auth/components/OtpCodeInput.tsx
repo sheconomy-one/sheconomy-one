@@ -128,6 +128,7 @@ export function OtpCodeInput({
           void tryClipboardAutofill()
         }}
         keyboardType="number-pad"
+        returnKeyType="done"
         // Intentionally no maxLength — paste of "Your code is 123456" must reach onChangeText.
         autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
         textContentType="oneTimeCode"

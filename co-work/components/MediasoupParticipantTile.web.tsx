@@ -162,6 +162,9 @@ export function MediasoupParticipantTile({
     return () => observer.disconnect()
   }, [])
 
+  const compactTile = !!tileSize && (tileSize.height < 180 || tileSize.width < 220)
+  const tinyTile = !!tileSize && tileSize.height < 100
+
   return (
     <div
       ref={tileRef}
@@ -195,17 +198,24 @@ export function MediasoupParticipantTile({
         ) : null
       ) : (
         <div className="lk-participant-placeholder" data-camera-off={cameraOff ? 'true' : 'false'}>
-          <div className="sheconomy-participant-avatar-wrap">
-            <Avatar name={name} src={participant.avatarUrl ?? undefined} size="$8" />
-            <span className="sheconomy-participant-avatar-label">
-              {participant.isConnecting
-                ? 'Connecting…'
-                : stopRemoteCamera
-                  ? 'Video paused'
-                  : cameraOff
-                    ? 'Camera off'
-                    : name}
-            </span>
+          <div className="sheconomy-participant-avatar-wrap" data-compact={compactTile ? 'true' : 'false'}>
+            <Avatar
+              name={name}
+              src={participant.avatarUrl ?? undefined}
+              size={tinyTile ? '$4' : compactTile ? '$5' : '$8'}
+            />
+            {/* Short tiles have no room between the avatar and the name pill. */}
+            {!tileSize || tileSize.height >= 180 ? (
+              <span className="sheconomy-participant-avatar-label">
+                {participant.isConnecting
+                  ? 'Connecting…'
+                  : stopRemoteCamera
+                    ? 'Video paused'
+                    : cameraOff
+                      ? 'Camera off'
+                      : name}
+              </span>
+            ) : null}
           </div>
         </div>
       )}

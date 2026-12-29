@@ -11,7 +11,7 @@ import {
 } from '~/chat/lib/chats'
 import { useChatTheme } from '~/chat/lib/chat-theme'
 import type { ChatSummary } from '~/chat/lib/types'
-import { AppBottomSheet } from '~/components/ui/BottomSheet'
+import { AppBottomSheet, ListSheetHost } from '~/components/ui/BottomSheet'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Icons,
@@ -77,7 +77,8 @@ export function ChatListPane({
   const theme = useChatTheme()
   const toast = useAppToast()
   const fabBottom = tabClearance + 16
-  const scrollBottomPadding = tabClearance + 88
+  // Last row must clear the 58px compose button, not just the tab dock.
+  const scrollBottomPadding = tabClearance + 132
 
   const [actionsChat, setActionsChat] = useState<ChatSummary | null>(null)
   const [showArchived, setShowArchived] = useState(false)
@@ -314,6 +315,7 @@ export function ChatListPane({
           </XStack>
         </YStack>
       ) : (
+        <ListSheetHost>
         <FlashList
           data={
             [
@@ -383,6 +385,7 @@ export function ChatListPane({
             )
           }}
         />
+        </ListSheetHost>
       )}
 
       <XStack

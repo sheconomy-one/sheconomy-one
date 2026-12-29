@@ -15,6 +15,10 @@ export async function getCurrentPositionAsync(_options?: unknown): Promise<never
   throw new Error('expo-location is not available on web')
 }
 
+export async function getLastKnownPositionAsync(_options?: unknown): Promise<null> {
+  return null
+}
+
 export const Accuracy = {
   Lowest: 1,
   Low: 2,

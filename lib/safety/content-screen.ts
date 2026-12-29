@@ -32,24 +32,45 @@ export function isHardReject(result: Verdict | null | undefined): boolean {
   return reasons.some((reason) => SEXUAL_REASON.test(reason))
 }
 
+/** Saving a message or post must not hang on a slow moderation service. */
+export const TEXT_CHECK_BUDGET_MS = 3_500
+const TEXT_CHECK_BACKOFF_MS = 60_000
+/** Emoji, numbers, and punctuation alone carry nothing to screen. */
+const LETTER = /\p{L}/u
+let textCheckPausedUntil = 0
+
+export function resetTextCheckBackoff() {
+  textCheckPausedUntil = 0
+}
+
 /** Returns the member-facing block message, or null when the text can be saved. */
 export async function blockedContentMessage(
   parts: string | Array<string | null | undefined>,
 ): Promise<string | null> {
   const text = (Array.isArray(parts) ? joinedText(parts) : parts.trim()).slice(0, 4000)
-  if (!text) return null
+  if (!text || !LETTER.test(text)) return null
+  if (Date.now() < textCheckPausedUntil) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const result = await invokeOwnedAssist<Verdict>({
-      action: 'moderate_text',
-      product: 'account',
-      message: text,
-    })
+    const result = await Promise.race([
+      invokeOwnedAssist<Verdict>({
+        action: 'moderate_text',
+        product: 'account',
+        message: text,
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), TEXT_CHECK_BUDGET_MS)
+      }),
+    ])
     if (!result) return null
     if (isHardReject(result)) return BLOCKED_CONTENT_MESSAGE
     return null
   } catch {
     // Missed check → allow. Blocking on outages caused false "sexual content" errors.
+    textCheckPausedUntil = Date.now() + TEXT_CHECK_BACKOFF_MS
     return null
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 }
 

@@ -100,6 +100,74 @@ private final class ScreenBroadcastWaiter {
   }
 }
 
+/**
+ * Other media modules (video players, speech recognition, recorders) rewrite the
+ * shared audio session, which turns off voice processing for a live call.
+ * Put the call configuration back while a call owns audio.
+ */
+private final class CallAudioGuard {
+  static let shared = CallAudioGuard()
+
+  private let queue = DispatchQueue(label: "com.sheconomy.callaudio.guard")
+  private var observer: NSObjectProtocol?
+  private var active = false
+  private var scheduled = false
+  private var forceSpeaker = false
+  private var recentRestores: [Date] = []
+
+  func setActive(_ value: Bool) {
+    queue.async {
+      self.active = value
+      guard self.observer == nil else { return }
+      self.observer = NotificationCenter.default.addObserver(
+        forName: AVAudioSession.routeChangeNotification,
+        object: nil,
+        queue: nil
+      ) { [weak self] _ in
+        self?.queue.async { self?.scheduleCheck() }
+      }
+    }
+  }
+
+  func setForceSpeaker(_ value: Bool) {
+    queue.async { self.forceSpeaker = value }
+  }
+
+  private func scheduleCheck() {
+    guard active, !scheduled else { return }
+    scheduled = true
+    queue.asyncAfter(deadline: .now() + 0.25) {
+      self.scheduled = false
+      self.restoreIfNeeded()
+    }
+  }
+
+  private func restoreIfNeeded() {
+    guard active else { return }
+    let config = RTCAudioSessionConfiguration.webRTC()
+    let current = AVAudioSession.sharedInstance()
+    guard current.category.rawValue != config.category || current.mode.rawValue != config.mode else {
+      return
+    }
+
+    // Avoid fighting another module in a tight loop.
+    let now = Date()
+    recentRestores = recentRestores.filter { now.timeIntervalSince($0) < 5 }
+    guard recentRestores.count < 4 else { return }
+    recentRestores.append(now)
+
+    let session = RTCAudioSession.sharedInstance()
+    session.lockForConfiguration()
+    defer { session.unlockForConfiguration() }
+    do {
+      try session.setConfiguration(config)
+      if forceSpeaker { try current.overrideOutputAudioPort(.speaker) }
+    } catch {
+      // The next player or reconnect re-applies the configuration.
+    }
+  }
+}
+
 public final class CallAudioModule: Module {
   public func definition() -> ModuleDefinition {
     Name("CallAudio")
@@ -135,10 +203,13 @@ public final class CallAudioModule: Module {
       let session = RTCAudioSession.sharedInstance()
       session.lockForConfiguration()
       defer { session.unlockForConfiguration() }
+      CallAudioGuard.shared.setActive(true)
       try session.setActive(true)
     }
 
     AsyncFunction("stop") {
+      CallAudioGuard.shared.setActive(false)
+      CallAudioGuard.shared.setForceSpeaker(false)
       let session = RTCAudioSession.sharedInstance()
       session.lockForConfiguration()
       defer { session.unlockForConfiguration() }
@@ -151,6 +222,7 @@ public final class CallAudioModule: Module {
 
     AsyncFunction("selectOutput") { (outputId: String) in
       let session = AVAudioSession.sharedInstance()
+      CallAudioGuard.shared.setForceSpeaker(outputId == "force_speaker")
       if outputId == "force_speaker" {
         try session.overrideOutputAudioPort(.speaker)
       } else {

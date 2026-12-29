@@ -139,7 +139,7 @@ export function MeetingOpenInApp({ meetingCode }: { meetingCode: string }) {
           <Button
             tone="outline"
             borderRadius={999}
-            onPress={() => void Linking.openURL(device.isAndroid ? ANDROID_PLAY_STORE_URL : IOS_APP_STORE_URL)}
+            onPress={() => void Linking.openURL(device.isAndroid ? ANDROID_PLAY_STORE_URL : IOS_APP_STORE_URL).catch(() => {})}
           >
             Get the app
           </Button>

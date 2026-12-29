@@ -7,6 +7,8 @@ import { Sheet, SheetFrame, SheetHandle, SheetOverlay } from '~/components/ui/Sh
 import { radius } from '~/config/tokens'
 import { useFullscreenOverlayInsets } from '~/hooks/useFullscreenOverlayInsets'
 import { useFullscreenOverlaySize } from '~/hooks/useFullscreenOverlaySize'
+import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
+import { useOverlayDismiss } from '~/hooks/useOverlayDismiss'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 /**
@@ -20,6 +22,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 function AdaptSheetClose({ topInset }: { topInset: number }) {
   const ui = useAppUi()
   const sheet = useSheet()
+  useOverlayDismiss(!!sheet?.open, () => sheet.setOpen(false))
 
   return (
     <XStack
@@ -66,6 +69,7 @@ export function NativeFullscreenAdapt({
 }) {
   const overlayInsets = useFullscreenOverlayInsets()
   const screen = useFullscreenOverlaySize()
+  const keyboardHeight = useKeyboardBottomInset()
 
   return (
     <Adapt when>
@@ -90,7 +94,7 @@ export function NativeFullscreenAdapt({
           padding={0}
           paddingTop={overlayInsets.top}
           // Adapted content is bottom-anchored — keep it off the nav bar.
-          paddingBottom={overlayInsets.bottom}
+          paddingBottom={keyboardHeight > 0 ? keyboardHeight : overlayInsets.bottom}
           margin={0}
           backgroundColor="$background"
           position="absolute"

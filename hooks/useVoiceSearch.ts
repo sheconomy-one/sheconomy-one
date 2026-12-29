@@ -56,6 +56,7 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
 
   const webRef = useRef<SpeechRecognitionInstance | null>(null)
   const nativeRef = useRef<NativeSpeechSession | null>(null)
+  const endTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onPartialRef = useRef(onPartial)
   const onFinalRef = useRef(onFinal)
   onPartialRef.current = onPartial
@@ -67,24 +68,31 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
   }, [])
 
   const stop = useCallback(async () => {
+    if (endTimerRef.current) {
+      clearTimeout(endTimerRef.current)
+      endTimerRef.current = null
+    }
     const web = webRef.current
     if (web) {
+      webRef.current = null
+      web.onresult = null
+      web.onerror = null
+      web.onend = null
       try {
         web.stop()
       } catch {
         // ignore
       }
-      webRef.current = null
     }
     const native = nativeRef.current
     if (native) {
       try {
         await native.stop()
+        if (nativeRef.current === native) nativeRef.current = null
         await native.destroy()
       } catch {
         // ignore
       }
-      nativeRef.current = null
     }
     setListening(false)
   }, [])
@@ -166,34 +174,75 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
     }
 
     const { createNativeSpeechSession } = await loadNativeSpeech()
-    const session = await createNativeSpeechSession({
-      onPartial: (text) => onPartialRef.current?.(text),
-      onFinal: (text) => {
-        onPartialRef.current?.(text)
-        onFinalRef.current?.(text)
-        void stop()
+    let heard = ''
+    let settled = false
+    let session: NativeSpeechSession | null = null
+    const stale = () => settled || (session != null && nativeRef.current !== session)
+    const finish = (text: string) => {
+      if (stale()) return
+      settled = true
+      const phrase = text.trim()
+      if (phrase) {
+        onPartialRef.current?.(phrase)
+        onFinalRef.current?.(phrase)
+      }
+      void stop()
+    }
+    session = await createNativeSpeechSession(
+      {
+        onPartial: (text) => {
+          if (stale()) return
+          heard = text
+          if (endTimerRef.current) clearTimeout(endTimerRef.current)
+          endTimerRef.current = setTimeout(() => {
+            endTimerRef.current = null
+            finish(heard)
+          }, 3_000)
+          onPartialRef.current?.(text)
+        },
+        onFinal: (text) => finish(text),
+        onError: (message) => {
+          if (stale()) return
+          settled = true
+          setError(
+            /microphone|permission|authorized/i.test(message)
+              ? 'Microphone access is required for voice search.'
+              : 'Could not hear that. Try again.',
+          )
+          void stop()
+        },
+        // The native session restarts itself after every pass. Voice search is
+        // one-shot, so give the final phrase a moment and then release the mic.
+        onEnd: () => {
+          if (stale()) return
+          if (endTimerRef.current) clearTimeout(endTimerRef.current)
+          endTimerRef.current = setTimeout(() => {
+            endTimerRef.current = null
+            finish(heard)
+          }, heard ? 1600 : 400)
+        },
       },
-      onError: (message) => {
-        setError(
-          /microphone|permission|authorized/i.test(message)
-            ? 'Microphone access is required for voice search.'
-            : 'Could not hear that. Try again.',
-        )
-        setListening(false)
-      },
-      onEnd: () => setListening(false),
-    })
+      { dictation: true },
+    )
 
     if (!session) {
-      setSupported(false)
-      setError('Voice search is not available on this device.')
+      setError('Microphone access is required for voice search.')
       return
     }
 
     nativeRef.current = session
     try {
       await session.start(locale)
-      setListening(true)
+      if (!settled) {
+        setListening(true)
+        // Silence is reported as a retryable error on iOS, so cap the wait.
+        if (!endTimerRef.current) {
+          endTimerRef.current = setTimeout(() => {
+            endTimerRef.current = null
+            finish(heard)
+          }, 10_000)
+        }
+      } else if (nativeRef.current === session) await stop()
     } catch {
       setError('Could not start voice search.')
       setListening(false)

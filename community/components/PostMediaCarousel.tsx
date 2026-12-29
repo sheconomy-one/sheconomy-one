@@ -13,6 +13,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
+import { usePagerScrollGuard } from '~/hooks/usePagerScrollGuard'
 
 type PostMediaCarouselProps = {
   items: PostMediaItem[]
@@ -49,6 +50,7 @@ export function PostMediaCarousel({
   const scrollRef = useRef<ScrollView>(null)
   const [width, setWidth] = useState(0)
   const [index, setIndex] = useState(0)
+  const guard = usePagerScrollGuard()
   const isWeb = Platform.OS === 'web'
 
   if (!slides.length) return null
@@ -58,7 +60,7 @@ export function PostMediaCarousel({
   }
 
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (!width) return
+    if (!width || guard.isTransitioning(event.nativeEvent.contentOffset.x)) return
     const next = Math.round(event.nativeEvent.contentOffset.x / width)
     if (next !== index) setIndex(Math.max(0, Math.min(next, slides.length - 1)))
   }
@@ -66,6 +68,7 @@ export function PostMediaCarousel({
   function goTo(next: number) {
     const clamped = Math.max(0, Math.min(next, slides.length - 1))
     setIndex(clamped)
+    guard.begin(clamped * width)
     scrollRef.current?.scrollTo({ x: clamped * width, animated: true })
   }
 
@@ -93,6 +96,7 @@ export function PostMediaCarousel({
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={onScroll}
+        onScrollBeginDrag={guard.release}
       >
         {slides.map((item, i) => (
           <YStack

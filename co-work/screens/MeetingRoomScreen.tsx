@@ -130,6 +130,7 @@ import {
 import { useMeetingUiVisibility } from '~/co-work/hooks/useMeetingUiVisibility'
 import { useMeetingFullscreen } from '~/co-work/hooks/useMeetingFullscreen'
 import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
+import { hasOpenOverlay } from '~/hooks/useOverlayDismiss'
 import { supportsMeetingVideo } from '~/lib/platform/capabilities'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
@@ -508,7 +509,11 @@ function MeetingRoomContent(props: MeetingRoomScreenProps) {
         meetingId={props.meeting.id}
         roomId={breakoutRoomId ?? props.meeting.room_id ?? ''}
         displayName={props.displayName}
-        avatarUrl={props.avatarUrl}
+        avatarUrl={
+          props.avatarUrl ??
+          presence.participants.find((row) => row.user_id === props.userId)?.profile?.avatar_url ??
+          null
+        }
         isHost={props.isHost}
         enabled={!presence.isWaiting && !presence.isRejected}
         initialAudio={props.initialAudioEnabled !== false}
@@ -1780,6 +1785,7 @@ function MeetingRoomOverlay({
   useEffect(() => {
     if (Platform.OS !== 'android') return
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (hasOpenOverlay()) return false
       const presentation = peekGlobalSession()?.presentation
       if (presentation === 'minimized' || presentation === 'pip') return false
       if (panelOpen) closePanel('none')

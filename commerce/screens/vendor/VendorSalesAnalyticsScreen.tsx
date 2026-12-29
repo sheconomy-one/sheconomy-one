@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { exportCsv } from '~/lib/platform/share'
 
 import { SalesAnalyticsErrorBoundary } from '~/commerce/components/SalesAnalyticsErrorBoundary'
 import { VendorNoShopState } from '~/commerce/components/vendor/VendorShopGate'
@@ -318,10 +318,7 @@ export function VendorSalesAnalyticsScreen() {
         return
       }
 
-      await Share.share({
-        title: result.filename,
-        message: content,
-      })
+      await exportCsv(result.filename ?? 'sales-export', content)
       toast.show(SALES_ANALYTICS_UI_COPY.exportSuccess, { tone: 'success' })
     } catch (err) {
       toast.show(SALES_ANALYTICS_UI_COPY.exportError, {

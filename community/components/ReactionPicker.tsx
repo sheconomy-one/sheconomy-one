@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Platform, Pressable } from 'react-native'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Animated, Easing, Platform, Pressable } from 'react-native'
 
 import { AppBottomSheet } from '~/components/ui/BottomSheet'
 import { Text, XStack, YStack } from '~/components/ui/chrome'
 import { REACTION_TYPES, type ReactionType } from '~/community/lib/constants'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { WebOnlyStyle } from '~/components/platform/WebOnlyStyle'
+import { useAppLayout } from '~/hooks/useAppLayout'
+import { OverlayDismiss } from '~/hooks/useOverlayDismiss'
 
 type ReactionPickerProps = {
   visible: boolean
@@ -13,15 +15,17 @@ type ReactionPickerProps = {
   onClose: () => void
 }
 
-/** Reaction picker — bottom sheet on native, floating bar on web (hover UX). */
+/** Reaction picker — floating bar on desktop web, bottom sheet everywhere else. */
 export function ReactionPicker({ visible, onSelect, onClose }: ReactionPickerProps) {
   const communityUi = useCommunityUi()
+  const { isDesktop } = useAppLayout()
   if (!visible) return null
+  const floating = Platform.OS === 'web' && isDesktop
 
   const bar = (
     <XStack
       backgroundColor={communityUi.cardBg}
-      borderRadius={999}
+      borderRadius={floating ? 28 : 999}
       paddingHorizontal={10}
       paddingVertical={8}
       gap={4}
@@ -31,8 +35,6 @@ export function ReactionPicker({ visible, onSelect, onClose }: ReactionPickerPro
       justifyContent="center"
       flexWrap="wrap"
       style={Platform.OS === 'web' ? { boxShadow: communityUi.reactionBarShadow } : undefined}
-      // @ts-expect-error web pointer events
-      onMouseLeave={Platform.OS === 'web' ? onClose : undefined}
     >
       {REACTION_TYPES.map((reaction, index) => (
         <ReactionEmoji
@@ -49,7 +51,7 @@ export function ReactionPicker({ visible, onSelect, onClose }: ReactionPickerPro
     </XStack>
   )
 
-  if (Platform.OS !== 'web') {
+  if (!floating) {
     return (
       <AppBottomSheet
         open={visible}
@@ -58,6 +60,7 @@ export function ReactionPicker({ visible, onSelect, onClose }: ReactionPickerPro
         }}
         title="React"
         showHandle
+        fitContent
         scrollable={false}
       >
         {bar}
@@ -67,26 +70,59 @@ export function ReactionPicker({ visible, onSelect, onClose }: ReactionPickerPro
 
   return (
     <>
-      <YStack
-        position="fixed"
-        top={0}
-        left={0}
-        right={0}
-        bottom={0}
-        zIndex={98}
-        onPress={onClose}
-        cursor="default"
-      />
-      <XStack
-        position="absolute"
-        bottom={'calc(100% + 8px)' as unknown as number}
-        left={0}
-        zIndex={99}
-      >
-        {bar}
-      </XStack>
+      <OverlayDismiss onDismiss={onClose} />
+      <OutsidePress onPress={onClose} />
+      <FloatingBar onClose={onClose}>{bar}</FloatingBar>
     </>
   )
+}
+
+function FloatingBar({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [shift, setShift] = useState(0)
+  useLayoutEffect(() => {
+    const rect = ref.current?.getBoundingClientRect()
+    if (!rect) return
+    const overflow = rect.right - (window.innerWidth - 12)
+    if (overflow > 0) setShift(-Math.min(overflow, Math.max(0, rect.left - 12)))
+  }, [])
+  return (
+    <div
+      ref={ref}
+      data-reaction-picker="true"
+      onMouseLeave={(event) => {
+        const next = event.relatedTarget as Element | null
+        if (next?.closest?.('[data-testid="reaction-trigger"]')) return
+        onClose()
+      }}
+      style={{
+        position: 'absolute',
+        bottom: '100%',
+        left: shift,
+        paddingBottom: 8,
+        width: Math.min(262, window.innerWidth - 24),
+        zIndex: 99,
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Closes the floating bar without covering the button that opened it. */
+function OutsidePress({ onPress }: { onPress: () => void }) {
+  const onPressRef = useRef(onPress)
+  onPressRef.current = onPress
+  useEffect(() => {
+    const handle = (event: PointerEvent) => {
+      const target = event.target as Element | null
+      if (target?.closest?.('[data-reaction-picker="true"], [data-testid="reaction-trigger"]')) return
+      onPressRef.current()
+    }
+    document.addEventListener('pointerdown', handle, true)
+    return () => document.removeEventListener('pointerdown', handle, true)
+  }, [])
+  return null
 }
 
 function ReactionEmoji({
@@ -108,6 +144,30 @@ function ReactionEmoji({
     return () => clearTimeout(timer)
   }, [delayMs])
 
+  if (Platform.OS !== 'web') {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        hitSlop={2}
+        style={({ pressed }) => ({
+          width: 44,
+          height: 44,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: mounted ? 1 : 0,
+          transform: [{ scale: pressed ? 1.25 : mounted ? 1 : 0.3 }],
+        })}
+      >
+        <Text fontSize={28} lineHeight={34}>
+          {emoji}
+        </Text>
+      </Pressable>
+    )
+  }
+
   return (
     <YStack
       alignItems="center"
@@ -118,6 +178,9 @@ function ReactionEmoji({
       cursor="pointer"
       hoverStyle={{ transform: [{ scale: 1.35 }] }}
       onPress={onPress}
+      {...(Platform.OS === 'web'
+        ? { role: 'button' as const, 'aria-label': label }
+        : { accessibilityLabel: label, accessibilityRole: 'button' as const })}
       opacity={mounted ? 1 : 0}
       transform={mounted ? [{ scale: 1 }, { translateY: 0 }] : [{ scale: 0.3 }, { translateY: 12 }]}
       style={
@@ -149,10 +212,50 @@ function ReactionEmoji({
 }
 
 export function ReactionBurst({ emoji, onDone }: { emoji: string; onDone: () => void }) {
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
   useEffect(() => {
-    const timer = setTimeout(onDone, 700)
+    const timer = setTimeout(() => onDoneRef.current(), 700)
     return () => clearTimeout(timer)
-  }, [onDone])
+  }, [])
+
+  const rise = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (Platform.OS === 'web') return
+    const animation = Animated.timing(rise, {
+      toValue: 1,
+      duration: 650,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    })
+    animation.start()
+    return () => animation.stop()
+  }, [rise])
+
+  if (Platform.OS !== 'web') {
+    return (
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: -20,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+          zIndex: 100,
+          opacity: rise.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
+          transform: [
+            { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, -40] }) },
+            { scale: rise.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.5, 1.3, 1] }) },
+          ],
+        }}
+      >
+        <Text fontSize={40} lineHeight={48}>
+          {emoji}
+        </Text>
+      </Animated.View>
+    )
+  }
 
   return (
     <YStack

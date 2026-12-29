@@ -26,7 +26,6 @@ import { MeetingSheetButton } from '~/co-work/components/MeetingSheetButton'
 import { CoWorkPanelShell } from '~/co-work/components/CoWorkUi'
 import { MeetingPanelHeader } from '~/co-work/components/MeetingPanelHeader'
 import { useCoWorkTheme, useMeetingControlPalette } from '~/co-work/lib/theme'
-import { useComposerKeyboardInset } from '~/hooks/useKeyboardVisible'
 import type {
   MeetingChatAttachment,
   MeetingChatMessage,
@@ -131,7 +130,6 @@ export function MeetingChatPanel({
   const { ui: coworkUi } = useCoWorkTheme()
   const palette = useMeetingControlPalette()
   const toast = useAppToast()
-  const keyboardInset = useComposerKeyboardInset()
   const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState<{ name: string; snippet: string } | null>(null)
   const [audience, setAudience] = useState<MeetingChatAudience>('everyone')
@@ -1040,7 +1038,7 @@ export function MeetingChatPanel({
             ? Platform.OS === 'android'
               ? 10
               : 8
-            : Math.max(12, keyboardInset)
+            : 12
         }
       >
         {chatEnabled && audiences.length > 1 ? (

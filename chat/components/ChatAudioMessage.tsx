@@ -29,21 +29,30 @@ function formatDuration(ms: number): string {
 /** Voice-note bubble: play/pause with a progress bar and elapsed / total time. */
 export function ChatAudioMessage({ path, tint, trackColor, fillColor }: ChatAudioMessageProps) {
   const [url, setUrl] = useState<string | null>(LOCAL_URI.test(path) ? path : null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    setFailed(false)
     if (LOCAL_URI.test(path)) {
       setUrl(path)
       return
     }
     setUrl(null)
-    getChatMediaUrl(path).then((resolved) => {
-      if (!cancelled && resolved) setUrl(resolved)
-    })
+    getChatMediaUrl(path)
+      .then((resolved) => {
+        if (cancelled) return
+        if (resolved) setUrl(resolved)
+        else setFailed(true)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
     return () => {
       cancelled = true
     }
-  }, [path])
+  }, [path, attempt])
 
   const { isPlaying, positionMs, durationMs, toggle } = useAudioPlayback(url)
 
@@ -66,10 +75,14 @@ export function ChatAudioMessage({ path, tint, trackColor, fillColor }: ChatAudi
         justifyContent="center"
         backgroundColor={fillColor}
         pressStyle={{ opacity: 0.75 }}
-        onPress={url ? toggle : undefined}
+        onPress={url ? toggle : failed ? () => setAttempt((n) => n + 1) : undefined}
         cursor="pointer"
+        accessibilityRole="button"
+        accessibilityLabel={failed ? 'Retry voice message' : isPlaying ? 'Pause voice message' : 'Play voice message'}
       >
-        {!url ? (
+        {failed ? (
+          <Icons.RefreshCw size={16} color={tint} />
+        ) : !url ? (
           <Spinner size="small" color={tint} />
         ) : isPlaying ? (
           <Icons.Pause size={18} color={tint} />

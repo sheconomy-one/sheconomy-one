@@ -598,7 +598,7 @@ export function MeetingStudioPanel({
                     body,
                   })
                   // mailto: — Linking only; never window.location (unloads SPA).
-                  void Linking.openURL(href)
+                  void Linking.openURL(href).catch(() => {})
                 }}
               >
                 Email recap

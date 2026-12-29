@@ -23,7 +23,44 @@ if (!fs.existsSync(target)) {
 }
 
 let contents = fs.readFileSync(target, 'utf8')
+
+/**
+ * Inside a live call, leave the videoChat/voiceChat session untouched.
+ * Switching to the default mode disables hardware echo cancellation.
+ */
+function keepCallAudioSession(source) {
+  if (source.includes('SHEconomy keep call echo cancellation')) return source
+  const start = source.indexOf('-(BOOL) setupAudioSession {')
+  const anchor = source.indexOf('    AVAudioSessionCategoryOptions options =', start)
+  if (start < 0 || anchor < 0) return source
+  const keep = `    // SHEconomy keep call echo cancellation.
+    if ([self.audioSession.category isEqualToString:AVAudioSessionCategoryPlayAndRecord] &&
+        ([self.audioSession.mode isEqualToString:AVAudioSessionModeVideoChat] ||
+         [self.audioSession.mode isEqualToString:AVAudioSessionModeVoiceChat])) {
+        [self.audioSession setActive:YES error:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(teardown) name:RCTBridgeWillReloadNotification object:nil];
+        return YES;
+    }
+`
+  source = source.slice(0, anchor) + keep + source.slice(anchor)
+  const reset = source.indexOf('-(void) resetAudioSession {')
+  const resetAnchor = source.indexOf('    // Hand the session back to the call without dropping mixWithOthers.', reset)
+  if (reset < 0 || resetAnchor < 0) return source
+  const keepReset = `    if ([self.audioSession.mode isEqualToString:AVAudioSessionModeVideoChat] ||
+        [self.audioSession.mode isEqualToString:AVAudioSessionModeVoiceChat]) {
+        self.audioSession = nil;
+        return;
+    }
+`
+  return source.slice(0, resetAnchor) + keepReset + source.slice(resetAnchor)
+}
+
 if (contents.includes('SHEconomy live-caption mic share')) {
+  const next = keepCallAudioSession(contents)
+  if (next !== contents) {
+    fs.writeFileSync(target, next)
+    console.log('[patch-react-native-voice-ios] Preserved call audio session in', target)
+  }
   process.exit(0)
 }
 
@@ -112,5 +149,5 @@ contents = contents.replace(
     }`,
 )
 
-fs.writeFileSync(target, contents)
+fs.writeFileSync(target, keepCallAudioSession(contents))
 console.log('[patch-react-native-voice-ios] Patched', target)

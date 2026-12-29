@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { canAutoplay } from '~/lib/platform/autoplay'
+import { usePagerScrollGuard } from '~/hooks/usePagerScrollGuard'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { Platform } from 'react-native'
 
@@ -21,6 +23,7 @@ export function AuthBenefitsCarousel() {
   const [viewportWidth, setViewportWidth] = useState(0)
   const [paused, setPaused] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
+  const guard = usePagerScrollGuard()
 
   const slideHeight = 148
   const showNav = slides.length > 1
@@ -29,15 +32,18 @@ export function AuthBenefitsCarousel() {
     (index: number) => {
       if (!viewportWidth || slides.length === 0) return
       const next = ((index % slides.length) + slides.length) % slides.length
+      guard.begin(next * viewportWidth)
       scrollRef.current?.scrollTo({ x: next * viewportWidth, animated: true })
       setActiveIndex(next)
     },
-    [slides.length, viewportWidth],
+    [guard, slides.length, viewportWidth],
   )
 
   useEffect(() => {
     if (!showNav || paused || !viewportWidth) return
-    const timer = setInterval(() => goTo(activeIndex + 1), AUTO_ADVANCE_MS)
+    const timer = setInterval(() => {
+      if (canAutoplay()) goTo(activeIndex + 1)
+    }, AUTO_ADVANCE_MS)
     return () => clearInterval(timer)
   }, [activeIndex, goTo, paused, showNav, viewportWidth])
 
@@ -45,7 +51,7 @@ export function AuthBenefitsCarousel() {
   const resume = useCallback(() => setPaused(false), [])
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (!viewportWidth) return
+    if (!viewportWidth || guard.isTransitioning(event.nativeEvent.contentOffset.x)) return
     const index = Math.round(event.nativeEvent.contentOffset.x / viewportWidth)
     if (index !== activeIndex && index >= 0 && index < slides.length) {
       setActiveIndex(index)
@@ -83,6 +89,7 @@ export function AuthBenefitsCarousel() {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onScroll={handleScroll}
+          onScrollBeginDrag={guard.release}
           scrollEventThrottle={16}
           width="100%"
           height={slideHeight}

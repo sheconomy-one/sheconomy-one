@@ -45,7 +45,13 @@ export function SherpaWorkflowCard({
       backgroundColor={ui.surface}
     >
       <Text fontSize={12} fontWeight="700" color={ui.textMuted}>
-        {workflow.state.replaceAll('_', ' ')}
+        {workflow.state === 'WAITING_FOR_INPUT' && /sign in/i.test(workflow.error ?? '')
+          ? 'Sign in'
+          : workflow.state === 'WAITING_FOR_INPUT'
+            ? 'Needs a detail'
+            : workflow.state === 'WAITING_FOR_APPROVAL'
+              ? 'Confirm to continue'
+              : workflow.state.replaceAll('_', ' ')}
       </Text>
 
       {preview?.kind === 'shop' ? (
