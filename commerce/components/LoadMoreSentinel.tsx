@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import {
   Button,
@@ -37,6 +37,55 @@ export function LoadMoreSentinel({
 
   if (!hasMore && !isLoadingMore) return null
 
+  const body = (
+    <YStack
+      width="100%"
+      alignItems="center"
+      justifyContent="center"
+      paddingVertical="$3"
+      gap="$2"
+      minHeight={1}
+    >
+      {isLoadingMore ? (
+        <>
+          <Spinner size="small" />
+          <Text fontSize={12} color={ui.textMuted}>
+            Loading more…
+          </Text>
+        </>
+      ) : hasMore && failed ? (
+        <>
+          <Text fontSize={13} color={ui.textSecondary}>
+            Could not load more.
+          </Text>
+          <Button tone="outline" size="$3" borderRadius={999} onPress={() => onLoadMore()}>
+            Try again
+          </Button>
+        </>
+      ) : hasMore && !supportsAutoLoad ? (
+        <Button tone="outline" size="$3" borderRadius={999} onPress={onLoadMore}>
+          {label}
+        </Button>
+      ) : hasMore ? (
+        <Text fontSize={12} color={ui.textMuted}>
+          Loading more…
+        </Text>
+      ) : null}
+    </YStack>
+  )
+
+  if (Platform.OS === 'web') {
+    return (
+      <div
+        ref={sentinelRef as never}
+        data-load-more-sentinel="true"
+        style={{ width: '100%', minHeight: 1 }}
+      >
+        {body}
+      </div>
+    )
+  }
+
   return (
     // RN View guarantees measureInWindow — Tamagui YStack refs often do not.
     <View
@@ -47,35 +96,7 @@ export function LoadMoreSentinel({
         // Native: re-measure after layout so visibility checks see the sentinel.
       }}
     >
-      <YStack
-        width="100%"
-        alignItems="center"
-        justifyContent="center"
-        paddingVertical="$3"
-        gap="$2"
-        minHeight={1}
-      >
-        {isLoadingMore ? (
-          <Spinner size="small" />
-        ) : hasMore && failed ? (
-          <>
-            <Text fontSize={13} color={ui.textSecondary}>
-              Could not load more.
-            </Text>
-            <Button tone="outline" size="$3" borderRadius={999} onPress={() => onLoadMore()}>
-              Try again
-            </Button>
-          </>
-        ) : hasMore && !supportsAutoLoad ? (
-          <Button tone="outline" size="$3" borderRadius={999} onPress={onLoadMore}>
-            {label}
-          </Button>
-        ) : hasMore ? (
-          <Text fontSize={12} color={ui.textMuted}>
-            Loading more…
-          </Text>
-        ) : null}
-      </YStack>
+      {body}
     </View>
   )
 }

@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Dimensions, Platform, type View } from 'react-native'
 
 import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
+import {
+  isNearScrollViewport,
+  nearestScrollRoot,
+  parseRootMarginPx,
+  resolveDomNode,
+} from '~/lib/layout/scroll-root'
+import { subscribeViewportChanged } from '~/lib/layout/viewport-scroll'
 
 type UseInfiniteScrollOptions = {
   enabled?: boolean
@@ -11,15 +18,10 @@ type UseInfiniteScrollOptions = {
 
 type SentinelNode = (View & { measureInWindow?: View['measureInWindow'] }) | HTMLElement | null
 
-function parseMarginPx(rootMargin: string | number): number {
-  if (typeof rootMargin === 'number') return rootMargin
-  const match = rootMargin.match(/(-?\d+(?:\.\d+)?)/)
-  return match ? Number(match[1]) : 480
-}
-
 /**
  * Fires when the sentinel approaches the viewport.
- * Web: IntersectionObserver when available, plus scrollY fallback.
+ * Web: IntersectionObserver on the nearest scroller, plus capture-phase scroll
+ * checks so nested Community/Chat panes and document pages both auto-load.
  * Native: AppBarScrollContext scrollY + measureInWindow polling (Tamagui
  * hosts often lack measureInWindow — callers should attach to RN `View`).
  */
@@ -28,9 +30,10 @@ export function useInfiniteScroll(
   { enabled = true, rootMargin = '480px' }: UseInfiniteScrollOptions = {},
 ) {
   const sentinelRef = useRef<SentinelNode>(null)
+  const [webNode, setWebNode] = useState<HTMLElement | null>(null)
   const onLoadMoreRef = useRef(onLoadMore)
   const { subscribe: subscribeScroll } = useAppBarScroll()
-  const marginPx = parseMarginPx(rootMargin)
+  const marginPx = parseRootMarginPx(rootMargin)
   const inFlight = useRef(false)
 
   useEffect(() => {
@@ -39,6 +42,9 @@ export function useInfiniteScroll(
 
   const setSentinelRef = useCallback((node: SentinelNode) => {
     sentinelRef.current = node
+    if (Platform.OS === 'web') {
+      setWebNode(resolveDomNode(node))
+    }
   }, [])
 
   const trigger = useCallback(() => {
@@ -57,11 +63,12 @@ export function useInfiniteScroll(
     const node = sentinelRef.current
     if (!node) return
 
-    if (Platform.OS === 'web' && typeof (node as HTMLElement).getBoundingClientRect === 'function') {
-      const rect = (node as HTMLElement).getBoundingClientRect()
-      if (rect.height === 0 && rect.width === 0) return
-      if (rect.top <= window.innerHeight + marginPx && rect.bottom >= -marginPx) trigger()
-      return
+    if (Platform.OS === 'web') {
+      const el = resolveDomNode(node) ?? webNode
+      if (el) {
+        if (isNearScrollViewport(el, marginPx)) trigger()
+        return
+      }
     }
 
     const view = node as View & { measureInWindow?: View['measureInWindow'] }
@@ -75,56 +82,87 @@ export function useInfiniteScroll(
         trigger()
       }
     })
-  }, [enabled, marginPx, trigger])
+  }, [enabled, marginPx, trigger, webNode])
 
-  // Web IntersectionObserver (document / viewport).
+  // Web IntersectionObserver — bind to the nested scroller when one exists.
   useEffect(() => {
     if (!enabled || Platform.OS !== 'web') return
     if (typeof IntersectionObserver === 'undefined') return
 
-    const node = sentinelRef.current
-    if (!node || !(node instanceof Element)) return
+    const node = webNode
+    if (!node) return
 
+    const root = nearestScrollRoot(node)
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           trigger()
         }
       },
-      { rootMargin: typeof rootMargin === 'number' ? `${rootMargin}px` : rootMargin },
+      {
+        root,
+        rootMargin: typeof rootMargin === 'number' ? `${rootMargin}px` : rootMargin,
+      },
     )
 
     observer.observe(node)
     return () => observer.disconnect()
-  }, [enabled, rootMargin, trigger])
+  }, [enabled, rootMargin, trigger, webNode])
 
-  // Native (+ web ScrollView): scroll position + interval so already-visible
-  // sentinels keep loading until they leave the viewport / hasMore ends.
+  // Native (+ web): scroll ticks + interval so already-visible sentinels keep
+  // loading until they leave the viewport / hasMore ends.
   useEffect(() => {
     if (!enabled) return
     checkNativeVisibility()
     let lastCheck = 0
-    const unsubscribe = subscribeScroll(() => {
+    const onTick = () => {
       const now = Date.now()
-      if (now - lastCheck < 100) return
+      if (now - lastCheck < 80) return
       lastCheck = now
       checkNativeVisibility()
-    })
+    }
+    const unsubscribe = subscribeScroll(onTick)
+    const unsubscribeViewport = subscribeViewportChanged(onTick)
+
+    const captureScroll =
+      Platform.OS === 'web' && typeof document !== 'undefined'
+        ? () => onTick()
+        : null
+    if (captureScroll) {
+      document.addEventListener('scroll', captureScroll, { capture: true, passive: true })
+      window.addEventListener('scroll', captureScroll, { passive: true })
+      window.addEventListener('resize', captureScroll)
+    }
+
     const id = setInterval(() => {
       if (Platform.OS !== 'web' && AppState.currentState !== 'active') return
       checkNativeVisibility()
     }, 250)
     return () => {
       unsubscribe()
+      unsubscribeViewport()
+      if (captureScroll) {
+        document.removeEventListener('scroll', captureScroll, true)
+        window.removeEventListener('scroll', captureScroll)
+        window.removeEventListener('resize', captureScroll)
+      }
       clearInterval(id)
     }
   }, [enabled, subscribeScroll, checkNativeVisibility])
 
   useEffect(() => {
     if (!enabled) return
-    const id = requestAnimationFrame(() => checkNativeVisibility())
-    return () => cancelAnimationFrame(id)
-  }, [enabled, checkNativeVisibility])
+    // Wait two frames so the first layout (short grids, deferred rows) cannot
+    // fire a load that then gets stranded when the page grows under the fold.
+    let inner = 0
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => checkNativeVisibility())
+    })
+    return () => {
+      cancelAnimationFrame(outer)
+      if (inner) cancelAnimationFrame(inner)
+    }
+  }, [enabled, checkNativeVisibility, webNode])
 
   return {
     sentinelRef: setSentinelRef,

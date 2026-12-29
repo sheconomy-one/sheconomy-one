@@ -81,8 +81,8 @@ const EMPTY_STATS: CommerceStats = {
   digital_listings: 0,
 }
 
-// One page per section keeps every home section within reach; See more opens the full list.
-const HOME_SECTION_LIMIT = 24
+// Mid-page rails auto-load a second page on scroll, then stop so later sections stay reachable.
+const HOME_SECTION_LIMIT = 48
 
 function HomeListingRails({
   stats,
@@ -164,12 +164,11 @@ function HomeListingRails({
 
       <InfiniteListingSection
         kind="latest"
-        maxItems={HOME_SECTION_LIMIT}
         title="New arrivals"
         actionLabel="See more"
         actionHref={commerceRoutes.browse('latest')}
         inset
-        prefetchNext={false}
+        prefetchNext
         refreshNonce={refreshNonce}
       />
     </>

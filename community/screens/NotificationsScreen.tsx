@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react'
 import { ListSheetHost } from '~/components/ui/BottomSheet'
 import { Platform } from 'react-native'
 
+import { LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { CommunityCard } from '~/community/components/CommunityCard'
 import { CommunityPageHeader } from '~/community/components/CommunityPageHeader'
 import { NotificationContextActions } from '~/community/components/NotificationContextActions'
@@ -53,6 +54,7 @@ export function NotificationsScreen() {
   const communityUi = useCommunityUi()
   const ui = useAppUi()
   const { isDesktop, mobileTabBarOffset } = useAppLayout()
+  const webPageScroll = Platform.OS === 'web'
   const { user } = useSupabase()
   const cacheKey = user?.id ? CACHE_KEYS.notifications(user.id) : null
   const initial =
@@ -222,19 +224,135 @@ export function NotificationsScreen() {
   }
 
   return (
-    <FullWidthLayout scroll={false} flex={1} onRefresh={() => void load(0, false)}>
+    <FullWidthLayout
+      scroll={Platform.OS === 'web'}
+      flex={1}
+      onRefresh={() => void load(0, false)}
+    >
       <PageSection
         paddingTop={isDesktop ? '$6' : '$3'}
         paddingBottom={
           isDesktop ? '$6' : Platform.OS === 'web' ? mobileTabBarOffset + 12 : 12
         }
-        flex={1}
-        minHeight={0}
-        {...LAYOUT_STRETCH}
+        flex={webPageScroll ? undefined : 1}
+        minHeight={webPageScroll ? undefined : 0}
+        {...(webPageScroll ? {} : LAYOUT_STRETCH)}
       >
-        <YStack gap="$4" width="100%" flex={1} minHeight={0}>
-          <CommunityCard padding={18} gap={14} width="100%" flex={1} minHeight={0}>
+        <YStack gap="$4" width="100%" flex={webPageScroll ? undefined : 1} minHeight={webPageScroll ? undefined : 0}>
+          <CommunityCard
+            padding={18}
+            gap={14}
+            width="100%"
+            flex={webPageScroll ? undefined : 1}
+            minHeight={webPageScroll ? undefined : 0}
+            animated={!webPageScroll}
+          >
             <ListSheetHost>
+            {Platform.OS === 'web' ? (
+                <YStack gap={14} width="100%" paddingBottom={8}>
+                  <CommunityPageHeader
+                    title="Notifications"
+                    actions={
+                      user ? (
+                        <Button size="$3" tone="outline" borderRadius={999} onPress={handleMarkAll}>
+                          Mark all read
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                  {user ? (
+                    <YStack gap={10}>
+                      <ScreenSearchField
+                        value={query}
+                        onChangeText={setQuery}
+                        placeholder="Search notifications"
+                      />
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        <XStack gap={8} alignItems="center" paddingVertical={2}>
+                          {NOTIFICATION_PRODUCT_FILTERS.map((filter) => (
+                            <CommunityFilterPill
+                              key={filter.key || 'all'}
+                              label={filter.label}
+                              summary={filter.label}
+                              active={product === filter.key}
+                              onPress={() => setProduct(filter.key)}
+                            />
+                          ))}
+                          <CommunityFilterPill
+                            label="Unread only"
+                            summary="Unread only"
+                            active={unreadOnly}
+                            onPress={() => setUnreadOnly((v) => !v)}
+                          />
+                          {product || unreadOnly || query ? (
+                            <Text
+                              fontSize={13}
+                              fontWeight="600"
+                              color={communityUi.brand}
+                              cursor="pointer"
+                              paddingHorizontal={6}
+                              onPress={() => {
+                                setProduct('')
+                                setUnreadOnly(false)
+                                setQuery('')
+                              }}
+                            >
+                              Clear
+                            </Text>
+                          ) : null}
+                        </XStack>
+                      </ScrollView>
+                    </YStack>
+                  ) : null}
+                  {!user ? (
+                    <Text color={ui.textMuted}>Sign in to see your notifications.</Text>
+                  ) : isLoading && items.length === 0 ? (
+                    <YStack alignItems="center" paddingVertical="$6">
+                      <Spinner size="large" color={communityUi.brand} />
+                    </YStack>
+                  ) : error ? (
+                    <YStack alignItems="center" paddingVertical="$6" gap="$3">
+                      <Text color={ui.textMuted} fontWeight="500" textAlign="center">
+                        {error}
+                      </Text>
+                      <Button tone="outline" onPress={() => void load(0, false)}>
+                        Try again
+                      </Button>
+                    </YStack>
+                  ) : items.length === 0 ? (
+                    <YStack alignItems="center" paddingVertical="$6" gap="$2">
+                      <Text color={ui.textMuted} fontWeight="500" textAlign="center">
+                        You are all caught up.
+                      </Text>
+                    </YStack>
+                  ) : visibleItems.length === 0 ? (
+                    <YStack alignItems="center" paddingVertical="$6" gap="$2">
+                      <Text color={ui.textMuted} fontWeight="500" textAlign="center">
+                        No notifications match your search.
+                      </Text>
+                    </YStack>
+                  ) : (
+                    visibleItems.map((notification) => (
+                      <NotificationRow
+                        key={notification.id}
+                        notification={notification}
+                        onOpen={handleOpen}
+                      />
+                    ))
+                  )}
+                  {user && !query.trim() ? (
+                    <LoadMoreSentinel
+                      hasMore={hasMore}
+                      isLoadingMore={isLoadingMore}
+                      onLoadMore={() => {
+                        if (user && !query.trim() && hasMore && !isLoadingMore) {
+                          void load(page + 1, true)
+                        }
+                      }}
+                    />
+                  ) : null}
+                </YStack>
+            ) : (
             <FlashList
               data={
                 !user || isLoading || items.length === 0 || visibleItems.length === 0
@@ -245,6 +363,19 @@ export function NotificationsScreen() {
               renderItem={({ item: notification }) => (
                 <NotificationRow notification={notification} onOpen={handleOpen} />
               )}
+              ListFooterComponent={
+                user && !query.trim() ? (
+                  <LoadMoreSentinel
+                    hasMore={hasMore}
+                    isLoadingMore={isLoadingMore}
+                    onLoadMore={() => {
+                      if (user && !query.trim() && hasMore && !isLoadingMore) {
+                        void load(page + 1, true)
+                      }
+                    }}
+                  />
+                ) : null
+              }
               onEndReached={() => {
                 if (user && !query.trim() && hasMore && !isLoadingMore) {
                   void load(page + 1, true)
@@ -342,6 +473,7 @@ export function NotificationsScreen() {
                 </YStack>
               }
             />
+            )}
             </ListSheetHost>
           </CommunityCard>
         </YStack>

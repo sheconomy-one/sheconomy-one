@@ -189,7 +189,9 @@ body {
     min-height: 100dvh;
     overflow-x: clip;
     overflow-y: auto !important;
-    scroll-behavior: smooth;
+    /* Instant document scroll so tab restore and infinite-load never animate
+       a jump back to the hero while the shopper is still flicking. */
+    scroll-behavior: auto;
   }
   body {
     height: auto !important;

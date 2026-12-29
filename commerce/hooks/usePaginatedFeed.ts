@@ -35,6 +35,13 @@ function mergeUnique<T extends { id: string }>(existing: T[], next: T[]): T[] {
   return appended.length ? [...existing, ...appended] : existing
 }
 
+function paginatedInitialKey<T extends { id: string }>(data?: PaginatedResult<T> | null): string {
+  if (!data || data.error || !data.items?.length) return ''
+  const first = data.items[0]?.id ?? ''
+  const last = data.items[data.items.length - 1]?.id ?? ''
+  return `${data.page}:${data.hasMore ? 1 : 0}:${data.items.length}:${first}:${last}`
+}
+
 type UsePaginatedFeedOptions<T> = {
   fetchPage: (page: number) => Promise<PaginatedResult<T>>
   enabled?: boolean
@@ -54,17 +61,20 @@ export function usePaginatedFeed<T extends { id: string }>({
   watchKeys,
   prefetchNext = true,
 }: UsePaginatedFeedOptions<T>) {
-  const initialDataSnapshot = useMemo(
-    () =>
-      initialData && !initialData.error
-        ? {
-            items: initialData.items,
-            page: initialData.page,
-            hasMore: initialData.hasMore,
-          }
-        : null,
-    [initialData],
-  )
+  // Parent loaders often hand a new object with the same first page. Key by
+  // content so hydrate / filter identity churn cannot restart pagination.
+  const initialDataRef = useRef(initialData)
+  initialDataRef.current = initialData
+  const initialKey = paginatedInitialKey(initialData)
+  const initialDataSnapshot = useMemo(() => {
+    const data = initialDataRef.current
+    if (!data || data.error || !data.items.length) return null
+    return {
+      items: data.items,
+      page: data.page,
+      hasMore: data.hasMore,
+    }
+  }, [initialKey])
   // Web SSR HTML and the first client paint must match. After hydrate, SPA tab
   // switches can paint the last session cache instead of waiting on the network.
   const initialSnapshot =
@@ -87,6 +97,7 @@ export function usePaginatedFeed<T extends { id: string }>({
   const prefetchInFlightPageRef = useRef<number | null>(null)
   const prefetchPromiseRef = useRef<Promise<PrefetchBuffer<T> | null> | null>(null)
   const cancelIdlePrefetchRef = useRef<(() => void) | null>(null)
+  const loadMoreTokenRef = useRef(0)
   const fetchPageRef = useRef(fetchPage)
   fetchPageRef.current = fetchPage
   hasItemsRef.current = items.length > 0
@@ -261,9 +272,19 @@ export function usePaginatedFeed<T extends { id: string }>({
             if (result.hasMore) {
               schedulePrefetch(pageToLoad, generation)
             }
-          } else if (result.hasMore && pageRef.current === 0) {
-            // Fresh first page while keeping scroll pages — warm page 1.
-            schedulePrefetch(0, generation)
+          } else {
+            // Silent first-page refresh must still publish hasMore. Leaving it
+            // stale after SSR/cache paint is what froze infinite scroll.
+            if (pageRef.current === 0) {
+              setHasMore(result.hasMore)
+              hasMoreRef.current = result.hasMore
+            } else if (result.hasMore) {
+              setHasMore(true)
+              hasMoreRef.current = true
+            }
+            if (result.hasMore && pageRef.current === 0) {
+              schedulePrefetch(0, generation)
+            }
           }
         }
       } catch (err) {
@@ -306,7 +327,9 @@ export function usePaginatedFeed<T extends { id: string }>({
     let cancelled = false
     // Invalidate any in-flight response from the previous key/fetcher.
     fetchGenerationRef.current += 1
+    loadMoreTokenRef.current += 1
     inFlightRef.current = false
+    setIsLoadingMore(false)
     clearPrefetch()
 
     void (async () => {
@@ -377,6 +400,9 @@ export function usePaginatedFeed<T extends { id: string }>({
 
     return () => {
       cancelled = true
+      loadMoreTokenRef.current += 1
+      inFlightRef.current = false
+      setIsLoadingMore(false)
       cancelIdlePrefetchRef.current?.()
       cancelIdlePrefetchRef.current = null
     }
@@ -405,6 +431,7 @@ export function usePaginatedFeed<T extends { id: string }>({
     const nextPage = pageRef.current + 1
     const afterPage = pageRef.current
     const generation = fetchGenerationRef.current
+    const token = ++loadMoreTokenRef.current
     const buffered = prefetchBufferRef.current
     if (buffered?.page === nextPage && !buffered.result.error) {
       prefetchBufferRef.current = null
@@ -421,32 +448,31 @@ export function usePaginatedFeed<T extends { id: string }>({
 
     const work = prefetchNext
       ? startPrefetch(afterPage, generation).then((ready) => {
-          if (generation !== fetchGenerationRef.current) return
+          if (token !== loadMoreTokenRef.current) return
           if (ready?.page === nextPage && !ready.result.error) {
             prefetchBufferRef.current = null
             applyAppendResult(nextPage, ready.result, generation)
             return
           }
           return fetchPageRef.current(nextPage).then((result) => {
-            if (generation !== fetchGenerationRef.current) return
+            if (token !== loadMoreTokenRef.current) return
             applyAppendResult(nextPage, result, generation)
           })
         })
       : fetchPageRef.current(nextPage).then((result) => {
-          if (generation !== fetchGenerationRef.current) return
+          if (token !== loadMoreTokenRef.current) return
           applyAppendResult(nextPage, result, generation)
         })
 
     void work
       .catch((err) => {
-        if (generation !== fetchGenerationRef.current) return
+        if (token !== loadMoreTokenRef.current) return
         setError(toUserFacingError(err, 'Could not load more. Please try again.'))
       })
       .finally(() => {
-        if (generation === fetchGenerationRef.current) {
-          setIsLoadingMore(false)
-          inFlightRef.current = false
-        }
+        if (token !== loadMoreTokenRef.current) return
+        setIsLoadingMore(false)
+        inFlightRef.current = false
       })
   }, [
     applyAppendResult,

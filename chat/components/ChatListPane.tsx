@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 
 import { ChatListItem } from '~/chat/components/ChatListItem'
@@ -16,6 +17,7 @@ import { useAppToast } from '~/components/ui/useAppToast'
 import {
   Icons,
   ListSkeleton,
+  ScrollView,
   Text,
   XStack,
   YStack,
@@ -316,6 +318,63 @@ export function ChatListPane({
         </YStack>
       ) : (
         <ListSheetHost>
+        {Platform.OS === 'web' ? (
+          <ScrollView
+            flex={1}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingTop: 8, paddingBottom: scrollBottomPadding }}
+          >
+            {archivedChats.length > 0 ? (
+              <XStack
+                onPress={() => setShowArchived((v) => !v)}
+                cursor="pointer"
+                alignItems="center"
+                gap={12}
+                paddingVertical={12}
+                paddingHorizontal={16}
+                hoverStyle={{ backgroundColor: theme.listItemHover }}
+                pressStyle={{ backgroundColor: theme.listItemActive }}
+                animation="quick"
+              >
+                <Icons.Archive size={20} color={theme.textSecondary} />
+                <Text flex={1} fontSize={15} fontWeight="600" color={theme.text}>
+                  Archived
+                </Text>
+                <Text fontSize={13} fontWeight="600" color={theme.textMuted}>
+                  {archivedChats.length}
+                </Text>
+                <Icons.ChevronDown
+                  size={18}
+                  color={theme.textMuted}
+                  rotate={showArchived ? '180deg' : '0deg'}
+                />
+              </XStack>
+            ) : null}
+            {showArchived
+              ? archivedChats.map((chat) => (
+                  <ChatListItem
+                    key={chat.id}
+                    chat={chat}
+                    active={chat.id === activeChatId}
+                    onPress={() => onSelect(chat)}
+                    onRequestActions={() => setActionsChat(chat)}
+                  />
+                ))
+              : null}
+            {archivedChats.length > 0 ? (
+              <YStack height={1} backgroundColor={theme.divider} marginVertical={4} />
+            ) : null}
+            {activeChats.map((chat) => (
+              <ChatListItem
+                key={chat.id}
+                chat={chat}
+                active={chat.id === activeChatId}
+                onPress={() => onSelect(chat)}
+                onRequestActions={() => setActionsChat(chat)}
+              />
+            ))}
+          </ScrollView>
+        ) : (
         <FlashList
           data={
             [
@@ -385,6 +444,7 @@ export function ChatListPane({
             )
           }}
         />
+        )}
         </ListSheetHost>
       )}
 
