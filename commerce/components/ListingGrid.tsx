@@ -2,7 +2,7 @@ import { useEffect, useMemo, type CSSProperties } from 'react'
 import { Platform } from 'react-native'
 
 import { prefetchListingCardImages } from '~/commerce/lib/images/prefetch-listing-images'
-import { XStack } from '~/components/ui/chrome'
+import { XStack, YStack } from '~/components/ui/chrome'
 import { useDeferredReveal } from '~/hooks/useDeferredReveal'
 import { useOptionalMarketplacePersonalization } from '~/commerce/context/MarketplacePersonalizationContext'
 import { hasListingImages } from '~/lib/listing-images'
@@ -181,41 +181,80 @@ export function ListingGrid({
             <div
               ref={placeholderRef}
               data-grid-placeholder="true"
-              style={{ gridColumn: '1 / -1', width: '100%', minHeight: Math.ceil(rest.length / 2) * 280 }}
-            />
+              style={{
+                gridColumn: '1 / -1',
+                width: '100%',
+                minHeight: Math.ceil(rest.length / 2) * 280,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: GRID_GAP,
+              }}
+            >
+              {rest.slice(0, 4).map((entry) => (
+                <div
+                  key={`ph-${entry.key}`}
+                  style={{
+                    width: '100%',
+                    aspectRatio: '4 / 5',
+                    borderRadius: 18,
+                    background: 'rgba(244, 214, 224, 0.55)',
+                  }}
+                />
+              ))}
+            </div>
           )
         ) : null}
       </div>
     )
   }
 
+  // Explicit rows — Tamagui/Yoga flexWrap under-measures wrapped height and
+  // leaves a blank region under the first product row on Android and iOS.
+  const rows: (typeof mixedListings)[] = []
+  for (let i = 0; i < mixedListings.length; i += columns) {
+    rows.push(mixedListings.slice(i, i + columns))
+  }
+
   return (
-    <XStack flexWrap="wrap" width="100%" rowGap={GRID_GAP} alignContent="flex-start">
-      {mixedListings.map((entry, index) => (
-        <XStack
-          key={entry.key}
-          width={slotWidthForColumns(columns)}
-          minWidth={0}
-          {...slotInsets(index % columns, columns)}
-        >
-          {entry.kind === 'organic' ? (
-            <ListingCard
-              listing={entry.item}
-              compact={compact}
-              showQuickAdd={showQuickAdd}
-              priority={priorityByKey.get(entry.key) === true}
-              onOpen={onOpenListing}
-            />
-          ) : (
-            <SponsoredListingCard
-              item={entry.item}
-              compact={compact}
-              onImpression={(item) => onSponsoredEvent?.(item, 'impression')}
-              onClick={(item) => onSponsoredEvent?.(item, 'click')}
-            />
-          )}
+    <YStack width="100%" gap={GRID_GAP}>
+      {rows.map((row, rowIndex) => (
+        <XStack key={row[0]?.key ?? `row-${rowIndex}`} width="100%" alignItems="stretch">
+          {row.map((entry, indexInRow) => (
+            <XStack
+              key={entry.key}
+              width={slotWidthForColumns(columns)}
+              minWidth={0}
+              {...slotInsets(indexInRow, columns)}
+            >
+              {entry.kind === 'organic' ? (
+                <ListingCard
+                  listing={entry.item}
+                  compact={compact}
+                  showQuickAdd={showQuickAdd}
+                  priority={priorityByKey.get(entry.key) === true}
+                  onOpen={onOpenListing}
+                />
+              ) : (
+                <SponsoredListingCard
+                  item={entry.item}
+                  compact={compact}
+                  onImpression={(item) => onSponsoredEvent?.(item, 'impression')}
+                  onClick={(item) => onSponsoredEvent?.(item, 'click')}
+                />
+              )}
+            </XStack>
+          ))}
+          {row.length < columns
+            ? Array.from({ length: columns - row.length }, (_, padIndex) => (
+                <XStack
+                  key={`pad-${rowIndex}-${padIndex}`}
+                  width={slotWidthForColumns(columns)}
+                  minWidth={0}
+                />
+              ))
+            : null}
         </XStack>
       ))}
-    </XStack>
+    </YStack>
   )
 }

@@ -14,7 +14,10 @@ const KEEP_ALIVE_PATHS = new Set<string>([
   String(communityRoutes.home),
   String(chatRoutes.home),
   String(coWorkRoutes.home),
+  '/class',
 ])
+
+const CLASS_CATALOG_PATHS = new Set<string>(['/class', '/class/video', '/class/audio'])
 
 /** Product roots that stay mounted after the first visit. */
 export function keepAlivePath(pathname: string | null | undefined): string | null {
@@ -23,7 +26,20 @@ export function keepAlivePath(pathname: string | null | undefined): string | nul
   const path = trimmed === '' ? '/' : trimmed
   // `/listing`, `/category`, and `/browse` re-export marketplace home.
   if (path === '/listing' || path === '/category' || path === '/browse') return '/'
+  if (CLASS_CATALOG_PATHS.has(path)) return '/class'
   return KEEP_ALIVE_PATHS.has(path) ? path : null
+}
+
+/** Live catalog path for a keep-alive pane so Class Video/Audio stay in sync. */
+export function keepAlivePanePath(
+  mountPath: string,
+  livePathname: string | null | undefined,
+): string {
+  if (mountPath !== '/class') return mountPath
+  const raw = (livePathname ?? '').split('?')[0] ?? ''
+  const trimmed = raw.replace(/\/$/, '')
+  const path = trimmed === '' ? '/' : trimmed
+  return CLASS_CATALOG_PATHS.has(path) ? path : '/class'
 }
 
 /**

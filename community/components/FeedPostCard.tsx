@@ -838,7 +838,7 @@ function PostMedia({
           fill
           responsive={false}
           posterUrl={companionImage}
-          autoplayInView={false}
+          autoplayInView={isVideo}
           priority={priority}
         />
       </YStack>
@@ -851,6 +851,7 @@ function PostMedia({
       height={frameHeight}
       fit="contain"
       onPressImage={onPress && !hasVideo ? (index) => onPress(index) : undefined}
+      autoplayInView
       priority={priority}
     />
   )
@@ -1368,24 +1369,37 @@ function OriginalPostEmbed({
       {(() => {
         const originalMedia = collectPostMedia(original)
         if (!originalMedia.length) return null
+        const originalHasVideo = originalMedia.some((item) => item.kind === 'video')
+        const originalMediaBlock = (
+          <YStack cursor={originalHasVideo ? 'default' : 'pointer'} pressStyle={{ opacity: 0.92 }}>
+            {originalMedia.length === 1 ? (
+              <YStack height={200} backgroundColor={communityUi.pageBg}>
+                <PostMediaSlide
+                  item={originalMedia[0]}
+                  width={0}
+                  height={200}
+                  fit="contain"
+                  fill
+                  responsive={false}
+                  autoplayInView={originalMedia[0].kind === 'video'}
+                />
+              </YStack>
+            ) : (
+              <PostMediaCarousel
+                items={originalMedia}
+                height={200}
+                fit="contain"
+                rounded={false}
+                autoplayInView
+              />
+            )}
+          </YStack>
+        )
+        // Keep in-feed video controls tappable; image embeds still open the original post.
+        if (originalHasVideo) return originalMediaBlock
         return (
           <AppLink href={originalHref} asChild>
-            <YStack cursor="pointer" pressStyle={{ opacity: 0.92 }}>
-              {originalMedia.length === 1 ? (
-                <YStack height={200} backgroundColor={communityUi.pageBg}>
-                  <PostMediaSlide
-                    item={originalMedia[0]}
-                    width={0}
-                    height={200}
-                    fit="contain"
-                    fill
-                    responsive={false}
-                  />
-                </YStack>
-              ) : (
-                <PostMediaCarousel items={originalMedia} height={200} fit="contain" rounded={false} />
-              )}
-            </YStack>
+            {originalMediaBlock}
           </AppLink>
         )
       })()}

@@ -70,7 +70,7 @@ export function startCoreTabPrefetch(): void {
     }
     const kinds =
       getNetworkQuality() === 'moderate'
-        ? (['physical'] as const)
+        ? (['physical', 'featured', 'latest'] as const)
         : (['physical', 'digital', 'trending', 'featured', 'latest'] as const)
     for (const kind of kinds) {
       const key = CACHE_KEYS.listingFeed(kind)

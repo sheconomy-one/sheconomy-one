@@ -1,5 +1,5 @@
 import { createElement, useEffect, useId, useRef, useState } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native'
 import Constants from 'expo-constants'
 import { useVideoPlayer, VideoView } from 'expo-video'
 
@@ -42,6 +42,56 @@ function buildYoutubeEmbedSrc(youtubeId: string, muted: boolean): string {
   )
 }
 
+function withMutedAutoplay(url: string, muted: boolean): string {
+  try {
+    const next = new URL(url)
+    next.searchParams.set('autoplay', '1')
+    next.searchParams.set('mute', muted ? '1' : '0')
+    next.searchParams.set('muted', muted ? '1' : '0')
+    next.searchParams.set('playsinline', '1')
+    next.searchParams.set('loop', '1')
+    return next.toString()
+  } catch {
+    const join = url.includes('?') ? '&' : '?'
+    return `${url}${join}autoplay=1&mute=${muted ? 1 : 0}&muted=${muted ? 1 : 0}&playsinline=1&loop=1`
+  }
+}
+
+function looksLikeIframePlayer(url: string): boolean {
+  return /youtube\.com\/embed|youtube-nocookie\.com\/embed|player\.vimeo\.com|\/embed\/|\/player\//i.test(
+    url,
+  )
+}
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false)
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+      const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const sync = () => setReduced(media.matches)
+      sync()
+      media.addEventListener?.('change', sync)
+      return () => media.removeEventListener?.('change', sync)
+    }
+
+    let alive = true
+    void AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((enabled) => {
+        if (alive) setReduced(enabled)
+      })
+      .catch(() => {})
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduced)
+    return () => {
+      alive = false
+      sub?.remove?.()
+    }
+  }, [])
+
+  return reduced
+}
+
 type AutoplayVideoProps = {
   src: string
   posterUrl?: string | null
@@ -49,13 +99,13 @@ type AutoplayVideoProps = {
   height?: number | string
   aspectRatio?: number
   objectFit?: 'cover' | 'contain'
-  /** LinkedIn-style muted autoplay when ≥55% visible (default true). */
+  /** LinkedIn-style muted autoplay when the player is in view (default true). */
   autoplayInView?: boolean
   borderRadius?: number
 }
 
 /**
- * LinkedIn-style video: muted autoplay when ≥55% visible, pause when scrolled away,
+ * LinkedIn-style video: muted autoplay when in view, pause when scrolled away,
  * exclusive (one at a time), unmute/mute toggle, loops while active.
  * YouTube/Vimeo watch URLs and direct files — web + iOS + Android (no `.native.tsx`).
  */
@@ -72,38 +122,44 @@ export function AutoplayVideo({
   const reactId = useId()
   const playerId = `autoplay-${reactId}`
   // Measure a real RN View — Tamagui stacks don't reliably expose measureInWindow.
-  const { ref, inView } = useInView({ threshold: 0.55, enabled: autoplayInView })
+  // 0.4 so feed cards still start when the tab bar covers the lower edge.
+  const { ref, inView } = useInView({ threshold: 0.4, enabled: autoplayInView })
   const [isActive, setIsActive] = useState(false)
   const [muted, setMuted] = useState(true)
   const [userPaused, setUserPaused] = useState(false)
+  const [explicitPlay, setExplicitPlay] = useState(false)
+  const reducedMotion = usePrefersReducedMotion()
   const cdnPoster = posterUrl ? normalizePublicMediaUrl(posterUrl) || posterUrl : null
   const poster = getVideoPosterUrl(src, cdnPoster)
   const provider = parseVideoProvider(src)
   const youtubeId =
     extractYoutubeId(src) ?? (provider?.provider === 'youtube' ? provider.id : null)
   const vimeoEmbed = provider?.provider === 'vimeo' ? provider.embed : null
+  const genericEmbed =
+    !youtubeId && !vimeoEmbed && looksLikeIframePlayer(src) ? src : null
+  const canStartWithoutTap = !reducedMotion || explicitPlay
 
   useEffect(() => subscribeAutoplay((active) => setIsActive(active === playerId)), [playerId])
 
   useEffect(() => {
     if (!autoplayInView) return
-    if (inView && !userPaused) {
+    if (inView && !userPaused && canStartWithoutTap) {
       claimAutoplay(playerId)
       return
     }
     releaseAutoplay(playerId)
-  }, [autoplayInView, inView, playerId, userPaused])
+  }, [autoplayInView, canStartWithoutTap, inView, playerId, userPaused])
 
   useEffect(() => {
     return () => releaseAutoplay(playerId)
   }, [playerId])
 
-  const shouldPlay = autoplayInView && isActive && !userPaused
+  const shouldPlay = autoplayInView && isActive && !userPaused && canStartWithoutTap
 
   const frameStyle = {
     width: '100%' as const,
     height: typeof height === 'number' ? height : height === '100%' ? ('100%' as const) : undefined,
-    aspectRatio: height ? undefined : aspectRatio,
+    aspectRatio: typeof height === 'number' ? undefined : aspectRatio,
     backgroundColor: '#000',
     overflow: 'hidden' as const,
     borderRadius,
@@ -122,7 +178,14 @@ export function AutoplayVideo({
         />
       ) : vimeoEmbed ? (
         <IframeAutoplay
-          embedSrc={`${vimeoEmbed}?autoplay=1&muted=${muted ? 1 : 0}&loop=1`}
+          embedSrc={withMutedAutoplay(vimeoEmbed, muted)}
+          title="Video"
+          shouldPlay={shouldPlay}
+          poster={poster}
+        />
+      ) : genericEmbed ? (
+        <IframeAutoplay
+          embedSrc={withMutedAutoplay(genericEmbed, muted)}
           title="Video"
           shouldPlay={shouldPlay}
           poster={poster}
@@ -155,6 +218,7 @@ export function AutoplayVideo({
           label={userPaused || !shouldPlay ? 'Play' : 'Pause'}
           onPress={() => {
             if (userPaused) {
+              setExplicitPlay(true)
               setUserPaused(false)
               claimAutoplay(playerId)
               return
@@ -164,6 +228,7 @@ export function AutoplayVideo({
               releaseAutoplay(playerId)
               return
             }
+            setExplicitPlay(true)
             setUserPaused(false)
             claimAutoplay(playerId)
           }}
@@ -378,9 +443,10 @@ function WebFileAutoplay({
     ref: videoRef,
     src: videoSrcWithFirstFrame(src),
     muted,
+    autoPlay: shouldPlay,
     playsInline: true,
     loop: true,
-    preload: 'none',
+    preload: shouldPlay ? 'auto' : 'none',
     poster: poster ?? undefined,
     controls: false,
     style: {
@@ -409,7 +475,9 @@ function NativeFileAutoplay({
   if (!shouldPlay) {
     return posterUri ? (
       <Image src={posterUri} width="100%" height="100%" objectFit="cover" alt="" />
-    ) : null
+    ) : (
+      <YStack flex={1} backgroundColor="#111" />
+    )
   }
   return (
     <NativeFilePlayer uri={uri} muted={muted} objectFit={objectFit} />

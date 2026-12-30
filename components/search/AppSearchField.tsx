@@ -120,7 +120,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
 
   const fieldHeight = compact ? 40 : isDesktop ? 44 : 42
   const showFocusRing = focused || open
-  const placeholder = `Search anything or Ask ${AI_NAME}`
+  const placeholder = compact ? `Search or Ask ${AI_NAME}` : `Search anything or Ask ${AI_NAME}`
 
   const voice = useVoiceSearch({
     onPartial: (text) => {

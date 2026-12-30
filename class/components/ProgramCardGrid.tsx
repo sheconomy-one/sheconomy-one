@@ -63,32 +63,35 @@ export function ProgramCardGrid({
   const first = programs.slice(0, cap)
   const rest = programs.slice(cap)
 
-  const cards = (list: Program[], offset: number) =>
-    list.map((program, index) => (
-      <XStack
-        key={program.id}
-        flexBasis={basis}
-        flexGrow={columns === 1 ? 0 : 1}
-        flexShrink={1}
-        minWidth={minWidth}
-        maxWidth={maxWidth}
-        width={columns === 1 ? '100%' : undefined}
-      >
-        <ProgramCard
-          program={program}
-          width="100%"
-          href={hrefForProgram?.(program)}
-          priority={offset + index < priorityCount}
-        />
-      </XStack>
-    ))
+  const visible = revealed ? [...first, ...rest] : first
+  const rows: Program[][] = []
+  for (let i = 0; i < visible.length; i += columns) {
+    rows.push(visible.slice(i, i + columns))
+  }
 
   return (
     <YStack gap="$4" width="100%">
-      <XStack gap="$4" flexWrap="wrap" width="100%" alignItems="stretch">
-        {cards(first, 0)}
-        {revealed ? cards(rest, cap) : null}
-      </XStack>
+      {rows.map((row, rowIndex) => (
+        <XStack key={row[0]?.id ?? `program-row-${rowIndex}`} gap="$4" width="100%" alignItems="stretch">
+          {row.map((program, index) => (
+            <XStack
+              key={program.id}
+              flex={columns === 1 ? undefined : 1}
+              flexBasis={basis}
+              minWidth={minWidth}
+              maxWidth={maxWidth}
+              width={columns === 1 ? '100%' : undefined}
+            >
+              <ProgramCard
+                program={program}
+                width="100%"
+                href={hrefForProgram?.(program)}
+                priority={rowIndex * columns + index < priorityCount}
+              />
+            </XStack>
+          ))}
+        </XStack>
+      ))}
       {rest.length && !revealed ? (
         <div ref={placeholderRef} style={{ width: '100%', minHeight: 220 }} />
       ) : null}

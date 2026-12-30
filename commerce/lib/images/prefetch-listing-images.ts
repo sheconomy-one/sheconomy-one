@@ -54,7 +54,7 @@ export function prefetchListingCardImages(listings: ReadonlyArray<ListingImageSo
   const first = listings
     .map((listing) => getListingImageUrls(listing.image_urls, listing.image_url)[0])
     .filter((url): url is string => Boolean(url))
-  const limit = getNetworkQuality() === 'moderate' ? 6 : first.length
+  const limit = getNetworkQuality() === 'moderate' ? 12 : first.length
   prefetchImages(displayUrls(first.slice(0, limit), LISTING_CARD_DISPLAY_SIZE))
 }
 

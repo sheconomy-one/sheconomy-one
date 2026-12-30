@@ -33,6 +33,7 @@ import {
   applyPreferredCallAudioOutput,
   configureCallAudio,
   getActiveCallMediaMode,
+  restoreCallAudioProcessing,
   stopCallAudio,
   toggleCallSpeaker,
 } from '~/co-work/lib/call-audio'
@@ -47,7 +48,11 @@ import {
   meetingCameraQualityForTile,
 } from '~/co-work/lib/meeting-selective-subscribe'
 import { shouldMirrorMeetingVideo } from '~/co-work/lib/meeting-video-mirror'
-import { meetingVideoObjectFit, nextMeetingVideoSurfaceSize } from '~/co-work/lib/meeting-video-surface'
+import {
+  meetingVideoObjectFit,
+  meetingVideoTrackRemountKey,
+  nextMeetingVideoSurfaceSize,
+} from '~/co-work/lib/meeting-video-surface'
 import type { MediasoupCredentials } from '~/co-work/lib/mediasoup/mediasoup-credentials'
 import {
   mediasoupTrackKey,
@@ -186,13 +191,20 @@ function NativeMediasoupVideoTile({
     ?.getSettings?.()?.facingMode
   const settings = (track as (MediaStreamTrack & { getSettings?: () => MediaTrackSettings }) | null)
     ?.getSettings?.()
-  const objectFit = meetingVideoObjectFit({
+  const nextObjectFit = meetingVideoObjectFit({
     isScreen,
     videoWidth: settings?.width,
     videoHeight: settings?.height,
     tileWidth: width,
     tileHeight: height,
   })
+  const objectFitRef = useRef(nextObjectFit)
+  // Hold the last known fit until capture size is real — flipping cover/contain
+  // on the first empty getSettings() frame made iPad tiles flash.
+  if (isScreen || (Number(settings?.width) > 1 && Number(settings?.height) > 1)) {
+    objectFitRef.current = nextObjectFit
+  }
+  const objectFit = objectFitRef.current
   const mirrored = shouldMirrorMeetingVideo({
     mirrorLocalVideo,
     isLocal: participant.isLocal,
@@ -212,9 +224,17 @@ function NativeMediasoupVideoTile({
     !!stream &&
     !!surfaceSize
 
-  // Size changes remount the surface, and a remounted surface has no frame yet.
+  // Keep RTCView mounted across layout jitter. Size belongs on style, not the key.
   const rtcViewKey =
-    stream && surfaceSize ? `${stream.id}-${surfaceSize.w}x${surfaceSize.h}-${mirrored ? 'm' : 'n'}` : null
+    stream && surfaceSize
+      ? meetingVideoTrackRemountKey({
+          trackSid: typeof track?.id === 'string' ? track.id : null,
+          streamId: stream.id,
+          surface: surfaceSize,
+          isScreen,
+          mirrored,
+        })
+      : null
   const needsScreenFrame = shouldRenderVideo && isScreen && !participant.isLocal
   useEffect(() => {
     if (!needsScreenFrame || !rtcViewKey) return
@@ -281,7 +301,7 @@ function NativeMediasoupVideoTile({
             zOrder={isScreen || floating ? 1 : 0}
             iosPIP={
               Platform.OS === 'ios' && !isScreen
-                ? { enabled: pipAllowed, startAutomatically: pipAllowed, preferredSize: { width: 9, height: 16 } }
+                ? { enabled: pipAllowed, startAutomatically: false, preferredSize: { width: 9, height: 16 } }
                 : undefined
             }
           />
@@ -380,8 +400,11 @@ function NativeMediasoupMeetingContent({
   const connection = meeting.snapshot.connection
   useEffect(() => {
     if (connection !== 'connected') return
-    // Routing is best-effort; AEC still works on the default path.
-    void applyPreferredCallAudioOutput(mediaMode).catch(() => {})
+    // WebRTC can rewrite the iOS session on first track and drop hardware AEC/NS.
+    void restoreCallAudioProcessing()
+      .catch(() => {})
+      .then(() => applyPreferredCallAudioOutput(mediaMode))
+      .catch(() => {})
   }, [connection, mediaMode])
 
   const lifecycle = useMeetingLifecycle({

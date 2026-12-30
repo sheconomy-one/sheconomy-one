@@ -228,15 +228,20 @@ export const classRoutes = {
   },
 } as const
 
+/** Display codes use spaces (`K3A A2H 4LE`); the `[code]` route 404s on spaces. */
+function meetingRouteCode(code: string) {
+  return encodeURIComponent(code.replace(/\s+/g, ''))
+}
+
 export const coWorkRoutes = {
   home: '/co-work' as Href,
-  meeting: (code: string) => `/co-work/meeting/${encodeURIComponent(code)}` as Href,
+  meeting: (code: string) => `/co-work/meeting/${meetingRouteCode(code)}` as Href,
   // Prefer nested `/live` — keeps WebRTC out of the lobby route chunk.
   // Flat `?live=1` used to share a file with lobby and blanked Co-Work/lobby.
   meetingLive: (code: string) =>
-    `/co-work/meeting/${encodeURIComponent(code)}/live` as Href,
+    `/co-work/meeting/${meetingRouteCode(code)}/live` as Href,
   meetingEnded: (code: string) =>
-    `/co-work/meeting/${encodeURIComponent(code)}/ended` as Href,
+    `/co-work/meeting/${meetingRouteCode(code)}/ended` as Href,
   recording: (token: string) => `/co-work/recording/${encodeURIComponent(token)}` as Href,
   schedule: '/co-work/schedule' as Href,
   scheduleEdit: (meetingId: string) =>

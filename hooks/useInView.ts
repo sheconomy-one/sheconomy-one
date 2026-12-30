@@ -3,15 +3,33 @@ import { AppState, Dimensions, Platform } from 'react-native'
 import type { View } from 'react-native'
 
 type UseInViewOptions = {
-  /** Fraction of the element that must be visible (0–1). Default 0.55 ≈ LinkedIn feed. */
+  /** Fraction of the element that must be visible (0–1). Default 0.55. */
   threshold?: number
   /** Disable observation (keeps previous value). */
   enabled?: boolean
 }
 
+function resolveWebElement(node: View | Element | null): Element | null {
+  if (!node) return null
+  if (typeof Element !== 'undefined' && node instanceof Element) return node
+  const maybe = node as unknown as { getBoundingClientRect?: unknown }
+  return typeof maybe.getBoundingClientRect === 'function' ? (node as unknown as Element) : null
+}
+
+function webVisibleRatio(el: Element): number {
+  const rect = el.getBoundingClientRect()
+  if (!rect.width || !rect.height) return 0
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const visibleW = Math.max(0, Math.min(rect.right, vw) - Math.max(rect.left, 0))
+  const visibleH = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0))
+  return (visibleW * visibleH) / (rect.width * rect.height)
+}
+
 /**
  * Reports when a view is sufficiently visible in the viewport.
- * Web: IntersectionObserver. Native: measureInWindow polling (ScrollView / rails safe).
+ * Web: geometry measure + IntersectionObserver / ResizeObserver (layout-safe).
+ * Native: measureInWindow polling (ScrollView / rails safe).
  */
 export function useInView({ threshold = 0.55, enabled = true }: UseInViewOptions = {}) {
   const [node, setNode] = useState<View | Element | null>(null)
@@ -28,17 +46,30 @@ export function useInView({ threshold = 0.55, enabled = true }: UseInViewOptions
     }
 
     if (Platform.OS === 'web') {
-      const el = node as unknown as Element
-      if (!el || typeof IntersectionObserver === 'undefined') return
+      const el = resolveWebElement(node)
+      if (!el || typeof window === 'undefined') return
 
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          setInView(Boolean(entry?.isIntersecting && (entry.intersectionRatio ?? 0) >= threshold * 0.9))
-        },
-        { threshold: [0, 0.25, 0.5, 0.55, 0.75, 1] },
-      )
-      observer.observe(el)
-      return () => observer.disconnect()
+      const measure = () => {
+        setInView(webVisibleRatio(el) >= threshold)
+      }
+
+      measure()
+      const raf = window.requestAnimationFrame(measure)
+      const observer =
+        typeof IntersectionObserver === 'undefined'
+          ? null
+          : new IntersectionObserver(() => measure(), {
+              threshold: [0, 0.25, 0.4, 0.5, 0.55, 0.75, 1],
+            })
+      observer?.observe(el)
+      const resizeObserver =
+        typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure())
+      resizeObserver?.observe(el)
+      return () => {
+        window.cancelAnimationFrame(raf)
+        observer?.disconnect()
+        resizeObserver?.disconnect()
+      }
     }
 
     let cancelled = false

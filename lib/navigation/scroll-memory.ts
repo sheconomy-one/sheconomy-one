@@ -44,4 +44,15 @@ export function clearScrollMemory(path?: string): void {
     return
   }
   memory.clear()
+  if (typeof sessionStorage === 'undefined') return
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i)
+      if (key?.startsWith(STORAGE_PREFIX)) keys.push(key)
+    }
+    for (const key of keys) sessionStorage.removeItem(key)
+  } catch {
+    // Ignore storage failures.
+  }
 }

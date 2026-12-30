@@ -1,6 +1,7 @@
 import type { PostLinkPreview } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { getVideoEmbed } from '~/lib/link-preview'
+import { AutoplayVideo } from '~/components/media/AutoplayVideo'
+import { getVideoEmbed, parseVideoProvider } from '~/lib/link-preview'
 import { getVideoPosterUrl } from '~/lib/media/video-thumbnail'
 import {
   Icons,
@@ -28,6 +29,12 @@ function hostFromUrl(url: string): string {
   } catch {
     return url
   }
+}
+
+function previewPlaySrc(preview: PostLinkPreview, embedSrc: string, kind: 'iframe' | 'file') {
+  if (kind === 'file') return embedSrc
+  // Watch/page URLs let AutoplayVideo derive YouTube/Vimeo ids + posters.
+  return parseVideoProvider(preview.url) ? preview.url : embedSrc
 }
 
 /** professional Open Graph unfurl card for a URL shared in a post. */
@@ -63,54 +70,6 @@ export function PostLinkPreviewCard({ preview, loading, onRemove }: PostLinkPrev
     void openExternalUrl(preview.url)
   }
 
-  if (embed) {
-    return (
-      <YStack
-        position="relative"
-        borderWidth={1}
-        borderColor={ui.border}
-        borderRadius={12}
-        overflow="hidden"
-        backgroundColor={ui.cardBg}
-      >
-        {coverImage ? (
-          <YStack cursor="pointer" pressStyle={{ opacity: 0.92 }} onPress={openLink}>
-            <Image
-              src={coverImage}
-              width="100%"
-              height={MEDIA_HEIGHT}
-              objectFit="cover"
-              alt={preview.title ?? 'Link preview'}
-            />
-          </YStack>
-        ) : null}
-        <YStack
-          paddingVertical={10}
-          paddingHorizontal={12}
-          gap={3}
-          cursor="pointer"
-          hoverStyle={{ backgroundColor: ui.hoverBg }}
-          onPress={openLink}
-        >
-          <Text fontSize={11} fontWeight="600" color={ui.textMuted} numberOfLines={1}>
-            {site.toUpperCase()}
-          </Text>
-          {preview.title ? (
-            <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={2}>
-              {preview.title}
-            </Text>
-          ) : null}
-          {preview.description ? (
-            <Text fontSize={13} color={ui.textMuted} numberOfLines={2}>
-              {preview.description}
-            </Text>
-          ) : null}
-        </YStack>
-        {onRemove ? <RemovePreviewButton onRemove={onRemove} /> : null}
-      </YStack>
-    )
-  }
-
   return (
     <YStack
       position="relative"
@@ -120,7 +79,17 @@ export function PostLinkPreviewCard({ preview, loading, onRemove }: PostLinkPrev
       overflow="hidden"
       backgroundColor={ui.cardBg}
     >
-      {coverImage ? (
+      {embed ? (
+        <YStack width="100%" aspectRatio={16 / 9} minHeight={220} backgroundColor="#000">
+          <AutoplayVideo
+            src={previewPlaySrc(preview, embed.src, embed.kind)}
+            posterUrl={coverImage}
+            height="100%"
+            objectFit="contain"
+            autoplayInView
+          />
+        </YStack>
+      ) : coverImage ? (
         <YStack cursor="pointer" pressStyle={{ opacity: 0.9 }} onPress={openLink}>
           <Image
             src={coverImage}
