@@ -1,6 +1,5 @@
-import { useLoader } from 'one'
-
 import { helpLoader } from '~/lib/help/help-loader'
+import { SpaLoaderScreen } from '~/components/navigation/SpaLoaderScreen'
 import { HelpSupportScreen } from '~/screens/HelpSupportScreen'
 
 export async function loader() {
@@ -9,6 +8,9 @@ export async function loader() {
 
 /** Shared Help & Support hub for every product tab. */
 export default function HelpRoute() {
-  const bootstrap = useLoader(loader)
-  return <HelpSupportScreen bootstrap={bootstrap} />
+  return (
+    <SpaLoaderScreen loader={loader}>
+      {(bootstrap) => <HelpSupportScreen bootstrap={bootstrap} />}
+    </SpaLoaderScreen>
+  )
 }

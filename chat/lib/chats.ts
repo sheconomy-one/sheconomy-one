@@ -1,4 +1,5 @@
 import { supabase } from '~/lib/supabase/client'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { uploadBlobWithProgress, type UploadProgressHandler } from '~/lib/supabase/storage-upload-progress'
 import { blockedContentMessage, blockedImageMessage } from '~/lib/safety/content-screen'
 import { normalizePublicMediaUrl, storagePathToCdnUrl } from '~/lib/media/cdn-url'
@@ -470,6 +471,7 @@ export async function createDirectConversation(
     p_other_user_id: otherUserId,
   })
   if (error) return { conversationId: null, error: error.message }
+  invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { conversationId: (data as string) ?? null, error: null }
 }
 
@@ -482,6 +484,7 @@ export async function createGroupConversation(
     p_title: title ?? undefined,
   })
   if (error) return { conversationId: null, error: error.message }
+  invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { conversationId: (data as string) ?? null, error: null }
 }
 
@@ -548,6 +551,7 @@ export async function sendMessage(
     p_metadata: (input.metadata ?? undefined) as never,
   })
   if (error) return { messageId: null, error: error.message }
+  invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { messageId: (data as string) ?? null, error: null }
 }
 
@@ -633,6 +637,7 @@ export async function editMessage(
     .from('messages')
     .update({ content, edited_at: new Date().toISOString() })
     .eq('id', messageId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 
@@ -644,6 +649,7 @@ export async function deleteMessageForEveryone(
     .from('messages')
     .update({ deleted_at: new Date().toISOString(), content: '', media_url: null })
     .eq('id', messageId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 
@@ -717,6 +723,7 @@ export async function setConversationPinned(
     .update({ is_pinned: pinned })
     .eq('conversation_id', conversationId)
     .eq('user_id', userId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 
@@ -730,6 +737,7 @@ export async function setConversationMuted(
     .update({ is_muted: muted })
     .eq('conversation_id', conversationId)
     .eq('user_id', userId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 
@@ -744,6 +752,7 @@ export async function setConversationArchived(
     .update({ is_archived: archived })
     .eq('conversation_id', conversationId)
     .eq('user_id', userId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 
@@ -766,6 +775,7 @@ export async function setDisappearingSeconds(
     .from('conversations')
     .update({ disappearing_seconds: seconds })
     .eq('id', conversationId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 
@@ -779,6 +789,7 @@ export async function clearConversation(
     .update({ cleared_at: new Date().toISOString() })
     .eq('conversation_id', conversationId)
     .eq('user_id', userId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.chatConversations)
   return { error: error?.message ?? null }
 }
 

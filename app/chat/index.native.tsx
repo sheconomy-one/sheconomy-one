@@ -1,5 +1,4 @@
-import { ChatScreen } from '~/chat/screens/ChatScreen'
-
-export default function ChatHomeRoute() {
-  return <ChatScreen />
+/** KeepAlive owns Chat so tab revisits do not remount the inbox. */
+export default function ChatNativeRoute() {
+  return null
 }

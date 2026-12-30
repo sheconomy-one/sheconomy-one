@@ -183,7 +183,7 @@ export function AppMobileBottomTabs() {
       <Icon
         size={isFocused ? TAB_ICON.active : TAB_ICON.inactive}
         color={isFocused ? activeColor : inactiveColor}
-        fill={isFocused && tab.label !== 'Shops' ? activeColor : 'none'}
+        fill={isFocused ? activeColor : 'none'}
         strokeWidth={isFocused ? 2.4 : 1.85}
       />
     )

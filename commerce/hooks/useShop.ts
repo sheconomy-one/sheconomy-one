@@ -6,6 +6,8 @@ import {
   type ShopLoaderResult,
 } from '~/commerce/lib/shop-loader'
 import { shopSlugMatches } from '~/commerce/lib/seo-urls'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 export type { ShopAddress, ShopOwnerProfile } from '~/commerce/lib/shop-location'
 export type { ShopDetail } from '~/commerce/lib/shop-loader'
@@ -38,7 +40,10 @@ export function useShop(
   )
   const requestGen = useRef(0)
 
-  const load = useCallback(async () => {
+  const shopRefState = useRef<ShopDetail | null>(null)
+  shopRefState.current = shop
+
+  const load = useCallback(async (silent = false) => {
     if (!shopRef) {
       setShop(null)
       setIsLoading(false)
@@ -47,7 +52,7 @@ export function useShop(
     }
 
     const gen = ++requestGen.current
-    setIsLoading(true)
+    if (!silent || !shopRefState.current) setIsLoading(true)
     setError(null)
     try {
       const result = await fetchShopDetail(shopRef)
@@ -87,5 +92,9 @@ export function useShop(
     }
   }, [load, matchedInitial, initial?.data, initial?.error, awaitingInitial])
 
-  return { shop, isLoading, error, refresh: load }
+  useAutoRefresh(shopRef ? [INVALIDATION_TOPICS.commerceShops] : null, () => {
+    void load(true)
+  })
+
+  return { shop, isLoading, error, refresh: () => load(true) }
 }

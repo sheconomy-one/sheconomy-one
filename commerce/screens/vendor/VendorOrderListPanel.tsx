@@ -18,6 +18,8 @@ import { createTracking, selectDeliveryLoading } from '~/lib/orders/delivery.sto
 import { assignReturnTracking } from '~/commerce/lib/customer-order-trust'
 import { getIssuesByOrder } from '~/lib/orders/order-issue.service'
 import type { EnrichedOrderIssue } from '~/lib/orders/order-issue.type'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { ORDER_STATUS, ORDER_STATUS_DISPLAY, type OrderStatus } from '~/lib/orders/order.constants'
 import { formatOrderAmount, formatOrderDate } from '~/lib/orders/order.utils'
 import { selectOrderPayments, getOrderPayments } from '~/lib/orders/payment.store'
@@ -175,6 +177,10 @@ export function VendorOrderListPanel({
   useEffect(() => {
     loadPage()
   }, [loadPage])
+
+  useAutoRefresh([INVALIDATION_TOPICS.commerceOrders], () => {
+    loadPage()
+  })
 
   useEffect(() => {
     if (error) {

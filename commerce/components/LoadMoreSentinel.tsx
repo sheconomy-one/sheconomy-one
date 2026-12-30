@@ -67,9 +67,7 @@ export function LoadMoreSentinel({
           {label}
         </Button>
       ) : hasMore ? (
-        <Text fontSize={12} color={ui.textMuted}>
-          Loading more…
-        </Text>
+        <YStack minHeight={1} />
       ) : null}
     </YStack>
   )

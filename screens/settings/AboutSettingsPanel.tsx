@@ -15,6 +15,7 @@ import {
 } from '~/components/ui/chrome'
 import { SurfaceCard } from '~/components/layout/FullWidthLayout'
 import { SettingsPanel } from '~/components/settings/SettingsPanel'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { AI_NAME, BRAND_NAME, LEGAL_ENTITY_NAME, TECHNICAL_PARTNER_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -170,7 +171,7 @@ export function AboutSettingsPanel() {
           cursor="pointer"
           onPress={() => ai?.openAssist()}
         >
-          <Icons.Sparkles size={18} color={ui.brand} />
+          <SherpaMark size={18} color={ui.brand} />
           <YStack flex={1} gap={2}>
             <Text fontSize={15} color={ui.text} fontWeight="600">
               Ask {AI_NAME}

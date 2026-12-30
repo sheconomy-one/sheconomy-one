@@ -11,6 +11,8 @@ import {
   invalidateNetworkSummary,
   peekNetworkSummary,
 } from '~/community/lib/network-summary-cache'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function useNetwork() {
@@ -63,6 +65,12 @@ export function useNetwork() {
     if (authLoading) return
     load()
   }, [authLoading, load])
+
+  useAutoRefresh(userId ? [INVALIDATION_TOPICS.communityNetwork] : null, () => {
+    if (!userId) return
+    invalidateNetworkSummary(userId)
+    void load()
+  })
 
   const connect = useCallback(
     async (member: NetworkMember) => {

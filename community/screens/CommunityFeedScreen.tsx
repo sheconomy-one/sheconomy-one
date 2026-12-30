@@ -127,7 +127,8 @@ export function CommunityFeedScreen({
   )
 
   const renderEntry = useCallback(
-    (entry: FeedEntry) => {
+    (entry: FeedEntry, index = 0) => {
+      const mediaPriority = index < 3
       if (entry.type === 'post') {
         return (
           <YStack key={entry.post.id} width="100%" paddingBottom={12}>
@@ -135,6 +136,7 @@ export function CommunityFeedScreen({
               post={entry.post}
               onPostDeleted={removeItem}
               onPostUpdated={onPostUpdated}
+              mediaPriority={mediaPriority}
             />
           </YStack>
         )
@@ -152,6 +154,7 @@ export function CommunityFeedScreen({
                 sponsoredDestinationUrl={entry.item.destinationUrl}
                 sponsoredCallToAction={entry.item.callToAction}
                 sponsoredMatchReason={entry.item.matchReason}
+                mediaPriority={mediaPriority}
               />
             </YStack>
           </SponsoredPostImpressionBoundary>
@@ -171,7 +174,8 @@ export function CommunityFeedScreen({
   )
 
   const renderItem = useCallback(
-    ({ item }: { item: FeedEntry }) => {
+    ({ item, index }: { item: FeedEntry; index: number }) => {
+      const mediaPriority = index < 3
       if (item.type === 'post') {
         return (
           <YStack width="100%" paddingBottom={12}>
@@ -179,6 +183,7 @@ export function CommunityFeedScreen({
               post={item.post}
               onPostDeleted={removeItem}
               onPostUpdated={onPostUpdated}
+              mediaPriority={mediaPriority}
             />
           </YStack>
         )
@@ -192,6 +197,7 @@ export function CommunityFeedScreen({
               sponsoredDestinationUrl={item.item.destinationUrl}
               sponsoredCallToAction={item.item.callToAction}
               sponsoredMatchReason={item.item.matchReason}
+              mediaPriority={mediaPriority}
             />
           </YStack>
         )
@@ -246,10 +252,15 @@ export function CommunityFeedScreen({
   const listFooter = useMemo(
     () => (
       <YStack paddingVertical="$3" width="100%">
-        {!hasMore && items.length > 0 ? <LoadMoreEnd /> : null}
-        {hasMore && error && !isLoadingMore ? (
-          <LoadMoreSentinel hasMore isLoadingMore={false} onLoadMore={loadMore} failed />
+        {hasMore ? (
+          <LoadMoreSentinel
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            onLoadMore={loadMore}
+            failed={!!error}
+          />
         ) : null}
+        {!hasMore && items.length > 0 ? <LoadMoreEnd /> : null}
       </YStack>
     ),
     [error, hasMore, isLoadingMore, items.length, loadMore],
@@ -316,7 +327,7 @@ export function CommunityFeedScreen({
             ) : (
               <YStack width="100%" gap="$3">
                 {listHeader}
-                {feedEntries.map(renderEntry)}
+                {feedEntries.map((entry, index) => renderEntry(entry, index))}
                 <LoadMoreSentinel
                   hasMore={hasMore}
                   isLoadingMore={isLoadingMore}

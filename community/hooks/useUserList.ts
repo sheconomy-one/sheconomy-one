@@ -7,6 +7,8 @@ import {
   type UserListMember,
 } from '~/community/lib/user-lists'
 import { peekScreenMemory, writeScreenMemory } from '~/lib/cache/screen-memory'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 type UserListSnapshot = {
   items: UserListMember[]
@@ -113,6 +115,10 @@ export function useUserList(kind: UserListKind, userId?: string, enabled = true)
   const refresh = useCallback(() => {
     void loadPage(0, false)
   }, [loadPage])
+
+  useAutoRefresh(enabled && userId ? [INVALIDATION_TOPICS.communityNetwork] : null, () => {
+    void loadPage(0, false)
+  })
 
   return {
     items,

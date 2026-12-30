@@ -7,6 +7,7 @@ import {
   type GeoLocationParts,
 } from '~/lib/geo'
 import type { ShopAddress } from '~/commerce/lib/shop-location'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 
 export type ShopAddressInput = GeoLocationParts
 
@@ -109,7 +110,9 @@ export async function upsertShopAddress(
     }
   }
 
-  return fetchShopAddressForOwner(shopId, userId)
+  const result = await fetchShopAddressForOwner(shopId, userId)
+  if (!result.error) invalidateCache(INVALIDATION_TOPICS.commerceShops)
+  return result
 }
 
 export type ShopAddressDetails = {
@@ -240,5 +243,7 @@ export async function upsertShopAddressDetails(
     }
   }
 
-  return fetchShopAddressDetails(shopId)
+  const result = await fetchShopAddressDetails(shopId)
+  if (!result.error) invalidateCache(INVALIDATION_TOPICS.commerceShops)
+  return result
 }

@@ -1,7 +1,4 @@
-import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
-
-export default lazyRouteScreen(() =>
-  import('~/chat/screens/ChatScreen').then((module) => ({
-    default: module.ChatScreen,
-  })),
-)
+/** KeepAlive owns Chat so product-tab switches do not remount the inbox. */
+export default function ChatIndexRoute() {
+  return null
+}

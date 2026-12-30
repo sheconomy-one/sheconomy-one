@@ -1,5 +1,6 @@
 import { supabase } from '~/lib/supabase/client'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 
 export type WishlistCollection = {
   id: string
@@ -63,6 +64,7 @@ export async function createWishlistCollection(
     .single()
 
   if (error) return { collection: null, error: error.message }
+  invalidateCache(INVALIDATION_TOPICS.commerceWishlist)
   return {
     collection: {
       id: data.id,
@@ -130,6 +132,7 @@ export async function addWishlistItem(
         .from('wishlists')
         .update({ collection_id: collectionId })
         .eq('id', existing.id)
+      if (!error) invalidateCache(INVALIDATION_TOPICS.commerceWishlist)
       return { error: error?.message ?? null }
     }
     return { error: null }
@@ -145,6 +148,7 @@ export async function addWishlistItem(
     return { error: error.message }
   }
 
+  invalidateCache(INVALIDATION_TOPICS.commerceWishlist)
   return { error: null }
 }
 
@@ -159,6 +163,7 @@ export async function moveWishlistItem(
     .eq('user_id', userId)
     .eq('listing_id', listingId)
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.commerceWishlist)
   return { error: error?.message ?? null }
 }
 
@@ -175,6 +180,7 @@ export async function removeWishlistItem(userId: string, listingId: string): Pro
     return { error: error.message }
   }
 
+  invalidateCache(INVALIDATION_TOPICS.commerceWishlist)
   return { error: null }
 }
 

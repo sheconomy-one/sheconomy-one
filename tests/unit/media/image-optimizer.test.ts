@@ -10,6 +10,15 @@ describe('image optimizer', () => {
     expect(res.status).toBe(400)
   })
 
+  it('accepts legacy community S3 sources', async () => {
+    const source =
+      'https://sheconomycommunity.s3.amazonaws.com/upload/photos/d-avatar.jpg'
+    const res = await optimizeDisplayImage(
+      new Request(`http://localhost:8081/api/image?u=${encodeURIComponent(source)}&w=160&q=72`),
+    )
+    expect([200, 302, 307]).toContain(res.status)
+  }, 20_000)
+
   it('resizes a CloudFront original below the source payload', async () => {
     const source =
       'https://dfasp73o8frrg.cloudfront.net/listing-images/17b57bce-e772-42df-afc1-f560c6c8b902/1788353627206-fqum0adu.jpg'

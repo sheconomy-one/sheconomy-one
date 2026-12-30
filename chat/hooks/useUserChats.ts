@@ -12,6 +12,8 @@ import { ensureAppCacheHydrated } from '~/lib/bootstrap/warm-app-cache'
 import { peekAppCache, readAppCache } from '~/lib/cache/app-cache'
 import { isFeedFresh, FEED_FRESH_MS } from '~/lib/cache/feed-freshness'
 import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 /**
  * Loads the signed-in user's conversation list and keeps it fresh via realtime.
@@ -97,6 +99,10 @@ export function useUserChats(userId: string | null | undefined) {
       void load('refresh', true)
     })
   }, [load, userId])
+
+  useAutoRefresh(userId ? [INVALIDATION_TOPICS.chatConversations] : null, () => {
+    void load('refresh', true)
+  })
 
   const totalUnread = useMemo(
     () => chats.reduce((sum, chat) => sum + chat.unreadCount, 0),

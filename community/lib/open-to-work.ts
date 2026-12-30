@@ -1,3 +1,5 @@
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+import { refreshProfiles } from '~/lib/profile/refresh'
 import { supabase } from '~/lib/supabase/client'
 
 export type OpenToWorkPrefs = {
@@ -62,5 +64,13 @@ export async function saveOpenToWork(
     .update({ job_preferences: base, updated_at: new Date().toISOString() })
     .eq('id', userId)
 
+  if (!error) {
+    refreshProfiles()
+    invalidateCache(
+      INVALIDATION_TOPICS.communityJobs,
+      INVALIDATION_TOPICS.communityNetwork,
+      INVALIDATION_TOPICS.communityProfileDetails,
+    )
+  }
   return { error: error?.message ?? null }
 }

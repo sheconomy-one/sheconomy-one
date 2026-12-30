@@ -9,6 +9,8 @@ function invalidateSellerCatalogueCaches() {
   invalidateCache(
     'feed:categories',
     'feed:shops',
+    'feed:listings',
+    'feed:category',
     'route:shops-browse',
     'route:home',
     INVALIDATION_TOPICS.commerceListings,
@@ -203,5 +205,6 @@ export async function updateShopLogo(shopId: string, userId: string, logoUrl: st
     return { shop: null, error: error.message }
   }
 
+  invalidateSellerCatalogueCaches()
   return { shop: data, error: null as string | null }
 }

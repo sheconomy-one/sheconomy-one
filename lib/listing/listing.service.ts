@@ -762,6 +762,8 @@ function invalidateListingCaches() {
   invalidateCache(
     'feed:categories',
     'feed:shops',
+    'feed:listings',
+    'feed:category',
     'route:shops-browse',
     'route:home',
     INVALIDATION_TOPICS.commerceListings,

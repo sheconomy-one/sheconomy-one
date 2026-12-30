@@ -3,6 +3,7 @@ import {
   type Program,
 } from '~/class/lib/programs'
 import { supabase } from '~/lib/supabase/client'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 
 export type ProgramPlaylist = {
   id: string
@@ -91,6 +92,7 @@ export async function createPlaylist(
 
   if (error || !data) return { playlist: null, error: error?.message ?? 'Could not create playlist' }
 
+  invalidateCache(INVALIDATION_TOPICS.classPlaylists)
   return {
     playlist: { ...data, item_count: 0 },
     error: null,
@@ -113,6 +115,7 @@ export async function renamePlaylist(
     .eq('id', playlistId)
     .eq('user_id', userId)
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.classPlaylists)
   return { error: error?.message ?? null }
 }
 
@@ -128,6 +131,7 @@ export async function deletePlaylist(playlistId: string): Promise<{ error: strin
     .eq('id', playlistId)
     .eq('user_id', userId)
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.classPlaylists)
   return { error: error?.message ?? null }
 }
 
@@ -179,6 +183,7 @@ export async function addProgramToPlaylist(
       .eq('id', playlistId)
   }
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.classPlaylists)
   return { error: error?.message ?? null }
 }
 
@@ -204,6 +209,7 @@ export async function removeProgramFromPlaylist(
     .eq('playlist_id', playlistId)
     .eq('program_id', programId)
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.classPlaylists)
   return { error: error?.message ?? null }
 }
 

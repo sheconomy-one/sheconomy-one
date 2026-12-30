@@ -117,14 +117,13 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     const hinted = numericDim(displayWidth)
     // Keep the display-size URL identical on the server and the first client paint.
     // Request CSS pixels (not 2x) so cards stay on the 320/480 cache buckets.
-    const edge =
-      w || h
+    const edge = hinted
+      ? hinted
+      : w || h
         ? Math.round(Math.max(w ?? 0, h ?? 0))
-        : hinted
-          ? hinted
-          : fetchPriority === 'high'
-            ? 640
-            : 320
+        : fetchPriority === 'high'
+          ? 480
+          : 320
     return withDisplayImageSize(cdn, { width: edge, quality: fetchPriority === 'high' ? 72 : 64 })
   }, [rawUri, width, height, fetchPriority, displayWidth])
   const [activeUri, setActiveUri] = useState<string | undefined>(
@@ -274,7 +273,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const srcSet = fetchPriority === 'high' ? null : optimizerSrcSet(uri)
   const sizes = fetchPriority === 'high' ? undefined : optimizerSizes(uri)
 
-  return (
+  const image = (
     <TamaguiImage
       ref={setWebImageRef}
       {...webRest}
@@ -291,10 +290,9 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
       style={
         fillParentAxes
           ? ({
-              // Fill the nearest positioned ancestor. Callers must set
-              // position:relative + a definite height/aspect-ratio; percent
-              // height alone fails inside web ScrollViews and lets photos
-              // grow to their intrinsic size.
+              // Fill this wrapper, not a distant positioned ancestor. A static
+              // 48px logo parent used to let photos grow to the page height
+              // and blank the shop / listing screen.
               position: 'absolute',
               top: 0,
               right: 0,
@@ -321,6 +319,24 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
       onError={handleError}
       onLoad={onLoad}
     />
+  )
+
+  if (!fillParentAxes) return image
+
+  return (
+    <span
+      style={{
+        position: 'relative',
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        maxWidth: '100%',
+        maxHeight: '100%',
+      }}
+    >
+      {image}
+    </span>
   )
 })
 

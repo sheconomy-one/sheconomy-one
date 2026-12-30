@@ -5,6 +5,7 @@ import {
   type UserAddress,
 } from '~/commerce/lib/addresses'
 import { toFriendlyCheckoutError } from '~/commerce/lib/checkout-errors'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase/client'
 
 export type { AddressInput, UserAddress }
@@ -304,6 +305,8 @@ export async function createOrderFromCart(
       error: typeof payload.message === 'string' ? payload.message : 'Order creation failed',
     }
   }
+
+  invalidateCache(INVALIDATION_TOPICS.commerceOrders, INVALIDATION_TOPICS.commerceListings)
 
   return {
     data: {

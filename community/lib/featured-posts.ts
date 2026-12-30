@@ -1,6 +1,7 @@
 import type { CommunityPost } from '~/community/lib/community'
 import { hydrateCommunityPostMedia, restrictPostsByAudience } from '~/community/lib/community'
 import { normalizePostVisibility } from '~/community/lib/post-visibility'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase/client'
 
 const FEATURED_SELECT =
@@ -153,5 +154,8 @@ export async function setPostFeatured(
     .eq('id', postId)
     .eq('user_id', userId)
 
+  if (!error) {
+    invalidateCache(INVALIDATION_TOPICS.communityPosts, INVALIDATION_TOPICS.communityProfileDetails)
+  }
   return { error: error?.message ?? null }
 }

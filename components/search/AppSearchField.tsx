@@ -4,6 +4,7 @@ import { Keyboard, Platform } from 'react-native'
 
 import { AppTextField } from '~/components/forms/AppTextField'
 import { useAppToast } from '~/components/ui/useAppToast'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { Icons, Spinner, XStack, YStack } from '~/components/ui/chrome'
 import { useAccess } from '~/hooks/useAccess'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -367,7 +368,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
             onPress={() => submitSearch(undefined, 'ai')}
             disabled={!query.trim()}
           >
-            <Icons.Sparkles size={15} color={query.trim() ? ui.brand : actionColor} />
+            <SherpaMark size={15} color={query.trim() ? ui.brand : actionColor} />
           </SearchIconButton>
         ) : null}
 

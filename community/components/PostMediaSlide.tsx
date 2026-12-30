@@ -81,6 +81,8 @@ export function PostMediaSlide({
         ? pendingHeight
         : height
   const frameHeight = useResponsive ? responsiveHeight : height
+  // Match listing-card buckets so community photos reuse the same small cache.
+  const displayWidth = Math.min(Math.max(Math.round(layoutWidth || 320), 320), 480)
 
   const mediaUrl = rewriteSupabasePublicUrlToCdn(item.url)
   const provider = parseVideoProvider(mediaUrl)
@@ -121,13 +123,22 @@ export function PostMediaSlide({
           aria-label="Play video"
         >
           {poster ? (
-            <Image src={poster} width="100%" height="100%" objectFit={fit} alt="" />
+            <Image
+              src={poster}
+              width="100%"
+              height="100%"
+              displayWidth={displayWidth}
+              objectFit={fit}
+              alt=""
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+            />
           ) : Platform.OS === 'web' ? (
             <video
               src={videoSrcWithFirstFrame(mediaUrl)}
               muted
               playsInline
-              preload="none"
+              preload={priority ? 'metadata' : 'none'}
               style={{ width: '100%', height: '100%', objectFit: fit, backgroundColor: '#000' }}
             />
           ) : (
@@ -190,10 +201,12 @@ export function PostMediaSlide({
       src={mediaUrl}
       width={frameWidth}
       height={useResponsive ? '100%' : frameHeight}
+      displayWidth={displayWidth}
       objectFit={fit}
       alt=""
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
+      recyclingKey={mediaUrl}
       onLoad={(event) => {
         const next = aspectFromLoadEvent(event)
         if (next && next !== aspect) setAspect(next)

@@ -93,6 +93,9 @@ function usesVercelImageOptimizer(): boolean {
   return !isLocalHost(window.location.hostname)
 }
 
+/** Legacy community uploads still served from the old S3 bucket. */
+export const LEGACY_COMMUNITY_S3_HOST = 'sheconomycommunity.s3.amazonaws.com'
+
 export function isOptimizableMediaUrl(url: string | null | undefined): boolean {
   if (!url) return false
   const trimmed = url.trim()
@@ -101,7 +104,9 @@ export function isOptimizableMediaUrl(url: string | null | undefined): boolean {
   try {
     const parsed = new URL(trimmed)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
-    if (parsed.hostname !== MEDIA_CDN_HOST) return false
+    if (parsed.hostname !== MEDIA_CDN_HOST && parsed.hostname !== LEGACY_COMMUNITY_S3_HOST) {
+      return false
+    }
     if (SKIP_EXT.test(parsed.pathname)) return false
     // Brand marks must stay original PNGs so the transparent background survives.
     if (parsed.pathname.includes('/sheconomy-logo/')) return false
@@ -182,7 +187,9 @@ export function withDisplayImageSize(
   if (!width || !isOptimizableMediaUrl(cdn)) return cdn
 
   const quality = readQuality(size)
-  if (usesVercelImageOptimizer()) {
+  // Vercel's platform optimizer is allowlisted for our CloudFront host. Legacy
+  // S3 community photos go through `/api/image`, which we control.
+  if (usesVercelImageOptimizer() && cdn.includes(MEDIA_CDN_HOST)) {
     return `${VERCEL_IMAGE_PATH}?url=${encodeURIComponent(cdn)}&w=${width}&q=${quality}`
   }
   const origin = optimizerOrigin()

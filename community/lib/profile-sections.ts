@@ -7,6 +7,26 @@ import type {
 } from '~/community/lib/profile-details'
 import { parseSkillTags } from '~/community/lib/profile-format'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+import { patchSessionProfile } from '~/lib/profile/profile-store'
+import { refreshProfiles } from '~/lib/profile/refresh'
+import type { SessionProfile } from '~/lib/profile/session-profile'
+
+function syncProfileFields(userId: string, patch: Partial<SessionProfile>) {
+  patchSessionProfile(userId, patch)
+  refreshProfiles()
+  invalidateCache(
+    INVALIDATION_TOPICS.communityProfileDetails,
+    INVALIDATION_TOPICS.communityPosts,
+    INVALIDATION_TOPICS.userActivity,
+    INVALIDATION_TOPICS.chatConversations,
+  )
+}
+
+function syncProfileDetails() {
+  invalidateCache(INVALIDATION_TOPICS.communityProfileDetails)
+  refreshProfiles()
+}
 
 export const EMPLOYMENT_TYPE_OPTIONS = [
   'Full-time',
@@ -222,6 +242,7 @@ export async function createExperience(
     skills: trimOrNull(input.skills),
   })
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -252,11 +273,13 @@ export async function updateExperience(
     .eq('id', id)
     .eq('user_id', userId)
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
 export async function deleteExperience(userId: string, id: string): Promise<{ error: string | null }> {
   const { error } = await supabase.from('experiences').delete().eq('id', id).eq('user_id', userId)
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -281,6 +304,7 @@ export async function createEducation(
     skills: trimOrNull(input.skills),
   })
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -309,11 +333,13 @@ export async function updateEducation(
     .eq('id', id)
     .eq('user_id', userId)
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
 export async function deleteEducation(userId: string, id: string): Promise<{ error: string | null }> {
   const { error } = await supabase.from('education').delete().eq('id', id).eq('user_id', userId)
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -328,6 +354,7 @@ export async function createSkill(userId: string, input: SkillInput): Promise<{ 
     years_of_experience: parseYearsExperience(input.years_of_experience),
   })
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -349,11 +376,13 @@ export async function updateSkill(
     .eq('id', id)
     .eq('user_id', userId)
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
 export async function deleteSkill(userId: string, id: string): Promise<{ error: string | null }> {
   const { error } = await supabase.from('skills').delete().eq('id', id).eq('user_id', userId)
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -370,6 +399,7 @@ export async function createLanguage(
     proficiency: trimOrNull(input.proficiency),
   })
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -391,11 +421,13 @@ export async function updateLanguage(
     .eq('id', id)
     .eq('user_id', userId)
 
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
 export async function deleteLanguage(userId: string, id: string): Promise<{ error: string | null }> {
   const { error } = await supabase.from('languages').delete().eq('id', id).eq('user_id', userId)
+  if (!error) syncProfileDetails()
   return { error: error?.message ?? null }
 }
 
@@ -408,6 +440,7 @@ export async function updateProfileInterests(
     .update({ interests })
     .eq('id', userId)
 
+  if (!error) syncProfileFields(userId, { interests })
   return { error: error?.message ?? null }
 }
 
@@ -449,6 +482,15 @@ export async function updateProfileAbout(
     await supabase.auth.updateUser({ data: { full_name: fullName } })
   }
 
+  syncProfileFields(userId, {
+    ...(fullName ? { full_name: fullName } : null),
+    headline: patch.headline,
+    bio: patch.bio,
+    occupation: patch.occupation,
+    industry: patch.industry,
+    location: patch.location,
+  })
+
   return { error: null }
 }
 
@@ -485,6 +527,10 @@ export async function updateProfileImages(
 
   if (error) return { error: error.message }
   if (!data) return { error: 'Could not save photo to your profile. Please try again.' }
+  syncProfileFields(userId, {
+    avatar_url: data.avatar_url,
+    cover_url: data.cover_url,
+  })
   return { error: null, data }
 }
 

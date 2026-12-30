@@ -5,7 +5,8 @@ import { canPaintFeedCache } from '~/lib/cache/web-hydrate'
 
 type SpaLoaderScreenProps<T> = {
   loader: () => Promise<T>
-  readCache: () => T | null
+  /** Optional after hydrate — SEO-only routes paint immediately and fetch in the screen. */
+  readCache?: () => T | null
   children: (data: T | null) => ReactNode
 }
 
@@ -16,7 +17,7 @@ type SpaLoaderScreenProps<T> = {
  */
 export function SpaLoaderScreen<T>({ loader, readCache, children }: SpaLoaderScreenProps<T>) {
   if (canPaintFeedCache()) {
-    return <>{children(readCache())}</>
+    return <>{children(readCache?.() ?? null)}</>
   }
   return <SsrLoaderScreen loader={loader}>{children}</SsrLoaderScreen>
 }

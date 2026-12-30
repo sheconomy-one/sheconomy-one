@@ -16,6 +16,7 @@ import {
   syncLocalFavoritesToWishlist,
 } from '~/commerce/lib/wishlist'
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { createSharedContext } from '~/lib/react/shared-context'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -95,6 +96,10 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void loadFavorites()
   }, [loadFavorites])
+
+  useAutoRefresh([INVALIDATION_TOPICS.commerceWishlist], () => {
+    void loadFavorites()
+  })
 
   const isFavorite = useCallback(
     (listingId: string) => favoriteIds.includes(listingId),
