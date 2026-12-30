@@ -150,7 +150,7 @@ export function ArticleDetailScreen() {
 
         <CommunityCard padding={0} overflow="hidden">
           {cover ? (
-            <Image src={cover} width="100%" height={280} objectFit="cover" alt="" />
+            <Image src={cover} width="100%" aspectRatio={16 / 9} objectFit="cover" alt="" />
           ) : null}
 
           <YStack padding={24} gap={16}>
@@ -221,7 +221,7 @@ export function ArticleDetailScreen() {
             </YStack>
 
             {media.length > 1 ? (
-              <PostMediaCarousel items={media.slice(1)} height={320} fit="contain" />
+              <PostMediaCarousel items={media.slice(1)} fit="contain" />
             ) : null}
           </YStack>
         </CommunityCard>

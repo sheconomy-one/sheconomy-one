@@ -93,13 +93,12 @@ export function ListingMobileGallery({
   const dragMoved = useRef(false)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Pixel width is only reliable after layout. Web SSR reports 0, so slides use
-  // 100vw on web — identical on the server and the first client paint.
+  // Measure the gallery container so slides match the listing column, not 100vw.
   const measuredWidth =
     viewportWidth > 0 ? viewportWidth : windowWidth > 0 ? windowWidth : 0
   const slideWidth = measuredWidth > 0 ? measuredWidth : 0
-  const slideSize = Platform.OS === 'web' ? ('100vw' as const) : slideWidth
-  const slideHeight = cappedGalleryHeight ?? (Platform.OS === 'web' ? ('100vw' as const) : slideWidth)
+  const slideSize = slideWidth > 0 ? slideWidth : ('100%' as const)
+  const slideHeight = cappedGalleryHeight ?? (slideWidth > 0 ? slideWidth : ('100%' as const))
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
   const lastScrolledIndex = useRef(activeIndex)
   const programmaticUntil = useRef(0)
@@ -265,9 +264,9 @@ export function ListingMobileGallery({
                       style: {
                         scrollSnapAlign: 'start',
                         flexShrink: 0,
-                        width: '100vw',
-                        minWidth: '100vw',
-                        height: cappedGalleryHeight ?? '100vw',
+                        width: slideSize,
+                        minWidth: slideSize,
+                        height: slideHeight,
                         position: 'relative',
                         overflow: 'hidden',
                       } as object,

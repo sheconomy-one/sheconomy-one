@@ -19,6 +19,7 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { ShareButton } from '~/components/share/ShareButton'
 import { WhatsAppShareButton } from '~/components/share/WhatsAppShareButton'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { getShopShareUrl } from '~/lib/share'
 import { commerceRoutes } from '~/lib/routes'
 import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
@@ -65,7 +66,10 @@ export function ShopHero({
 }: ShopHeroProps) {
   const ui = useAppUi()
   const { isDesktop } = useAppLayout()
-  const bannerHeight = isDesktop ? 160 : 100
+  const { width: windowWidth } = useStableWindowDimensions()
+  const bannerHeight = isDesktop
+    ? 160
+    : Math.round(Math.min(128, Math.max(96, windowWidth * 0.28)))
   const logoSize = isDesktop ? 88 : 72
   const logoOverlap = Math.round(logoSize / 2)
   const rating = Number(reviewSummary?.averageRating ?? 0)

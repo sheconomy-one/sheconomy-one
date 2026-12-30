@@ -42,9 +42,17 @@ export function EntityPageHero({
       overflow="hidden"
       style={getShadowStyle('sm')}
     >
-      <YStack height={200} backgroundColor={communityUi.brand} overflow="hidden" position="relative">
+      <YStack
+        width="100%"
+        aspectRatio={3}
+        minHeight={160}
+        maxHeight={240}
+        backgroundColor={communityUi.brand}
+        overflow="hidden"
+        position="relative"
+      >
         {coverUrl ? (
-          <Image src={coverUrl} width="100%" height={200} objectFit="cover" />
+          <Image src={coverUrl} width="100%" height="100%" objectFit="cover" />
         ) : (
           <YStack
             flex={1}

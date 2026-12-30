@@ -9,6 +9,11 @@ import { AutoplayVideo } from '~/components/media/AutoplayVideo'
 import { NativeVideoFile } from '~/lib/native/NativeMediaPlayers'
 import { parseVideoProvider } from '~/lib/link-preview'
 import { getVideoPosterUrl, videoSrcWithFirstFrame } from '~/lib/media/video-thumbnail'
+import {
+  feedImageFrameHeight,
+  feedImageNeedsCover,
+  feedVideoFrameHeight,
+} from '~/lib/media/responsive-frame'
 import { Icons, Image, YStack } from '~/components/ui/chrome'
 import { rewriteSupabasePublicUrlToCdn } from '~/lib/media/cdn-url'
 
@@ -38,15 +43,23 @@ type PostMediaSlideProps = {
 
 function aspectFromLoadEvent(event: unknown): number | null {
   if (!event || typeof event !== 'object') return null
-  const source =
-    'source' in event
-      ? (event as { source?: { width?: number; height?: number } }).source
-      : 'nativeEvent' in event
-        ? (event as { nativeEvent?: { source?: { width?: number; height?: number } } }).nativeEvent
-            ?.source
-        : null
-  const w = source?.width
-  const h = source?.height
+  const payload = event as {
+    source?: { width?: number; height?: number }
+    nativeEvent?: {
+      source?: { width?: number; height?: number }
+      target?: { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number }
+    }
+    currentTarget?: { naturalWidth?: number; naturalHeight?: number }
+    target?: { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number }
+  }
+  const source = payload.source ?? payload.nativeEvent?.source
+  const sourceW = source?.width
+  const sourceH = source?.height
+  if (sourceW && sourceH && sourceW > 0 && sourceH > 0) return sourceW / sourceH
+
+  const target = payload.currentTarget ?? payload.target ?? payload.nativeEvent?.target
+  const w = target?.naturalWidth || target?.width
+  const h = target?.naturalHeight || target?.height
   if (!w || !h || w <= 0 || h <= 0) return null
   return w / h
 }
@@ -65,28 +78,35 @@ export function PostMediaSlide({
 }: PostMediaSlideProps) {
   const frameWidth = fill || !width ? '100%' : width
   const [manualPlay, setManualPlay] = useState(false)
-  const { width: windowWidth } = useStableWindowDimensions()
+  const { width: windowWidth, height: windowHeight } = useStableWindowDimensions()
   const [layoutWidth, setLayoutWidth] = useState(width > 0 ? width : windowWidth)
   const [aspect, setAspect] = useState<number | null>(null)
-  const useResponsive =
-    responsive ?? (fit === 'contain' && fill && item.kind !== 'video')
-  const minHeight = Math.min(200, height)
-  // Until natural size loads, use a moderate 4:3 frame (not the max) so
-  // landscape photos don't reserve a tall empty block over the action row.
-  const pendingHeight = Math.min(Math.max(Math.round(layoutWidth * 0.75), minHeight), height)
-  const responsiveHeight =
-    useResponsive && aspect
-      ? Math.min(Math.max(Math.round(layoutWidth / aspect), minHeight), height)
-      : useResponsive
-        ? pendingHeight
-        : height
-  const frameHeight = useResponsive ? responsiveHeight : height
-  // Match listing-card buckets so community photos reuse the same small cache.
-  const displayWidth = Math.min(Math.max(Math.round(layoutWidth || 320), 320), 480)
-
   const mediaUrl = rewriteSupabasePublicUrlToCdn(item.url)
   const provider = parseVideoProvider(mediaUrl)
   const isEmbedOrVideo = item.kind === 'video' || !!provider || isVideoMediaUrl(mediaUrl)
+  const useResponsive =
+    responsive ?? (fill && !isEmbedOrVideo)
+  const responsiveHeight = feedImageFrameHeight(
+    layoutWidth,
+    aspect,
+    Math.round(Math.max(windowHeight, 1) * 0.85),
+  )
+  const videoHeight = fill || !height ? feedVideoFrameHeight(layoutWidth) : height
+  const frameHeight = isEmbedOrVideo
+    ? fill
+      ? videoHeight
+      : height
+    : useResponsive
+      ? responsiveHeight
+      : height
+  const imageFit =
+    useResponsive && feedImageNeedsCover(layoutWidth, aspect) ? 'cover' : fit
+  // Match listing-card buckets so community photos reuse the same small cache.
+  const displayWidth = Math.min(Math.max(Math.round(layoutWidth || 320), 320), 480)
+  const onFrameLayout = (event: { nativeEvent: { layout: { width: number } } }) => {
+    const next = event.nativeEvent.layout.width
+    if (next > 0 && Math.abs(next - layoutWidth) > 1) setLayoutWidth(next)
+  }
 
   if (isEmbedOrVideo) {
     const poster = getVideoPosterUrl(mediaUrl, posterUrl)
@@ -96,7 +116,13 @@ export function PostMediaSlide({
     // LinkedIn-style: muted autoplay when the slide is in view.
     if (autoplayInView) {
       return (
-        <YStack width={frameWidth} height={frameHeight} backgroundColor="#000" overflow="hidden">
+        <YStack
+          width={frameWidth}
+          height={frameHeight}
+          backgroundColor="#000"
+          overflow="hidden"
+          onLayout={onFrameLayout}
+        >
           <AutoplayVideo
             src={playSrc}
             posterUrl={poster}
@@ -120,6 +146,7 @@ export function PostMediaSlide({
           overflow="hidden"
           cursor="pointer"
           onPress={() => setManualPlay(true)}
+          onLayout={onFrameLayout}
           aria-label="Play video"
         >
           {poster ? (
@@ -169,6 +196,7 @@ export function PostMediaSlide({
           alignItems="center"
           justifyContent="center"
           backgroundColor="#000"
+          onLayout={onFrameLayout}
         >
           {createElement('video', {
             src: videoSrcWithFirstFrame(mediaUrl),
@@ -190,6 +218,7 @@ export function PostMediaSlide({
         alignItems="center"
         justifyContent="center"
         backgroundColor="#000"
+        onLayout={onFrameLayout}
       >
         <NativeVideoFile uri={mediaUrl} posterUri={poster} autoPlay />
       </YStack>
@@ -202,7 +231,7 @@ export function PostMediaSlide({
       width={frameWidth}
       height={useResponsive ? '100%' : frameHeight}
       displayWidth={displayWidth}
-      objectFit={fit}
+      objectFit={imageFit}
       alt=""
       loading="eager"
       fetchPriority={priority ? 'high' : 'auto'}
@@ -223,19 +252,16 @@ export function PostMediaSlide({
         alignItems="center"
         justifyContent="center"
         overflow="hidden"
-        onLayout={(event) => {
-          const next = event.nativeEvent.layout.width
-          if (next > 0 && Math.abs(next - layoutWidth) > 1) setLayoutWidth(next)
-        }}
+        onLayout={onFrameLayout}
       >
         {image}
       </YStack>
     )
   }
 
-  if (isGifUrl(item.url)) {
-    return image
-  }
-
-  return image
+  return (
+    <YStack width={frameWidth} height={frameHeight} overflow="hidden" onLayout={onFrameLayout}>
+      {image}
+    </YStack>
+  )
 }

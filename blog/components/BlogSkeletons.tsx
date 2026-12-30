@@ -20,7 +20,9 @@ export function BlogListSkeleton({ count = 6 }: { count?: number }) {
           backgroundColor={ui.surface}
           overflow="hidden"
         >
-          <Skeleton height={200} borderRadius={0} />
+          <YStack width="100%" aspectRatio={16 / 9}>
+            <Skeleton height="100%" borderRadius={0} />
+          </YStack>
           <YStack padding="$4" gap="$2.5">
             <Skeleton height={12} width="40%" />
             <Skeleton height={18} width="85%" />
@@ -64,7 +66,9 @@ export function BlogPostSkeleton() {
       <Skeleton height={16} width={120} borderRadius={999} />
       <Skeleton height={36} width="90%" />
       <Skeleton height={20} width="70%" />
-      <Skeleton height={280} width="100%" borderRadius={16} />
+      <YStack width="100%" aspectRatio={16 / 9}>
+        <Skeleton height="100%" borderRadius={16} />
+      </YStack>
       {Array.from({ length: 6 }).map((_, i) => (
         <Skeleton key={i} height={14} width={`${90 - i * 5}%`} />
       ))}
