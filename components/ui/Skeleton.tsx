@@ -94,7 +94,9 @@ export function FeedPostSkeleton({ count = 3 }: { count?: number }) {
           </XStack>
           <Skeleton height={12} width="92%" />
           <Skeleton height={12} width="78%" />
-          <Skeleton height={180} borderRadius={12} />
+          <YStack width="100%" aspectRatio={4 / 5} maxHeight={420}>
+            <Skeleton height="100%" borderRadius={12} />
+          </YStack>
           <XStack gap="$4">
             <Skeleton height={12} width={56} />
             <Skeleton height={12} width={72} />

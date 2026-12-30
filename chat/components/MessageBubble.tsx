@@ -345,9 +345,14 @@ export const MessageBubble = memo(function MessageBubble({
         </YStack>
       ) : null}
 
-      <YStack maxWidth="82%" alignItems={isOwn ? 'flex-end' : 'flex-start'}>
+      <YStack
+        maxWidth="82%"
+        width={isImage || isVideo || previewUrl ? '82%' : undefined}
+        alignItems={isOwn ? 'flex-end' : 'flex-start'}
+      >
         <YStack
           {...pressProps}
+          width={isImage || isVideo || previewUrl ? '100%' : undefined}
           cursor={onRequestActions && !isDeleted ? 'pointer' : 'default'}
           backgroundColor={bg}
           paddingHorizontal={isImage && !hasText ? 4 : 9}

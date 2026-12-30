@@ -44,18 +44,18 @@ export function BlogCard({
       onPress={() => navigateApp(blogRoutes.post(post.slug))}
       role="link"
     >
-      <YStack height={200} backgroundColor={ui.surfaceMuted} width="100%" position="relative">
+      <YStack aspectRatio={16 / 9} backgroundColor={ui.surfaceMuted} width="100%" position="relative">
         {cover ? (
           <CmsCoverImage
             url={cover}
             alt={post.title}
-            height={200}
+            height="100%"
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'low'}
           />
         ) : (
           <YStack
-            height={200}
+            height="100%"
             width="100%"
             alignItems="center"
             justifyContent="center"

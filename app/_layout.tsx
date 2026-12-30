@@ -292,18 +292,20 @@ body {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)) !important;
   }
 }
-/* Feed media uses aspect-ratio so SSR (0-width) and hydrate share one box. */
+/* Feed media scales with the card. Videos stay 16:9; photos follow their own box. */
+[data-feed-media-frame] {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden;
+}
 [data-feed-media-frame="image"] {
-  height: auto !important;
-  aspect-ratio: 10 / 9;
-  min-height: 280px;
-  max-height: 560px;
+  max-height: min(560px, 85vh);
 }
 [data-feed-media-frame="video"] {
   height: auto !important;
   aspect-ratio: 16 / 9;
-  min-height: 220px;
-  max-height: 480px;
+  min-height: 160px;
+  max-height: min(480px, 70vh);
 }
 ::selection {
   background: rgba(216, 27, 96, 0.22);
@@ -312,8 +314,32 @@ body {
 a {
   text-decoration: none;
 }
-img {
+img,
+video,
+iframe,
+embed,
+object {
   max-width: 100%;
+}
+.listing-html-content img,
+.sheconomy-prose img {
+  max-width: 100% !important;
+  height: auto !important;
+}
+.listing-html-content video,
+.sheconomy-prose video,
+.listing-html-content iframe,
+.sheconomy-prose iframe {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+}
+[data-feed-media-frame] img,
+[data-feed-media-frame] video,
+[data-feed-media-frame] iframe {
+  max-width: 100%;
+  max-height: 100%;
 }
 /* Marketplace prose — full card width, justified body (every route/tab). */
 .listing-html-content,

@@ -21,8 +21,6 @@ type PostLinkPreviewCardProps = {
   onRemove?: () => void
 }
 
-const MEDIA_HEIGHT = 220
-
 function hostFromUrl(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
@@ -80,7 +78,7 @@ export function PostLinkPreviewCard({ preview, loading, onRemove }: PostLinkPrev
       backgroundColor={ui.cardBg}
     >
       {embed ? (
-        <YStack width="100%" aspectRatio={16 / 9} minHeight={220} backgroundColor="#000">
+        <YStack width="100%" aspectRatio={16 / 9} backgroundColor="#000">
           <AutoplayVideo
             src={previewPlaySrc(preview, embed.src, embed.kind)}
             posterUrl={coverImage}
@@ -90,11 +88,17 @@ export function PostLinkPreviewCard({ preview, loading, onRemove }: PostLinkPrev
           />
         </YStack>
       ) : coverImage ? (
-        <YStack cursor="pointer" pressStyle={{ opacity: 0.9 }} onPress={openLink}>
+        <YStack
+          width="100%"
+          aspectRatio={1.91}
+          cursor="pointer"
+          pressStyle={{ opacity: 0.9 }}
+          onPress={openLink}
+        >
           <Image
             src={coverImage}
             width="100%"
-            height={MEDIA_HEIGHT}
+            height="100%"
             objectFit="cover"
             alt={preview.title ?? 'Link preview'}
           />

@@ -1221,7 +1221,9 @@ export function CreatePostForm({
                 <YStack
                   key={`${photo.uri}-${index}`}
                   width={photos.length === 1 ? '100%' : 120}
-                  height={photos.length === 1 ? 280 : 120}
+                  height={photos.length === 1 ? undefined : 120}
+                  aspectRatio={photos.length === 1 ? 4 / 5 : undefined}
+                  maxHeight={photos.length === 1 ? 420 : undefined}
                   borderRadius={12}
                   overflow="hidden"
                   borderWidth={1}
@@ -1276,7 +1278,8 @@ export function CreatePostForm({
                 <YStack
                   key={`${video.uri}-${index}`}
                   width={videos.length === 1 ? '100%' : 160}
-                  height={videos.length === 1 ? 260 : 120}
+                  height={videos.length === 1 ? undefined : 120}
+                  aspectRatio={videos.length === 1 ? 16 / 9 : undefined}
                   borderRadius={12}
                   overflow="hidden"
                   borderWidth={1}

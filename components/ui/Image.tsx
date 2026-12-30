@@ -309,9 +309,12 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
           : percentWidth
             ? ({
                 width: '100%',
-                height: typeof height === 'number' ? height : height,
+                height: typeof height === 'number' ? height : height ?? 'auto',
                 display: 'block',
                 maxWidth: '100%',
+                ...(height == null && numericDim((_rest as { aspectRatio?: unknown }).aspectRatio)
+                  ? { aspectRatio: numericDim((_rest as { aspectRatio?: unknown }).aspectRatio) }
+                  : null),
                 ...(style && typeof style === 'object' ? style : null),
               } as object)
             : style

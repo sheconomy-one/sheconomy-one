@@ -37,6 +37,7 @@ import type {
 } from '~/community/lib/community'
 import { castPollVote } from '~/community/lib/polls'
 import { collectPostMedia, type PostMediaItem } from '~/community/lib/post-media'
+import { feedCarouselFrameHeight, feedVideoFrameHeight } from '~/lib/media/responsive-frame'
 import { PostAudienceMark } from '~/community/components/PostAudiencePicker'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { QA } from '~/lib/qa/test-ids'
@@ -501,7 +502,7 @@ export const FeedPostCard = memo(function FeedPostCard({
                     <Image
                       src={post.image_url || mediaItems[0]?.url || ''}
                       width="100%"
-                      height={160}
+                      aspectRatio={16 / 9}
                       objectFit="cover"
                       alt=""
                     />
@@ -797,15 +798,14 @@ function PostMedia({
   priority?: boolean
 }) {
   const communityUi = useCommunityUi()
-  const { width: windowWidth } = useStableWindowDimensions()
+  const { width: windowWidth, height: windowHeight } = useStableWindowDimensions()
+  const [mediaWidth, setMediaWidth] = useState(0)
   const companionImage = items.find((item) => item.kind === 'image')?.url ?? null
   const hasVideo = items.some((item) => item.kind === 'video')
-  // Full-bleed feed width; keep frames usable on phones and tablets.
-  const frameHeight = useMemo(() => {
-    if (hasVideo) return Math.min(Math.round(windowWidth * (9 / 16) + 48), 480)
-    // Tall enough for portrait without forcing crop when fit=contain.
-    return Math.min(Math.max(Math.round(windowWidth * 0.9), 280), 560)
-  }, [hasVideo, windowWidth])
+  const boxWidth = mediaWidth || windowWidth
+  const frameHeight = hasVideo
+    ? feedVideoFrameHeight(boxWidth)
+    : feedCarouselFrameHeight(boxWidth, false, windowHeight)
   // LinkedIn: videos stay in-feed with muted autoplay — images open zoom lightbox.
   const pressable =
     onPress && !hasVideo
@@ -818,10 +818,14 @@ function PostMedia({
     return (
       <YStack
         width="100%"
-        height={frameHeight}
+        height={isVideo ? frameHeight : undefined}
         borderRadius={radius.card}
         overflow="hidden"
         backgroundColor={isVideo ? '#000' : communityUi.pageBg}
+        onLayout={(event) => {
+          const next = event.nativeEvent.layout.width
+          if (next > 0 && Math.abs(next - mediaWidth) > 1) setMediaWidth(next)
+        }}
         {...(Platform.OS === 'web'
           ? ({ 'data-feed-media-frame': isVideo ? 'video' : 'image' } as Record<string, string>)
           : null)}
@@ -831,12 +835,9 @@ function PostMedia({
           item={item}
           width={0}
           height={frameHeight}
-          // Always contain — cover was cropping feed photos on phones.
-          // Keep a fixed frame height so FlashList doesn't restack/overlap cards
-          // when natural image aspect loads.
           fit="contain"
           fill
-          responsive={false}
+          responsive={!isVideo}
           posterUrl={companionImage}
           autoplayInView={isVideo}
           priority={priority}
@@ -846,14 +847,22 @@ function PostMedia({
   }
 
   return (
-    <PostMediaCarousel
-      items={items}
-      height={frameHeight}
-      fit="contain"
-      onPressImage={onPress && !hasVideo ? (index) => onPress(index) : undefined}
-      autoplayInView
-      priority={priority}
-    />
+    <YStack
+      width="100%"
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.width
+        if (next > 0 && Math.abs(next - mediaWidth) > 1) setMediaWidth(next)
+      }}
+    >
+      <PostMediaCarousel
+        items={items}
+        height={frameHeight}
+        fit="contain"
+        onPressImage={onPress && !hasVideo ? (index) => onPress(index) : undefined}
+        autoplayInView
+        priority={priority}
+      />
+    </YStack>
   )
 }
 
@@ -879,7 +888,7 @@ function PostCelebrationCard({ celebration }: { celebration: PostCelebration }) 
           <Image
             src={celebration.imageUrl}
             width="100%"
-            height={260}
+            aspectRatio={16 / 9}
             objectFit="cover"
             alt={celebration.title}
           />
@@ -1252,8 +1261,8 @@ function PostEventCard({
       overflow="hidden"
     >
       {post.image_url ? (
-        <YStack width="100%" height={168} overflow="hidden" position="relative" backgroundColor={communityUi.pageBg}>
-          <Image src={post.image_url} width="100%" height={168} objectFit="cover" alt="" />
+        <YStack width="100%" aspectRatio={16 / 9} overflow="hidden" position="relative" backgroundColor={communityUi.pageBg}>
+          <Image src={post.image_url} width="100%" height="100%" objectFit="cover" alt="" />
         </YStack>
       ) : null}
       <YStack padding={12} gap={8}>
@@ -1373,21 +1382,20 @@ function OriginalPostEmbed({
         const originalMediaBlock = (
           <YStack cursor={originalHasVideo ? 'default' : 'pointer'} pressStyle={{ opacity: 0.92 }}>
             {originalMedia.length === 1 ? (
-              <YStack height={200} backgroundColor={communityUi.pageBg}>
+              <YStack backgroundColor={communityUi.pageBg} width="100%">
                 <PostMediaSlide
                   item={originalMedia[0]}
                   width={0}
-                  height={200}
+                  height={220}
                   fit="contain"
                   fill
-                  responsive={false}
+                  responsive={originalMedia[0].kind !== 'video'}
                   autoplayInView={originalMedia[0].kind === 'video'}
                 />
               </YStack>
             ) : (
               <PostMediaCarousel
                 items={originalMedia}
-                height={200}
                 fit="contain"
                 rounded={false}
                 autoplayInView

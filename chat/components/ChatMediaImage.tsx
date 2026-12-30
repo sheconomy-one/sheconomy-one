@@ -11,14 +11,14 @@ import {
 type ChatMediaImageProps = {
   /** Storage path in `chat-files`, an absolute URL, or a local preview URI. */
   path: string
-  width?: number
-  height?: number
+  width?: number | string
+  height?: number | string
 }
 
 const LOCAL_URI = /^(https?:|blob:|file:|data:|content:)/i
 
 /** Resolves a chat image (private bucket → signed URL) and renders it with a loading state. */
-export function ChatMediaImage({ path, width = 232, height = 232 }: ChatMediaImageProps) {
+export function ChatMediaImage({ path, width = '100%', height }: ChatMediaImageProps) {
   const chat = useChatTheme()
   const [url, setUrl] = useState<string | null>(LOCAL_URI.test(path) ? path : null)
   const [failed, setFailed] = useState(false)
@@ -44,7 +44,9 @@ export function ChatMediaImage({ path, width = 232, height = 232 }: ChatMediaIma
   return (
     <YStack
       width={width}
+      maxWidth="100%"
       height={height}
+      aspectRatio={height ? undefined : 1}
       borderRadius={14}
       overflow="hidden"
       backgroundColor={chat.threadPattern}
@@ -52,7 +54,7 @@ export function ChatMediaImage({ path, width = 232, height = 232 }: ChatMediaIma
       justifyContent="center"
     >
       {url ? (
-        <Image src={url} width={width} height={height} objectFit="cover" alt="Shared photo" />
+        <Image src={url} width="100%" height="100%" objectFit="cover" alt="Shared photo" />
       ) : failed ? (
         <Icons.ImageOff size={26} color={chat.textMuted} />
       ) : (

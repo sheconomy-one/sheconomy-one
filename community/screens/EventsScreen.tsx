@@ -253,7 +253,7 @@ export function EventsScreen() {
             <AppLink key={event.id} href={communityRoutes.event(event.id)}>
               <CommunityCard padding={0} overflow="hidden">
                 {event.image_url ? (
-                  <Image src={event.image_url} width="100%" height={160} />
+                  <Image src={event.image_url} width="100%" aspectRatio={16 / 9} objectFit="cover" />
                 ) : (
                   <YStack height={120} backgroundColor={communityUi.brand} alignItems="center" justifyContent="center">
                     <Icons.Calendar size={36} color="white" />

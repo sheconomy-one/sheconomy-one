@@ -255,7 +255,12 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
 
   // Phone gets extra height so the copy can bottom-align over the dark part of the
   // gradient (the native treatment) without colliding with the pagination bar.
-  const slideHeight = isDesktop ? 360 : isTablet ? 280 : 220
+  const heroBoxWidth = viewportWidth || Math.max(windowWidth - (isDesktop ? 0 : 24), 280)
+  const slideHeight = isDesktop
+    ? Math.round(Math.min(360, Math.max(280, heroBoxWidth * 0.36)))
+    : isTablet
+      ? Math.round(Math.min(320, Math.max(220, heroBoxWidth * 0.42)))
+      : Math.round(Math.min(260, Math.max(188, heroBoxWidth * 0.56)))
   const density: HeroDensity = isDesktop ? 'desktop' : isTablet ? 'tablet' : 'phone'
   const showNav = slides.length > 1
   // On mobile/tablet, the hero is an inset card with horizontal padding so we
