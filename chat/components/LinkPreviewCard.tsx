@@ -16,8 +16,7 @@ type LinkPreviewCardProps = {
   isOwn: boolean
 }
 
-const CARD_WIDTH = 248
-const MEDIA_HEIGHT = 124
+const CARD_WIDTH = 280
 
 /** Rich Open Graph preview card rendered inside a text bubble. */
 export function LinkPreviewCard({ url, isOwn }: LinkPreviewCardProps) {
@@ -57,10 +56,11 @@ export function LinkPreviewCard({ url, isOwn }: LinkPreviewCardProps) {
       backgroundColor={isOwn ? 'rgba(0,0,0,0.08)' : chat.quoteBg}
       borderLeftWidth={3}
       borderLeftColor={accent}
-      width={CARD_WIDTH}
+      width="100%"
+      maxWidth={CARD_WIDTH}
     >
       {showPlayer ? (
-        <YStack width={CARD_WIDTH} height={MEDIA_HEIGHT} backgroundColor="#000">
+        <YStack width="100%" aspectRatio={16 / 9} backgroundColor="#000">
           {embed.kind === 'iframe' ? (
             <iframe
               src={`${embed.src}${embed.src.includes('?') ? '&' : '?'}autoplay=1`}
@@ -90,13 +90,15 @@ export function LinkPreviewCard({ url, isOwn }: LinkPreviewCardProps) {
             else openLink()
           }}
         >
-          <Image
-            src={preview.image}
-            width={CARD_WIDTH}
-            height={MEDIA_HEIGHT}
-            objectFit="cover"
-            alt="Link preview"
-          />
+          <YStack width="100%" aspectRatio={16 / 9}>
+            <Image
+              src={preview.image}
+              width="100%"
+              height="100%"
+              objectFit="cover"
+              alt="Link preview"
+            />
+          </YStack>
           {embed ? (
             <YStack
               position="absolute"

@@ -299,7 +299,7 @@ export function EventPickerSheet({ open, onOpenChange, currentUserId, onPick }: 
             >
             {cover ? (
               <YStack borderRadius={12} overflow="hidden" position="relative">
-                <Image src={cover.uri} width="100%" height={150} objectFit="cover" alt="" />
+                <Image src={cover.uri} width="100%" aspectRatio={16 / 9} objectFit="cover" alt="" />
                 <XStack
                   position="absolute"
                   top={8}

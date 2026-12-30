@@ -149,15 +149,15 @@ export function CmsMarkdownBody({
         const imgMatch = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(line.trim())
         if (imgMatch) {
           nodes.push(
-            <Image
-              key={`img-${key++}`}
-              src={imgMatch[2]}
-              width="100%"
-              height={280}
-              borderRadius={radius.card}
-              objectFit="cover"
-              alt={imgMatch[1] || 'Image'}
-            />,
+            <YStack key={`img-${key++}`} width="100%" maxHeight={480} overflow="hidden">
+              <Image
+                src={imgMatch[2]}
+                width="100%"
+                borderRadius={radius.card}
+                objectFit="contain"
+                alt={imgMatch[1] || 'Image'}
+              />
+            </YStack>,
           )
         }
       } else {

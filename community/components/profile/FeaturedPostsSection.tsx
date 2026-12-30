@@ -126,7 +126,7 @@ export function FeaturedPostsSection({
                       <Image
                         src={thumb}
                         width="100%"
-                        height={120}
+                        aspectRatio={16 / 9}
                         objectFit="cover"
                         borderRadius={8}
                         alt=""

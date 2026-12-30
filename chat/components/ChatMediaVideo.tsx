@@ -8,14 +8,14 @@ import { useEffect, useState } from 'react'
 
 type ChatMediaVideoProps = {
   path: string
-  width?: number
-  height?: number
+  width?: number | string
+  height?: number | string
 }
 
 const LOCAL_URI = /^(https?:|blob:|file:|data:|content:)/i
 
 /** Resolves a chat video (private bucket → signed URL) and renders a playable preview. */
-export function ChatMediaVideo({ path, width = 260, height = 200 }: ChatMediaVideoProps) {
+export function ChatMediaVideo({ path, width = '100%', height }: ChatMediaVideoProps) {
   const chat = useChatTheme()
   const [url, setUrl] = useState<string | null>(LOCAL_URI.test(path) ? path : null)
   const [failed, setFailed] = useState(false)
@@ -41,7 +41,9 @@ export function ChatMediaVideo({ path, width = 260, height = 200 }: ChatMediaVid
   return (
     <YStack
       width={width}
+      maxWidth="100%"
       height={height}
+      aspectRatio={height ? undefined : 16 / 9}
       borderRadius={14}
       overflow="hidden"
       backgroundColor="#000"

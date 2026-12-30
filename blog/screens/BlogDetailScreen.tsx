@@ -388,7 +388,7 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
           {cover ? (
             <YStack
               width="100%"
-              height={isDesktop ? 500 : 300}
+              height={coverSize.height}
               alignSelf="center"
               borderRadius={radius.card}
               overflow="hidden"
@@ -406,7 +406,7 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
                 url={cover}
                 alt={content.title}
                 width="100%"
-                height={isDesktop ? 500 : 300}
+                height={coverSize.height}
               />
               {/* Optional overlay gradient */}
               <YStack

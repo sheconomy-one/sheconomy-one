@@ -14,12 +14,14 @@ import {
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { usePagerScrollGuard } from '~/hooks/usePagerScrollGuard'
+import { feedCarouselFrameHeight } from '~/lib/media/responsive-frame'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 
 type PostMediaCarouselProps = {
   items: PostMediaItem[]
   /** @deprecated Prefer `items` — URLs are treated as images unless clearly video. */
   urls?: string[]
-  /** Fixed slide height. */
+  /** Optional slide height. Defaults to a container-sized 4:5 / 16:9 frame. */
   height?: number
   /** contain = show whole image (image carousel); cover = fill/crop. */
   fit?: 'cover' | 'contain'
@@ -43,7 +45,7 @@ function toItems(items: PostMediaItem[] | undefined, urls: string[] | undefined)
 export function PostMediaCarousel({
   items,
   urls,
-  height = 380,
+  height,
   fit = 'contain',
   onPressImage,
   rounded = true,
@@ -53,8 +55,16 @@ export function PostMediaCarousel({
   const communityUi = useCommunityUi()
   const slides = toItems(items, urls)
   const scrollRef = useRef<ScrollView>(null)
+  const { width: windowWidth, height: windowHeight } = useStableWindowDimensions()
   const [width, setWidth] = useState(0)
   const [index, setIndex] = useState(0)
+  const frameHeight =
+    height ??
+    feedCarouselFrameHeight(
+      width || windowWidth,
+      slides.some((slide) => slide.kind === 'video'),
+      windowHeight,
+    )
   const guard = usePagerScrollGuard()
   const isWeb = Platform.OS === 'web'
 
@@ -80,7 +90,7 @@ export function PostMediaCarousel({
   return (
     <YStack
       width="100%"
-      height={height}
+      height={frameHeight}
       {...(isWeb
         ? ({
             'data-feed-media-frame': slides.some((slide) => slide.kind === 'video')
@@ -107,7 +117,7 @@ export function PostMediaCarousel({
           <YStack
             key={`${item.kind}-${item.url}-${i}`}
             width={width || undefined}
-            height={height}
+            height={frameHeight}
             alignItems="center"
             justifyContent="center"
             cursor={onPressImage ? 'pointer' : 'default'}
@@ -117,7 +127,7 @@ export function PostMediaCarousel({
               <PostMediaSlide
                 item={item}
                 width={width}
-                height={height}
+                height={frameHeight}
                 fit={fit}
                 posterUrl={slides.find((slide) => slide.kind === 'image')?.url ?? null}
                 autoplayInView={autoplayInView && i === index && item.kind === 'video'}

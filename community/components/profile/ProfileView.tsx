@@ -1628,14 +1628,21 @@ function CoverBanner({
   const ui = useAppUi()
 
   return (
-    <YStack height={200} width="100%" position="relative" overflow="hidden">
+    <YStack
+      width="100%"
+      aspectRatio={3}
+      minHeight={160}
+      maxHeight={240}
+      position="relative"
+      overflow="hidden"
+    >
       {coverUrl ? (
-        <YStack height={200} width="100%" backgroundColor={ui.imagePlaceholder}>
-          <Image src={coverUrl} width="100%" height={200} objectFit="cover" alt="" />
+        <YStack height="100%" width="100%" backgroundColor={ui.imagePlaceholder}>
+          <Image src={coverUrl} width="100%" height="100%" objectFit="cover" alt="" />
         </YStack>
       ) : (
         <YStack
-          height={200}
+          height="100%"
           width="100%"
           style={
             Platform.OS === 'web'
