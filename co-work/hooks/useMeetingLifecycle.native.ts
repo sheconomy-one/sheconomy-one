@@ -6,6 +6,7 @@ import type { MeetingMediaMode } from '~/co-work/lib/meeting-media-controls'
 import { applyPreferredCallAudioOutput, configureCallAudio } from '~/co-work/lib/call-audio'
 import {
   pauseMeetingCameraForBackground,
+  restoreCameraAfterScreenShare,
   restoreMeetingMediaAfterForeground,
 } from '~/co-work/lib/meeting-call-media'
 import {
@@ -53,6 +54,7 @@ export function useMeetingLifecycle({
   const wasSharingWhenBackgroundRef = useRef(false)
   const screenSharingRef = useRef(screenSharing)
   const appStateRef = useRef<AppStateStatus>(AppState.currentState)
+  const inBackgroundRef = useRef(AppState.currentState === 'background')
   const backgroundPauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   screenSharingRef.current = screenSharing
 
@@ -116,6 +118,7 @@ export function useMeetingLifecycle({
     // Keep prior intent — do not overwrite with cameraEnabled mid permission sheet.
     intendedCameraRef.current = getMeetingCameraIntent() || intendedCameraRef.current
     wasSharingWhenBackgroundRef.current = screenSharingRef.current
+    inBackgroundRef.current = true
     setInBackground(true)
     setScreenShareStoppedByOs(false)
     setRestoring(false)
@@ -174,11 +177,12 @@ export function useMeetingLifecycle({
       if (room?.getSnapshot().connection === 'failed') void room.reconnect()
 
       // Brief permission-sheet background never confirmed — no restore banner.
-      if (!inBackground) {
+      if (!inBackgroundRef.current) {
         refreshNotice({ inBackground: false, restoring: false, phoneCallInterrupted: false })
         return
       }
 
+      inBackgroundRef.current = false
       setInBackground(false)
       setRestoring(true)
       refreshNotice({ inBackground: false, restoring: true, phoneCallInterrupted: false })
@@ -220,7 +224,6 @@ export function useMeetingLifecycle({
   }, [
     clearBackgroundPauseTimer,
     confirmBackgroundPause,
-    inBackground,
     mediaMode,
     refreshNotice,
     room,
@@ -235,16 +238,26 @@ export function useMeetingLifecycle({
     return () => clearTimeout(timer)
   }, [androidPip, confirmBackgroundPause, inBackground])
 
+  const wasScreenSharingRef = useRef(screenSharing)
   useEffect(() => {
+    const wasSharing = wasScreenSharingRef.current
+    wasScreenSharingRef.current = screenSharing
     if (screenSharing) {
       setScreenShareStoppedByOs(false)
       return
+    }
+    // Restore as soon as share ends. Waiting for foreground left video off
+    // when Stop Share returned while AppState was still settling.
+    if (wasSharing && room?.getSnapshot().connection === 'connected') {
+      void restoreCameraAfterScreenShare(room, mediaMode, {
+        intendedCameraOn: getMeetingCameraIntent() || intendedCameraRef.current,
+      })
     }
     if (inBackground && wasSharingWhenBackgroundRef.current) {
       setScreenShareStoppedByOs(true)
       refreshNotice({ screenShareStoppedByOs: true, inBackground: true })
     }
-  }, [inBackground, refreshNotice, screenSharing])
+  }, [inBackground, mediaMode, refreshNotice, room, screenSharing])
 
   useEffect(() => {
     if (!screenShareStoppedByOs) return

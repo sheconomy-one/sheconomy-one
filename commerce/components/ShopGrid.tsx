@@ -4,7 +4,7 @@ import { Platform } from 'react-native'
 import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import type { ShopSummary } from '~/commerce/lib/commerce'
 import { getShopSlug } from '~/commerce/lib/seo-urls'
-import { XStack } from '~/components/ui/chrome'
+import { XStack, YStack } from '~/components/ui/chrome'
 import { useDeferredReveal } from '~/hooks/useDeferredReveal'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { commerceRoutes } from '~/lib/routes'
@@ -87,23 +87,34 @@ export function ShopGrid({ shops, columns: requestedColumns = 4 }: ShopGridProps
   // Floored so a full row never rounds past 100% and wraps its last card.
   const slotWidth = `${Math.floor((100 / columns) * 1000) / 1000}%` as const
 
+  const rows: ShopSummary[][] = []
+  for (let i = 0; i < shops.length; i += columns) {
+    rows.push(shops.slice(i, i + columns))
+  }
+
   return (
-    <XStack rowGap={GRID_GAP} flexWrap="wrap" width="100%" alignItems="stretch" alignContent="flex-start">
-      {shops.map((shop, index) => {
-        const slot = index % columns
-        return (
-          <XStack
-            key={shop.id}
-            width={slotWidth}
-            minWidth={0}
-            paddingLeft={(slot * GRID_GAP) / columns}
-            paddingRight={((columns - 1 - slot) * GRID_GAP) / columns}
-            alignSelf="stretch"
-          >
-            <ShopSpotlightCard shop={shop} fill priority={index < 6} />
-          </XStack>
-        )
-      })}
-    </XStack>
+    <YStack width="100%" gap={GRID_GAP}>
+      {rows.map((row, rowIndex) => (
+        <XStack key={row[0]?.id ?? `shop-row-${rowIndex}`} width="100%" alignItems="stretch">
+          {row.map((shop, slot) => (
+            <XStack
+              key={shop.id}
+              width={slotWidth}
+              minWidth={0}
+              paddingLeft={(slot * GRID_GAP) / columns}
+              paddingRight={((columns - 1 - slot) * GRID_GAP) / columns}
+              alignSelf="stretch"
+            >
+              <ShopSpotlightCard shop={shop} fill priority={rowIndex * columns + slot < 6} />
+            </XStack>
+          ))}
+          {row.length < columns
+            ? Array.from({ length: columns - row.length }, (_, padIndex) => (
+                <XStack key={`shop-pad-${rowIndex}-${padIndex}`} width={slotWidth} minWidth={0} />
+              ))
+            : null}
+        </XStack>
+      ))}
+    </YStack>
   )
 }

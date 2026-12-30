@@ -283,6 +283,7 @@ describe('mediasoup credentials', () => {
     await expect(fetchMediasoupCredentials(input)).rejects.toThrow('You are not admitted to this meeting')
     expect(invoke).toHaveBeenCalledTimes(2)
   })
+
 })
 
 describe('mediasoup server token check', () => {

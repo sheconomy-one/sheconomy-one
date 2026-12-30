@@ -13,6 +13,7 @@ describe('parseVideoProvider', () => {
     expect(parseVideoProvider('https://youtu.be/dQw4w9WgXcQ')?.id).toBe('dQw4w9WgXcQ')
     expect(parseVideoProvider('https://www.youtube.com/shorts/dQw4w9WgXcQ')?.id).toBe('dQw4w9WgXcQ')
     expect(parseVideoProvider('https://www.youtube.com/embed/dQw4w9WgXcQ')?.id).toBe('dQw4w9WgXcQ')
+    expect(parseVideoProvider('https://www.youtube.com/live/dQw4w9WgXcQ')?.id).toBe('dQw4w9WgXcQ')
   })
 
   it('detects Vimeo links', () => {

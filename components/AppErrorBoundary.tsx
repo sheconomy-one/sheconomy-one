@@ -7,6 +7,7 @@ import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-fa
 import { commerceRoutes } from '~/lib/routes'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { replaceApp } from '~/lib/platform/navigate'
+import { clearScrollMemory } from '~/lib/navigation/scroll-memory'
 import {
   isStaleChunkError,
   recoverStaleChunkAfterRetry,
@@ -237,11 +238,15 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   private handleRetry = () => {
     this.props.onDismiss?.()
+    // A restored offset remounts PageScroll on a scrolled keep-alive tab and can
+    // crash again immediately after Try again / Go home.
+    clearScrollMemory()
     this.setState({ error: null, supportRef: null, componentStack: null, remountKey: Date.now() })
   }
 
   private handleGoHome = () => {
     this.props.onDismiss?.()
+    clearScrollMemory()
     this.setState({ error: null, supportRef: null, componentStack: null, remountKey: Date.now() })
     try {
       replaceApp(commerceRoutes.home)

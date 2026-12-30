@@ -35,6 +35,20 @@ describe('pwa register helpers', () => {
     })
   })
 
+  it('drops stale PWA shells and keeps the current cache name', async () => {
+    const deleted: string[] = []
+    vi.stubGlobal('caches', {
+      keys: async () => ['sheconomy-pwa-shell-v16', 'sheconomy-pwa-shell-v17', 'other'],
+      delete: async (key: string) => {
+        deleted.push(key)
+        return true
+      },
+    })
+    const { clearStalePwaCaches, PWA_SHELL_CACHE } = await import('~/lib/pwa/register')
+    await expect(clearStalePwaCaches(PWA_SHELL_CACHE)).resolves.toEqual(['sheconomy-pwa-shell-v16'])
+    expect(deleted).toEqual(['sheconomy-pwa-shell-v16'])
+  })
+
   it('reuses an existing OneSignal worker registration', async () => {
     const existing = {
       active: { scriptURL: 'https://example.com/OneSignalSDKWorker.js' },

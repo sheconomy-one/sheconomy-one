@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { MEETING_RECONNECT_BANNER_DEBOUNCE_MS } from '~/co-work/lib/meeting-audio-quality'
 import type { MeetingMediaMode } from '~/co-work/lib/meeting-media-controls'
-import { restoreMeetingMediaAfterForeground } from '~/co-work/lib/meeting-call-media'
+import {
+  restoreCameraAfterScreenShare,
+  restoreMeetingMediaAfterForeground,
+} from '~/co-work/lib/meeting-call-media'
+import { getMeetingCameraIntent } from '~/co-work/lib/meeting-camera-intent'
 import {
   meetingLifecycleNotice,
   type MeetingLifecyclePlatform,
@@ -46,7 +50,8 @@ export function useMeetingLifecycle({
 
   useEffect(() => {
     if (!inBackground) {
-      intendedCameraRef.current = cameraEnabled
+      // Keep explicit camera intent if capture dropped while the tab stayed visible.
+      intendedCameraRef.current = getMeetingCameraIntent() || cameraEnabled
     }
   }, [cameraEnabled, inBackground])
 
@@ -97,7 +102,9 @@ export function useMeetingLifecycle({
         // Co-Work: keep publishing camera/mic while the tab is hidden.
         // Unpublishing on visibilitychange made video look "paused" after tab
         // switches and after in-app minimize (document can briefly hide).
-        intendedCameraRef.current = cameraEnabled
+        // Keep Start Video intent if capture already dropped (share picker /
+        // OS pause). Overwriting from cameraEnabled left video off after share.
+        intendedCameraRef.current = getMeetingCameraIntent() || intendedCameraRef.current || cameraEnabled
         wasSharingWhenHiddenRef.current = screenSharingRef.current
         setInBackground(true)
         setScreenShareStoppedByOs(false)
@@ -116,7 +123,7 @@ export function useMeetingLifecycle({
           if (room?.getSnapshot().connection === 'failed') void room.reconnect()
           if (room?.getSnapshot().connection === 'connected') {
             await restoreMeetingMediaAfterForeground(room, mediaMode, {
-              intendedCameraOn: intendedCameraRef.current,
+              intendedCameraOn: getMeetingCameraIntent() || intendedCameraRef.current,
             })
             if (wasSharingWhenHiddenRef.current && !screenSharingRef.current) {
               setScreenShareStoppedByOs(true)
@@ -149,16 +156,24 @@ export function useMeetingLifecycle({
     }
   }, [cameraEnabled, mediaMode, onForegroundAudio, refreshNotice, room])
 
+  const wasScreenSharingRef = useRef(screenSharing)
   useEffect(() => {
+    const wasSharing = wasScreenSharingRef.current
+    wasScreenSharingRef.current = screenSharing
     if (screenSharing) {
       setScreenShareStoppedByOs(false)
       return
+    }
+    if (wasSharing && room?.getSnapshot().connection === 'connected') {
+      void restoreCameraAfterScreenShare(room, mediaMode, {
+        intendedCameraOn: getMeetingCameraIntent() || intendedCameraRef.current,
+      })
     }
     if (inBackground && wasSharingWhenHiddenRef.current) {
       setScreenShareStoppedByOs(true)
       refreshNotice({ screenShareStoppedByOs: true, inBackground: true })
     }
-  }, [inBackground, refreshNotice, screenSharing])
+  }, [inBackground, mediaMode, refreshNotice, room, screenSharing])
 
   useEffect(() => {
     if (!screenShareStoppedByOs) return
@@ -173,7 +188,7 @@ export function useMeetingLifecycle({
         await onForegroundAudio?.()
         if (room?.getSnapshot().connection === 'connected') {
           await restoreMeetingMediaAfterForeground(room, mediaMode, {
-            intendedCameraOn: intendedCameraRef.current,
+            intendedCameraOn: getMeetingCameraIntent() || intendedCameraRef.current,
           })
         }
       } catch {

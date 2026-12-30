@@ -30,7 +30,7 @@ type InfiniteListingSectionProps = {
   sponsored?: boolean
   /** When true, render the grid without the section title chrome (page header owns it). */
   hideHeader?: boolean
-  /** Organic cards (from start) with LCP-priority images. Default 0 when inset (home). */
+  /** Organic cards (from start) with LCP-priority images. Default 6 when inset (home). */
   priorityCount?: number
   initialPage?: PaginatedResult<ListingSummary> | null
   prefetchNext?: boolean
@@ -51,7 +51,7 @@ export function InfiniteListingSection({
   inset = false,
   sponsored = !inset && !shopId,
   hideHeader = false,
-  priorityCount = inset ? 0 : 2,
+  priorityCount = inset ? 6 : 2,
   initialPage = null,
   prefetchNext = true,
   refreshNonce = 0,
@@ -114,7 +114,7 @@ export function InfiniteListingSection({
   if (isLoading) {
     return wrap(
       <YStack width="100%" paddingVertical="$2">
-        <CardGridSkeleton count={4} />
+        <CardGridSkeleton count={8} />
       </YStack>,
     )
   }
@@ -138,7 +138,7 @@ export function InfiniteListingSection({
             listings={shownItems}
             columns={gridColumns}
             priorityCount={priorityCount}
-            firstPaintCount={inset ? 4 : undefined}
+            firstPaintCount={undefined}
             sponsoredItems={sponsoredCommerce.items}
             onSponsoredEvent={(item, event) => void sponsoredCommerce.track(item, event)}
           />

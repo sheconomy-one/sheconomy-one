@@ -1,16 +1,22 @@
 import type { MeetingMediaMode } from '~/co-work/lib/meeting-media-controls'
-import { shouldRestoreCameraAfterForeground } from '~/co-work/lib/meeting-lifecycle'
+import {
+  shouldRestoreCameraAfterForeground,
+  shouldRestoreCameraAfterScreenShare,
+} from '~/co-work/lib/meeting-lifecycle'
 import type { MediasoupRoom } from '~/co-work/lib/mediasoup/mediasoup-room'
 
 /**
  * After app goes to true OS background (native only): pause local camera so
  * audio can keep running under OS background rules. Web keeps the camera on
  * across tab switches / in-app minimize (Co-Work).
+ *
+ * Pause capture without clearing camera intent — otherwise stopping a screen
+ * share (which backgrounds the app) leaves video off.
  */
 export async function pauseMeetingCameraForBackground(room: MediasoupRoom): Promise<void> {
   try {
     if (room.getSnapshot().local.cameraEnabled) {
-      await room.setCameraEnabled(false)
+      await room.pauseCameraCapture()
     }
   } catch {
     // Soft-fail — connection stays up; banner explains OS limits.
@@ -27,12 +33,9 @@ export async function restoreMeetingMediaAfterForeground(
   options?: { intendedCameraOn?: boolean },
 ): Promise<{ cameraRestored: boolean }> {
   const local = room.getSnapshot().local
-  const cameraTrackEnded = local.cameraEnabled && local.cameraRawTrack?.readyState === 'ended'
+  const cameraTrackEnded =
+    local.cameraRawTrack?.readyState === 'ended' || local.cameraTrack?.readyState === 'ended'
   try {
-    if (cameraTrackEnded) {
-      // The OS stopped capture while the producer stayed up — recapture.
-      await room.setCameraEnabled(false)
-    }
     if (
       shouldRestoreCameraAfterForeground({
         intendedCameraOn: !!options?.intendedCameraOn || cameraTrackEnded,
@@ -47,4 +50,23 @@ export async function restoreMeetingMediaAfterForeground(
     // Leave connection intact; UI surfaces OS-paused camera status.
   }
   return { cameraRestored: false }
+}
+
+/** After a local screen share ends, recapture camera when the user still wants video. */
+export async function restoreCameraAfterScreenShare(
+  room: MediasoupRoom,
+  mediaMode: MeetingMediaMode,
+  options?: { intendedCameraOn?: boolean },
+): Promise<{ cameraRestored: boolean }> {
+  if (
+    !shouldRestoreCameraAfterScreenShare({
+      intendedCameraOn: !!options?.intendedCameraOn,
+      mediaAllowsCamera: mediaMode !== 'audio',
+    })
+  ) {
+    return { cameraRestored: false }
+  }
+  return restoreMeetingMediaAfterForeground(room, mediaMode, {
+    intendedCameraOn: true,
+  })
 }

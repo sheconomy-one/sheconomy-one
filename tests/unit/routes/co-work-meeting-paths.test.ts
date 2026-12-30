@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  coWorkRoutes,
   isCoWorkLivePath,
   isCoWorkMeetingRoomPath,
 } from '~/lib/routes'
@@ -25,5 +26,15 @@ describe('isCoWorkLivePath', () => {
     expect(isCoWorkLivePath('/co-work/meeting/ABC/live')).toBe(true)
     expect(isCoWorkLivePath('/co-work/meeting/ABC', '?live=1')).toBe(true)
     expect(isCoWorkLivePath('/co-work/meeting/ABC')).toBe(false)
+  })
+})
+
+describe('coWorkRoutes meeting codes', () => {
+  it('strips display spaces so lobby and live links resolve', () => {
+    expect(String(coWorkRoutes.meeting('K3A A2H 4LE'))).toBe('/co-work/meeting/K3AA2H4LE')
+    expect(String(coWorkRoutes.meetingLive('K3A A2H 4LE'))).toBe(
+      '/co-work/meeting/K3AA2H4LE/live',
+    )
+    expect(String(coWorkRoutes.meeting('EJB-GHW-FJY'))).toBe('/co-work/meeting/EJB-GHW-FJY')
   })
 })

@@ -233,6 +233,9 @@ export class MediasoupRoom {
   private micTrackReplacementInProgress = false
   private cameraTrackReplacementInProgress = false
   private cameraTrackReplacement: Promise<void> | null = null
+  private cameraRestore: Promise<boolean> | null = null
+  /** OS background pause: capture is down, but the user still wants the camera. */
+  private cameraPausedForBackground = false
 
   constructor(options: MediasoupRoomOptions) {
     this.options = { ...options }
@@ -478,6 +481,7 @@ export class MediasoupRoom {
   }
 
   async setCameraEnabled(enabled: boolean, options?: { facingMode?: CameraFacing; deviceId?: string }) {
+    this.cameraPausedForBackground = false
     this.wantCamera = enabled
     if (!enabled) {
       this.closeProducer('camera')
@@ -520,12 +524,63 @@ export class MediasoupRoom {
     return next
   }
 
+  /**
+   * Drop the published camera for OS background rules without treating that as
+   * the user turning video off. `wantCamera` stays true so share-stop / foreground
+   * restore can recapture.
+   */
+  async pauseCameraCapture() {
+    this.cameraPausedForBackground = true
+    this.closeProducer('camera')
+  }
+
+  /**
+   * Recapture and republish the camera when the user still wants video.
+   * No-ops while a background pause is in effect.
+   */
+  async restoreCameraIfIntended(): Promise<boolean> {
+    if (this.cameraRestore) return this.cameraRestore
+    const work = this.performRestoreCameraIfIntended()
+    this.cameraRestore = work
+    try {
+      return await work
+    } finally {
+      if (this.cameraRestore === work) this.cameraRestore = null
+    }
+  }
+
+  private async performRestoreCameraIfIntended(): Promise<boolean> {
+    if (this.closed || !this.wantCamera || this.cameraPausedForBackground) {
+      return this.snapshot.local.cameraEnabled
+    }
+    if (this.snapshot.connection !== 'connected') return false
+    const facingMode = this.snapshot.local.cameraFacing
+    if (
+      this.snapshot.local.cameraEnabled &&
+      trackIsLive(this.cameraProducer?.track) &&
+      trackIsLive(this.rawCameraTrack)
+    ) {
+      return true
+    }
+    try {
+      if (this.cameraProducer) {
+        await this.replaceCameraTrack({ facingMode })
+      } else {
+        await this.produceCamera({ facingMode })
+      }
+    } catch (error) {
+      this.reportError(error)
+      return false
+    }
+    return this.getSnapshot().local.cameraEnabled
+  }
+
   async setScreenShareEnabled(
     enabled: boolean,
     options?: { audio?: boolean; contentHint?: string; constraints?: DisplayMediaStreamOptions },
   ) {
     if (!enabled) {
-      this.closeProducer('screen')
+      await this.stopScreenShareAndRestoreCamera()
       return
     }
     if (this.screenProducer) return
@@ -559,8 +614,12 @@ export class MediasoupRoom {
       appData: { source: 'screensharing' },
     })
     this.screenProducer = producer
-    track.addEventListener?.('ended', () => this.closeProducer('screen'))
-    producer.on('trackended', () => this.closeProducer('screen'))
+    track.addEventListener?.('ended', () => {
+      void this.stopScreenShareAndRestoreCamera()
+    })
+    producer.on('trackended', () => {
+      void this.stopScreenShareAndRestoreCamera()
+    })
     if (audioTrack) {
       try {
         this.screenAudioProducer = await transport.produce({
@@ -851,6 +910,7 @@ export class MediasoupRoom {
     this.screenProducer = null
     this.screenAudioProducer = null
     this.interpretationProducer = null
+    this.cameraPausedForBackground = false
     this.releaseRawCamera()
     this.releaseMicMeter()
     for (const consumer of this.consumers.values()) {
@@ -1045,7 +1105,12 @@ export class MediasoupRoom {
     this.micTrackReplacementInProgress = true
     let track: MediaStreamTrack | undefined
     try {
-      const stream = await this.options.mediaDevices().getUserMedia({ audio: constraints })
+      const stream = await this.options.mediaDevices().getUserMedia({
+        audio:
+          typeof constraints === 'object'
+            ? callAudioTrackConstraints(constraints)
+            : callAudioTrackConstraints(CALL_AUDIO_CAPTURE),
+      })
       track = stream.getAudioTracks()[0]
       if (!track) throw new Error('No microphone found.')
       if (this.micProducer !== producer || this.closed || !this.wantMic) {
@@ -1107,6 +1172,7 @@ export class MediasoupRoom {
       if (this.closed || this.cameraProducer !== cameraProducer) return
       this.updateLocal()
       if (
+        !this.cameraPausedForBackground &&
         !this.cameraTrackReplacementInProgress &&
         this.wantCamera &&
         this.snapshot.connection === 'connected' &&
@@ -1200,6 +1266,15 @@ export class MediasoupRoom {
    */
   private signal(method: string, data: Record<string, unknown>) {
     this.protoo?.notify(method, data)
+  }
+
+  private async stopScreenShareAndRestoreCamera() {
+    this.closeProducer('screen')
+    // Screen share backgrounds the app on phones, which pauses capture without
+    // clearing camera intent. Stopping the share must lift that pause so video
+    // comes back even if the foreground restore has not run yet.
+    this.cameraPausedForBackground = false
+    await this.restoreCameraIfIntended()
   }
 
   private closeProducer(kind: 'camera' | 'screen') {

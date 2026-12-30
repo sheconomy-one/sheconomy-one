@@ -7,6 +7,7 @@ import {
   meetingScreenShareRole,
   screenShareRoleLabel,
   shouldRestoreCameraAfterForeground,
+  shouldRestoreCameraAfterScreenShare,
 } from '~/co-work/lib/meeting-lifecycle'
 
 describe('meeting lifecycle', () => {
@@ -120,6 +121,27 @@ describe('meeting lifecycle', () => {
       shouldRestoreCameraAfterForeground({
         intendedCameraOn: true,
         cameraEnabled: false,
+        mediaAllowsCamera: false,
+      }),
+    ).toBe(false)
+  })
+
+  it('restores camera after screen share only when video was intended', () => {
+    expect(
+      shouldRestoreCameraAfterScreenShare({
+        intendedCameraOn: true,
+        mediaAllowsCamera: true,
+      }),
+    ).toBe(true)
+    expect(
+      shouldRestoreCameraAfterScreenShare({
+        intendedCameraOn: false,
+        mediaAllowsCamera: true,
+      }),
+    ).toBe(false)
+    expect(
+      shouldRestoreCameraAfterScreenShare({
+        intendedCameraOn: true,
         mediaAllowsCamera: false,
       }),
     ).toBe(false)

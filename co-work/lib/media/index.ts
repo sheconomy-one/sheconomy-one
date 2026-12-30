@@ -67,7 +67,9 @@ export class WebMediaSession {
 
     this.localStream = await navigator.mediaDevices.getUserMedia({
       video: video ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false,
-      audio: audio ? { echoCancellation: true, noiseSuppression: true } : false,
+      audio: audio
+        ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        : false,
     })
     this.audioEnabled = audio
     this.videoEnabled = video

@@ -1291,10 +1291,19 @@ export function CreatePostForm({
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       muted
                       playsInline
+                      autoPlay
+                      loop
                       controls={false}
                     />
                   ) : (
-                    <NativeVideoFile uri={video.uri} autoPlay={false} />
+                    <NativeVideoFile
+                      uri={video.uri}
+                      autoPlay
+                      muted
+                      loop
+                      nativeControls={false}
+                      fill
+                    />
                   )}
                   <YStack
                     position="absolute"

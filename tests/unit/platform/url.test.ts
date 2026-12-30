@@ -60,6 +60,9 @@ describe('buildAbsoluteUrl', () => {
     expect(getMeetingShareUrl('EJB-GHW-FJY')).toBe(
       `${DEEP_LINK_ORIGIN}/co-work/meeting/EJB-GHW-FJY`,
     )
+    expect(getMeetingShareUrl('K3A A2H 4LE')).toBe(
+      `${DEEP_LINK_ORIGIN}/co-work/meeting/K3AA2H4LE`,
+    )
     expect(toPublicShareUrl('https://www.sheconomy.in/co-work/meeting/EJB-GHW-FJY')).toBe(
       `${DEEP_LINK_ORIGIN}/co-work/meeting/EJB-GHW-FJY`,
     )

@@ -7,9 +7,24 @@ export function canUseServiceWorker(): boolean {
   return typeof navigator !== 'undefined' && 'serviceWorker' in navigator
 }
 
+const PWA_CACHE_PREFIX = 'sheconomy-pwa-'
+/** Keep in sync with public/OneSignalSDKWorker.js */
+export const PWA_SHELL_CACHE = 'sheconomy-pwa-shell-v17'
+
+/** Drop stale PWA shells so a deploy can show the latest JS/CSS immediately. */
+export async function clearStalePwaCaches(keep?: string | null): Promise<string[]> {
+  if (typeof caches === 'undefined') return []
+  const keys = await caches.keys()
+  const stale = keys.filter((key) => key.startsWith(PWA_CACHE_PREFIX) && key !== keep)
+  await Promise.all(stale.map((key) => caches.delete(key)))
+  return stale
+}
+
 /** Register (or reuse) the root-scope SW required for installability + web push. */
 export async function registerPwaServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!canUseServiceWorker()) return null
+
+  void clearStalePwaCaches(PWA_SHELL_CACHE).catch(() => undefined)
 
   const existing = await navigator.serviceWorker.getRegistrations()
   const already = existing.find((reg) => {

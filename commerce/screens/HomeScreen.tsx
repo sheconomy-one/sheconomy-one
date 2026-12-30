@@ -4,6 +4,10 @@ import { AppLink } from '~/components/navigation/AppLink'
 
 import { CommerceSection } from '~/commerce/components/CommerceSection'
 import { HomeHeroSlider, buildHomeHeroSlides } from '~/commerce/components/HomeHeroSlider'
+import { InfiniteHorizontalSection } from '~/commerce/components/InfiniteHorizontalSection'
+import { InfiniteListingSection } from '~/commerce/components/InfiniteListingSection'
+import { ShopByCategorySection } from '~/commerce/components/ShopByCategorySection'
+import { ShopSpotlightCard } from '~/commerce/components/ShopSpotlightCard'
 import {
   Button,
   CardGridSkeleton,
@@ -28,26 +32,6 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 const HomePersonalizationRails = lazy(() =>
   import('~/commerce/components/HomePersonalizationRails').then((m) => ({
     default: m.HomePersonalizationRails,
-  })),
-)
-const ShopByCategorySection = lazy(() =>
-  import('~/commerce/components/ShopByCategorySection').then((m) => ({
-    default: m.ShopByCategorySection,
-  })),
-)
-const InfiniteListingSection = lazy(() =>
-  import('~/commerce/components/InfiniteListingSection').then((m) => ({
-    default: m.InfiniteListingSection,
-  })),
-)
-const InfiniteHorizontalSection = lazy(() =>
-  import('~/commerce/components/InfiniteHorizontalSection').then((m) => ({
-    default: m.InfiniteHorizontalSection,
-  })),
-)
-const ShopSpotlightCard = lazy(() =>
-  import('~/commerce/components/ShopSpotlightCard').then((m) => ({
-    default: m.ShopSpotlightCard,
   })),
 )
 import {
@@ -288,7 +272,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
 
         {categoriesFeed.items.length > 0 || categoriesFeed.isLoading ? (
           <PageSection paddingTop="$2">
-            <Suspense fallback={<YStack width="100%" minHeight={280} />}>
+            <Suspense fallback={<CardGridSkeleton count={4} />}>
               <ShopByCategorySection
                 categories={categoriesFeed.items}
                 hasMore={categoriesFeed.hasMore}
@@ -313,9 +297,9 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           <ViewportMount
             rootMargin="800px"
             minHeight={720}
-            fallback={<CardGridSkeleton count={4} />}
+            fallback={<CardGridSkeleton count={8} />}
           >
-            <Suspense fallback={<CardGridSkeleton count={4} />}>
+            <Suspense fallback={<CardGridSkeleton count={8} />}>
               <HomeListingRails
                 stats={stats}
                 shopsFeed={shopsFeed}
@@ -324,13 +308,11 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
             </Suspense>
           </ViewportMount>
         ) : (
-          <Suspense fallback={<CardGridSkeleton count={4} />}>
-            <HomeListingRails
-              stats={stats}
-              shopsFeed={shopsFeed}
-              refreshNonce={listingRefreshNonce}
-            />
-          </Suspense>
+          <HomeListingRails
+            stats={stats}
+            shopsFeed={shopsFeed}
+            refreshNonce={listingRefreshNonce}
+          />
         )}
         {canManageShops ? (
           <PageSection>

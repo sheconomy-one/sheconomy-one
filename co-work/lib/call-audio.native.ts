@@ -5,6 +5,7 @@ import CallAudio from '~/modules/call-audio'
 import type { MeetingMediaMode } from '~/co-work/lib/meeting-media-controls'
 import {
   androidAudioTypeOptionsForCall,
+  appleCallAudioMode,
   preferredCallAudioOutputId,
   type CallSpeechShareLevel,
 } from '~/co-work/lib/call-audio-options'
@@ -70,7 +71,10 @@ export async function configureCallAudio(mediaMode: MeetingMediaMode = 'meeting'
     await native.configureApple({
       category: 'playAndRecord',
       categoryOptions: appleCategoryOptions(preferSpeaker),
-      mode: preferSpeaker ? 'videoChat' : 'voiceChat',
+      mode: appleCallAudioMode({
+        preferSpeaker,
+        isPad: Platform.OS === 'ios' && Platform.isPad,
+      }),
     })
   }
 
@@ -158,7 +162,10 @@ export async function restoreCallAudioProcessing(): Promise<void> {
     await CallAudio.configureApple({
       category: 'playAndRecord',
       categoryOptions: appleCategoryOptions(preferSpeaker),
-      mode: preferSpeaker ? 'videoChat' : 'voiceChat',
+      mode: appleCallAudioMode({
+        preferSpeaker,
+        isPad: Platform.OS === 'ios' && Platform.isPad,
+      }),
     })
     if (userForcedBuiltInSpeaker) await CallAudio.selectOutput('force_speaker')
   } catch {

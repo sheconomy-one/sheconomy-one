@@ -12,6 +12,8 @@ type NativeVideoFileProps = {
   uri: string
   posterUri?: string | null
   autoPlay?: boolean
+  muted?: boolean
+  loop?: boolean
   /** When true, pauses playback (e.g. hold-to-pause in story viewer). */
   paused?: boolean
   nativeControls?: boolean
@@ -25,6 +27,8 @@ export function NativeVideoFile({
   uri,
   posterUri = null,
   autoPlay = false,
+  muted = false,
+  loop = false,
   paused = false,
   nativeControls = true,
   fill = false,
@@ -32,7 +36,8 @@ export function NativeVideoFile({
   onDurationMs,
 }: NativeVideoFileProps) {
   const player = useVideoPlayer({ uri, useCaching: true }, (instance) => {
-    instance.loop = false
+    instance.loop = loop
+    instance.muted = muted
   })
   const [failed, setFailed] = useState(false)
   const onEndedRef = useRef(onEnded)
@@ -54,6 +59,15 @@ export function NativeVideoFile({
       // Player already released.
     }
   }, [player])
+
+  useEffect(() => {
+    try {
+      player.muted = muted
+      player.loop = loop
+    } catch {
+      // Player already released.
+    }
+  }, [loop, muted, player])
 
   useEffect(() => {
     if (paused) {

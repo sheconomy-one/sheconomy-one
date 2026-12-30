@@ -27,6 +27,8 @@ type PostMediaCarouselProps = {
   onPressImage?: (index: number) => void
   rounded?: boolean
   priority?: boolean
+  /** LinkedIn-style muted autoplay for the visible video slide. */
+  autoplayInView?: boolean
 }
 
 function toItems(items: PostMediaItem[] | undefined, urls: string[] | undefined): PostMediaItem[] {
@@ -46,6 +48,7 @@ export function PostMediaCarousel({
   onPressImage,
   rounded = true,
   priority = false,
+  autoplayInView = true,
 }: PostMediaCarouselProps) {
   const communityUi = useCommunityUi()
   const slides = toItems(items, urls)
@@ -117,7 +120,7 @@ export function PostMediaCarousel({
                 height={height}
                 fit={fit}
                 posterUrl={slides.find((slide) => slide.kind === 'image')?.url ?? null}
-                autoplayInView={false}
+                autoplayInView={autoplayInView && i === index && item.kind === 'video'}
                 priority={priority && i === 0}
               />
             ) : null}

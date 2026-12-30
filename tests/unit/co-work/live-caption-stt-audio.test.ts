@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   androidAudioTypeOptionsForCall,
+  appleCallAudioMode,
+  callAudioTrackConstraints,
   preferredCallAudioOutputId,
   speechRecognitionLocaleFallbacks,
 } from '~/co-work/lib/call-audio-options'
@@ -65,6 +67,27 @@ describe('preferredCallAudioOutputId', () => {
         forceBuiltInSpeaker: false,
       }),
     ).toBe('bluetooth')
+  })
+})
+
+describe('appleCallAudioMode', () => {
+  it('uses voiceChat on iPad meetings so speaker playback is echo-cancelled', () => {
+    expect(appleCallAudioMode({ preferSpeaker: true, isPad: true })).toBe('voiceChat')
+  })
+
+  it('keeps videoChat for iPhone speaker video calls', () => {
+    expect(appleCallAudioMode({ preferSpeaker: true, isPad: false })).toBe('videoChat')
+  })
+})
+
+describe('callAudioTrackConstraints', () => {
+  it('always requests echo cancellation and noise suppression for meetings', () => {
+    expect(callAudioTrackConstraints()).toMatchObject({
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: 1,
+    })
   })
 })
 
