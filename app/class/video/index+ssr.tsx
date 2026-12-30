@@ -1,15 +1,10 @@
-import { classesRouteLoader, peekClassesRouteCache } from '~/class/lib/classes-route-loader'
-import { ClassesScreen } from '~/class/screens/ClassesScreen'
-import { SpaLoaderScreen } from '~/components/navigation/SpaLoaderScreen'
+import { classesRouteLoader } from '~/class/lib/classes-route-loader'
 
 export async function loader() {
   return classesRouteLoader('video', '/class/video')
 }
 
+/** KeepAlive owns Class Video so catalog tab switches stay instant. */
 export default function ClassVideoPage() {
-  return (
-    <SpaLoaderScreen loader={loader} readCache={() => peekClassesRouteCache('video')}>
-      {(bootstrap) => <ClassesScreen bootstrap={bootstrap} />}
-    </SpaLoaderScreen>
-  )
+  return null
 }

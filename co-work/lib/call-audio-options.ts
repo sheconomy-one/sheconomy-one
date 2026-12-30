@@ -62,6 +62,19 @@ export function speechRecognitionLocaleFallbacks(requested: string): string[] {
   return [...new Set(candidates)]
 }
 
+/**
+ * iOS audio session mode. iPad speakers sit beside the mic, so video meetings
+ * use voiceChat (stronger hardware AEC/NS). iPhone keeps videoChat for speaker
+ * video calls and voiceChat for earpiece audio calls.
+ */
+export function appleCallAudioMode(input: {
+  preferSpeaker: boolean
+  isPad: boolean
+}): 'videoChat' | 'voiceChat' {
+  if (input.isPad) return 'voiceChat'
+  return input.preferSpeaker ? 'videoChat' : 'voiceChat'
+}
+
 /** Shared capture constraints — echo cancel + noise suppress for WhatsApp-like clarity. */
 export const CALL_AUDIO_CAPTURE = {
   echoCancellation: true,

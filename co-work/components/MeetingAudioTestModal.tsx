@@ -83,7 +83,10 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
     try {
       // Unlock device labels (and mic permission) inside this gesture-driven modal.
       try {
-        const probe = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+        const probe = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false,
+        })
         probe.getTracks().forEach((track) => track.stop())
       } catch {
         // Still enumerate; labels may be blank until permission is granted.
@@ -194,7 +197,15 @@ export function MeetingAudioTestModal({ open, onClose, onOpenChange }: MeetingAu
     const run = audioRunRef.current
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: micId && micId !== 'default' ? { deviceId: { exact: micId } } : true,
+        audio:
+          micId && micId !== 'default'
+            ? {
+                deviceId: { exact: micId },
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              }
+            : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: false,
       })
       if (run !== audioRunRef.current) {

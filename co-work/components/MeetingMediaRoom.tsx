@@ -35,7 +35,11 @@ export function MeetingMediaRoom(props: MeetingRoomProps) {
   profileRef.current = { displayName, avatarUrl }
 
   const load = useCallback(async () => {
-    if (!enabled || !roomId) return
+    if (!enabled) return
+    if (!roomId) {
+      setState({ kind: 'error', message: 'Meeting room is not ready. Refresh and try again.' })
+      return
+    }
     setState({ kind: 'loading' })
     try {
       const credentials = await fetchMediasoupCredentials({
@@ -61,6 +65,9 @@ export function MeetingMediaRoom(props: MeetingRoomProps) {
   if (state.kind === 'mediasoup') {
     return <MediasoupMeetingRoom {...props} credentials={state.credentials} />
   }
+
+  const isCall = props.mediaMode === 'audio' || props.mediaMode === 'video'
+  const leaveLabel = isCall ? 'Leave call' : 'Back to meetings'
 
   if (state.kind === 'error') {
     const message = /non-2xx|Edge Function/i.test(state.message)
@@ -103,6 +110,13 @@ export function MeetingMediaRoom(props: MeetingRoomProps) {
               <Button tone="primary" borderRadius={999} onPress={() => void load()}>
                 Try again
               </Button>
+              <Button
+                tone="secondary"
+                borderRadius={999}
+                onPress={() => props.onDisconnected()}
+              >
+                {leaveLabel}
+              </Button>
             </YStack>
           </YStack>
         </ViewportOverlay>
@@ -110,20 +124,15 @@ export function MeetingMediaRoom(props: MeetingRoomProps) {
     )
   }
 
-  if (!roomId) {
-    return (
-      <ScreenFill padding="$4" backgroundColor={coworkUi.pageBg}>
-        <Text color={coworkUi.danger}>Meeting room is not ready. Refresh and try again.</Text>
-      </ScreenFill>
-    )
-  }
-
   return (
-    <ScreenCenter backgroundColor={coworkUi.pageBg}>
+    <ScreenCenter backgroundColor={coworkUi.pageBg} gap="$3">
       <Spinner size="large" color={coworkUi.brandLight} />
       <Text color={coworkUi.textSecondary} marginTop="$3">
-        Joining Co-Work room…
+        {isCall ? 'Joining call…' : 'Joining Co-Work room…'}
       </Text>
+      <Button tone="secondary" borderRadius={999} onPress={() => props.onDisconnected()}>
+        {leaveLabel}
+      </Button>
     </ScreenCenter>
   )
 }

@@ -134,13 +134,19 @@ export function MediasoupParticipantTile({
     isScreenShare: isScreen,
     source: trackRef.source,
   })
-  const objectFit: MeetingVideoFit = meetingVideoObjectFit({
+  const nextObjectFit = meetingVideoObjectFit({
     isScreen,
     videoWidth: videoSize?.width,
     videoHeight: videoSize?.height,
     tileWidth: tileSize?.width,
     tileHeight: tileSize?.height,
   })
+  const objectFitRef = useRef(nextObjectFit)
+  // Hold the last real capture size so the first empty frame does not flash cover/contain.
+  if (isScreen || ((videoSize?.width ?? 0) > 1 && (videoSize?.height ?? 0) > 1)) {
+    objectFitRef.current = nextObjectFit
+  }
+  const objectFit = objectFitRef.current
 
   useEffect(() => {
     const node = tileRef.current

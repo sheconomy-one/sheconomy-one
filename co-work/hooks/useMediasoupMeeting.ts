@@ -43,7 +43,7 @@ import {
   type MediasoupTrackRef,
 } from '~/co-work/lib/mediasoup/mediasoup-stage-tracks'
 import { mediasoupPeerUserId } from '~/co-work/lib/mediasoup/peer-identity'
-import { setMeetingCameraIntent } from '~/co-work/lib/meeting-camera-intent'
+import { getMeetingCameraIntent, setMeetingCameraIntent } from '~/co-work/lib/meeting-camera-intent'
 
 export type MediasoupMediaErrorKind = 'microphone' | 'camera' | 'screen_share' | 'speaker'
 
@@ -560,6 +560,9 @@ export function useMediasoupMeeting(input: {
           contentHint: options?.optimizeForVideo ? 'motion' : 'detail',
           constraints: enabling ? platformRef.current.screenShareConstraints?.(options) : undefined,
         })
+        if (!enabling && getMeetingCameraIntent()) {
+          await room.restoreCameraIfIntended().catch(() => false)
+        }
       } catch (cause) {
         if (enabling && isScreenShareCancellation(cause)) return false
         throw new Error(platformRef.current.errorMessage('screen_share', cause))

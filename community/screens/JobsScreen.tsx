@@ -518,7 +518,11 @@ export function JobsScreen() {
         <CommunityCard padding={12} gap={0}>
           {visibleItems.length === 0 ? (
             <Text color={communityUi.textMuted} padding={12}>
-              {showSavedOnly ? 'No saved jobs yet. Open a role and tap Save job.' : 'No jobs found.'}
+              {showSavedOnly
+                ? 'No saved jobs yet. Open a role and tap Save job.'
+                : jobsUnfiltered
+                  ? 'No open jobs right now.'
+                  : 'No jobs found.'}
             </Text>
           ) : (
             visibleItems.map((job) => (

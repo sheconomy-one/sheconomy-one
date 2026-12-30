@@ -121,3 +121,15 @@ export function shouldRestoreCameraAfterForeground(input: {
 }): boolean {
   return input.mediaAllowsCamera && input.intendedCameraOn && !input.cameraEnabled
 }
+
+/**
+ * Stopping a screen share must bring the camera back when the user still wants
+ * video. Share teardown, OS pause, or a dropped capture track can leave the
+ * camera off even though the meeting is still live.
+ */
+export function shouldRestoreCameraAfterScreenShare(input: {
+  intendedCameraOn: boolean
+  mediaAllowsCamera: boolean
+}): boolean {
+  return input.mediaAllowsCamera && input.intendedCameraOn
+}

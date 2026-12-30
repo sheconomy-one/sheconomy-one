@@ -12,6 +12,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { notifyViewportChanged } from '~/lib/layout/viewport-scroll'
+import { canUseWindowEventListeners } from '~/lib/platform/window-events'
 import { isSellerLandingPath } from '~/lib/routes'
 import { useKeepAlivePathname } from '~/lib/navigation/keep-alive-route'
 import { recallScroll, rememberScroll } from '~/lib/navigation/scroll-memory'
@@ -124,7 +125,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
       cancelled = true
       restoringRef.current = false
     }
-    if (typeof window !== 'undefined') {
+    if (canUseWindowEventListeners()) {
       window.addEventListener('wheel', stopRestore, { passive: true })
       window.addEventListener('touchmove', stopRestore, { passive: true })
       window.addEventListener('keydown', stopRestore)
@@ -133,7 +134,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
       cancelled = true
       restoringRef.current = false
       cancelAnimationFrame(frame)
-      if (typeof window !== 'undefined') {
+      if (canUseWindowEventListeners() && typeof window.removeEventListener === 'function') {
         window.removeEventListener('wheel', stopRestore)
         window.removeEventListener('touchmove', stopRestore)
         window.removeEventListener('keydown', stopRestore)
@@ -152,9 +153,12 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
       setScrollY(window.scrollY)
       notifyViewportChanged()
     }
+    if (!canUseWindowEventListeners()) return
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      if (typeof window.removeEventListener === 'function') {
+        window.removeEventListener('scroll', onScroll)
+      }
       if (window.scrollY > 0) rememberScroll(pathname, window.scrollY)
     }
   }, [pathname, setScrollY, useDocumentScroll])

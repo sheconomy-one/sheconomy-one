@@ -6,6 +6,30 @@ import {
   meetingMediaCredentialRetryDelayMs,
 } from '~/co-work/lib/meeting-media-reconnect'
 
+/** A hung token request must not leave the join screen on a forever spinner. */
+export const MEETING_MEDIA_CREDENTIAL_ATTEMPT_TIMEOUT_MS = 10_000
+
+function withCredentialTimeout<T>(
+  work: Promise<T>,
+  timeoutMs = MEETING_MEDIA_CREDENTIAL_ATTEMPT_TIMEOUT_MS,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('Could not join the video room. Check your connection and try again.'))
+    }, timeoutMs)
+    work.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (cause) => {
+        clearTimeout(timer)
+        reject(cause)
+      },
+    )
+  })
+}
+
 export type MediasoupCredentials = {
   /** Signalling base URL (`wss://host:port`). */
   url: string
@@ -70,20 +94,23 @@ async function fetchOnce(input: {
 }
 
 /** Join credentials for the mediasoup SFU. */
-export async function fetchMediasoupCredentials(input: {
-  meetingId: string
-  roomName: string
-  displayName: string
-  avatarUrl?: string | null
-  session: string
-}): Promise<MediasoupCredentials> {
+export async function fetchMediasoupCredentials(
+  input: {
+    meetingId: string
+    roomName: string
+    displayName: string
+    avatarUrl?: string | null
+    session: string
+  },
+  options?: { attemptTimeoutMs?: number },
+): Promise<MediasoupCredentials> {
   if (!input.roomName) {
     throw new Error('Meeting room is not ready yet. Please try again in a moment.')
   }
   let lastError: unknown
   for (let attempt = 0; attempt < MEETING_MEDIA_CREDENTIAL_MAX_ATTEMPTS; attempt += 1) {
     try {
-      return await fetchOnce(input)
+      return await withCredentialTimeout(fetchOnce(input), options?.attemptTimeoutMs)
     } catch (cause) {
       lastError = cause
       if (attempt >= MEETING_MEDIA_CREDENTIAL_MAX_ATTEMPTS - 1) break

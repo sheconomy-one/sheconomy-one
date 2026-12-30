@@ -59,7 +59,7 @@ export function PostMediaSlide({
   fit = 'contain',
   fill = false,
   posterUrl = null,
-  autoplayInView = false,
+  autoplayInView = true,
   responsive,
   priority = false,
 }: PostMediaSlideProps) {
@@ -93,7 +93,7 @@ export function PostMediaSlide({
     // Prefer watch/page URL so AutoplayVideo can derive YouTube id + poster.
     const playSrc = mediaUrl
 
-    // Feed/list paints stay on posters. Autoplay is opt-in (stories / watch).
+    // LinkedIn-style: muted autoplay when the slide is in view.
     if (autoplayInView) {
       return (
         <YStack width={frameWidth} height={frameHeight} backgroundColor="#000" overflow="hidden">
@@ -130,7 +130,7 @@ export function PostMediaSlide({
               displayWidth={displayWidth}
               objectFit={fit}
               alt=""
-              loading={priority ? 'eager' : 'lazy'}
+              loading="eager"
               fetchPriority={priority ? 'high' : 'auto'}
             />
           ) : Platform.OS === 'web' ? (
@@ -204,7 +204,7 @@ export function PostMediaSlide({
       displayWidth={displayWidth}
       objectFit={fit}
       alt=""
-      loading={priority ? 'eager' : 'lazy'}
+      loading="eager"
       fetchPriority={priority ? 'high' : 'auto'}
       recyclingKey={mediaUrl}
       onLoad={(event) => {

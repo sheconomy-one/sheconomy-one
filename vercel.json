@@ -33,6 +33,15 @@
   ],
   "headers": [
     {
+      "source": "/((?!assets/|api/|_vercel/).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/privacy-policy.html",
       "headers": [
         {

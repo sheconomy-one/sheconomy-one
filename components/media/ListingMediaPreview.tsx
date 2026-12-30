@@ -137,7 +137,7 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
       objectFit={objectFit}
       recyclingKey={currentSrc}
       fetchPriority={priority ? 'high' : 'auto'}
-      loading={priority ? 'eager' : 'lazy'}
+      loading="eager"
       onError={handleImageError}
       onLoad={onLoad}
     />
