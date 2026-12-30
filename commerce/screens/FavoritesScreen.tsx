@@ -57,6 +57,8 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 import { toTitleCase } from '~/lib/text-case'
 export function FavoritesScreen() {
@@ -208,6 +210,12 @@ export function FavoritesScreen() {
   useEffect(() => {
     void loadStockAlerts()
   }, [loadStockAlerts])
+
+  useAutoRefresh(user?.id ? [INVALIDATION_TOPICS.commerceWishlist] : null, () => {
+    void loadCollections()
+    void loadStockAlerts()
+    void loadFavorites()
+  })
 
   useEffect(() => {
     if (isFavoritesLoading) return

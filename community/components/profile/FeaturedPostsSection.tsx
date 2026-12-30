@@ -22,6 +22,8 @@ import {
 import { getShadowStyle, radius } from '~/config/tokens'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 type FeaturedPostsSectionProps = {
   profileUserId: string
@@ -38,8 +40,8 @@ export function FeaturedPostsSection({
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  async function reload() {
-    setLoading(true)
+  async function reload(silent = false) {
+    if (!silent) setLoading(true)
     try {
       const result = await fetchFeaturedPosts(profileUserId)
       setItems(result.items)
@@ -54,6 +56,13 @@ export function FeaturedPostsSection({
     void reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileUserId])
+
+  useAutoRefresh(
+    [INVALIDATION_TOPICS.communityPosts, INVALIDATION_TOPICS.communityProfileDetails],
+    () => {
+      void reload(true)
+    },
+  )
 
   async function handleUnpin(postId: string) {
     setBusyId(postId)

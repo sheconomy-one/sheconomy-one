@@ -14,6 +14,7 @@ import {
 import { BRAND_NAME } from '~/config/brand'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { writeAppCache } from '~/lib/cache/app-cache'
+import { currentPathSegmentAfter, peekRouteCache } from '~/lib/cache/route-cache'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
@@ -32,6 +33,13 @@ export type CategoryLoaderResult = {
 
 export function categoryListingsCacheKey(categoryId: string, filters: ListingBrowseFilters) {
   return `${CACHE_KEYS.categoryListings(categoryId)}:${JSON.stringify(filters)}`
+}
+
+export function peekCategoryLoaderCache(slug?: string | null): CategoryLoaderResult | null {
+  const key = slug ?? currentPathSegmentAfter('category')
+  if (!key) return null
+  const cached = peekRouteCache<CategoryLoaderResult>(CACHE_KEYS.category(key))
+  return cached?.category ? cached : null
 }
 
 const CATEGORY_SSR_CACHE_KEY = '__sheconomyCategorySsrCache'
@@ -155,6 +163,9 @@ export async function categoryLoader({
     const [result] = await Promise.all([fetchCategoryPageData(slug, filters), primeSsrCommerceMoney()])
     if (typeof window === 'undefined' && result.category) {
       categorySsrCache().set(cacheKey, writeSsrMemoryCache(result, sharedKey))
+    }
+    if (result.category && Object.keys(filters).length === 0) {
+      void writeAppCache(CACHE_KEYS.category(slug), result)
     }
     publishCategorySeo(result, slug, path)
     return result

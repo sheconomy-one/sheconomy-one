@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 
 import {
-  Icons,
   Spinner,
   Text,
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { AI_NAME } from '~/config/brand'
 import { radius } from '~/config/tokens'
@@ -94,7 +94,7 @@ export function AiSuggestionRail({
     <YStack gap="$2" width="100%">
       <XStack alignItems="center" justifyContent="space-between" gap="$2">
         <XStack alignItems="center" gap="$2" flex={1} minWidth={0}>
-          <Icons.Sparkles size={16} color={ui.brand} />
+          <SherpaMark size={16} color={ui.brand} />
           <Text fontSize={14} fontWeight="700" color={ui.text} numberOfLines={1}>
             {title}
           </Text>

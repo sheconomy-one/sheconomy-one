@@ -18,6 +18,7 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { AI_NAME } from '~/config/brand'
 import { sendAiMessage } from '~/lib/ai/client'
 import { buildSignInUrl } from '~/lib/auth/redirect'
@@ -547,7 +548,7 @@ export function HelpSupportScreen({
                                   size="$3"
                                   tone="outline"
                                   borderRadius={999}
-                                  icon={<Icons.Sparkles size={14} color={ui.brand} />}
+                                  icon={<SherpaMark size={14} color={ui.brand} />}
                                   onPress={(e) => {
                                     e?.stopPropagation?.()
                                     void askSherpa(article.title)
@@ -812,7 +813,7 @@ export function HelpSupportScreen({
                                     size="$3"
                                     tone="outline"
                                     borderRadius={999}
-                                    icon={<Icons.Sparkles size={14} color={ui.brand} />}
+                                    icon={<SherpaMark size={14} color={ui.brand} />}
                                     onPress={(e) => {
                                       e?.stopPropagation?.()
                                       void askSherpa(

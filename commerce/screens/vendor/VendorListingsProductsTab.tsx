@@ -31,6 +31,8 @@ import { useAppDispatch } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { VendorListingWarehouseStock } from '~/commerce/components/vendor/VendorListingWarehouseStock'
 import { bulkUpdateVendorListings } from '~/commerce/lib/vendor-operations'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 import {
   LISTING_STATUS_FILTER_OPTIONS,
@@ -131,6 +133,10 @@ export function VendorListingsProductsTab({
   useEffect(() => {
     void fetchPage()
   }, [fetchPage])
+
+  useAutoRefresh([INVALIDATION_TOPICS.commerceListings], () => {
+    void fetchPage()
+  })
 
   const rangeStart = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
   const rangeEnd = (page - 1) * PAGE_SIZE + rows.length

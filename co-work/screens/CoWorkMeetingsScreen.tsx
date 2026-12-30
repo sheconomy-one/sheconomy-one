@@ -57,6 +57,8 @@ import { canEditOrCancelMeetingForUser } from '~/co-work/lib/meeting-role-permis
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { formatMeetingInstantForViewer } from '~/lib/calendar/timezone'
 import { navigateApp } from '~/lib/platform/navigate'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import type { Meeting } from '~/co-work/lib/types'
 import { coWorkRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
@@ -230,6 +232,10 @@ export function CoWorkMeetingsScreen() {
     const sub = AppState.addEventListener('change', onChange)
     return () => sub.remove()
   }, [load])
+
+  useAutoRefresh([INVALIDATION_TOPICS.coWorkMeetings], () => {
+    void load({ silent: true })
+  })
 
   if (profileLoading) {
     return (

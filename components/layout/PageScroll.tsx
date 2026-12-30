@@ -13,6 +13,7 @@ import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { notifyViewportChanged } from '~/lib/layout/viewport-scroll'
 import { isSellerLandingPath } from '~/lib/routes'
+import { useKeepAlivePathname } from '~/lib/navigation/keep-alive-route'
 import { recallScroll, rememberScroll } from '~/lib/navigation/scroll-memory'
 
 type PageScrollProps = {
@@ -34,7 +35,7 @@ type PageScrollProps = {
 export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps) {
   const { isDesktop, isDesktopWeb, mobileTabBarOffset } = useAppLayout()
   const keyboardVisible = useKeyboardVisible()
-  const pathname = usePathname() ?? ''
+  const pathname = useKeepAlivePathname(usePathname())
   const { setScrollY } = useAppBarScroll()
   const ui = useAppUi()
   const { refreshControl, webPullHandlers, runRefresh } = usePullToRefresh({
@@ -101,8 +102,16 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
       } else {
         const node = scrollRef.current as {
           scrollTo?: (opts: { y: number; animated?: boolean }) => void
+          getScrollableNode?: () => unknown
         } | null
-        node?.scrollTo?.({ y: target, animated: false })
+        const raw = node?.getScrollableNode?.() ?? node
+        const el = raw as { scrollHeight?: number; clientHeight?: number } | null
+        const max =
+          el && typeof el.scrollHeight === 'number' && typeof el.clientHeight === 'number'
+            ? Math.max(0, el.scrollHeight - el.clientHeight)
+            : target
+        const y = Math.min(target, max)
+        node?.scrollTo?.({ y, animated: false })
         if (attempts >= 45) {
           restoringRef.current = false
           return

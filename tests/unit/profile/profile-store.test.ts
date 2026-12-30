@@ -104,6 +104,20 @@ describe('session profile store', () => {
     expect(tierNow()).toBe('female')
   })
 
+  it('keeps a saved interests list through a stale in-flight read', async () => {
+    serveRow({ interests: ['crafts'] })
+    ensureSessionProfile(USER)
+    await settle()
+
+    patchSessionProfile(USER, { interests: ['crafts', 'design'] })
+    expect(getSessionProfileSnapshot().profile?.interests).toEqual(['crafts', 'design'])
+
+    serveRow({ interests: ['crafts'] })
+    refreshSessionProfile()
+    await settle()
+    expect(getSessionProfileSnapshot().profile?.interests).toEqual(['crafts', 'design'])
+  })
+
   it('coalesces refreshes fired while a request is in flight', async () => {
     serveRow()
     ensureSessionProfile(USER)

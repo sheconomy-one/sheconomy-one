@@ -40,6 +40,8 @@ import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { scheduleIdle } from '~/lib/schedule-idle'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 function cartFacingError(error: unknown, fallback: string): string | null {
   if (error == null || error === '') return null
@@ -377,6 +379,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     void loadCart()
   }, [authLoading, loadCart])
+
+  useAutoRefresh([INVALIDATION_TOPICS.commerceCart], () => {
+    if (authLoading) return
+    void loadCart()
+  })
 
   // Never leave the cart provider stuck on the initial spinner (App Store 2.1).
   useEffect(() => {

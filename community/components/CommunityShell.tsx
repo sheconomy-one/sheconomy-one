@@ -12,6 +12,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useKeyboardVisible } from '~/hooks/useKeyboardVisible'
 import { usePullToRefresh } from '~/hooks/usePullToRefresh'
 import { LAYOUT_STRETCH, scrollHostTransformReset } from '~/lib/layout/styles'
+import { useKeepAlivePathname } from '~/lib/navigation/keep-alive-route'
 import { useScrollMemory } from '~/hooks/useScrollMemory'
 import { isCommunityPath } from '~/lib/routes'
 import { useAppBarScroll } from '~/components/navigation/AppBarScrollContext'
@@ -46,7 +47,7 @@ export function CommunityShell({
   scroll = true,
 }: CommunityShellProps) {
   const communityUi = useCommunityUi()
-  const pathname = usePathname()
+  const pathname = useKeepAlivePathname(usePathname())
   const {
     hasSideRails,
     hasDualSideRails,

@@ -27,6 +27,7 @@ import { coWorkRoutes } from '~/lib/routes'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { useCachedQuery } from '~/hooks/useCachedQuery'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 
 function formatWhen(meeting: Meeting) {
   const shown = displayOccurrence(meeting)
@@ -48,6 +49,7 @@ export function UpcomingMeetingsStrip({
   const toast = useAppToast()
   const { data, isLoading: loading, refresh } = useCachedQuery<Meeting[]>({
     cacheKey: user ? CACHE_KEYS.coWorkUpcoming(user.id) : null,
+    watchKeys: [INVALIDATION_TOPICS.coWorkMeetings],
     enabled: !!user,
     fetcher: async () => {
       if (!user) return []

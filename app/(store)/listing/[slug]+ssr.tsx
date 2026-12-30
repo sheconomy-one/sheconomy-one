@@ -1,13 +1,15 @@
-import { useLoader } from 'one'
-
 import { ListingScreen } from '~/commerce/screens/ListingScreen'
-import { listingLoader } from '~/commerce/lib/listing-loader'
+import { listingLoader, peekListingLoaderCache } from '~/commerce/lib/listing-loader'
+import { SpaLoaderScreen } from '~/components/navigation/SpaLoaderScreen'
 
 export async function loader(props: Parameters<typeof listingLoader>[0]) {
   return listingLoader(props)
 }
 
 export default function ListingDetailPage() {
-  const initial = useLoader(loader)
-  return <ListingScreen initial={initial} />
+  return (
+    <SpaLoaderScreen loader={loader} readCache={peekListingLoaderCache}>
+      {(initial) => <ListingScreen initial={initial} />}
+    </SpaLoaderScreen>
+  )
 }

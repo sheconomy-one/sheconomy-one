@@ -3,6 +3,7 @@ import { canAutoplay } from '~/lib/platform/autoplay'
 import { Platform } from 'react-native'
 import { useParams } from 'one'
 
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { AI_NAME } from '~/config/brand'
 import { useAiAssistOptional } from '~/providers/ai-assist-context'
 import { useListingAssistHandlersOptional } from '~/providers/listing-assist-handlers'
@@ -988,7 +989,7 @@ export function ListingScreen({
       borderColor={ui.borderSubtle}
       backgroundColor={ui.surface}
       hoverStyle={{ backgroundColor: ui.surfaceHover, borderColor: ui.brand }}
-      icon={<Icons.Sparkles size={16} color={ui.brand} />}
+      icon={<SherpaMark size={16} color={ui.brand} />}
       onPress={() => {
         const listingSlug = slug ?? listing.slug ?? listing.id
         const shop = listing.shops

@@ -226,6 +226,7 @@ export async function joinGroup(
       requested_at: new Date().toISOString(),
     })
     if (!error) {
+      invalidateCache(INVALIDATION_TOPICS.communityGroups)
       void import('~/community/lib/group-membership-status-store').then(
         ({ setGroupMembershipState }) => {
           setGroupMembershipState(groupId, {
@@ -248,6 +249,7 @@ export async function joinGroup(
   })
   if (!error) {
     await supabase.rpc('increment_members_count', { group_id: groupId })
+    invalidateCache(INVALIDATION_TOPICS.communityGroups)
     void import('~/community/lib/group-membership-status-store').then(
       ({ setGroupMembershipState }) => {
         setGroupMembershipState(groupId, {
@@ -274,6 +276,7 @@ export async function leaveGroup(
     if ((count ?? 0) > 0) {
       await supabase.rpc('decrement_members_count', { group_id: groupId })
     }
+    invalidateCache(INVALIDATION_TOPICS.communityGroups)
     void import('~/community/lib/group-membership-status-store').then(
       ({ setGroupMembershipState }) => {
         setGroupMembershipState(groupId, {
@@ -426,6 +429,7 @@ export async function respondToGroupJoinRequest(
     if (memberError) return { error: memberError.message }
   }
 
+  invalidateCache(INVALIDATION_TOPICS.communityGroups)
   return { error: null }
 }
 
@@ -470,6 +474,7 @@ export async function updateGroup(
     })
     .eq('id', groupId)
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.communityGroups)
   return { error: error?.message ?? null }
 }
 

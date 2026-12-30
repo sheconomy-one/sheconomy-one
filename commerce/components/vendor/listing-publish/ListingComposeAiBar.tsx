@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { localListingComposeSuggestions, type ListingSuggestionChip } from '~/commerce/lib/listing-compose-suggestions'
 import { listingImageDraftToDataUrl } from '~/commerce/lib/listing-image-data-url'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  Icons,
   Spinner,
   Text,
   XStack,
@@ -177,7 +177,7 @@ export function ListingComposeAiBar({
           accessibilityRole="button"
           accessibilityLabel="Draft listing from photo with SHERPA"
         >
-          {drafting ? <Spinner size="small" color={ui.brand} /> : <Icons.Sparkles size={14} color={ui.brand} />}
+          {drafting ? <Spinner size="small" color={ui.brand} /> : <SherpaMark size={14} color={ui.brand} />}
           <Text fontSize={12} fontWeight="700" color={ui.brand}>
             {drafting ? 'SHERPA is reading the photo…' : photo ? 'Draft from photo' : 'Add a photo to draft'}
           </Text>

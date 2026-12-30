@@ -146,11 +146,15 @@ function confirmPendingPatch(userId: string, row: SessionProfile | null): Sessio
 
   const patch = pendingPatch.patch
   const keys = Object.keys(patch) as (keyof SessionProfile)[]
-  // Only scalars can be compared for confirmation; arrays / JSON columns are
-  // treated as confirmed on the first read so they never stick forever.
-  const unconfirmed = keys.filter(
-    (key) => row[key] !== patch[key] && typeof patch[key] !== 'object',
-  )
+  // Scalars and JSON/array columns stay pending until the server row matches.
+  const unconfirmed = keys.filter((key) => {
+    const next = patch[key]
+    const current = row[key]
+    if (typeof next === 'object') {
+      return JSON.stringify(current ?? null) !== JSON.stringify(next ?? null)
+    }
+    return current !== next
+  })
 
   if (unconfirmed.length === 0) {
     pendingPatch = null

@@ -25,6 +25,8 @@ import { communityRoutes, routes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 export function PublicProfileScreen() {
   const ui = useAppUi()
@@ -89,6 +91,16 @@ export function PublicProfileScreen() {
       active = false
     }
   }, [handle])
+
+  useAutoRefresh(
+    profile?.id ? [INVALIDATION_TOPICS.communityProfileDetails] : null,
+    () => {
+      if (!handle) return
+      void fetchPublicProfile(handle).then(({ data }) => {
+        if (data) setProfile(data)
+      })
+    },
+  )
 
   useEffect(() => {
     if (authLoading || isLoading || !profile || !currentUser) return

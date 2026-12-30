@@ -29,6 +29,9 @@ import {
   readSsrCache,
   writeSsrMemoryCache,
 } from '~/lib/ssr/ssr-memory-cache'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
+import { peekAppCache, writeAppCache } from '~/lib/cache/app-cache'
+import { currentPathSegmentAfter, peekRouteCache } from '~/lib/cache/route-cache'
 
 export type ShopDetail = Pick<
   Tables<'shops'>,
@@ -117,7 +120,9 @@ const EMPTY_SHOP_LISTINGS: PaginatedResult<ListingSummary> = {
 
 export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult> {
   try {
-    return await attachShopOwner(await fetchShopDetailInner(shopRef))
+    const result = await attachShopOwner(await fetchShopDetailInner(shopRef))
+    persistShopLoaderCache(shopRef, result)
+    return result
   } catch (err) {
     return { data: null, error: toUserFacingError(err, 'This shop could not be loaded.') }
   }
@@ -254,7 +259,31 @@ async function loadShopFresh(slug: string, path?: string | null): Promise<ShopLo
   if (typeof window === 'undefined' && result.data) {
     shopSsrCache().set(slug, writeSsrMemoryCache(result, `shop:${slug}`))
   }
+  persistShopLoaderCache(slug, result)
   return result
+}
+
+function persistShopLoaderCache(requestRef: string, result: ShopLoaderResult) {
+  if (!result.data) return
+  const previous = peekAppCache<ShopLoaderResult>(CACHE_KEYS.shop(requestRef))
+  const next: ShopLoaderResult = {
+    ...result,
+    listings: result.listings ?? previous?.listings,
+  }
+  void writeAppCache(CACHE_KEYS.shop(requestRef), next)
+  if (result.data.slug && result.data.slug !== requestRef) {
+    void writeAppCache(CACHE_KEYS.shop(result.data.slug), next)
+  }
+  if (result.data.id && result.data.id !== requestRef) {
+    void writeAppCache(CACHE_KEYS.shop(result.data.id), next)
+  }
+}
+
+export function peekShopLoaderCache(slug?: string | null): ShopLoaderResult | null {
+  const key = slug ?? currentPathSegmentAfter('shop')
+  if (!key) return null
+  const cached = peekRouteCache<ShopLoaderResult>(CACHE_KEYS.shop(key))
+  return cached?.data ? cached : null
 }
 
 export async function shopLoader({

@@ -1,3 +1,4 @@
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase/client'
 
 /** Hide a post from the viewer’s feed. */
@@ -10,6 +11,7 @@ export async function hideCommunityPost(
     { onConflict: 'user_id,post_id' },
   )
   invalidateFeedExclusionCache()
+  if (!error) invalidateCache(INVALIDATION_TOPICS.communityPosts)
   return { error: error?.message ?? null }
 }
 
@@ -63,6 +65,10 @@ export async function blockCommunityMember(
     )
 
   invalidateFeedExclusionCache()
+  invalidateCache(
+    INVALIDATION_TOPICS.communityPosts,
+    INVALIDATION_TOPICS.communityNetwork,
+  )
   return { error: null }
 }
 
@@ -78,6 +84,9 @@ export async function unblockCommunityMember(
     .eq('blocked_id', blockedId)
 
   invalidateFeedExclusionCache()
+  if (!error) {
+    invalidateCache(INVALIDATION_TOPICS.communityPosts, INVALIDATION_TOPICS.communityNetwork)
+  }
   return { error: error?.message ?? null }
 }
 

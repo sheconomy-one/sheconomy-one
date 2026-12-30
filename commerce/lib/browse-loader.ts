@@ -10,6 +10,7 @@ import {
 } from '~/commerce/lib/commerce'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import { writeAppCache } from '~/lib/cache/app-cache'
+import { currentPathSegmentAfter, peekRouteCache } from '~/lib/cache/route-cache'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
@@ -23,6 +24,13 @@ import {
 
 export type BrowseLoaderResult = PaginatedResult<ListingSummary> & {
   kind: BrowseFeedKind | null
+}
+
+export function peekBrowseLoaderCache(kind?: string | null): BrowseLoaderResult | null {
+  const key = kind ?? currentPathSegmentAfter('browse')
+  if (!key) return null
+  const cached = peekRouteCache<BrowseLoaderResult>(CACHE_KEYS.browse(key))
+  return cached?.items?.length ? cached : null
 }
 
 const EMPTY: BrowseLoaderResult = {
@@ -108,6 +116,9 @@ async function browseLoaderFresh(kind: BrowseFeedKind): Promise<BrowseLoaderResu
     ...page,
     items: page.items.map(slimStorefrontListingSummary),
     kind,
+  }
+  if (result.items.length) {
+    void writeAppCache(CACHE_KEYS.browse(kind), result)
   }
   if (typeof window === 'undefined' && result.items.length) {
     browseSsrCache().set(kind, writeSsrMemoryCache(result, `browse:${kind}`))

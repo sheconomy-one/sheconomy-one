@@ -146,13 +146,16 @@ describe('mobile bottom tabs', () => {
     const create = getCommerceMobileTabs({ hasShops: false })
     expect(create.some((t) => t.href === commerceRoutes.createShop)).toBe(true)
     expect(create.some((t) => String(t.href) === '/sellerlanding?apply=1')).toBe(true)
+    expect(create.some((t) => t.label === 'Shops')).toBe(false)
 
     const manage = getCommerceMobileTabs({ hasShops: true, primaryShopId: 'shop-1' })
     expect(manage.some((t) => String(t.href).includes('/vendor'))).toBe(true)
+    expect(manage.some((t) => t.label === 'Shops')).toBe(false)
 
     const pending = getCommerceMobileTabs({ hasShops: false, shopsPending: true })
     expect(pending.some((t) => t.label === 'Manage shop')).toBe(true)
     expect(pending.some((t) => t.label === 'Create shop')).toBe(false)
+    expect(pending.some((t) => t.label === 'Shops')).toBe(false)
   })
 
   it('exposes Manage Shop tabs: Home, Listings, Orders, Stats, You', () => {

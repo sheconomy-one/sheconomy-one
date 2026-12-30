@@ -15,6 +15,7 @@ type PaginatedCacheSnapshot<T> = {
   items: T[]
   page: number
   hasMore: boolean
+  pageSize?: number
 }
 
 type PrefetchBuffer<T> = {
@@ -26,6 +27,10 @@ type PrefetchBuffer<T> = {
 const PREFETCH_IDLE_MS = Platform.OS === 'web' ? 1800 : 400
 /** Debounce only enough to collapse FlashList fling storms. */
 const LOAD_MORE_DEBOUNCE_MS = 120
+/** Keep remounted feeds long enough to restore scroll without huge disk writes. */
+const FEED_CACHE_ITEM_CAP = 120
+const PREFETCH_TIMEOUT_MS = 12_000
+const MAX_EMPTY_APPEND_STREAK = 4
 
 export { markFeedFresh } from '~/lib/cache/feed-freshness'
 
@@ -82,7 +87,9 @@ export function usePaginatedFeed<T extends { id: string }>({
     (cacheKey && canPaintFeedCache() ? peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) : null)
   const [items, setItems] = useState<T[]>(initialSnapshot?.items ?? [])
   const [page, setPage] = useState(initialSnapshot?.page ?? 0)
-  const [hasMore, setHasMore] = useState(initialSnapshot?.hasMore ?? true)
+  const [hasMore, setHasMore] = useState(
+    initialSnapshot ? initialSnapshot.hasMore || initialSnapshot.items.length >= 12 : true,
+  )
   const [isLoading, setIsLoading] = useState(enabled && !initialSnapshot)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
@@ -92,17 +99,27 @@ export function usePaginatedFeed<T extends { id: string }>({
   const hasItemsRef = useRef((initialSnapshot?.items?.length ?? 0) > 0)
   const loadMoreAtRef = useRef(0)
   const pageRef = useRef(initialSnapshot?.page ?? 0)
-  const hasMoreRef = useRef(initialSnapshot?.hasMore ?? true)
+  const hasMoreRef = useRef(
+    initialSnapshot ? initialSnapshot.hasMore || initialSnapshot.items.length >= 12 : true,
+  )
+  const isLoadingRef = useRef(enabled && !initialSnapshot)
+  const isLoadingMoreRef = useRef(false)
+  const isRefreshingRef = useRef(false)
   const prefetchBufferRef = useRef<PrefetchBuffer<T> | null>(null)
   const prefetchInFlightPageRef = useRef<number | null>(null)
   const prefetchPromiseRef = useRef<Promise<PrefetchBuffer<T> | null> | null>(null)
   const cancelIdlePrefetchRef = useRef<(() => void) | null>(null)
   const loadMoreTokenRef = useRef(0)
+  const emptyAppendStreakRef = useRef(0)
+  const loadMoreRef = useRef<() => void>(() => {})
   const fetchPageRef = useRef(fetchPage)
   fetchPageRef.current = fetchPage
   hasItemsRef.current = items.length > 0
   pageRef.current = page
   hasMoreRef.current = hasMore
+  isLoadingRef.current = isLoading
+  isLoadingMoreRef.current = isLoadingMore
+  isRefreshingRef.current = isRefreshing
 
   const clearPrefetch = useCallback(() => {
     cancelIdlePrefetchRef.current?.()
@@ -112,10 +129,21 @@ export function usePaginatedFeed<T extends { id: string }>({
     prefetchPromiseRef.current = null
   }, [])
 
-  const persistFirstPage = useCallback(
+  const persistFeedSnapshot = useCallback(
     async (snapshot: PaginatedCacheSnapshot<T>) => {
       if (!cacheKey) return
-      await writeAppCache(cacheKey, snapshot)
+      const items = snapshot.items.slice(0, FEED_CACHE_ITEM_CAP)
+      const pageSize = snapshot.pageSize && snapshot.pageSize > 0 ? snapshot.pageSize : 12
+      const page =
+        items.length < snapshot.items.length
+          ? Math.max(0, Math.ceil(items.length / pageSize) - 1)
+          : snapshot.page
+      await writeAppCache(cacheKey, {
+        ...snapshot,
+        items,
+        page,
+        pageSize,
+      })
     },
     [cacheKey],
   )
@@ -135,8 +163,22 @@ export function usePaginatedFeed<T extends { id: string }>({
       }
 
       prefetchInFlightPageRef.current = nextPage
-      const promise = fetchPageRef
-        .current(nextPage)
+      const promise = Promise.race([
+        fetchPageRef.current(nextPage),
+        new Promise<PaginatedResult<T>>((resolve) => {
+          setTimeout(
+            () =>
+              resolve({
+                items: [],
+                page: nextPage,
+                pageSize: 0,
+                hasMore: true,
+                error: 'prefetch-timeout',
+              }),
+            PREFETCH_TIMEOUT_MS,
+          )
+        }),
+      ])
         .then((result) => {
           if (generation !== fetchGenerationRef.current) return null
           if (pageRef.current !== afterPage) return null
@@ -192,17 +234,37 @@ export function usePaginatedFeed<T extends { id: string }>({
 
       setError(null)
       markFetched()
-      setItems((current) => mergeUnique(current, result.items))
+      setItems((current) => {
+        const nextItems = mergeUnique(current, result.items)
+        if (cacheKey) {
+          void persistFeedSnapshot({
+            items: nextItems,
+            page: pageToLoad,
+            hasMore: result.hasMore,
+            pageSize: result.pageSize,
+          })
+        }
+        return nextItems
+      })
       setPage(pageToLoad)
       pageRef.current = pageToLoad
       setHasMore(result.hasMore)
       hasMoreRef.current = result.hasMore
 
+      if (result.items.length === 0 && result.hasMore) {
+        emptyAppendStreakRef.current += 1
+        if (emptyAppendStreakRef.current <= MAX_EMPTY_APPEND_STREAK) {
+          queueMicrotask(() => loadMoreRef.current())
+        }
+      } else {
+        emptyAppendStreakRef.current = 0
+      }
+
       if (result.hasMore) {
         schedulePrefetch(pageToLoad, generation)
       }
     },
-    [markFetched, schedulePrefetch],
+    [cacheKey, markFetched, persistFeedSnapshot, schedulePrefetch],
   )
 
   const loadPage = useCallback(
@@ -210,13 +272,19 @@ export function usePaginatedFeed<T extends { id: string }>({
       if (!enabled) return
       // Non-append loads always win (tab/filter change); append still respects in-flight.
       if (append && inFlightRef.current) return
+      // A silent refresh must not cancel an in-flight load-more (generation bump
+      // used to drop the next page and leave "Loading more…" stuck).
+      if (!append && silent && inFlightRef.current) return
 
-      const generation = append ? fetchGenerationRef.current : ++fetchGenerationRef.current
-      if (!append) {
+      const keepGeneration = append || (silent && hasItemsRef.current)
+      const generation = keepGeneration ? fetchGenerationRef.current : ++fetchGenerationRef.current
+      if (!append && !silent) {
         clearPrefetch()
       }
 
-      inFlightRef.current = true
+      if (!(silent && hasItemsRef.current)) {
+        inFlightRef.current = true
+      }
       if (append) {
         setIsLoadingMore(true)
       } else if (silent && hasItemsRef.current) {
@@ -255,11 +323,14 @@ export function usePaginatedFeed<T extends { id: string }>({
               : silentMerge
                 ? mergeUnique(result.items, current)
                 : result.items
-            if (!append && cacheKey) {
-              void persistFirstPage({
-                items: result.items,
-                page: 0,
-                hasMore: result.hasMore,
+            if (cacheKey) {
+              void persistFeedSnapshot({
+                items: nextItems,
+                page: silentMerge ? pageRef.current : pageToLoad,
+                hasMore: silentMerge
+                  ? hasMoreRef.current || result.hasMore
+                  : result.hasMore,
+                pageSize: result.pageSize,
               })
             }
             return nextItems
@@ -298,8 +369,10 @@ export function usePaginatedFeed<T extends { id: string }>({
         if (generation === fetchGenerationRef.current) {
           setIsLoading(false)
           setIsRefreshing(false)
-          setIsLoadingMore(false)
-          inFlightRef.current = false
+          if (!(silent && hasItemsRef.current && !append)) {
+            setIsLoadingMore(false)
+            inFlightRef.current = false
+          }
         }
       }
     },
@@ -309,7 +382,7 @@ export function usePaginatedFeed<T extends { id: string }>({
       enabled,
       fetchPage,
       markFetched,
-      persistFirstPage,
+      persistFeedSnapshot,
       schedulePrefetch,
     ],
   )
@@ -344,11 +417,18 @@ export function usePaginatedFeed<T extends { id: string }>({
         if (cancelled) return
         if (cached?.items?.length) {
           hasCached = true
+          const pageSize = cached.pageSize && cached.pageSize > 0 ? cached.pageSize : 12
+          const restoredPage = Math.max(
+            0,
+            Math.min(cached.page, Math.ceil(cached.items.length / pageSize) - 1),
+          )
           setItems(cached.items)
-          setPage(cached.page)
-          pageRef.current = cached.page
-          setHasMore(cached.hasMore)
-          hasMoreRef.current = cached.hasMore
+          setPage(restoredPage)
+          pageRef.current = restoredPage
+          // A full first page must keep paging even if an older cache wrote hasMore false.
+          const cachedHasMore = cached.hasMore || cached.items.length >= pageSize || restoredPage > 0
+          setHasMore(cachedHasMore)
+          hasMoreRef.current = cachedHasMore
           setIsLoading(false)
           // SSR loader data is already on screen. Mark it fresh so hydrate does
           // not stampede the same first-page queries Lighthouse just waited on.
@@ -358,7 +438,7 @@ export function usePaginatedFeed<T extends { id: string }>({
           if (initialDataSnapshot?.items?.length || isFeedFresh(cacheKey, FEED_FRESH_MS)) {
             // Fresh enough — skip another network round-trip on tab revisit.
             if (cached.hasMore) {
-              schedulePrefetch(cached.page, fetchGenerationRef.current)
+              schedulePrefetch(restoredPage, fetchGenerationRef.current)
             }
             return
           }
@@ -419,7 +499,12 @@ export function usePaginatedFeed<T extends { id: string }>({
   useAutoRefresh([cacheKey, ...(watchKeys ?? [])], silentRefresh)
 
   const loadMore = useCallback(() => {
-    if (!enabled || !hasMoreRef.current || isLoading || isLoadingMore || isRefreshing) {
+    // Keep paging while a background refresh is in flight — blocking loadMore
+    // on isRefreshing is what froze community infinite scroll at "Loading more…".
+    if (!enabled || !hasMoreRef.current || isLoadingMoreRef.current) {
+      return
+    }
+    if ((isLoadingRef.current || isRefreshingRef.current) && !hasItemsRef.current) {
       return
     }
     const now = Date.now()
@@ -474,15 +559,9 @@ export function usePaginatedFeed<T extends { id: string }>({
         setIsLoadingMore(false)
         inFlightRef.current = false
       })
-  }, [
-    applyAppendResult,
-    enabled,
-    isLoading,
-    isLoadingMore,
-    isRefreshing,
-    prefetchNext,
-    startPrefetch,
-  ])
+  }, [applyAppendResult, enabled, prefetchNext, startPrefetch])
+
+  loadMoreRef.current = loadMore
 
   const refresh = useCallback(() => {
     if (!enabled) return

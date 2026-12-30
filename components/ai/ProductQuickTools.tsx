@@ -5,6 +5,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { radius } from '~/config/tokens'
 import { aiProductLabel, type AiProduct } from '~/lib/ai'
@@ -58,7 +59,7 @@ export function ProductQuickTools({
   const body = (
     <YStack gap="$2" width="100%">
       <XStack alignItems="center" gap="$2">
-        <Icons.Sparkles size={15} color={ui.brand} />
+        <SherpaMark size={15} color={ui.brand} />
         <Text fontSize={14} fontWeight="700" color={ui.text}>
           {title}
         </Text>
@@ -86,7 +87,7 @@ export function ProductQuickTools({
             onPress={() => onTool(tool)}
           >
             <XStack alignItems="center" gap="$1.5">
-              {tool.prompt ? <Icons.Sparkles size={12} color={ui.brand} /> : <Icons.ArrowUpRight size={12} color={ui.brand} />}
+              {tool.prompt ? <SherpaMark size={12} color={ui.brand} /> : <Icons.ArrowUpRight size={12} color={ui.brand} />}
               <Text fontSize={13} fontWeight="700" color={ui.text} numberOfLines={1}>
                 {tool.label}
               </Text>

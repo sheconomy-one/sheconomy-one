@@ -7,6 +7,11 @@
 
 import { canManageShop, isAdminRole } from '~/lib/shop/shop.utils'
 import { supabase } from '~/lib/supabase'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+
+function bustShopReviews() {
+  invalidateCache(INVALIDATION_TOPICS.commerceReviews, INVALIDATION_TOPICS.commerceShops)
+}
 
 import {
   DEFAULT_VENDOR_SHOP_REVIEW_STATUSES,
@@ -477,6 +482,7 @@ export async function createShopReview(
     if (error) throw error
 
     scheduleShopRatingsRefresh(parsed.shop_id)
+    bustShopReviews()
 
     return ok(
       normalizeShopReviewRow(data as unknown as ShopReviewWithRelations),
@@ -531,6 +537,7 @@ export async function updateShopReview(
 
     if (error) throw error
 
+    bustShopReviews()
     return ok(
       normalizeShopReviewRow(data as unknown as ShopReviewWithRelations),
       SHOP_REVIEW_SUCCESS_MESSAGES.UPDATED,
@@ -581,6 +588,7 @@ export async function deleteShopReview(
     if (error) throw error
 
     scheduleShopRatingsRefresh(review.shop_id)
+    bustShopReviews()
 
     return ok(
       { review_id: data.id, shop_id: data.shop_id },

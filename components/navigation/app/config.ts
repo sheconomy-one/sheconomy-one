@@ -27,7 +27,6 @@ import {
   isCoWorkLivePath,
   isCommerceHomePath,
   isCommercePath,
-  isCommerceShopsPath,
   isCommunityPath,
   isManageShopPath,
   isCreateShopPath,
@@ -159,12 +158,6 @@ export function getCommerceMobileTabs({
   const sellerKnown = hasShops || shopsPending
 
   return [
-    {
-      href: commerceRoutes.shops,
-      label: 'Shops',
-      icon: Icons.Store,
-      match: (path) => isCommerceShopsPath(path),
-    },
     {
       href: sellerHref,
       label: sellerKnown ? 'Manage shop' : 'Create shop',

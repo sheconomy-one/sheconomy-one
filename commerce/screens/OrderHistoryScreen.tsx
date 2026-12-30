@@ -37,6 +37,8 @@ import { formatCurrency } from '~/lib/format'
 import { developerErrorText } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { commerceRoutes } from '~/lib/routes'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -210,6 +212,10 @@ export function OrderHistoryScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useAutoRefresh([INVALIDATION_TOPICS.commerceOrders], () => {
+    void load()
+  })
 
   return (
     <FullWidthLayout scroll onRefresh={load}>

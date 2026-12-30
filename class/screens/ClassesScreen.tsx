@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { ClassShell } from '~/class/components/ClassShell'
+import { useKeepAlivePathname } from '~/lib/navigation/keep-alive-route'
 import { EnrolledProgramsRevisitRail } from '~/class/components/EnrolledProgramsRevisitRail'
 import { ContinueLearningRail } from '~/class/components/ContinueLearningRail'
 import { SavedProgramsRail } from '~/class/components/SavedProgramsRail'
@@ -46,7 +47,7 @@ export function ClassesScreen({
   bootstrap?: ClassesBootstrapData | null
 }) {
   const ui = useAppUi()
-  const pathname = usePathname()
+  const pathname = useKeepAlivePathname(usePathname())
   const mediaTab = mediaTabFromPath(pathname)
 
   const [categories, setCategories] = useState<ProgramCategory[]>(bootstrap?.categories ?? [])

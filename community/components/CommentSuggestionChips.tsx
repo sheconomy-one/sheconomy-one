@@ -14,10 +14,10 @@ import {
   wishGifSearchQuery,
 } from '~/community/lib/comment-wish-gifs'
 import type { GifResult } from '~/community/lib/giphy'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { HorizontalScrollRow } from '~/components/layout/HorizontalScrollRow'
 import { useAppToast } from '~/components/ui/useAppToast'
 import {
-  Icons,
   Image,
   Spinner,
   Text,
@@ -277,7 +277,7 @@ export function CommentSuggestionChips({
           {drafting ? (
             <Spinner size="small" color={ui.brand} />
           ) : (
-            <Icons.Sparkles size={12} color={ui.brand} />
+            <SherpaMark size={12} color={ui.brand} />
           )}
           <Text fontSize={12} fontWeight="700" color={ui.brand}>
             {drafting ? 'SHERPA is writing…' : 'Write with SHERPA'}

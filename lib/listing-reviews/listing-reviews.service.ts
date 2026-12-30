@@ -7,6 +7,11 @@
 
 import { canManageShop, isAdminRole } from '~/lib/shop/shop.utils'
 import { supabase } from '~/lib/supabase'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+
+function bustListingReviews() {
+  invalidateCache(INVALIDATION_TOPICS.commerceReviews, INVALIDATION_TOPICS.commerceListings)
+}
 
 import {
   DEFAULT_VENDOR_REVIEW_STATUSES,
@@ -381,6 +386,7 @@ export async function createListingReview(
 
     if (error) throw error
 
+    bustListingReviews()
     return ok(data as unknown as ListingReviewWithRelations, LISTING_REVIEW_SUCCESS_MESSAGES.CREATED)
   } catch (error) {
     return fail(error)
@@ -431,6 +437,7 @@ export async function updateListingReview(
 
     if (error) throw error
 
+    bustListingReviews()
     return ok(data as unknown as ListingReviewWithRelations, LISTING_REVIEW_SUCCESS_MESSAGES.UPDATED)
   } catch (error) {
     return fail(error)
@@ -458,6 +465,7 @@ export async function deleteListingReview(
       throw new ListingReviewError(LISTING_REVIEW_ERROR_CODES.PENDING_ONLY)
     }
 
+    bustListingReviews()
     return ok(
       { reviewId: data.id, listingId: data.listing_id },
       LISTING_REVIEW_SUCCESS_MESSAGES.DELETED,
@@ -556,6 +564,7 @@ export async function createListingReviewReply(
 
     if (error) throw error
 
+    bustListingReviews()
     return ok(data as ListingReviewReply, LISTING_REVIEW_SUCCESS_MESSAGES.REPLY_CREATED)
   } catch (error) {
     return fail(error)
@@ -593,6 +602,7 @@ export async function updateListingReviewReply(
       throw new ListingReviewError(LISTING_REVIEW_ERROR_CODES.REPLY_NOT_FOUND)
     }
 
+    bustListingReviews()
     return ok(data as ListingReviewReply, LISTING_REVIEW_SUCCESS_MESSAGES.REPLY_UPDATED)
   } catch (error) {
     return fail(error)
@@ -619,6 +629,7 @@ export async function deleteListingReviewReply(
       throw new ListingReviewError(LISTING_REVIEW_ERROR_CODES.REPLY_NOT_FOUND)
     }
 
+    bustListingReviews()
     return ok({ replyId: data.id }, LISTING_REVIEW_SUCCESS_MESSAGES.REPLY_DELETED)
   } catch (error) {
     return fail(error)

@@ -24,8 +24,10 @@ import {
 } from '~/community/lib/profile-follows'
 import { fetchProfileDetails } from '~/community/lib/profile-details'
 import { importSocialProfileHints } from '~/features/auth/services/social-profile-hints'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { patchSessionProfile } from '~/lib/profile/profile-store'
 import { refreshProfiles } from '~/lib/profile/refresh'
+import { sessionProfilePatchFromRow } from '~/lib/profile/session-profile'
 import { blockedContentMessage, blockedImageMessage } from '~/lib/safety/content-screen'
 import { supabase } from '~/lib/supabase'
 import {
@@ -73,6 +75,21 @@ function toMessage(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === 'string') return error
   return 'Something went wrong.'
+}
+
+function publishSignedInProfile(
+  userId: string,
+  row?: Partial<Record<string, unknown>> | null,
+) {
+  if (row) patchSessionProfile(userId, sessionProfilePatchFromRow(row))
+  refreshProfiles()
+  invalidateCache(
+    INVALIDATION_TOPICS.communityProfileDetails,
+    INVALIDATION_TOPICS.communityPosts,
+    INVALIDATION_TOPICS.communityNetwork,
+    INVALIDATION_TOPICS.userActivity,
+    INVALIDATION_TOPICS.chatConversations,
+  )
 }
 
 const PROFILE_SUMMARY_SELECT =
@@ -197,7 +214,7 @@ export async function updateProfile(
     if (error) return fail<Profile>(error.message)
     if (data) {
       setCache(profileCache, userId, data)
-      refreshProfiles()
+      publishSignedInProfile(userId, data)
     }
     return ok(data)
   } catch (error) {
@@ -237,7 +254,7 @@ export async function upsertProfile(
     if (error) return fail<Profile>(error.message)
     if (data) {
       setCache(profileCache, userId, data)
-      refreshProfiles()
+      publishSignedInProfile(userId, data)
     }
     return ok(data)
   } catch (error) {
@@ -296,8 +313,7 @@ export async function uploadImage(
     if (!saved) return fail('Could not save photo to your profile. Please try again.')
 
     clearProfileCache(userId)
-    patchSessionProfile(userId, isCover ? { cover_url: publicUrl } : { avatar_url: publicUrl })
-    refreshProfiles()
+    publishSignedInProfile(userId, isCover ? { cover_url: publicUrl } : { avatar_url: publicUrl })
 
     return ok({
       avatar_url: isCover ? null : publicUrl,
@@ -588,7 +604,8 @@ export async function updateVerificationStatus(
 
     if (error) return fail<Profile>(error.message)
     clearProfileCache(userId)
-    refreshProfiles()
+    if (data) publishSignedInProfile(userId, data)
+    else refreshProfiles()
     return ok(data)
   } catch (error) {
     return fail<Profile>(toMessage(error))
@@ -715,7 +732,7 @@ export async function softDeleteProfile(
 
     if (error) return fail<Profile>(error.message)
     clearProfileCache(userId)
-    refreshProfiles()
+    publishSignedInProfile(userId, data)
     return ok(data)
   } catch (error) {
     return fail<Profile>(toMessage(error))
@@ -734,7 +751,7 @@ export async function cancelProfileDeletion(userId: string): Promise<ServiceResp
 
     if (error) return fail<Profile>(error.message)
     clearProfileCache(userId)
-    refreshProfiles()
+    publishSignedInProfile(userId, data)
     return ok(data)
   } catch (error) {
     return fail<Profile>(toMessage(error))
@@ -759,6 +776,7 @@ export async function blockUser(
         `and(sender_id.eq.${currentUserId},receiver_id.eq.${targetUserId}),and(sender_id.eq.${targetUserId},receiver_id.eq.${currentUserId})`,
       )
 
+    invalidateCache(INVALIDATION_TOPICS.communityNetwork, INVALIDATION_TOPICS.chatConversations)
     return ok(null)
   } catch (error) {
     return fail(toMessage(error))

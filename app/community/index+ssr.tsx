@@ -1,7 +1,4 @@
-import { lazyRouteScreen } from '~/components/navigation/LazyRouteScreen'
-
-export default lazyRouteScreen(() =>
-  import('~/community/screens/CommunityFeedScreen').then((module) => ({
-    default: module.CommunityFeedScreen,
-  })),
-)
+/** KeepAlive owns the feed so commerce ↔ community switches do not remount it. */
+export default function CommunityIndexRoute() {
+  return null
+}

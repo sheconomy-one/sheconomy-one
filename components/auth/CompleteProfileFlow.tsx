@@ -19,6 +19,7 @@ import {
 } from '~/components/ui/chrome'
 import { OtpCodeInput } from '~/features/auth/components/OtpCodeInput'
 import { toUserFacingError } from '~/lib/errors/user-facing'
+import { refreshProfiles } from '~/lib/profile/refresh'
 import {
   isContactProfileSuggestSupported,
   suggestProfileFromContacts,
@@ -331,6 +332,7 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
       .from('profiles')
       .update({ phone: e164, phone_verified: true } as never)
       .eq('id', user!.id)
+    refreshProfiles()
     await bumpCompletion()
     setBusy(false)
     toast.show('Mobile verified', { tone: 'success' })

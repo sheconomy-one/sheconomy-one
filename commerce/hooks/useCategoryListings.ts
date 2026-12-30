@@ -11,6 +11,7 @@ import {
 } from '~/lib/supabase/commerce'
 
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 
 type UseCategoryListingsOptions = {
   categoryId?: string
@@ -63,5 +64,6 @@ export function useCategoryListings({
     enabled: enabled && !!categoryId,
     cacheKey,
     initialData,
+    watchKeys: [INVALIDATION_TOPICS.commerceListings, 'feed:category'],
   })
 }

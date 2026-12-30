@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { MEDIA_CDN_HOST } from '~/lib/media/cdn-url'
-import { snapDisplayWidth } from '~/lib/media/display-image-url'
+import { LEGACY_COMMUNITY_S3_HOST, snapDisplayWidth } from '~/lib/media/display-image-url'
 
 type JimpModule = typeof import('jimp')
 
@@ -136,7 +136,9 @@ function isAllowedSource(source: string): URL | null {
   try {
     const parsed = new URL(source)
     if (parsed.protocol !== 'https:') return null
-    if (parsed.hostname !== MEDIA_CDN_HOST) return null
+    if (parsed.hostname !== MEDIA_CDN_HOST && parsed.hostname !== LEGACY_COMMUNITY_S3_HOST) {
+      return null
+    }
     return parsed
   } catch {
     return null

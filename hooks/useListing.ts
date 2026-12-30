@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { DeliveryProfile } from '~/commerce/lib/listing-fulfillment'
 import {
@@ -10,6 +10,8 @@ import {
   type ListingRow,
 } from '~/commerce/lib/listing-loader'
 import { listingSlugMatches } from '~/commerce/lib/seo-urls'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 export type { ListingDetail, ListingImage, ListingShop, ListingRow } from '~/commerce/lib/listing-loader'
 
@@ -45,6 +47,38 @@ export function useListing(
   const [error, setError] = useState<string | null>(
     matchedInitial ? (initial?.error ?? null) : null,
   )
+  const listingState = useRef<ListingRow | null>(null)
+  listingState.current = listing
+  const requestGen = useRef(0)
+
+  const load = useCallback(
+    async (silent = false) => {
+      if (!listingRef) {
+        setListing(null)
+        setIsLoading(false)
+        setError(null)
+        return
+      }
+      const gen = ++requestGen.current
+      if (!silent || !listingState.current) setIsLoading(true)
+      if (!silent) setError(null)
+      try {
+        const result = await fetchListingDetail(listingRef)
+        if (requestGen.current !== gen) return
+        setListing(result.data)
+        setError(result.error)
+      } catch {
+        if (requestGen.current !== gen) return
+        if (!listingState.current) {
+          setListing(null)
+          setError('This listing could not be loaded.')
+        }
+      } finally {
+        if (requestGen.current === gen) setIsLoading(false)
+      }
+    },
+    [listingRef],
+  )
 
   useEffect(() => {
     if (!listingRef) {
@@ -71,30 +105,18 @@ export function useListing(
     }
 
     let cancelled = false
-
-    async function load() {
-      setIsLoading(true)
-      setError(null)
-      try {
-        const result = await fetchListingDetail(listingRef!)
-        if (cancelled) return
-        setListing(result.data)
-        setError(result.error)
-      } catch {
-        if (cancelled) return
-        setListing(null)
-        setError('This listing could not be loaded.')
-      } finally {
-        if (!cancelled) setIsLoading(false)
-      }
-    }
-
-    void load()
-
+    void load().then(() => {
+      if (cancelled) return
+    })
     return () => {
       cancelled = true
+      requestGen.current += 1
     }
-  }, [listingRef, matchedInitial, initial?.data, initial?.error, awaitingInitial])
+  }, [load, listingRef, matchedInitial, initial?.data, initial?.error, awaitingInitial])
+
+  useAutoRefresh(listingRef ? [INVALIDATION_TOPICS.commerceListings] : null, () => {
+    void load(true)
+  })
 
   // Shipping rails are optional for first paint — fill in without blocking the spinner.
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import {
   fetchCommunityFeedPage,
   type CommunityPost,
@@ -31,5 +32,6 @@ export function useCommunityFeed(
     enabled,
     cacheKey: communityCacheKey(sort, feed),
     initialData: initialData && !initialData.error ? initialData : undefined,
+    watchKeys: [INVALIDATION_TOPICS.communityPosts],
   })
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
@@ -79,6 +79,8 @@ import { updateProfileImages, updateProfileAbout, type AboutInput } from '~/comm
 import { readPickedImageBytes, type PickedImage } from '~/lib/media/pick-image'
 import { cropIfNeeded, pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { patchSessionProfile } from '~/lib/profile/profile-store'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { commerceRoutes, communityRoutes, vendorRoutes } from '~/lib/routes'
 import { getProfileShareUrl } from '~/lib/share'
 import { supabase } from '~/lib/supabase/client'
@@ -123,7 +125,7 @@ export function ProfileView({
   const [savingCreatorMode, setSavingCreatorMode] = useState(false)
   const toast = useAppToast()
 
-  useEffect(() => {
+  const loadJobPreferences = useCallback(() => {
     let active = true
     void supabase
       .from('profiles')
@@ -141,6 +143,15 @@ export function ProfileView({
       active = false
     }
   }, [profile.id])
+
+  useEffect(() => loadJobPreferences(), [loadJobPreferences])
+
+  useAutoRefresh(
+    profile.id ? [INVALIDATION_TOPICS.communityProfileDetails] : null,
+    () => {
+      loadJobPreferences()
+    },
+  )
 
   useEffect(() => {
     if (!isOwnProfile) {
@@ -824,6 +835,7 @@ function ProfileHero({
           onSaved={() => {
             toast.show('Profile updated', { tone: 'success' })
             setEditIntroOpen(false)
+            void refresh(true)
           }}
         />
       ) : null}

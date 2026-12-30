@@ -106,8 +106,19 @@ export function useInfiniteScroll(
     )
 
     observer.observe(node)
-    return () => observer.disconnect()
-  }, [enabled, rootMargin, trigger, webNode])
+    const resize =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (isNearScrollViewport(node, marginPx)) trigger()
+          })
+        : null
+    resize?.observe(node)
+    if (root) resize?.observe(root)
+    return () => {
+      observer.disconnect()
+      resize?.disconnect()
+    }
+  }, [enabled, marginPx, rootMargin, trigger, webNode])
 
   // Native (+ web): scroll ticks + interval so already-visible sentinels keep
   // loading until they leave the viewport / hasMore ends.

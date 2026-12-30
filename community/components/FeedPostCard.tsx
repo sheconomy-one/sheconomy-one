@@ -119,6 +119,8 @@ type FeedPostCardProps = {
   sponsoredCallToAction?: SponsoredCallToAction
   sponsoredMatchReason?: string
   sponsoredPreview?: boolean
+  /** First visible feed cards — eager media so photos paint like listing tiles. */
+  mediaPriority?: boolean
 }
 
 const sponsoredCtaLabels: Record<SponsoredCallToAction, string> = {
@@ -142,6 +144,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   sponsoredCallToAction = 'none',
   sponsoredMatchReason,
   sponsoredPreview = false,
+  mediaPriority = false,
 }: FeedPostCardProps) {
   const communityUi = useCommunityUi()
   const { user } = useSupabase()
@@ -585,7 +588,7 @@ export const FeedPostCard = memo(function FeedPostCard({
             <PostEventCard post={post} onRequireAuth={requireAuth} />
           ) : null}
           {!isArticle && mediaItems.length > 0 ? (
-            <PostMedia items={mediaItems} onPress={openMedia} />
+            <PostMedia items={mediaItems} onPress={openMedia} priority={mediaPriority} />
           ) : null}
           {resolvedLink && mediaItems.length === 0 && !isArticle ? (
             <PostLinkPreviewCard preview={resolvedLink} />
@@ -787,9 +790,11 @@ function ReactionIcons({
 function PostMedia({
   items,
   onPress,
+  priority = false,
 }: {
   items: PostMediaItem[]
   onPress?: (index?: number) => void
+  priority?: boolean
 }) {
   const communityUi = useCommunityUi()
   const { width: windowWidth } = useStableWindowDimensions()
@@ -834,6 +839,7 @@ function PostMedia({
           responsive={false}
           posterUrl={companionImage}
           autoplayInView={false}
+          priority={priority}
         />
       </YStack>
     )
@@ -845,6 +851,7 @@ function PostMedia({
       height={frameHeight}
       fit="contain"
       onPressImage={onPress && !hasVideo ? (index) => onPress(index) : undefined}
+      priority={priority}
     />
   )
 }

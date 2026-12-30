@@ -11,6 +11,8 @@ import {
   YStack,
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import {
@@ -39,8 +41,8 @@ export function VendorListingsSectionsTab({
   const [description, setDescription] = useState('')
   const [listingDrafts, setListingDrafts] = useState<Record<string, string>>({})
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       setSections(await fetchVendorShopSections(shopId))
     } catch {
@@ -53,6 +55,10 @@ export function VendorListingsSectionsTab({
   useEffect(() => {
     void load()
   }, [load])
+
+  useAutoRefresh([INVALIDATION_TOPICS.commerceListings], () => {
+    void load(true)
+  })
 
   function parseListingIds(raw: string) {
     return [

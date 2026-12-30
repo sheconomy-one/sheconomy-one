@@ -26,6 +26,7 @@ type PostMediaCarouselProps = {
   /** Tapping a slide (fires with the tapped index). */
   onPressImage?: (index: number) => void
   rounded?: boolean
+  priority?: boolean
 }
 
 function toItems(items: PostMediaItem[] | undefined, urls: string[] | undefined): PostMediaItem[] {
@@ -44,6 +45,7 @@ export function PostMediaCarousel({
   fit = 'contain',
   onPressImage,
   rounded = true,
+  priority = false,
 }: PostMediaCarouselProps) {
   const communityUi = useCommunityUi()
   const slides = toItems(items, urls)
@@ -116,6 +118,7 @@ export function PostMediaCarousel({
                 fit={fit}
                 posterUrl={slides.find((slide) => slide.kind === 'image')?.url ?? null}
                 autoplayInView={false}
+                priority={priority && i === 0}
               />
             ) : null}
           </YStack>

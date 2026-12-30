@@ -1,6 +1,6 @@
 import { useParams, useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { ClassShell } from '~/class/components/ClassShell'
 import { ProgramCard } from '~/class/components/ProgramCard'
@@ -23,6 +23,8 @@ import { useStableMedia } from '~/hooks/useStableMedia'
 import { classRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { toUserFacingError } from '~/lib/errors/user-facing'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 export function PlaylistDetailScreen() {
   const ui = useAppUi()
@@ -36,32 +38,38 @@ export function PlaylistDetailScreen() {
   const [error, setError] = useState<string | null>(null)
   const cardWidth = media.gtLg ? 280 : media.gtSm ? 220 : 168
 
-  useEffect(() => {
-    if (!playlistId) {
-      setData(null)
-      setError('Playlist not found')
-      setLoading(false)
-      return
-    }
-    let active = true
-    setLoading(true)
-    void fetchPlaylistWithPrograms(playlistId)
-      .then(({ result, error: fetchError }) => {
-        if (!active) return
+  const load = useCallback(
+    async (silent = false) => {
+      if (!playlistId) {
+        setData(null)
+        setError('Playlist not found')
+        setLoading(false)
+        return
+      }
+      if (!silent) setLoading(true)
+      try {
+        const { result, error: fetchError } = await fetchPlaylistWithPrograms(playlistId)
         setData(result)
         setError(fetchError ? toUserFacingError(fetchError, 'This playlist could not be loaded.') : null)
+      } catch {
+        if (!silent) {
+          setData(null)
+          setError('Could not load this playlist')
+        }
+      } finally {
         setLoading(false)
-      })
-      .catch(() => {
-        if (!active) return
-        setData(null)
-        setError('Could not load this playlist')
-        setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [playlistId])
+      }
+    },
+    [playlistId],
+  )
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useAutoRefresh(playlistId ? [INVALIDATION_TOPICS.classPlaylists] : null, () => {
+    void load(true)
+  })
 
   if (loading) {
     return (

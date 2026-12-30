@@ -16,17 +16,14 @@ export function WarmTopTabRoutes() {
       warmAllProductTabRoutes()
     }
 
-    if (Platform.OS === 'web') {
-      warm()
-      return () => {
-        cancelled = true
-      }
-    }
-
-    const handle = InteractionManager.runAfterInteractions(warm)
+    // Warm immediately on every platform so the next tab tap is not waiting
+    // on InteractionManager or a first-hover prefetch.
+    warm()
+    const handle =
+      Platform.OS === 'web' ? null : InteractionManager.runAfterInteractions(warm)
     return () => {
       cancelled = true
-      handle.cancel?.()
+      handle?.cancel?.()
     }
   }, [])
 
