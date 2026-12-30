@@ -13,6 +13,7 @@
  *  - No console/logger noise; strict typing throughout.
  */
 
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase'
 import { USER_ROLES } from '~/lib/profile/profile.type'
 
@@ -277,6 +278,7 @@ export async function updateOrderItemStatus(
       await logOrderStatusChange(access.orderId, access.itemStatus as OrderStatus, newStatus, id, note)
     }
 
+    invalidateCache(INVALIDATION_TOPICS.commerceOrders)
     return ok(data as unknown as VendorOrderItem)
   } catch (error) {
     return fail(error)
@@ -329,6 +331,7 @@ export async function bulkUpdateOrderItemStatus(
       orderIds.map((orderId) => logOrderStatusChange(orderId, null, newStatus, id, note)),
     )
 
+    invalidateCache(INVALIDATION_TOPICS.commerceOrders)
     return ok(data as unknown as VendorOrderItem[])
   } catch (error) {
     return fail(error)
@@ -377,6 +380,7 @@ export async function updateVendorOrderItem(
     if (error) return fail(error)
 
     const [item] = transformVendorOrderItems([data as unknown as VendorOrderItem])
+    invalidateCache(INVALIDATION_TOPICS.commerceOrders)
     return ok(item)
   } catch (error) {
     return fail(error)

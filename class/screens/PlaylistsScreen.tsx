@@ -24,6 +24,8 @@ import {
 } from '~/components/ui/chrome'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAuth } from '~/hooks/useAuth'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { classRoutes, isClassAudioPath } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -42,13 +44,13 @@ export function PlaylistsScreen() {
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!isAuthenticated) {
       setPlaylists([])
       setLoading(false)
       return
     }
-    setLoading(true)
+    if (!silent) setLoading(true)
     setError(null)
     try {
       const result = await fetchMyPlaylists()
@@ -65,6 +67,10 @@ export function PlaylistsScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useAutoRefresh(isAuthenticated ? [INVALIDATION_TOPICS.classPlaylists] : null, () => {
+    void load(true)
+  })
 
   async function handleCreate() {
     setCreating(true)

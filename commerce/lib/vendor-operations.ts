@@ -265,6 +265,7 @@ export async function bulkUpdateVendorListings(input: {
     p_stock_delta: input.stockDelta ?? null,
     p_category: input.category ?? null,
   } as never)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.commerceListings)
   return { count: Number(data ?? 0), error: error?.message ?? null }
 }
 

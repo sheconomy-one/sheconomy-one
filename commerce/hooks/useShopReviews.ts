@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   fetchShopReviews,
@@ -6,6 +6,8 @@ import {
   type PublicReview,
   type ReviewSummary,
 } from '~/commerce/lib/reviews'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 export function useShopReviews(
   shopId?: string,
@@ -17,41 +19,45 @@ export function useShopReviews(
   const [computed, setComputed] = useState<ReviewSummary | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const hasReviewsRef = useRef(false)
+  hasReviewsRef.current = reviews.length > 0
+
+  const load = useCallback(
+    (silent = false) => {
+      if (!shopId || !enabled) {
+        if (!shopId) {
+          setReviews([])
+          setComputed(null)
+        }
+        setIsLoading(false)
+        return Promise.resolve()
+      }
+      if (!silent || !hasReviewsRef.current) setIsLoading(true)
+      setError(null)
+      return fetchShopReviews(shopId)
+        .then((result) => {
+          setReviews(result.reviews)
+          setComputed(result.summary)
+          setError(result.error)
+          setIsLoading(false)
+        })
+        .catch(() => {
+          setReviews([])
+          setComputed(null)
+          setError('Could not load reviews')
+          setIsLoading(false)
+        })
+    },
+    [enabled, shopId],
+  )
 
   useEffect(() => {
-    if (!shopId || !enabled) {
-      if (!shopId) {
-        setReviews([])
-        setComputed(null)
-      }
-      setIsLoading(false)
-      return
-    }
+    void load()
+  }, [load])
 
-    let active = true
-    setIsLoading(true)
-    setError(null)
-
-    fetchShopReviews(shopId)
-      .then((result) => {
-        if (!active) return
-        setReviews(result.reviews)
-        setComputed(result.summary)
-        setError(result.error)
-        setIsLoading(false)
-      })
-      .catch(() => {
-        if (!active) return
-        setReviews([])
-        setComputed(null)
-        setError('Could not load reviews')
-        setIsLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [enabled, shopId])
+  useAutoRefresh(shopId && enabled ? [INVALIDATION_TOPICS.commerceReviews] : null, () => {
+    void load(true)
+  })
 
   const summary = useMemo(() => {
     if (!computed) {

@@ -17,6 +17,9 @@ import { buildAbsoluteUrl } from '~/lib/platform/url'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
 import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
 import { readSsrCache, writeSsrMemoryCache } from '~/lib/ssr/ssr-memory-cache'
+import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
+import { writeAppCache } from '~/lib/cache/app-cache'
+import { currentPathSegmentAfter, peekRouteCache } from '~/lib/cache/route-cache'
 import { supabase } from '~/lib/supabase'
 import type { Json, Tables } from '~/lib/supabase'
 
@@ -276,7 +279,27 @@ async function fetchListingCore(filter: {
     return { data: null, error: 'Listing not found' }
   }
 
-  return { data: withDisplayCase(data as unknown as ListingRow), error: null }
+  const result = { data: withDisplayCase(data as unknown as ListingRow), error: null }
+  persistListingLoaderCache(filter.value, result)
+  return result
+}
+
+function persistListingLoaderCache(requestRef: string, result: ListingLoaderResult) {
+  if (!result.data) return
+  void writeAppCache(CACHE_KEYS.listing(requestRef), result)
+  if (result.data.slug && result.data.slug !== requestRef) {
+    void writeAppCache(CACHE_KEYS.listing(result.data.slug), result)
+  }
+  if (result.data.id && result.data.id !== requestRef) {
+    void writeAppCache(CACHE_KEYS.listing(result.data.id), result)
+  }
+}
+
+export function peekListingLoaderCache(slug?: string | null): ListingLoaderResult | null {
+  const key = slug ?? currentPathSegmentAfter('listing')
+  if (!key) return null
+  const cached = peekRouteCache<ListingLoaderResult>(CACHE_KEYS.listing(key))
+  return cached?.data ? cached : null
 }
 
 function withDisplayCase(listing: ListingRow): ListingRow {

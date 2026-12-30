@@ -6,6 +6,8 @@ import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase'
 import type { Tables } from '~/lib/supabase'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 
 export type VendorShop = Pick<
   Tables<'shops'>,
@@ -109,6 +111,10 @@ export function useVendorShops() {
     void loadShops()
   }, [authLoading, loadShops])
 
+  useAutoRefresh(userId ? INVALIDATION_TOPICS.commerceShops : null, () => {
+    void loadShops()
+  })
+
   const updateShop = useCallback(
     async (
       shopId: string,
@@ -136,6 +142,8 @@ export function useVendorShops() {
       if (data) {
         const mapped = mapVendorShop(data as VendorShopRow)
         setShops((current) => current.map((shop) => (shop.id === shopId ? mapped : shop)))
+        const { invalidateCache } = await import('~/lib/cache/invalidation')
+        invalidateCache(INVALIDATION_TOPICS.commerceShops)
         return { data: mapped, error: null }
       }
 

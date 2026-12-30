@@ -16,6 +16,7 @@ import {
 } from '~/commerce/lib/customer-order-lifecycle'
 import { normalizeListingImageUrl } from '~/commerce/lib/listing-images'
 import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import {
   fetchRefundsForOrderItems,
   type CustomerRefundRow,
@@ -504,6 +505,7 @@ export async function cancelCustomerOrder(orderId: string): Promise<{
     return { success: false, error: 'Could not cancel this order' }
   }
 
+  invalidateCache(INVALIDATION_TOPICS.commerceOrders)
   return { success: true, error: null }
 }
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { CommunityShell } from '~/community/components/CommunityShell'
 import { CommunityWidget } from '~/community/components/CommunityWidget'
@@ -22,6 +22,8 @@ import {
   useDismissedNetworkSuggestions,
 } from '~/community/lib/dismissed-suggestions'
 import { useNetwork } from '~/community/hooks/useNetwork'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
+import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { useUserList } from '~/community/hooks/useUserList'
 import { LoadMoreEnd, LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { ScreenSearchField } from '~/components/search'
@@ -648,24 +650,25 @@ function IntroductionInbox({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-    void fetchIntroductionInbox(userId)
-      .then((result) => {
-        if (!active) return
-        setItems(result.items)
-        setLoading(false)
-      })
-      .catch(() => {
-        if (!active) return
-        setItems([])
-        setLoading(false)
-      })
-    return () => {
-      active = false
+  const loadInbox = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const result = await fetchIntroductionInbox(userId)
+      setItems(result.items)
+    } catch {
+      if (!silent) setItems([])
+    } finally {
+      setLoading(false)
     }
   }, [userId])
+
+  useEffect(() => {
+    void loadInbox()
+  }, [loadInbox])
+
+  useAutoRefresh([INVALIDATION_TOPICS.communityNetwork], () => {
+    void loadInbox(true)
+  })
 
   async function respond(id: string, status: 'accepted' | 'declined') {
     setBusyId(id)

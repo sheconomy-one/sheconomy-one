@@ -10,6 +10,7 @@ import {
 } from '~/lib/supabase/commerce'
 
 import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
+import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 
 type UseListingFeedOptions = {
   kind: ListingFeedKind
@@ -43,5 +44,6 @@ export function useListingFeed({
     cacheKey,
     prefetchNext,
     initialData: initialData && !initialData.error ? initialData : undefined,
+    watchKeys: [INVALIDATION_TOPICS.commerceListings, 'feed:listings'],
   })
 }

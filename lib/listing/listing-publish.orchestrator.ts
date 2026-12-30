@@ -21,6 +21,7 @@
  * Logging from the legacy service is intentionally NOT migrated.
  */
 
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase'
 
 import { resolveUserId, verifyShopManageAccess } from '~/lib/listing/listing.access'
@@ -830,6 +831,15 @@ export const listingPublishOrchestrator = {
 function completePublication(publishResult: PublishResult): PublishResult {
   publishResult.success = true
   publishResult.steps_completed.push(PUBLISH_STEPS.COMPLETED)
+  invalidateCache(
+    'feed:categories',
+    'feed:shops',
+    'feed:listings',
+    'feed:category',
+    'route:shops-browse',
+    'route:home',
+    INVALIDATION_TOPICS.commerceListings,
+  )
   return publishResult
 }
 

@@ -1,3 +1,4 @@
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui/chrome'
 import { AI_NAME } from '~/config/brand'
 import { AdaptiveTypeaheadPanel } from '~/components/search/AdaptiveTypeaheadPanel'
@@ -79,7 +80,7 @@ export function SearchSuggestPanel({
             alignItems="center"
             justifyContent="center"
           >
-            <Icons.Sparkles size={15} color={ui.brand} />
+            <SherpaMark size={15} color={ui.brand} />
           </YStack>
           <YStack flex={1} minWidth={0} gap={2}>
             <Text fontSize={14} fontWeight="600" color={ui.text} numberOfLines={1}>

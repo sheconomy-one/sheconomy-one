@@ -11,6 +11,7 @@ import { InteractionMount } from '~/components/InteractionMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
 import { WebCacheBoot } from '~/components/navigation/WebCacheBoot'
 import { AppShell } from '~/components/navigation/app/AppShell'
+import { ProductTabKeepAlive } from '~/components/navigation/ProductTabKeepAlive'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
 import config from '~/config/tamagui.config'
@@ -56,7 +57,9 @@ export default function Layout() {
   const routes = (
     <>
       {Platform.OS !== 'web' ? <LoadProgressBar /> : null}
-      <Slot />
+      <ProductTabKeepAlive>
+        <Slot />
+      </ProductTabKeepAlive>
     </>
   )
 

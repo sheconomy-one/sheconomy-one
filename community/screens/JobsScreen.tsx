@@ -173,31 +173,32 @@ export function JobsScreen() {
     void load(0, false, true)
   })
 
-  useEffect(() => {
+  const loadSavedAndApplications = useCallback(async () => {
     if (!user?.id) {
       setSavedJobs([])
       setMyApplications([])
       return
     }
-    let active = true
-    void fetchSavedJobs(user.id)
-      .then((result) => {
-        if (active) setSavedJobs(result.items)
-      })
-      .catch(() => {
-        if (active) setSavedJobs([])
-      })
-    void fetchMyJobApplications(user.id)
-      .then((result) => {
-        if (active) setMyApplications(result.items)
-      })
-      .catch(() => {
-        if (active) setMyApplications([])
-      })
-    return () => {
-      active = false
+    try {
+      const [saved, applications] = await Promise.all([
+        fetchSavedJobs(user.id),
+        fetchMyJobApplications(user.id),
+      ])
+      setSavedJobs(saved.items)
+      setMyApplications(applications.items)
+    } catch {
+      setSavedJobs([])
+      setMyApplications([])
     }
   }, [user?.id])
+
+  useEffect(() => {
+    void loadSavedAndApplications()
+  }, [loadSavedAndApplications])
+
+  useAutoRefresh(user?.id ? [INVALIDATION_TOPICS.communityJobs] : null, () => {
+    void loadSavedAndApplications()
+  })
 
   const companyOptions = useMemo<FilterOption[]>(() => {
     const names = Array.from(new Set(items.map((job) => job.company_name).filter(Boolean)))

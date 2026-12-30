@@ -159,7 +159,7 @@ export function ShopScreen(
     }, [shop]),
   )
 
-  if (isLoading) {
+  if (isLoading && !shop) {
     return (
       <FullWidthLayout scroll>
         <YStack gap="$4" width="100%" paddingBottom="$6">

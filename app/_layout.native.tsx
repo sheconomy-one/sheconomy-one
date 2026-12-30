@@ -21,6 +21,7 @@ import { AppToasts } from '~/components/ui/Toast'
 import { useInstantMeetingSession } from '~/co-work/lib/instant-meeting-session'
 import { isCoWorkMeetingRoomPath } from '~/lib/routes'
 import { AppShell } from '~/components/navigation/app/AppShell'
+import { ProductTabKeepAlive } from '~/components/navigation/ProductTabKeepAlive'
 import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
 import { CartProvider } from '~/commerce/hooks/useCart'
 import { FavoritesProvider } from '~/commerce/hooks/useFavorites'
@@ -135,7 +136,9 @@ export default function NativeLayout() {
         <SafeAreaProvider>
           <LoadProgressBar />
           <AppProviders>
-            <Slot />
+            <ProductTabKeepAlive>
+              <Slot />
+            </ProductTabKeepAlive>
           </AppProviders>
         </SafeAreaProvider>
       </AppErrorBoundary>

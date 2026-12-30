@@ -1,6 +1,7 @@
-import { useLoader, useLocalSearchParams, useParams, usePathname } from 'one'
+import { useLocalSearchParams, useParams, usePathname } from 'one'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
+import { SpaLoaderScreen } from '~/components/navigation/SpaLoaderScreen'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { BlogDetailScreen } from '~/blog/screens/BlogDetailScreen'
 import { blogPostSeoLoader } from '~/lib/seo/entity-seo-loaders'
@@ -37,13 +38,18 @@ export async function loader(props: Parameters<typeof blogPostSeoLoader>[0]) {
   return blogPostSeoLoader(props)
 }
 
-export default function BlogPostPage() {
-  const data = useLoader(loader)
+function BlogPostBody({ data }: { data: Awaited<ReturnType<typeof loader>> | null }) {
   usePageSeo(data?.seo ?? null)
   const slug = useBlogSlug()
   return (
     <AppErrorBoundary scope="BlogDetail">
       <BlogDetailScreen slug={slug} />
     </AppErrorBoundary>
+  )
+}
+
+export default function BlogPostPage() {
+  return (
+    <SpaLoaderScreen loader={loader}>{(data) => <BlogPostBody data={data} />}</SpaLoaderScreen>
   )
 }

@@ -1,7 +1,6 @@
-import { useLoader } from 'one'
-
 import { blogListLoader } from '~/blog/lib/blog-list-loader'
 import { BlogListScreen } from '~/blog/screens/BlogListScreen'
+import { SpaLoaderScreen } from '~/components/navigation/SpaLoaderScreen'
 
 export async function loader() {
   return blogListLoader()
@@ -9,6 +8,9 @@ export async function loader() {
 
 /** Legacy `/blogs` URL from sheconomy_web. */
 export default function BlogsAliasPage() {
-  const bootstrap = useLoader(loader)
-  return <BlogListScreen bootstrap={bootstrap} />
+  return (
+    <SpaLoaderScreen loader={loader}>
+      {(bootstrap) => <BlogListScreen bootstrap={bootstrap} />}
+    </SpaLoaderScreen>
+  )
 }

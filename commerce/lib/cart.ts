@@ -4,6 +4,7 @@ import { fetchAddToCart, fetchGetOrCreateCart } from '~/commerce/lib/cart-rpc-fe
 import { supabase } from '~/lib/supabase/client'
 import type { Json, Tables } from '~/lib/supabase'
 import { splitCartItems } from '~/commerce/lib/cart-shelf'
+import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 
 const CART_SESSION_KEY = 'sheconomy:cart-session'
 const GUEST_CART_ID_KEY = 'sheconomy:guest-cart-id'
@@ -235,6 +236,7 @@ export async function addListingToCart(options: {
     quantity: options.quantity ?? 1,
     variantId: options.variantId ?? null,
   })
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { item: data, error: null }
 }
 
@@ -249,6 +251,7 @@ export async function addBundleToCart(options: {
     p_quantity: options.quantity ?? 1,
   })
   if (error) return { item: null, error: error.message }
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { item: data as CartItemRow, error: null }
 }
 
@@ -320,6 +323,7 @@ export async function updateCartItemQuantity(
   }
 
   await supabase.rpc('update_cart_totals', { p_cart_id: cartId })
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { error: null }
 }
 
@@ -338,6 +342,7 @@ export async function removeCartItem(
   }
 
   await supabase.rpc('update_cart_totals', { p_cart_id: cartId })
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { error: null }
 }
 
@@ -360,6 +365,7 @@ export async function setCartItemSavedForLater(
   }
 
   await supabase.rpc('update_cart_totals', { p_cart_id: cartId })
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { error: null }
 }
 
@@ -385,6 +391,7 @@ export async function clearCartItems(cartId: string): Promise<{ error: string | 
   }
   await removeCartDiscount(cartId)
   await supabase.rpc('update_cart_totals', { p_cart_id: cartId })
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { error: null }
 }
 
@@ -404,6 +411,7 @@ export async function applyCartDiscount(options: {
     return { cart: null, error: error.message }
   }
 
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { cart: data, error: null }
 }
 
@@ -418,6 +426,7 @@ export async function removeCartDiscount(
     return { cart: null, error: error.message }
   }
 
+  invalidateCache(INVALIDATION_TOPICS.commerceCart)
   return { cart: data, error: null }
 }
 

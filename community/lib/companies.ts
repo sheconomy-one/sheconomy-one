@@ -417,6 +417,7 @@ export async function followCompany(
         })
       },
     )
+    invalidateCache(INVALIDATION_TOPICS.communityCompanies)
   }
   return { error: error?.message ?? null }
 }
@@ -440,6 +441,7 @@ export async function unfollowCompany(
         })
       },
     )
+    invalidateCache(INVALIDATION_TOPICS.communityCompanies)
   }
   return { error: error?.message ?? null }
 }
@@ -526,5 +528,6 @@ export async function updateCompanyPage(
     })
     .eq('id', companyId)
 
+  if (!error) invalidateCache(INVALIDATION_TOPICS.communityCompanies)
   return { error: error?.message ?? null }
 }

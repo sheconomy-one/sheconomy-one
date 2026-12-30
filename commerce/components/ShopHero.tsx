@@ -181,7 +181,11 @@ export function ShopHero({
           zIndex={2}
           style={
             Platform.OS === 'web'
-              ? { boxShadow: '0 4px 14px rgba(16, 12, 14, 0.12)' }
+              ? {
+                  position: 'absolute',
+                  overflow: 'hidden',
+                  boxShadow: '0 4px 14px rgba(16, 12, 14, 0.12)',
+                }
               : undefined
           }
         >

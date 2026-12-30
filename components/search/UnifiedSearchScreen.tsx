@@ -15,6 +15,7 @@ import {
   removeSearchTerm,
   useSearchHistory,
 } from '~/commerce/lib/search-history'
+import { SherpaMark } from '~/components/ai/SherpaMark'
 import { SearchHitRow } from '~/components/search/SearchHitRow'
 import { AppLink } from '~/components/navigation/AppLink'
 import { FullWidthLayout, PageSection } from '~/components/layout/FullWidthLayout'
@@ -498,7 +499,7 @@ export function UnifiedSearchScreen({
               backgroundColor={ui.surfaceMuted}
             >
               <XStack alignItems="center" gap="$2">
-                <Icons.Sparkles size={16} color={ui.brand} />
+                <SherpaMark size={16} color={ui.brand} />
                 <Text fontSize={13} fontWeight="700" color={ui.text}>
                   Ask {AI_NAME}
                 </Text>

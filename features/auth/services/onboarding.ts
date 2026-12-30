@@ -1,6 +1,7 @@
 import type { OnboardingProfile } from '~/features/auth/services/profile-enrichment'
 import { isSafeReturnPath } from '~/lib/auth/redirect'
 import { classRoutes, commerceRoutes, communityRoutes } from '~/lib/routes'
+import { refreshProfiles } from '~/lib/profile/refresh'
 import { supabase } from '~/lib/supabase/client'
 
 export const MEMBER_INTENTS = [
@@ -90,6 +91,7 @@ export async function updateOnboardingBasics(input: {
     .from('profiles')
     .update({ full_name: input.fullName.trim() } as never)
     .eq('id', input.userId)
+  if (!error) refreshProfiles()
   return { error: error?.message ?? null }
 }
 
@@ -112,6 +114,7 @@ export async function updateOnboardingPreferences(input: {
   }
 
   const { error } = await supabase.from('profiles').update(patch as never).eq('id', input.userId)
+  if (!error) refreshProfiles()
   return { error: error?.message ?? null }
 }
 
@@ -150,6 +153,7 @@ export async function updateOnboardingInterests(
     .from('profiles')
     .update({ interests } as never)
     .eq('id', userId)
+  if (!error) refreshProfiles()
   return { error: error?.message ?? null }
 }
 
@@ -161,6 +165,7 @@ export async function updateOnboardingIntents(
     .from('profiles')
     .update({ member_intents: intents } as never)
     .eq('id', userId)
+  if (!error) refreshProfiles()
   return { error: error?.message ?? null }
 }
 
@@ -176,6 +181,7 @@ export async function markOnboardingCompleted(userId: string): Promise<{ error: 
     // ignore
   }
 
+  if (!error) refreshProfiles()
   return { error: error?.message ?? null }
 }
 
@@ -189,6 +195,7 @@ export async function refreshCompletionPercentage(userId: string): Promise<numbe
       .from('profiles')
       .update({ profile_completion_percentage: score } as never)
       .eq('id', userId)
+    refreshProfiles()
     return score
   }
   const { data: row } = await supabase

@@ -785,11 +785,13 @@ export async function startMeeting(meetingId: string): Promise<void> {
 
   const { error } = await supabase.rpc('start_meeting_secure', { meeting_id_input: meetingId })
   if (error) throw new Error(error.message)
+  invalidateCache(INVALIDATION_TOPICS.coWorkMeetings)
 }
 
 export async function endMeeting(meetingId: string): Promise<void> {
   const { error } = await supabase.rpc('end_meeting_secure', { meeting_id_input: meetingId })
   if (error) throw new Error(error.message)
+  invalidateCache(INVALIDATION_TOPICS.coWorkMeetings)
 }
 
 export async function verifyMeetingPasscode(meetingId: string, passcode: string): Promise<boolean> {

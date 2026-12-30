@@ -268,6 +268,7 @@ export async function fetchSavedJobs(
 
 export async function saveJob(jobId: string, userId: string): Promise<{ error: string | null }> {
   const { error } = await supabase.from('saved_jobs').insert({ job_id: jobId, user_id: userId })
+  if (!error) invalidateCache(INVALIDATION_TOPICS.communityJobs)
   return { error: error?.message ?? null }
 }
 
@@ -277,6 +278,7 @@ export async function unsaveJob(jobId: string, userId: string): Promise<{ error:
     .delete()
     .eq('job_id', jobId)
     .eq('user_id', userId)
+  if (!error) invalidateCache(INVALIDATION_TOPICS.communityJobs)
   return { error: error?.message ?? null }
 }
 
@@ -292,6 +294,7 @@ export async function applyToJob(
     cover_letter: input?.coverLetter ?? null,
     resume_url: input?.resumeUrl ?? null,
   })
+  if (!error) invalidateCache(INVALIDATION_TOPICS.communityJobs)
   return { error: error?.message ?? null }
 }
 

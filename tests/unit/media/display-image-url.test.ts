@@ -123,6 +123,16 @@ describe('display image urls', () => {
     }
   })
 
+  it('resizes legacy community S3 photos through the app optimizer', () => {
+    const raw =
+      'https://sheconomycommunity.s3.amazonaws.com/upload/photos/2025/03/example_avatar.jpg'
+    const out = withDisplayImageSize(raw, 160)
+    expect(out).toContain('/api/image?')
+    expect(out).toContain('w=160')
+    expect(originalUrlFromOptimized(out)).toBe(raw)
+    expect(isOptimizableMediaUrl(raw)).toBe(true)
+  })
+
   it('leaves transparent brand logos on the original PNG url', () => {
     const logo = `https://${MEDIA_CDN_HOST}/sheconomy-logo/brand/logo-wordmark.png`
     expect(withDisplayImageSize(logo, 320)).toBe(logo)
